@@ -1,36 +1,46 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-import { useEffect, useCallback } from 'react';
-import { isTargetConnected } from './useTauri';
-import { POLLING } from '../config';
+import { useLayoutEffect } from 'react';
+import { getTargetDevices } from './useTauri';
+import { getAllowSystemDevices } from './useSettings';
+import { POLLING } from '../config/constants';
 import type { BlockDevice } from '../types';
+import { getDeviceSelectionError, type DeviceSelectionError } from '../utils/deviceUtils';
 
-/** Clears the selected device once it disconnects; `edl` follows the image's flash method, never the path. */
 export function useDeviceMonitor(
   selectedDevice: BlockDevice | null,
   edl: boolean,
-  onDeviceDisconnected: () => void,
-  enabled: boolean = true
+  onDeviceInvalidated: (device: BlockDevice, error: DeviceSelectionError) => void,
+  enabled: boolean,
 ) {
-  const checkDevice = useCallback(async () => {
-    if (!selectedDevice) return;
-
-    try {
-      if (!(await isTargetConnected(selectedDevice, edl))) {
-        onDeviceDisconnected();
-      }
-    } catch {
-      // Silently ignore polling errors
-    }
-  }, [selectedDevice, edl, onDeviceDisconnected]);
-
-  useEffect(() => {
+  // Retire the poll at commit, before a late reply can clear a new selection or an active flash.
+  useLayoutEffect(() => {
     if (!enabled || !selectedDevice) return;
 
-    checkDevice();
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const checkDevice = async () => {
+      try {
+        const devices = await getTargetDevices(edl);
+        if (cancelled) return;
+        const current = devices.find((device) => device.path === selectedDevice.path);
+        const error = await getDeviceSelectionError(selectedDevice, current, getAllowSystemDevices, edl);
+        if (cancelled) return;
+        if (error) {
+          onDeviceInvalidated(selectedDevice, error);
+          return;
+        }
+      } catch {
+        // A failed scan is not evidence that the device changed.
+      }
+      if (!cancelled) timeout = setTimeout(checkDevice, POLLING.DEVICE_CHECK);
+    };
 
-    const interval = setInterval(checkDevice, POLLING.DEVICE_CHECK);
-    return () => clearInterval(interval);
-  }, [enabled, selectedDevice, checkDevice]);
+    void checkDevice();
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [enabled, selectedDevice, edl, onDeviceInvalidated]);
 }
