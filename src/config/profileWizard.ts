@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import type { AutoconfigProfile, ProfileBoard } from '../types';
-import type { TFn } from '../utils/errorUtils';
+import type { Translate } from '../types/i18n';
 import {
   editorIpErrors,
   fromEditorModel,
@@ -88,7 +88,7 @@ export const wizardProfile = (m: EditorModel, skipped: WizardSkips): Pick<Autoco
   fromEditorModel(wizardModel(m, skipped));
 
 /** profileFacts of what the wizard saves; a skipped area reads as the Armbian default it keeps */
-export function wizardFacts(m: EditorModel, skipped: WizardSkips, keyCount: number | null, keyProblem: boolean, t: TFn): ProfileFact[] {
+export function wizardFacts(m: EditorModel, skipped: WizardSkips, keyCount: number | null, keyProblem: boolean, t: Translate): ProfileFact[] {
   const facts = profileFacts(wizardModel(m, skipped), keyCount, keyProblem, t);
   return facts.map((fact, index) => {
     const item = WIZARD_ITEMS.find((i) => FACT_INDEX[i] === index);

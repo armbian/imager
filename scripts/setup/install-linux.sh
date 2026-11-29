@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 ##############################################################################
 # Armbian Imager - Linux Dependencies Installation Script
 #
@@ -8,7 +8,10 @@
 # Usage: sudo bash scripts/setup/install-linux.sh
 ##############################################################################
 
-set -e  # Exit on error
+set -euo pipefail
+IFS=$'\n\t'
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Colors for output
 RED='\033[0;31m'
@@ -133,23 +136,21 @@ echo ""
 print_info "Checking Node.js installation..."
 if ! command -v node &> /dev/null; then
     print_warning "Node.js is not installed"
-    print_info "Installing Node.js via NodeSource repository..."
 
-    if [ "$DISTRO" = "ubuntu" ] || [ "$DISTRO" = "debian" ] || [ "$DISTRO" = "pop" ] || [ "$DISTRO" = "zorin" ]; then
-        # Install Node.js 20.x LTS
-        curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+    if [ "$DISTRO" = "ubuntu" ] || [ "$DISTRO" = "debian" ] || [ "$DISTRO" = "pop" ] || [ "$DISTRO" = "linuxmint" ] || [ "$DISTRO" = "zorin" ]; then
+        print_info "Installing Node.js via NodeSource repository..."
+        NODE_VERSION="$(<"${SCRIPT_DIR}/../../.nvmrc")"
+        curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION}.x" | bash -
         apt-get install -y nodejs
     elif [ "$DISTRO" = "fedora" ]; then
         dnf install -y nodejs
     elif [ "$DISTRO" = "arch" ] || [ "$DISTRO" = "manjaro" ]; then
         pacman -S --noconfirm nodejs npm
     fi
-
-    print_success "Node.js installed: $(node --version)"
-else
-    NODE_VERSION=$(node --version)
-    print_success "Node.js is already installed: $NODE_VERSION"
 fi
+
+node "${SCRIPT_DIR}/check-node.mjs"
+print_success "Node.js ready: $(node --version)"
 
 # Check if Rust/Cargo is installed
 print_info "Checking Rust/Cargo installation..."
@@ -158,9 +159,9 @@ if ! command -v cargo &> /dev/null; then
     print_info "Installing Rust via rustup..."
 
     # Install Rust as non-root user
-    RUST_USER=${SUDO_USER:-$USER}
+    RUST_USER=${SUDO_USER:-${USER:-}}
     if [ -n "$RUST_USER" ] && [ "$RUST_USER" != "root" ]; then
-        su - $RUST_USER -c 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y'
+        su - "$RUST_USER" -c 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y'
         print_success "Rust installed for user: $RUST_USER"
         print_info "Please run: source \$HOME/.cargo/env"
     else

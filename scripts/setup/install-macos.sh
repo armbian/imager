@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 ##############################################################################
 # Armbian Imager - macOS Dependencies Installation Script
 #
@@ -8,7 +8,10 @@
 # Usage: bash scripts/setup/install-macos.sh
 ##############################################################################
 
-set -e  # Exit on error
+set -euo pipefail
+IFS=$'\n\t'
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Colors for output
 RED='\033[0;31m'
@@ -79,8 +82,8 @@ if ! command -v brew &> /dev/null; then
 
     print_success "Homebrew installed"
 else
-    HOMEBREW_VERSION=$(brew --version | head -n 1)
-    print_success "Homebrew is already installed: $HOMEBREW_VERSION"
+    HOMEBREW_VERSION=$(brew --version)
+    print_success "Homebrew is already installed: ${HOMEBREW_VERSION%%$'\n'*}"
 fi
 
 # Update Homebrew
@@ -94,12 +97,10 @@ if ! command -v node &> /dev/null; then
     print_info "Installing Node.js via Homebrew..."
 
     brew install node
-
-    print_success "Node.js installed: $(node --version)"
-else
-    NODE_VERSION=$(node --version)
-    print_success "Node.js is already installed: $NODE_VERSION"
 fi
+
+node "${SCRIPT_DIR}/check-node.mjs"
+print_success "Node.js ready: $(node --version)"
 
 # Check if Rust/Cargo is installed
 print_info "Checking Rust/Cargo installation..."

@@ -81,18 +81,22 @@ mkdir -p "$OUTPUT_DIR"
 
 # $1: docker platform, $2: artifact suffix
 build_in_docker() {
-    local platform="$1" suffix="$2" f base
+    local platform="$1" suffix="$2" f base NODE_VERSION
+    NODE_VERSION="$(<"${REPO_ROOT}/.nvmrc")"
 
     docker run --rm -v "${REPO_ROOT}:${CONTAINER_ROOT}" -w "$CONTAINER_ROOT" \
         --platform "$platform" \
         -e VITE_MODE="$VITE_MODE" \
         -e TAURI_ARGS="$TAURI_ARGS" \
-        rust:bookworm \
+        "node:${NODE_VERSION}-bookworm-slim" \
         bash -c '
             apt-get update && apt-get install -y \
+                curl build-essential \
                 libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
                 librsvg2-dev patchelf libssl-dev libgtk-3-dev \
-                squashfs-tools pkg-config nodejs npm && \
+                squashfs-tools pkg-config && \
+            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
+            . "$HOME/.cargo/env" && \
             npm ci && \
             npm run build -- --mode "$VITE_MODE" && \
             cargo install tauri-cli --version "^2" --locked && \

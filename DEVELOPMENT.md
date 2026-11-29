@@ -33,7 +33,7 @@ npm run tauri:dev
 
 | Requirement | Minimum | Link |
 |-------------|---------|------|
-| Node.js | 20.19.0 | [nodejs.org](https://nodejs.org) |
+| Node.js | 22.12.0 | [nodejs.org](https://nodejs.org) |
 | Rust | 1.77.2 | [rustup.rs](https://rustup.rs) |
 | npm | 10+ | Included with Node.js |
 
@@ -65,8 +65,10 @@ bash scripts/setup/install.sh
 
 ### 3. Verify Prerequisites
 
+Node.js 26 LTS is the project default (`.nvmrc`). If you use nvm, run `nvm install` and `nvm use` from the checkout. The setup scripts check existing Node.js installations without upgrading them.
+
 ```bash
-node --version    # >= 20.19.0
+node --version    # e.g. v26.x.x; minimum v22.12.0
 rustc --version   # >= 1.77.2
 ```
 
@@ -488,7 +490,7 @@ PRs are validated automatically via GitHub Actions:
 | `glib-2.0 not found` (Linux) | Run `sudo bash scripts/setup/install-linux.sh` |
 | Xcode tools missing (macOS) | Run `xcode-select --install` |
 | VS Build Tools missing (Windows) | Run `scripts/setup/install-windows.ps1` as Administrator |
-| Node modules failing | Ensure Node.js >= 20.19.0, then `rm -rf node_modules && npm install` |
+| Node modules failing | Switch to Node.js 26 LTS (minimum 22.12.0), then run `npm ci` |
 | Version mismatch error | Sync version across `package.json`, `Cargo.toml`, `tauri.conf.json` |
 
 ### Getting Help

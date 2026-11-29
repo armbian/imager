@@ -3,9 +3,8 @@
 
 // Parse the backend's tagged error strings (e.g. [SHA_UNAVAILABLE]) and map them to i18n keys
 
+import type { Translate, TranslateKey } from '../types/i18n';
 import { formatBytes, getErrorMessage } from './index';
-
-export type TFn = (key: string, opts?: Record<string, unknown>) => string;
 
 const WRITE_FAILED_PATTERN = /\[WRITE_FAILED:(\d+)\]/;
 const DEVICE_TOO_SMALL_PATTERN = /\[DEVICE_TOO_SMALL:(\d+):(\d+)\]/;
@@ -64,7 +63,7 @@ export function imageErrorKey(error: unknown): string | undefined {
 }
 
 /** Map tagged backend flash errors ([AUTOCONFIG_NOT_ARMBIAN], [DEVICE_*], [FLASH_BUSY], [WRITE_FAILED:offset], image checks, [QDL_*]) to translated messages */
-export function translateFlashError(error: string, t: TFn): string {
+export function translateFlashError(error: string, t: Translate): string {
   // Block and QDL flashes both refuse a profile this way; the UFS path wraps it in [QDL_AUTOCONFIG_FAILED].
   if (error.includes(AUTOCONFIG_NOT_ARMBIAN_TAG)) return t('error.autoconfigNotArmbian');
   const tooSmall = error.match(DEVICE_TOO_SMALL_PATTERN);
@@ -89,7 +88,7 @@ export function qdlErrorKey(error: string): string | undefined {
 }
 
 /** Map QDL backend error tags to translated user-facing messages */
-export function translateQdlError(error: string, t: TFn): string {
+export function translateQdlError(error: string, t: TranslateKey): string {
   const key = qdlErrorKey(error);
   if (key) return t(key);
   if (error.includes(QDL_ERROR_TAG)) return error.replace(`${QDL_ERROR_TAG} `, '');
@@ -114,7 +113,7 @@ export function isSshKeysSourceError(error: string): boolean {
 }
 
 /** Map an [SSH_KEYS_*] lookup error to a hint; `forge` is the brand label, or null for a link. Never shown verbatim. */
-export function translateSshKeysError(error: string, t: TFn, forge: string | null): string {
+export function translateSshKeysError(error: string, t: Translate, forge: string | null): string {
   const keys = findSshKeysError(error);
   if (!keys) return t('settings.autoconfig.keys.unreachable');
   return forge ? t(keys.forge, { forge }) : t(keys.link);

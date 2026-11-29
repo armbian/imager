@@ -116,15 +116,19 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     Print-Info "Installing Node.js via Chocolatey..."
 
     choco install nodejs-lts -y
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
 
     # Refresh environment
     $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
-
-    Print-Success "Node.js installed: $(node --version)"
-} else {
-    $NodeVersion = node --version
-    Print-Success "Node.js is already installed: $NodeVersion"
 }
+
+node (Join-Path $PSScriptRoot "check-node.mjs")
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+Print-Success "Node.js ready: $(node --version)"
 
 # Check if Rust is installed
 Print-Info "Checking Rust/Cargo installation..."

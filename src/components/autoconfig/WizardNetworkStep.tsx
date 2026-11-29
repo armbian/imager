@@ -7,8 +7,8 @@ import { Cable, Globe, Network, Wifi } from 'lucide-react';
 import { AUTOCONFIG_PLACEHOLDERS, WIFI_COUNTRY_CODES, isWifiKeyLength } from '../../config/autoconfig';
 import { countryName, hasWifi, type IpMode, type NetMode } from '../../config/profileEditorModel';
 import type { ProfileWizardState } from '../../hooks/useProfileWizard';
+import type { TranslateKey } from '../../types/i18n';
 import type { StaticIpErrors } from '../../utils';
-import type { TFn } from '../../utils/errorUtils';
 import { SegmentedControl, SelectMenu, type SelectOption } from '../settings/controls';
 import { CountryFlag, FieldHint } from '../settings/editor/EditorParts';
 import { PasswordInput } from '../shared/PasswordInput';
@@ -21,7 +21,7 @@ const IP_FIELDS: { field: keyof StaticIpErrors; key: 'address' | 'mask' | 'gatew
   { field: 'dns', key: 'dns', label: 'dns', placeholder: AUTOCONFIG_PLACEHOLDERS.STATIC_DNS },
 ];
 
-function wifiKeyHint(key: string, t: TFn) {
+function wifiKeyHint(key: string, t: TranslateKey) {
   if (!key) return <FieldHint>{t('settings.autoconfig.editor.wifiKeyEmpty')}</FieldHint>;
   return isWifiKeyLength(key) ? (
     <FieldHint tone="ok">{t('settings.autoconfig.wifiKeyFits')}</FieldHint>
