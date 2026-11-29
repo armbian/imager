@@ -25,6 +25,7 @@
     "tauri:build:prod": "tauri build",
     "--other": "Other commands",
     "lint": "eslint .",
+    "test": "node scripts/tests/run.mjs",
     "preview": "vite preview",
     "clean": "rm -rf node_modules dist src-tauri/target",
     "tauri": "tauri"

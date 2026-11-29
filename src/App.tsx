@@ -20,6 +20,7 @@ import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
 import { presetIsEmpty } from './config/autoconfig';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
 import { imageErrorKey } from './utils/errorUtils';
+import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, LeaveGuard, SettingsView } from './types';
 import './styles/index.css';
 
@@ -53,6 +54,7 @@ function AppContent() {
   const [selectedBoard, setSelectedBoard] = useState<BoardInfo | null>(null);
   const [selectedImage, setSelectedImage] = useState<ImageInfo | null>(null);
   const [selectedDevice, setSelectedDevice] = useState<BlockDevice | null>(null);
+  const pendingDeviceRef = useRef<BlockDevice | null>(null);
   // Opt-in autoconfig profile id picked at flash time; null means unchanged behaviour.
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [autoconfig, setAutoconfig] = useState<AutoconfigConfig | null>(null);
@@ -199,11 +201,33 @@ function AppContent() {
     return () => clearTimeout(timeoutId);
   }, [showWelcome]);
 
-  // Clear selected device if disconnected, only when not flashing
+  const handleClearDevice = useCallback(() => {
+    pendingDeviceRef.current = null;
+    setSelectedDevice(null);
+    setSelectedProfileId(null);
+  }, []);
+
+  const resetSelectionsFrom = useCallback((step: SelectionStep) => {
+    const steps: SelectionStep[] = ['manufacturer', 'board', 'image', 'device'];
+    const stepIndex = steps.indexOf(step);
+
+    if (stepIndex <= 0) setSelectedManufacturer(null);
+    if (stepIndex <= 1) setSelectedBoard(null);
+    if (stepIndex <= 2) setSelectedImage(null);
+    if (stepIndex <= 3) handleClearDevice();
+  }, [handleClearDevice]);
+
+  const handleDeviceInvalidated = useCallback((device: BlockDevice, error: DeviceSelectionError) => {
+    if (!consumeDeviceSelection(pendingDeviceRef, device)) return;
+    handleClearDevice();
+    setSelectionEpoch((epoch) => epoch + 1);
+    showError(t(error));
+  }, [handleClearDevice, showError, t]);
+
   useDeviceMonitor(
     selectedDevice,
     !!selectedImage && isEdlImage(selectedImage),
-    useCallback(() => setSelectedDevice(null), []),
+    handleDeviceInvalidated,
     !isFlashing
   );
 
@@ -258,7 +282,7 @@ function AppContent() {
 
     prevOnlineRef.current = isOnline;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOnline, showSuccess, t]);
+  }, [isOnline, showSuccess, t, resetSelectionsFrom]);
 
   // Auto-select manufacturer and board from a detected Armbian board
   const autoSelectBoard = useCallback(async (board: BoardInfo) => {
@@ -275,13 +299,13 @@ function AppContent() {
       setSelectedBoard(board);
 
       setSelectedImage(null);
-      setSelectedDevice(null);
+      handleClearDevice();
 
       logInfo('app', `Auto-selected: ${manufacturer.name} → ${boardDisplayName(board)} (${board.slug})`);
     } catch (err) {
       logWarn('app', `Failed to auto-select board: ${err}`);
     }
-  }, []);
+  }, [handleClearDevice]);
 
   // Apply a silent ('auto') detection only once past the welcome screen, so it auto-completes
   // the flow instead of skipping the landing.
@@ -444,22 +468,7 @@ function AppContent() {
 
     window.addEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
     return () => window.removeEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
-  }, [t, showError]);
-
-  // Reset a step and all downstream selections, which become invalid when it changes
-  function resetSelectionsFrom(step: SelectionStep) {
-    const steps: SelectionStep[] = ['manufacturer', 'board', 'image', 'device'];
-    const stepIndex = steps.indexOf(step);
-
-    if (stepIndex <= 0) setSelectedManufacturer(null);
-    if (stepIndex <= 1) setSelectedBoard(null);
-    if (stepIndex <= 2) setSelectedImage(null);
-    if (stepIndex <= 3) {
-      setSelectedDevice(null);
-      // The profile picker belongs to the device step; drop the opt-in selection.
-      setSelectedProfileId(null);
-    }
-  }
+  }, [t, showError, resetSelectionsFrom]);
 
   function handleManufacturerSelect(manufacturer: Manufacturer) {
     setSelectedManufacturer(manufacturer);
@@ -476,20 +485,16 @@ function AppContent() {
     resetSelectionsFrom('device');
   }
 
-  // Reveals the inline confirm summary; does not start flashing yet
   function handleDeviceSelect(device: BlockDevice) {
-    setSelectedDevice(device);
+    const selection = { ...device };
+    pendingDeviceRef.current = selection;
+    setSelectedDevice(selection);
   }
 
-  // Confirm the inline summary: begin flashing the picked device
   function handleConfirmFlash() {
+    // A poll can invalidate this pick before React renders the cleared summary.
+    if (!selectedDevice || !consumeDeviceSelection(pendingDeviceRef, selectedDevice)) return;
     setIsFlashing(true);
-  }
-
-  // Cancel the inline confirm: drop back to the device list
-  function handleClearDevice() {
-    setSelectedDevice(null);
-    setSelectedProfileId(null);
   }
 
   async function handleCustomImage() {
@@ -561,8 +566,7 @@ function AppContent() {
 
   function handleBackFromFlash() {
     setIsFlashing(false);
-    setSelectedDevice(null); // Allow re-selection
-    setSelectedProfileId(null);
+    handleClearDevice();
   }
 
   function handleReset() {

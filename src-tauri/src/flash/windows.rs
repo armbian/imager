@@ -8,7 +8,11 @@ use super::verify::{
 };
 use super::{reject_simulated, FlashState};
 use crate::config;
-use crate::devices::{device_changed_error, FlashTarget};
+use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
+use crate::devices::{
+    device_changed_error, opened_disk_write_protection, parse_disk_geometry_ex, FlashTarget,
+    TAG_READ_ONLY,
+};
 use crate::utils::{bytes_to_gb, tagged, ProgressTracker};
 use crate::{log_debug, log_error, log_info, log_warn};
 use std::io::{Read, Write};
@@ -84,6 +88,17 @@ pub async fn flash_image(
         return Err(e);
     }
     log_info!(MODULE, "Device sector size: {} bytes", sector_size);
+    if let Some(source) = opened_disk_write_protection(&device) {
+        let e = format!("{TAG_READ_ONLY} {device_path:?} is write-protected");
+        log_error!(
+            MODULE,
+            "Refusing to write {} ({}): {}",
+            device_path,
+            source.ioctl_name(),
+            e
+        );
+        return Err(e);
+    }
 
     let mut buffer = vec![0u8; chunk_size];
     let mut written: u64 = 0;
@@ -563,10 +578,10 @@ fn verify_with_sector_alignment(
 fn opened_device_geometry(device: &std::fs::File) -> Result<(u64, u64), String> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Foundation::GetLastError;
-    use windows_sys::Win32::System::Ioctl::{DISK_GEOMETRY_EX, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX};
+    use windows_sys::Win32::System::Ioctl::IOCTL_DISK_GET_DRIVE_GEOMETRY_EX;
     use windows_sys::Win32::System::IO::DeviceIoControl;
 
-    let mut buffer = [0u8; 256];
+    let mut buffer = [0u8; WINDOWS_GEOMETRY_BUFFER_SIZE];
     let mut bytes_returned: u32 = 0;
 
     let result = unsafe {
@@ -586,10 +601,10 @@ fn opened_device_geometry(device: &std::fs::File) -> Result<(u64, u64), String> 
         return Err(format!("Failed to read device size: error {}", error_code));
     }
 
-    let geometry = unsafe { std::ptr::read_unaligned(buffer.as_ptr() as *const DISK_GEOMETRY_EX) };
-    let size = u64::try_from(geometry.DiskSize)
-        .map_err(|_| "Device reported a negative size".to_string())?;
-    Ok((size, u64::from(geometry.Geometry.BytesPerSector)))
+    let (_, size, sector_size) = parse_disk_geometry_ex(&buffer, bytes_returned)
+        .ok_or_else(|| "Device geometry response was too short".to_string())?;
+    i64::try_from(size).map_err(|_| "Device reported a negative size".to_string())?;
+    Ok((size, u64::from(sector_size)))
 }
 
 /// Retrieves the logical sector size of the device.

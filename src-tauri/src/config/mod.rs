@@ -285,14 +285,21 @@ pub mod cache {
     pub const UFS_PRESET_PURGE_MARKER: &str = ".ufs-preset-purge-done";
 }
 
-/// Bus types for the dev scenarios presets, model and vdisk; same strings `devices/types.rs` emits
-#[cfg(debug_assertions)]
 pub mod devices {
+    pub const WINDOWS_GEOMETRY_BUFFER_SIZE: usize = 256;
+    pub const WINDOWS_MEDIA_TYPES_BUFFER_SIZE: usize = 2048;
+
+    #[cfg(debug_assertions)]
     pub const BUS_SD: &str = "SD";
+    #[cfg(debug_assertions)]
     pub const BUS_USB: &str = "USB";
+    #[cfg(debug_assertions)]
     pub const BUS_NVME: &str = "NVMe";
+    #[cfg(debug_assertions)]
     pub const BUS_SATA: &str = "SATA";
+    #[cfg(debug_assertions)]
     pub const BUS_SAS: &str = "SAS";
+    #[cfg(debug_assertions)]
     pub const BUS_TYPES: [&str; 5] = [BUS_SD, BUS_USB, BUS_NVME, BUS_SATA, BUS_SAS];
 }
 

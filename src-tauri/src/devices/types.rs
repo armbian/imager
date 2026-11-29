@@ -6,6 +6,11 @@
 use std::mem;
 
 use serde::{Deserialize, Serialize};
+#[cfg(target_os = "windows")]
+use windows_sys::Win32::Foundation::ERROR_WRITE_PROTECT;
+
+#[cfg(all(test, not(target_os = "windows")))]
+const ERROR_WRITE_PROTECT: u32 = 19;
 
 /// Represents a block device (disk) on the system
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -190,26 +195,57 @@ pub struct MediaWriteProtection {
 }
 
 impl MediaWriteProtection {
-    const WRITABLE: Self = Self {
+    const UNKNOWN: Self = Self {
         is_read_only: false,
         characteristics: None,
     };
 }
 
-/// Read the write-protect bit from an IOCTL_STORAGE_GET_MEDIA_TYPES_EX reply; anything unclear is writable.
+#[cfg(any(target_os = "windows", test))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WindowsWriteProtectionSource {
+    MediaTypes,
+    DiskIsWritable,
+}
+
+#[cfg(target_os = "windows")]
+impl WindowsWriteProtectionSource {
+    pub(crate) fn ioctl_name(self) -> &'static str {
+        match self {
+            Self::MediaTypes => "IOCTL_STORAGE_GET_MEDIA_TYPES_EX",
+            Self::DiskIsWritable => "IOCTL_DISK_IS_WRITABLE",
+        }
+    }
+}
+
+#[cfg(any(target_os = "windows", test))]
+pub(super) fn windows_write_protection_source(
+    media_types: Result<MediaWriteProtection, u32>,
+    disk_writability: impl FnOnce() -> Result<(), u32>,
+) -> Option<WindowsWriteProtectionSource> {
+    if media_types.is_ok_and(|media| media.is_read_only) {
+        Some(WindowsWriteProtectionSource::MediaTypes)
+    } else if matches!(disk_writability(), Err(ERROR_WRITE_PROTECT)) {
+        Some(WindowsWriteProtectionSource::DiskIsWritable)
+    } else {
+        None
+    }
+}
+
+/// Read affirmative write protection from an IOCTL_STORAGE_GET_MEDIA_TYPES_EX reply.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn parse_media_write_protection(buffer: &[u8], bytes_returned: u32) -> MediaWriteProtection {
     let usable = (bytes_returned as usize).min(buffer.len());
     if usable < MEDIA_TYPES_HEADER_SIZE {
-        return MediaWriteProtection::WRITABLE;
+        return MediaWriteProtection::UNKNOWN;
     }
     // Tape replies use a different DEVICE_MEDIA_INFO member with another layout.
     if read_u32_le(buffer, MEDIA_TYPES_DEVICE_TYPE_OFFSET) != FILE_DEVICE_DISK {
-        return MediaWriteProtection::WRITABLE;
+        return MediaWriteProtection::UNKNOWN;
     }
 
-    let count = read_u32_le(buffer, MEDIA_TYPES_COUNT_OFFSET) as usize;
-    let count = count.min((usable - MEDIA_TYPES_HEADER_SIZE) / DEVICE_MEDIA_INFO_SIZE);
+    let advertised_count = read_u32_le(buffer, MEDIA_TYPES_COUNT_OFFSET) as usize;
+    let count = advertised_count.min((usable - MEDIA_TYPES_HEADER_SIZE) / DEVICE_MEDIA_INFO_SIZE);
     let entries: Vec<u32> = (0..count)
         .map(|j| {
             read_u32_le(
@@ -234,8 +270,8 @@ pub fn parse_media_write_protection(buffer: &[u8], bytes_returned: u32) -> Media
                 .find(|&c| is_protected(c))
                 .unwrap_or(first_mounted),
         )
-    } else if let [only] = entries.as_slice() {
-        Some(*only)
+    } else if advertised_count == 1 {
+        entries.first().copied()
     } else {
         None
     };
@@ -250,21 +286,27 @@ pub fn parse_media_write_protection(buffer: &[u8], bytes_returned: u32) -> Media
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub const DISK_GEOMETRY_MEDIA_TYPE_OFFSET: usize = 8;
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET: usize = 20;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub const DISK_GEOMETRY_EX_SIZE_OFFSET: usize = 24;
-// Ends at DiskSize, not size_of (40): a stricter minimum would refuse the device at flash time.
+// Ends at DiskSize, before optional partition and detection data.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub const DISK_GEOMETRY_EX_MIN_SIZE: usize = DISK_GEOMETRY_EX_SIZE_OFFSET + mem::size_of::<u64>();
 
-/// Read (MediaType, DiskSize) from an IOCTL_DISK_GET_DRIVE_GEOMETRY_EX reply.
+/// Read (MediaType, DiskSize, BytesPerSector) from an IOCTL_DISK_GET_DRIVE_GEOMETRY_EX reply.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub fn parse_disk_geometry_ex(buffer: &[u8], bytes_returned: u32) -> Option<(i32, u64)> {
+pub(crate) fn parse_disk_geometry_ex(
+    buffer: &[u8],
+    bytes_returned: u32,
+) -> Option<(i32, u64, u32)> {
     let usable = (bytes_returned as usize).min(buffer.len());
     if usable < DISK_GEOMETRY_EX_MIN_SIZE {
         return None;
     }
     let media_type = read_i32_le(buffer, DISK_GEOMETRY_MEDIA_TYPE_OFFSET);
     let size = read_u64_le(buffer, DISK_GEOMETRY_EX_SIZE_OFFSET);
-    Some((media_type, size))
+    let sector_size = read_u32_le(buffer, DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET);
+    Some((media_type, size, sector_size))
 }
 
 #[cfg(test)]
@@ -574,58 +616,94 @@ mod tests {
         parse_media_write_protection(buffer, buffer.len() as u32)
     }
 
-    const WRITABLE: MediaWriteProtection = MediaWriteProtection::WRITABLE;
+    const UNKNOWN: MediaWriteProtection = MediaWriteProtection::UNKNOWN;
 
     #[test]
-    fn media_reply_shorter_than_header_is_writable() {
-        let buffer = disk_reply(&[LOCKED]);
-        for len in 0..MEDIA_TYPES_HEADER_SIZE {
+    fn shared_probe_uses_affirmative_media_protection_without_fallback() {
+        let media = parse_all(&disk_reply(&[MOUNTED | LOCKED]));
+        assert_eq!(
+            windows_write_protection_source(Ok(media), || panic!("unneeded fallback")),
+            Some(WindowsWriteProtectionSource::MediaTypes)
+        );
+    }
+
+    #[test]
+    fn shared_probe_detects_explicit_write_protect_from_fallback() {
+        let unlocked = parse_all(&disk_reply(&[MOUNTED | READ_WRITE_HINT]));
+        for media in [Ok(unlocked), Ok(UNKNOWN), Err(1)] {
             assert_eq!(
-                parse_media_write_protection(&buffer, len as u32),
-                WRITABLE,
-                "{len}"
+                windows_write_protection_source(media, || Err(ERROR_WRITE_PROTECT)),
+                Some(WindowsWriteProtectionSource::DiskIsWritable)
             );
-            assert_eq!(parse_all(&buffer[..len]), WRITABLE, "{len}");
         }
     }
 
     #[test]
-    fn media_header_only_is_writable() {
-        let buffer = media_types_buffer(FILE_DEVICE_DISK, 1, &[]);
-        assert_eq!(parse_all(&buffer), WRITABLE);
+    fn shared_probe_does_not_infer_protection_from_unrelated_failures() {
+        let unlocked = parse_all(&disk_reply(&[MOUNTED | READ_WRITE_HINT]));
+        for media in [Ok(unlocked), Ok(UNKNOWN), Err(1)] {
+            for result in [Ok(()), Err(1), Err(5), Err(21), Err(50), Err(1117)] {
+                assert_eq!(windows_write_protection_source(media, || result), None);
+            }
+        }
     }
 
     #[test]
-    fn media_entry_cut_short_is_writable() {
+    fn media_reply_shorter_than_header_is_unknown() {
+        let buffer = disk_reply(&[LOCKED]);
+        for len in 0..MEDIA_TYPES_HEADER_SIZE {
+            assert_eq!(
+                parse_media_write_protection(&buffer, len as u32),
+                UNKNOWN,
+                "{len}"
+            );
+            assert_eq!(parse_all(&buffer[..len]), UNKNOWN, "{len}");
+        }
+    }
+
+    #[test]
+    fn media_header_only_is_unknown() {
+        let buffer = media_types_buffer(FILE_DEVICE_DISK, 1, &[]);
+        assert_eq!(parse_all(&buffer), UNKNOWN);
+    }
+
+    #[test]
+    fn media_entry_cut_short_is_unknown() {
         let buffer = disk_reply(&[LOCKED]);
         let cut = (MEDIA_TYPES_HEADER_SIZE + DEVICE_MEDIA_INFO_SIZE - 1) as u32;
-        assert_eq!(parse_media_write_protection(&buffer, cut), WRITABLE);
+        assert_eq!(parse_media_write_protection(&buffer, cut), UNKNOWN);
     }
 
     #[test]
-    fn media_count_zero_is_writable() {
+    fn media_count_zero_is_unknown() {
         let buffer = media_types_buffer(FILE_DEVICE_DISK, 0, &[LOCKED]);
-        assert_eq!(parse_all(&buffer), WRITABLE);
+        assert_eq!(parse_all(&buffer), UNKNOWN);
     }
 
     #[test]
-    fn media_count_beyond_returned_bytes_is_clamped() {
-        let buffer = media_types_buffer(FILE_DEVICE_DISK, 9, &[LOCKED]);
+    fn incomplete_multi_media_reply_does_not_promote_unmounted_entry() {
+        let buffer = disk_reply(&[LOCKED, MOUNTED]);
+        let cut = MEDIA_TYPES_HEADER_SIZE + DEVICE_MEDIA_INFO_SIZE;
+        assert_eq!(parse_media_write_protection(&buffer, cut as u32), UNKNOWN);
+        assert_eq!(parse_all(&buffer[..cut]), UNKNOWN);
+    }
+
+    #[test]
+    fn incomplete_multi_media_reply_preserves_complete_mounted_protection() {
+        let buffer = media_types_buffer(FILE_DEVICE_DISK, 9, &[MOUNTED | LOCKED]);
         assert_eq!(
             parse_all(&buffer),
             MediaWriteProtection {
                 is_read_only: true,
-                characteristics: Some(LOCKED),
+                characteristics: Some(MOUNTED | LOCKED),
             }
         );
-        let buffer = media_types_buffer(FILE_DEVICE_DISK, 9, &[READ_WRITE_HINT]);
-        assert!(!parse_all(&buffer).is_read_only);
     }
 
     #[test]
-    fn non_disk_device_type_is_writable() {
+    fn non_disk_device_type_is_unknown() {
         let tape = media_types_buffer(0x1F, 1, &[LOCKED | MOUNTED]);
-        assert_eq!(parse_all(&tape), WRITABLE);
+        assert_eq!(parse_all(&tape), UNKNOWN);
     }
 
     #[test]
@@ -688,9 +766,9 @@ mod tests {
     }
 
     #[test]
-    fn several_entries_none_mounted_is_writable() {
+    fn several_entries_none_mounted_is_unknown() {
         let reply = disk_reply(&[LOCKED, LOCKED | READ_ONLY_HINT]);
-        assert_eq!(parse_all(&reply), WRITABLE);
+        assert_eq!(parse_all(&reply), UNKNOWN);
     }
 
     #[test]
@@ -698,15 +776,17 @@ mod tests {
         let buffer = disk_reply(&[LOCKED]);
         assert!(parse_media_write_protection(&buffer, u32::MAX).is_read_only);
         let cut = &buffer[..buffer.len() - 1];
-        assert_eq!(parse_media_write_protection(cut, u32::MAX), WRITABLE);
+        assert_eq!(parse_media_write_protection(cut, u32::MAX), UNKNOWN);
     }
 
-    fn geometry_buffer(len: usize, media_type: i32, size: u64) -> Vec<u8> {
+    fn geometry_buffer(len: usize, media_type: i32, size: u64, sector_size: u32) -> Vec<u8> {
         let mut buffer = vec![0xAAu8; len];
         let mt = DISK_GEOMETRY_MEDIA_TYPE_OFFSET;
+        let ss = DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET;
         let sz = DISK_GEOMETRY_EX_SIZE_OFFSET;
-        if len >= sz + mem::size_of::<u64>() {
+        if len >= DISK_GEOMETRY_EX_MIN_SIZE {
             buffer[mt..mt + mem::size_of::<i32>()].copy_from_slice(&media_type.to_le_bytes());
+            buffer[ss..ss + mem::size_of::<u32>()].copy_from_slice(&sector_size.to_le_bytes());
             buffer[sz..sz + mem::size_of::<u64>()].copy_from_slice(&size.to_le_bytes());
         }
         buffer
@@ -714,10 +794,11 @@ mod tests {
 
     const REMOVABLE_MEDIA_TYPE: i32 = 11;
     const CARD_SIZE: u64 = 63_864_569_856;
+    const SECTOR_SIZE: u32 = 512;
 
     #[test]
     fn geometry_shorter_than_disk_size_end_is_none() {
-        let buffer = geometry_buffer(256, REMOVABLE_MEDIA_TYPE, CARD_SIZE);
+        let buffer = geometry_buffer(256, REMOVABLE_MEDIA_TYPE, CARD_SIZE, SECTOR_SIZE);
         assert_eq!(DISK_GEOMETRY_EX_MIN_SIZE, 32);
         for len in 0..DISK_GEOMETRY_EX_MIN_SIZE {
             assert_eq!(parse_disk_geometry_ex(&buffer, len as u32), None, "{len}");
@@ -730,25 +811,24 @@ mod tests {
     }
 
     #[test]
-    fn geometry_of_exactly_32_bytes_parses() {
-        let buffer = geometry_buffer(32, REMOVABLE_MEDIA_TYPE, CARD_SIZE);
-        assert_eq!(
-            parse_disk_geometry_ex(&buffer, 32),
-            Some((REMOVABLE_MEDIA_TYPE, CARD_SIZE))
-        );
+    fn geometry_of_exactly_32_bytes_parses_without_tail() {
+        let buffer = geometry_buffer(256, REMOVABLE_MEDIA_TYPE, CARD_SIZE, SECTOR_SIZE);
+        let expected = Some((REMOVABLE_MEDIA_TYPE, CARD_SIZE, SECTOR_SIZE));
+        assert_eq!(parse_disk_geometry_ex(&buffer, 32), expected);
+        assert_eq!(parse_disk_geometry_ex(&buffer[..32], 32), expected);
     }
 
     #[test]
     fn geometry_full_buffer_reads_fields_at_their_offsets() {
-        let buffer = geometry_buffer(256, -3, u64::MAX - 7);
+        let buffer = geometry_buffer(256, -3, u64::MAX - 7, 4096);
         assert_eq!(
             parse_disk_geometry_ex(&buffer, buffer.len() as u32),
-            Some((-3, u64::MAX - 7))
+            Some((-3, u64::MAX - 7, 4096))
         );
-        let buffer = geometry_buffer(256, 12, CARD_SIZE);
+        let buffer = geometry_buffer(256, 12, CARD_SIZE, SECTOR_SIZE);
         assert_eq!(
             parse_disk_geometry_ex(&buffer, u32::MAX),
-            Some((12, CARD_SIZE))
+            Some((12, CARD_SIZE, SECTOR_SIZE))
         );
     }
 }
