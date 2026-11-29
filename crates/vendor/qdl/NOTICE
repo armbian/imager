@@ -1,0 +1,3 @@
+qdl 0.1.0 is imported from the qdl/ directory of https://github.com/armbian/qdlrs
+at f7b27972916ce2a29887b34a48ebe22ba9756edf. LICENSE is from the same revision.
+Local changes bound Firehose exchanges and give the caller sole ownership of reset.
