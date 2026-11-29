@@ -3,39 +3,40 @@
 
 //! Tauri command handlers for QDL (Qualcomm EDL) device detection and flashing.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::State;
 
 use crate::autoconfig::{prepare_flash_copy, PrepError};
 use crate::flash::{reject_simulated, FlashSession, FlashState, SessionRefusal};
 use crate::qdl;
-use crate::qdl::outcome::{is_disconnect_panic, settle};
 use crate::qdl::QdlDevice;
 use crate::utils::{autoconfig_temp_dir, ensure_regular_nonempty, qdl_temp_dir};
-use crate::{log_error, log_info, log_warn};
+use crate::{log_error, log_info};
 
 use super::state::AppState;
 
-/// Tag a panicked flash task so the frontend can map it to an i18n key; a cancel is decided by `settle`.
-fn tag_join_error(e: tokio::task::JoinError) -> String {
-    let msg = e.to_string();
-    if is_disconnect_panic(&msg) {
-        qdl::TAG_QDL_DISCONNECTED.to_string()
+fn worker_error(reason: &str) -> String {
+    format!("{} QDL flash worker {reason}", qdl::TAG_QDL_ERROR)
+}
+
+fn join_error(error: tokio::task::JoinError) -> String {
+    worker_error(if error.is_cancelled() {
+        "did not run"
     } else {
-        format!("{} {}", qdl::TAG_QDL_ERROR, msg)
+        "panicked"
+    })
+}
+
+fn log_outcome(result: Result<(), String>) -> Result<(), String> {
+    match &result {
+        Ok(()) => log_info!("qdl_operations", "QDL flash completed successfully"),
+        Err(e) => log_error!("qdl_operations", "QDL flash failed: {e}"),
     }
+    result
 }
 
-fn settle_join_error(e: tokio::task::JoinError, flash_state: &FlashState) -> Result<(), String> {
-    settle(
-        Err(tag_join_error(e)),
-        flash_state.is_cancelled.load(Ordering::SeqCst),
-    )
-}
-
-// qdlrs is synchronous, so the flash runs off the async runtime.
 async fn run_flash_task<C, F>(
     session: FlashSession,
     cleanup: C,
@@ -46,17 +47,17 @@ where
     C: Send + 'static,
     F: FnOnce(Arc<FlashState>) -> Result<(), String> + Send + 'static,
 {
-    let join_state = flash_state.clone();
     tokio::task::spawn_blocking(move || {
         let _session = session;
-        // Dropped before the session, panics included: the next flash may reuse what it holds.
-        let _cleanup = cleanup;
-        let result = flash(flash_state.clone());
-        // Read while the session is held: a Retry clears the flag once the slot frees.
-        settle(result, flash_state.is_cancelled.load(Ordering::SeqCst))
+        let result = {
+            let _cleanup = cleanup;
+            catch_unwind(AssertUnwindSafe(|| flash(flash_state)))
+                .unwrap_or_else(|_| Err(worker_error("panicked")))
+        };
+        log_outcome(result)
     })
     .await
-    .unwrap_or_else(|e| settle_join_error(e, &join_state))
+    .map_err(join_error)?
 }
 
 struct ExtractionCleanup(PathBuf);
@@ -92,7 +93,7 @@ pub async fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
 /// Fail fast before extraction or downloads; the flash re-resolves right before connecting.
 fn check_edl_target(device_path: &str) -> Result<(), String> {
     reject_simulated(device_path)
-        .and_then(|_| qdl::detect::resolve_edl_serial(device_path))
+        .and_then(|_| qdl::detect::resolve_edl_device(device_path))
         .map(|_| ())
         .map_err(|e| {
             log_error!(
@@ -136,41 +137,20 @@ pub async fn flash_qdl_image(
         return result;
     }
 
-    check_edl_target(&device_path)?;
-
-    let tar_path = PathBuf::from(&tar_path);
-    ensure_regular_nonempty(&tar_path)?;
-    let extract_dir = qdl_temp_dir();
-
-    let flash_dir = qdl::extract::extract_qdl_archive(&tar_path, &extract_dir).map_err(|e| {
-        log_error!("qdl_operations", "TAR extraction failed: {}", e);
-        e
-    })?;
-
-    log_info!(
-        "qdl_operations",
-        "Extracted flash files to: {}",
-        flash_dir.display()
-    );
-
-    let extract_root = qdl::extract::extraction_dir(&extract_dir);
-    // The next flash extracts into the same directory.
-    let extraction = ExtractionCleanup(extract_dir);
-    let result = run_flash_task(session, extraction, flash_state, move |state| {
+    run_flash_task(session, (), flash_state, move |state| {
+        qdl::flash::check_cancelled(&state)?;
+        check_edl_target(&device_path)?;
+        let tar_path = PathBuf::from(tar_path);
+        ensure_regular_nonempty(&tar_path)?;
+        let extract_dir = qdl_temp_dir();
+        let _extraction = ExtractionCleanup(extract_dir.clone());
+        let flash_dir = qdl::extract::extract_qdl_archive(&tar_path, &extract_dir)
+            .map_err(|e| format!("TAR extraction failed: {e}"))?;
+        qdl::flash::check_cancelled(&state)?;
+        let extract_root = qdl::extract::extraction_dir(&extract_dir);
         qdl::flash::qdl_flash(&flash_dir, &extract_root, &device_path, autoconfig, state)
     })
-    .await;
-
-    match &result {
-        Ok(()) => {
-            log_info!("qdl_operations", "QDL flash completed successfully");
-        }
-        Err(e) => {
-            log_error!("qdl_operations", "QDL flash failed: {}", e);
-        }
-    }
-
-    result
+    .await
 }
 
 /// Flash a UFS image (a downloaded + decompressed `.img`) to the EDL device at `device_path`
@@ -209,238 +189,171 @@ pub async fn flash_qdl_ufs_image(
         return result;
     }
 
-    check_edl_target(&device_path)?;
-    ensure_regular_nonempty(&image_path)?;
+    // Its temporary copy and flash slot must outlive a dropped IPC caller.
+    tokio::spawn(async move {
+        let prep = async {
+            check_edl_target(&device_path)?;
+            ensure_regular_nonempty(&image_path)?;
+            qdl::flash::check_cancelled(&flash_state)?;
+            let resolved = qdl::registry::resolve(&board_slug).await.ok_or_else(|| {
+                format!(
+                    "{} No QDL metadata for board '{board_slug}' (SoC hint '{soc}')",
+                    qdl::TAG_QDL_ERROR
+                )
+            })?;
+            if resolved.storage != qdl::QdlStorage::Ufs {
+                return Err(format!(
+                    "{} Board '{board_slug}' is not a UFS QDL target",
+                    qdl::TAG_QDL_ERROR
+                ));
+            }
+            qdl::flash::check_cancelled(&flash_state)?;
+            let loader_path = qdl::loader::ensure_loader(&resolved)
+                .await
+                .map_err(|e| format!("Firehose loader unavailable: {e}"))?;
+            qdl::flash::check_cancelled(&flash_state)?;
+            let has_provisioning_docs =
+                resolved.provision_rel.is_some() || resolved.provision_sha256.is_some();
 
-    // Resolve the board's QDL facts from the API (bundled fallback), then fetch the
-    // loader and provisioning descriptor from the API blob proxy with digest checks.
-    let resolved = qdl::registry::resolve(&board_slug).await.ok_or_else(|| {
-        let msg = format!("No QDL metadata for board '{board_slug}' (SoC hint '{soc}')");
-        log_error!("qdl_operations", "{}", msg);
-        format!("{} {msg}", qdl::TAG_QDL_ERROR)
-    })?;
-
-    if resolved.storage != qdl::QdlStorage::Ufs {
-        return Err(format!(
-            "{} Board '{board_slug}' is not a UFS QDL target",
-            qdl::TAG_QDL_ERROR
-        ));
-    }
-
-    let loader_path = qdl::loader::ensure_loader(&resolved).await.map_err(|e| {
-        log_error!("qdl_operations", "Firehose loader unavailable: {}", e);
-        e
-    })?;
-
-    // Provisioning descriptor for setting up a brand-new (unprovisioned) module.
-    let provision = qdl::provision::ensure_provision_xml(&resolved).await;
-    if let qdl::provision::ProvisionSource::Unavailable(reason) = &provision {
-        log_warn!("qdl_operations", "Provision XML unavailable: {}", reason);
-    }
-
-    // Inject into a per-flash copy before connecting, so the cached image stays pristine.
-    let working_copy = match autoconfig {
-        Some(cfg) => Some(
-            // Catalog images always carry the script, so the marker probe only refuses custom images built without it.
-            prepare_flash_copy(
-                image_path.clone(),
-                autoconfig_temp_dir(),
-                cfg,
-                true,
-                flash_state.clone(),
+            let working_copy = match autoconfig {
+                Some(cfg) => Some(
+                    prepare_flash_copy(
+                        image_path.clone(),
+                        autoconfig_temp_dir(),
+                        cfg,
+                        true,
+                        flash_state.clone(),
+                    )
+                    .await
+                    .map_err(|e| match e {
+                        PrepError::Cancelled => qdl::QDL_CANCELLED_ERROR.to_string(),
+                        PrepError::Failed(message) => {
+                            format!("{} {message}", qdl::TAG_QDL_AUTOCONFIG_FAILED)
+                        }
+                    })?,
+                ),
+                None => None,
+            };
+            qdl::flash::check_cancelled(&flash_state)?;
+            let write_path = working_copy
+                .as_ref()
+                .map_or(image_path, |copy| copy.path().to_path_buf());
+            Ok((write_path, loader_path, has_provisioning_docs, working_copy))
+        }
+        .await;
+        let (write_path, loader_path, has_provisioning_docs, working_copy) = match prep {
+            Ok(prep) => prep,
+            Err(e) => return log_outcome(Err(e)),
+        };
+        run_flash_task(session, working_copy, flash_state, move |state| {
+            qdl::flash::qdl_flash_ufs(
+                &write_path,
+                &loader_path,
+                &device_path,
+                has_provisioning_docs,
+                state,
             )
-            .await
-            .map_err(|e| match e {
-                PrepError::Cancelled => qdl::QDL_CANCELLED_ERROR.to_string(),
-                PrepError::Failed(message) => {
-                    format!("{} {message}", qdl::TAG_QDL_AUTOCONFIG_FAILED)
-                }
-            })?,
-        ),
-        None => None,
-    };
-    qdl::flash::check_cancelled(&flash_state)?;
-    let write_path = working_copy
-        .as_ref()
-        .map_or(image_path, |copy| copy.path().to_path_buf());
-
-    let result = run_flash_task(session, (), flash_state, move |state| {
-        qdl::flash::qdl_flash_ufs(&write_path, &loader_path, &device_path, provision, state)
+        })
+        .await
     })
-    .await;
-
-    drop(working_copy);
-
-    match &result {
-        Ok(()) => log_info!("qdl_operations", "QDL UFS flash completed successfully"),
-        Err(e) => log_error!("qdl_operations", "QDL UFS flash failed: {}", e),
-    }
-    result
+    .await
+    .map_err(join_error)?
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
+    use std::sync::atomic::Ordering;
     use std::time::Duration;
+    use tokio::sync::oneshot;
+
+    const TEST_TIMEOUT: Duration = Duration::from_secs(5);
 
     #[tokio::test]
-    async fn the_extraction_is_gone_before_the_next_flash_starts() {
-        let dir = tempfile::tempdir().unwrap();
-        let extract_dir = dir.path().join("qdl-extract");
-        std::fs::create_dir_all(extract_dir.join("flash")).unwrap();
-        let state = Arc::new(FlashState::new());
-        let session = state.begin_session().await.unwrap();
-        let next = {
-            let state = state.clone();
-            let extract_dir = extract_dir.clone();
-            tokio::spawn(async move {
-                let next = state.begin_session().await;
-                (next.is_ok(), extract_dir.exists())
-            })
-        };
-
-        let held = extract_dir.clone();
-        tokio::task::spawn_blocking(move || {
-            let _session = session;
-            let _extraction = ExtractionCleanup(held);
-            std::thread::sleep(Duration::from_millis(300));
-        })
-        .await
-        .unwrap();
-
-        assert_eq!(next.await.unwrap(), (true, false));
-    }
-
-    const RAW_WRITE_ERROR: &str = "Failed to write UFS image: [QDL_DISCONNECTED] Error sending data for partition system: mock";
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn the_flash_task_settles_on_the_flag_read_inside_the_session() {
-        let state = Arc::new(FlashState::new());
-        let session = state.begin_session().await.unwrap();
-        // A Retry waiting for the slot clears the flag as soon as the session is released.
-        let retry = {
-            let state = state.clone();
-            tokio::spawn(async move { state.begin_session().await.map(drop).is_ok() })
-        };
-        let result = run_flash_task(session, (), state.clone(), |state| {
-            state.is_cancelled.store(true, Ordering::SeqCst);
-            Err(RAW_WRITE_ERROR.to_string())
-        })
-        .await;
-        assert_eq!(result, Err(qdl::QDL_CANCELLED_ERROR.to_string()));
-        assert!(retry.await.unwrap());
-
-        let state = Arc::new(FlashState::new());
-        let session = state.begin_session().await.unwrap();
-        let result = run_flash_task(session, (), state, |_| Err(RAW_WRITE_ERROR.to_string())).await;
-        assert_eq!(result, Err(RAW_WRITE_ERROR.to_string()));
-
-        let state = Arc::new(FlashState::new());
-        let session = state.begin_session().await.unwrap();
-        assert_eq!(run_flash_task(session, (), state, |_| Ok(())).await, Ok(()));
-    }
-
-    #[tokio::test]
-    async fn a_panicking_flash_task_goes_through_the_same_settle() {
-        let state = Arc::new(FlashState::new());
-        let session = state.begin_session().await.unwrap();
-        let result = run_flash_task(session, (), state.clone(), |_| {
-            expect_zlp();
-            Ok(())
-        })
-        .await;
-        assert_eq!(result, Err(qdl::TAG_QDL_DISCONNECTED.to_string()));
-
-        let session = state.begin_session().await.unwrap();
-        let result = run_flash_task(session, (), state.clone(), |state| {
-            state.is_cancelled.store(true, Ordering::SeqCst);
-            unwrap_interrupted();
-            Ok(())
-        })
-        .await;
-        assert_eq!(result, Err(qdl::QDL_CANCELLED_ERROR.to_string()));
-    }
-
-    #[tokio::test]
-    async fn the_flash_task_drops_the_extraction_before_the_session() {
-        let dir = tempfile::tempdir().unwrap();
-        let extract_dir = dir.path().join("qdl-extract");
-        std::fs::create_dir_all(extract_dir.join("flash")).unwrap();
-        let state = Arc::new(FlashState::new());
-        let session = state.begin_session().await.unwrap();
-        let next = {
-            let state = state.clone();
-            let extract_dir = extract_dir.clone();
-            tokio::spawn(async move {
-                let next = state.begin_session().await;
-                (next.is_ok(), extract_dir.exists())
-            })
-        };
-
-        let cleanup = ExtractionCleanup(extract_dir.clone());
-        let result = run_flash_task(session, cleanup, state, |_| {
-            std::thread::sleep(Duration::from_millis(300));
-            Ok(())
-        })
-        .await;
-
-        assert_eq!(result, Ok(()));
-        assert_eq!(next.await.unwrap(), (true, false));
-    }
-
-    #[tokio::test]
-    async fn only_panic_text_maps_the_receive_fragment_to_a_disconnect() {
-        let state = FlashState::new();
-        let receive = panicked(|| {
-            usb_transfer(std::io::ErrorKind::TimedOut, "timed out").expect("Error receiving data");
-        })
-        .await;
-        assert_eq!(
-            settle_join_error(receive, &state),
-            Err(qdl::TAG_QDL_DISCONNECTED.to_string())
-        );
-    }
-
-    async fn panicked(task: impl FnOnce() + Send + 'static) -> tokio::task::JoinError {
-        tokio::task::spawn_blocking(task).await.unwrap_err()
-    }
-
-    fn usb_transfer(kind: std::io::ErrorKind, text: &str) -> std::io::Result<usize> {
-        Err(std::io::Error::new(kind, text))
-    }
-
-    fn unwrap_interrupted() {
-        usb_transfer(std::io::ErrorKind::Interrupted, "transfer was cancelled").unwrap();
-    }
-
-    fn expect_zlp() {
-        usb_transfer(std::io::ErrorKind::ConnectionAborted, "device disconnected")
-            .expect("Error sending ZLP");
-    }
-
-    #[tokio::test]
-    async fn a_panicked_flash_task_is_tagged_and_only_the_flag_means_cancel() {
-        let state = FlashState::new();
-
-        let interrupted = settle_join_error(panicked(unwrap_interrupted).await, &state);
-        let err = interrupted.unwrap_err();
-        assert!(err.starts_with(qdl::TAG_QDL_ERROR), "{err}");
-        assert!(err.contains("Interrupted"), "{err}");
-
-        assert_eq!(
-            settle_join_error(panicked(expect_zlp).await, &state),
-            Err(qdl::TAG_QDL_DISCONNECTED.to_string())
-        );
-
-        state
-            .is_cancelled
-            .store(true, std::sync::atomic::Ordering::SeqCst);
-        for task in [unwrap_interrupted as fn(), expect_zlp] {
+    async fn a_late_cancel_cannot_relabel_a_wire_failure_or_success() {
+        for expected in [
+            Ok(()),
+            Err(qdl::TAG_QDL_DISCONNECTED.to_string()),
+            Err(qdl::QDL_CANCELLED_ERROR.to_string()),
+        ] {
+            let state = Arc::new(FlashState::new());
+            let session = state.begin_session().await.unwrap();
+            let result = expected.clone();
             assert_eq!(
-                settle_join_error(panicked(task).await, &state),
-                Err(qdl::QDL_CANCELLED_ERROR.to_string())
+                run_flash_task(session, (), state, move |state| {
+                    state.is_cancelled.store(true, Ordering::SeqCst);
+                    result
+                })
+                .await,
+                expected
             );
         }
+    }
+
+    #[tokio::test]
+    async fn panic_text_and_cancel_flag_are_not_transport_evidence() {
+        let state = Arc::new(FlashState::new());
+        let session = state.begin_session().await.unwrap();
+        let err = run_flash_task(session, (), state.clone(), move |state| {
+            state.is_cancelled.store(true, Ordering::SeqCst);
+            panic!("[QDL_DISCONNECTED] Error receiving data");
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(err, worker_error("panicked"));
+        assert!(state.begin_session().await.is_ok());
+    }
+
+    struct FileCleanup(PathBuf);
+
+    impl Drop for FileCleanup {
+        fn drop(&mut self) {
+            std::fs::remove_file(&self.0).unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn cleanup_precedes_retry_even_after_the_waiting_caller_drops() {
+        let dir = tempfile::tempdir().unwrap();
+        let extract_dir = dir.path().join("qdl-extract");
+        let working_copy = dir.path().join("working.img");
+        std::fs::create_dir_all(extract_dir.join("flash")).unwrap();
+        std::fs::write(&working_copy, b"profile image").unwrap();
+        let state = Arc::new(FlashState::new());
+        let session = state.begin_session().await.unwrap();
+        let (entered_tx, entered_rx) = oneshot::channel();
+        let (resume_tx, resume_rx) = std::sync::mpsc::channel();
+        let held_copy = working_copy.clone();
+        let held_extract = extract_dir.clone();
+        let caller = tokio::spawn(run_flash_task(
+            session,
+            (
+                ExtractionCleanup(held_extract.clone()),
+                FileCleanup(held_copy.clone()),
+            ),
+            state.clone(),
+            move |_| {
+                entered_tx.send(()).unwrap();
+                resume_rx.recv_timeout(TEST_TIMEOUT).unwrap();
+                assert!(held_copy.is_file());
+                assert!(held_extract.is_dir());
+                Ok(())
+            },
+        ));
+        tokio::time::timeout(TEST_TIMEOUT, entered_rx)
+            .await
+            .unwrap()
+            .unwrap();
+        caller.abort();
+        assert!(caller.await.unwrap_err().is_cancelled());
+        assert!(extract_dir.is_dir());
+        assert!(working_copy.is_file());
+        resume_tx.send(()).unwrap();
+        let _retry = tokio::time::timeout(TEST_TIMEOUT, state.begin_session())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!extract_dir.exists());
+        assert!(!working_copy.exists());
     }
 }

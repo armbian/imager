@@ -4,7 +4,7 @@
 //! QDL device detection: scans for Qualcomm EDL-mode devices (VID 0x05c6, PID 0x9008) via the nusb
 //! pure-Rust USB library. Cross-platform: Linux (usbfs), macOS (IOKit), Windows (WinUSB).
 
-use nusb::MaybeFuture;
+use nusb::{DeviceInfo, MaybeFuture};
 
 use super::{
     QdlDevice, EDL_PID, EDL_RAMDUMP_PID, QDL_PATH_PREFIX, QUALCOMM_VID, TAG_QDL_DEVICE_NOT_FOUND,
@@ -53,22 +53,6 @@ pub(crate) struct EdlCandidate {
     pub product: Option<String>,
 }
 
-/// Same filter as qdlrs `setup_usb_device`: Qualcomm VID with the EDL or ramdump PID.
-fn edl_candidates() -> Result<Vec<EdlCandidate>, String> {
-    Ok(nusb::list_devices()
-        .wait()
-        .map_err(|e| format!("Failed to enumerate USB devices: {}", e))?
-        .filter(|dev| {
-            dev.vendor_id() == QUALCOMM_VID
-                && [EDL_PID, EDL_RAMDUMP_PID].contains(&dev.product_id())
-        })
-        .map(|dev| EdlCandidate {
-            path: qdl_device_path(dev.bus_id(), dev.device_address()),
-            product: dev.product_string().map(str::to_string),
-        })
-        .collect())
-}
-
 /// The serial qdlrs matches on: the whole tail after the first `_SN:` of the product string.
 fn product_sn(product: &str) -> Option<&str> {
     product
@@ -76,7 +60,7 @@ fn product_sn(product: &str) -> Option<&str> {
         .map(|i| &product[i + PRODUCT_SN_MARKER.len()..])
 }
 
-/// Serial that makes qdlrs open exactly the device at `path`; None only when it is the sole candidate.
+/// Refuse ambiguous EDL selections before opening the matching device.
 pub(crate) fn select_edl_serial(
     path: &str,
     candidates: &[EdlCandidate],
@@ -121,7 +105,6 @@ pub(crate) fn select_edl_serial(
     };
     let sn = sn.ok_or_else(ambiguous)?;
 
-    // qdlrs unwraps `_SN:` on every product string it walks and opens the first serial match.
     for other in candidates.iter().filter(|c| !std::ptr::eq(*c, selected)) {
         if let Some(product) = other.product.as_deref() {
             match product_sn(product) {
@@ -134,9 +117,29 @@ pub(crate) fn select_edl_serial(
     Ok(Some(sn.to_string()))
 }
 
-/// Scan now and pick the serial for `path`; call right before connecting.
-pub(crate) fn resolve_edl_serial(path: &str) -> Result<Option<String>, String> {
-    select_edl_serial(path, &edl_candidates()?)
+pub(crate) fn resolve_edl_device(path: &str) -> Result<DeviceInfo, String> {
+    let infos: Vec<_> = nusb::list_devices()
+        .wait()
+        .map_err(|e| format!("Failed to enumerate USB devices: {e}"))?
+        .filter(|info| {
+            info.vendor_id() == QUALCOMM_VID
+                && [EDL_PID, EDL_RAMDUMP_PID].contains(&info.product_id())
+        })
+        .collect();
+    let candidates: Vec<_> = infos
+        .iter()
+        .map(|info| EdlCandidate {
+            path: qdl_device_path(info.bus_id(), info.device_address()),
+            product: info.product_string().map(str::to_string),
+        })
+        .collect();
+    select_edl_serial(path, &candidates)?;
+    infos
+        .into_iter()
+        .zip(candidates)
+        .find(|(_, candidate)| candidate.path == path)
+        .map(|(info, _)| info)
+        .ok_or_else(|| format!("{TAG_QDL_DEVICE_NOT_FOUND} EDL target is not connected"))
 }
 
 #[cfg(test)]
