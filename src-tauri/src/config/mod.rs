@@ -102,6 +102,10 @@ pub mod flash {
     /// Wait for the previous flash, and the poll interval
     pub const BUSY_WAIT_SECS: u64 = 120;
     pub const BUSY_POLL_MS: u64 = 100;
+    pub const FLASH_OPERATION_ID_MAX_LEN: usize = 128;
+    pub const FLASH_OPERATION_LIMIT: usize = 64;
+    pub const FLASH_PENDING_CANCEL_LIMIT: usize = 64;
+    pub const FLASH_PENDING_CANCEL_SECS: u64 = BUSY_WAIT_SECS;
 
     /// `prep_stage` values; twin of `FLASH_PREP_STAGE` in src/config/constants.ts
     pub const PREP_STAGE_COPYING: &str = "copying";
@@ -112,6 +116,17 @@ pub mod flash {
 
     /// Largest GPT partition entry array the relocation accepts (bytes)
     pub const GPT_MAX_ENTRY_ARRAY_BYTES: u64 = 1024 * 1024;
+    pub const GPT_MIN_ENTRY_ARRAY_BYTES: u64 = 16 * 1024;
+    pub const GPT_RESERVED_ENTRY_ATTRIBUTE_MASK: u64 = ((1 << 48) - 1) & !((1 << 3) - 1);
+
+    #[cfg(test)]
+    pub const GPT_TEST_IMAGE_ENV: &str = "ARMBIAN_GPT_TEST_IMAGE";
+    #[cfg(test)]
+    pub const GPT_TEST_OUTPUT_ENV: &str = "ARMBIAN_GPT_TEST_OUT";
+    #[cfg(test)]
+    pub const GPT_TEST_OUTPUT_NAME: &str = "device.img";
+    #[cfg(test)]
+    pub const GPT_TEST_EXTRA_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 }
 
 /// First-boot autoconfig preset injection

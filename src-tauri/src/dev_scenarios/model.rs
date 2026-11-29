@@ -60,10 +60,8 @@ pub enum FlashOutcome {
     AuthDenied,
     /// Block flash only: the backup GPT relocation window, then success.
     GptFinalizing,
-    /// Block flash only: relocation window, success, `[GPT_RELOCATE_SKIPPED]` warning.
+    /// Verified block flash only: relocation unavailable, success with a warning.
     GptRelocateSkipped,
-    /// Block flash only: relocation window, success, `[GPT_FAKE_CAPACITY]` warning.
-    GptFakeCapacity,
     /// Block flash only: relocation window, then `[GPT_RELOCATE_FAILED]`.
     GptRelocateFailed,
 }

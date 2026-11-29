@@ -54,7 +54,6 @@
     "successHintQdlReady": "Uređaj je spreman za pokretanje.",
     "successHintVerifySkipped": "Provjera je prekinuta: zapisivanje nije provjereno.",
     "successHintGptSkipped": "Slika je zapisana, ali njezina rezervna particijska tablica nije se mogla premjestiti na kraj uređaja. Neka UEFI računala možda se neće pokrenuti s njega.",
-    "successHintFakeCapacity": "Čini se da ova kartica ili disk ima manje prostora nego što piše na oznaci. Slika je zapisana, ali datoteke spremljene iznad stvarne veličine bit će izgubljene. Koristite drugu karticu ili disk.",
     "noShaTitle": "Kontrolna suma nije dostupna",
     "noShaMessage": "Ova slika nema SHA kontrolnu sumu, pa se zapisani podaci ne mogu provjeriti. Snimanje će se svejedno nastaviti.",
     "extracting": "Raspakiravanje arhive...",

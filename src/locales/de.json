@@ -54,7 +54,6 @@
     "successHintQdlReady": "Das Gerät ist startbereit.",
     "successHintVerifySkipped": "Prüfung abgebrochen: Der Schreibvorgang wurde nicht kontrolliert.",
     "successHintGptSkipped": "Das Image wurde geschrieben, aber die Backup-Partitionstabelle konnte nicht ans Ende des Geräts verschoben werden. Manche UEFI-Computer starten damit eventuell nicht.",
-    "successHintFakeCapacity": "Diese Karte oder dieses Laufwerk fasst offenbar weniger, als auf dem Etikett steht. Das Image wurde geschrieben, aber Dateien jenseits der echten Größe gehen verloren. Verwende eine andere Karte oder ein anderes Laufwerk.",
     "noShaTitle": "Keine Prüfsumme verfügbar",
     "noShaMessage": "Für dieses Image gibt es keine SHA-Prüfsumme, daher lassen sich die geschriebenen Daten nicht überprüfen. Das Flashen wird trotzdem fortgesetzt.",
     "extracting": "Archiv wird entpackt...",

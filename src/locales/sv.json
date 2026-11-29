@@ -54,7 +54,6 @@
     "successHintQdlReady": "Enheten är redo att starta.",
     "successHintVerifySkipped": "Kontrollen avbröts: skrivningen kontrollerades inte.",
     "successHintGptSkipped": "Avbildningen skrevs, men den säkerhetskopierade partitionstabellen kunde inte flyttas till slutet av enheten. Vissa UEFI-datorer kanske inte startar från den.",
-    "successHintFakeCapacity": "Det här kortet eller den här disken verkar rymma mindre än vad etiketten säger. Avbildningen skrevs, men filer som sparas utöver den verkliga storleken går förlorade. Använd ett annat kort eller en annan disk.",
     "noShaTitle": "Ingen kontrollsumma tillgänglig",
     "noShaMessage": "Den här avbildningen saknar SHA-kontrollsumma, så den skrivna datan kan inte verifieras. Flashningen fortsätter ändå.",
     "extracting": "Extraherar arkiv...",

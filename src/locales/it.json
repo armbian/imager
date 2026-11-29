@@ -54,7 +54,6 @@
     "successHintQdlReady": "Il dispositivo è pronto per l'avvio.",
     "successHintVerifySkipped": "Verifica interrotta: la scrittura non è stata controllata.",
     "successHintGptSkipped": "L'immagine è stata scritta, ma non è stato possibile spostare la sua tabella delle partizioni di backup alla fine del dispositivo. Alcuni computer UEFI potrebbero non avviarsi da esso.",
-    "successHintFakeCapacity": "Questa scheda o unità sembra contenere meno di quanto indicato sull'etichetta. L'immagine è stata scritta, ma i file salvati oltre la sua dimensione reale andranno persi. Usa un'altra scheda o un'altra unità.",
     "noShaTitle": "Nessun checksum disponibile",
     "noShaMessage": "Questa immagine non ha un checksum SHA, quindi non è possibile verificare i dati scritti. La scrittura proseguirà comunque.",
     "extracting": "Estrazione dell'archivio...",

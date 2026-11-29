@@ -3,11 +3,13 @@
 
 //! Tauri command handlers for QDL (Qualcomm EDL) device detection and flashing.
 
+use std::future::Future;
 use std::path::PathBuf;
+use std::sync::Arc;
 use tauri::State;
 
 use crate::autoconfig::{prepare_flash_copy, PrepError};
-use crate::flash::{reject_simulated, FlashSession, FlashState, SessionRefusal};
+use crate::flash::{reject_simulated, FlashSessions, FlashState, SessionRefusal};
 use crate::qdl;
 use crate::qdl::QdlDevice;
 use crate::utils::{autoconfig_temp_dir, ensure_regular_nonempty, qdl_temp_dir};
@@ -35,15 +37,38 @@ impl Drop for ExtractionCleanup {
     }
 }
 
-/// One flash at a time, as for block devices; a cancel maps to the QDL cancel error.
-async fn begin_qdl_session(flash_state: &FlashState) -> Result<FlashSession, String> {
-    flash_state.begin_session().await.map_err(|refusal| {
-        let message = match refusal {
-            SessionRefusal::Cancelled(_) => qdl::QDL_CANCELLED_ERROR.to_string(),
-            SessionRefusal::Busy(_) => refusal.message(),
-        };
-        log_error!("qdl_operations", "QDL flash not started: {}", message);
-        message
+fn qdl_session_error(refusal: SessionRefusal) -> String {
+    let message = match refusal {
+        SessionRefusal::Cancelled => qdl::TAG_QDL_CANCELLED.to_string(),
+        _ => refusal.message(),
+    };
+    log_error!("qdl_operations", "QDL flash not started: {}", message);
+    message
+}
+
+async fn run_owned<F>(
+    sessions: &Arc<FlashSessions>,
+    operation_id: Option<String>,
+    operation: impl FnOnce(Arc<FlashState>) -> F + Send + 'static,
+) -> Result<(), String>
+where
+    F: Future<Output = Result<(), String>> + Send + 'static,
+{
+    let registration = sessions.register(operation_id).map_err(qdl_session_error)?;
+    tokio::spawn(async move {
+        let session = registration.acquire().await.map_err(qdl_session_error)?;
+        let state = session.state();
+        qdl::flash::check_cancelled(&state)?;
+        operation(state).await
+    })
+    .await
+    .map_err(tag_join_error)?
+    .map_err(|e| {
+        if e == qdl::QDL_CANCELLED_ERROR {
+            qdl::TAG_QDL_CANCELLED.to_string()
+        } else {
+            e
+        }
     })
 }
 
@@ -80,6 +105,7 @@ pub async fn flash_qdl_image(
     tar_path: String,
     device_path: String,
     autoconfig: Option<crate::autoconfig::AutoconfigConfig>,
+    operation_id: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     log_info!(
@@ -89,9 +115,22 @@ pub async fn flash_qdl_image(
         device_path
     );
 
-    let flash_state = state.flash_state.clone();
-    let session = begin_qdl_session(&flash_state).await?;
+    run_owned(
+        &state.flash_sessions,
+        operation_id,
+        move |flash_state| async move {
+            flash_tar(tar_path, device_path, autoconfig, flash_state).await
+        },
+    )
+    .await
+}
 
+async fn flash_tar(
+    tar_path: String,
+    device_path: String,
+    autoconfig: Option<crate::autoconfig::AutoconfigConfig>,
+    flash_state: Arc<FlashState>,
+) -> Result<(), String> {
     #[cfg(debug_assertions)]
     if let Some(result) = super::dev_scenarios::intercept_qdl_flash(
         crate::dev_scenarios::flash_sim::QdlKind::Tar,
@@ -125,8 +164,6 @@ pub async fn flash_qdl_image(
     let flash_dir_clone = flash_dir.clone();
     let extract_root = qdl::extract::extraction_dir(&extract_dir);
     let result = tokio::task::spawn_blocking(move || {
-        let _session = session;
-        // Dropped before the session, panics included: the next flash extracts into the same directory.
         let _extraction = ExtractionCleanup(extract_dir);
         qdl::flash::qdl_flash(
             &flash_dir_clone,
@@ -161,6 +198,7 @@ pub async fn flash_qdl_ufs_image(
     board_slug: String,
     device_path: String,
     autoconfig: Option<crate::autoconfig::AutoconfigConfig>,
+    operation_id: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     log_info!(
@@ -170,9 +208,32 @@ pub async fn flash_qdl_ufs_image(
         device_path
     );
 
-    let flash_state = state.flash_state.clone();
-    let session = begin_qdl_session(&flash_state).await?;
+    run_owned(
+        &state.flash_sessions,
+        operation_id,
+        move |flash_state| async move {
+            flash_ufs(
+                image_path,
+                soc,
+                board_slug,
+                device_path,
+                autoconfig,
+                flash_state,
+            )
+            .await
+        },
+    )
+    .await
+}
 
+async fn flash_ufs(
+    image_path: String,
+    soc: String,
+    board_slug: String,
+    device_path: String,
+    autoconfig: Option<crate::autoconfig::AutoconfigConfig>,
+    flash_state: Arc<FlashState>,
+) -> Result<(), String> {
     let image_path = PathBuf::from(&image_path);
 
     #[cfg(debug_assertions)]
@@ -244,7 +305,6 @@ pub async fn flash_qdl_ufs_image(
 
     // qdlrs is synchronous, so run the flash off the async runtime.
     let result = tokio::task::spawn_blocking(move || {
-        let _session = session;
         qdl::flash::qdl_flash_ufs(
             &write_path,
             &loader_path,
@@ -268,34 +328,58 @@ pub async fn flash_qdl_ufs_image(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
-    use std::time::Duration;
+    use tokio::sync::oneshot;
 
     #[tokio::test]
-    async fn the_extraction_is_gone_before_the_next_flash_starts() {
+    async fn early_and_running_cancellation_have_the_same_wire_tag() {
+        let sessions = Arc::new(FlashSessions::default());
+        let early = Some("early".into());
+        sessions.cancel(early.clone()).unwrap();
+        let result = run_owned(&sessions, early, |_| async {
+            panic!("cancelled operation started")
+        })
+        .await;
+        assert_eq!(result, Err(qdl::TAG_QDL_CANCELLED.into()));
+        let result = run_owned(&sessions, Some("running".into()), |state| async move {
+            state.request_cancel();
+            qdl::flash::check_cancelled(&state)
+        })
+        .await;
+        assert_eq!(result, Err(qdl::TAG_QDL_CANCELLED.into()));
+    }
+
+    #[tokio::test]
+    async fn the_extraction_is_gone_before_the_next_flash_starts_even_if_the_caller_leaves() {
         let dir = tempfile::tempdir().unwrap();
         let extract_dir = dir.path().join("qdl-extract");
         std::fs::create_dir_all(extract_dir.join("flash")).unwrap();
-        let state = Arc::new(FlashState::new());
-        let session = state.begin_session().await.unwrap();
-        let next = {
-            let state = state.clone();
-            let extract_dir = extract_dir.clone();
+        let sessions = Arc::new(FlashSessions::default());
+        let (started, start_notice) = oneshot::channel();
+        let (release, stop_worker) = oneshot::channel();
+        let first = {
+            let sessions = sessions.clone();
+            let path = extract_dir.clone();
             tokio::spawn(async move {
-                let next = state.begin_session().await;
-                (next.is_ok(), extract_dir.exists())
+                run_owned(&sessions, Some("first".into()), |_| async move {
+                    let _extraction = ExtractionCleanup(path);
+                    started.send(()).unwrap();
+                    stop_worker.await.unwrap();
+                    Ok(())
+                })
+                .await
             })
         };
+        start_notice.await.unwrap();
+        first.abort();
+        assert!(first.await.unwrap_err().is_cancelled());
 
-        let held = extract_dir.clone();
-        tokio::task::spawn_blocking(move || {
-            let _session = session;
-            let _extraction = ExtractionCleanup(held);
-            std::thread::sleep(Duration::from_millis(300));
-        })
-        .await
-        .unwrap();
-
+        let next = sessions.register(Some("next".into())).unwrap();
+        let next = tokio::spawn(async move {
+            let next = next.acquire().await;
+            (next.is_ok(), extract_dir.exists())
+        });
+        assert!(!next.is_finished());
+        release.send(()).unwrap();
         assert_eq!(next.await.unwrap(), (true, false));
     }
 }

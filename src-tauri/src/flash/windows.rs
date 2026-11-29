@@ -3,14 +3,12 @@
 
 //! Windows-specific flash implementation. Requires Administrator for raw disk access.
 
-use super::gpt::{DeviceGeometry, TAG_GPT_RELOCATE_SKIPPED};
-use super::verify::{
-    data_mismatch_err, short_read_err, verify_cancelled_err, TAG_VERIFY_READ_FAILED,
-};
-use super::{reject_simulated, FlashState};
+use super::gpt::DeviceGeometry;
+use super::verify::{read_failed_err, verify_with, ImageStream};
+use super::{reject_simulated, AlignedBuf, FlashResult, FlashState};
 use crate::config;
 use crate::devices::{device_changed_error, FlashTarget};
-use crate::utils::{bytes_to_gb, tagged, ProgressTracker};
+use crate::utils::{bytes_to_gb, ProgressTracker};
 use crate::{log_debug, log_error, log_info, log_warn};
 use std::io::{Read, Write};
 use std::path::Path;
@@ -37,7 +35,7 @@ pub async fn flash_image(
     target: &FlashTarget,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     reject_simulated(target.path())?;
     let device_path = target.path();
     state.reset_progress();
@@ -85,6 +83,15 @@ pub async fn flash_image(
         return Err(e);
     }
     log_info!(MODULE, "Device sector size: {} bytes", sector_size);
+    let mut image_stream = verify.then(|| {
+        ImageStream::new(
+            image_size,
+            DeviceGeometry {
+                size: opened_size,
+                sector_size: sector_size as u64,
+            },
+        )
+    });
 
     let mut buffer = vec![0u8; chunk_size];
     let mut written: u64 = 0;
@@ -154,6 +161,9 @@ pub async fn flash_image(
             super::write_failed_err(written, e)
         })?;
 
+        if let Some(stream) = &mut image_stream {
+            stream.update(&buffer[..bytes_read]);
+        }
         written += bytes_read as u64;
         state.written_bytes.store(written, Ordering::SeqCst);
 
@@ -178,142 +188,43 @@ pub async fn flash_image(
 
     tracker.finish();
 
-    let mut device = Some(device);
-    let verified = if verify {
+    let result = if let Some(stream) = image_stream {
         log_info!(MODULE, "Starting verification...");
-        drop(device.take());
+        drop(device);
         std::thread::sleep(std::time::Duration::from_millis(
             config::flash::UNMOUNT_DELAY_MS,
         ));
-        let reader = open_device_for_read(device_path)?;
-        verify_with_sector_alignment(&mut image_file, reader, state.clone())
-    } else {
-        Ok(())
-    };
-    if !super::may_finalize(&verified) {
-        return verified;
-    }
-
-    // The volume locks are still held here; verify dropped the write handle, so reopen and re-check it.
-    let writer = match device {
-        Some(writer) => Ok((
-            writer,
-            DeviceGeometry {
-                size: opened_size,
-                sector_size: sector_size as u64,
-            },
-        )),
-        None => reopen_for_relocation(target, sector_size),
-    };
-    match writer {
-        Ok((writer, geometry)) => relocate_gpt(
-            &writer,
-            device_path,
-            &mut image_file,
-            image_size,
-            geometry,
+        let mut reader = open_device_for_read(device_path)?;
+        let (read_size, read_sector) = opened_device_geometry(&reader)?;
+        if read_size != opened_size {
+            return Err(device_changed_error(device_path, opened_size, read_size));
+        }
+        if read_sector != sector_size as u64 {
+            return Err(read_failed_err(
+                0,
+                "Device sector size changed between write and read-back",
+            ));
+        }
+        let mut buffer = AlignedBuf::new(chunk_size, config::flash::MAX_SECTOR_SIZE)
+            .map_err(|e| read_failed_err(0, e))?;
+        verify_with(
+            stream.finish()?,
             &state,
-        )?,
-        Err(e) => warn_relocation_skipped(&state, e),
-    }
-    verified?;
+            &mut buffer,
+            sector_size,
+            |_, buf| match reader.read(buf) {
+                Ok(count) if count == buf.len() => Ok(()),
+                Ok(_) => Err(std::io::ErrorKind::UnexpectedEof.into()),
+                Err(e) => Err(e),
+            },
+        )?
+        .native_result()
+    } else {
+        FlashResult::default()
+    };
 
     log_info!(MODULE, "Flash complete, releasing volume locks...");
-    Ok(())
-}
-
-fn reopen_for_relocation(
-    target: &FlashTarget,
-    sector_size: usize,
-) -> Result<(std::fs::File, DeviceGeometry), String> {
-    let writer = open_device_for_write(target.path())?;
-    let (size, sector) = opened_device_geometry(&writer)?;
-    if size != target.size() {
-        return Err(device_changed_error(target.path(), target.size(), size));
-    }
-    if sector != sector_size as u64 {
-        return Err(format!(
-            "{:?} now reports {sector}-byte sectors, {sector_size} bytes were used for the write",
-            target.path()
-        ));
-    }
-    Ok((
-        writer,
-        DeviceGeometry {
-            size,
-            sector_size: sector,
-        },
-    ))
-}
-
-fn relocate_gpt(
-    writer: &std::fs::File,
-    device_path: &str,
-    image_file: &mut std::fs::File,
-    image_size: u64,
-    geometry: DeviceGeometry,
-    state: &FlashState,
-) -> Result<(), String> {
-    let reader = match open_device_for_read(device_path) {
-        Ok(reader) => reader,
-        Err(e) => {
-            warn_relocation_skipped(state, e);
-            return Ok(());
-        }
-    };
-    let mut dev = WindowsSectorDevice { writer, reader };
-    super::finalize_gpt(&mut dev, image_file, image_size, geometry, state)
-}
-
-fn warn_relocation_skipped(state: &FlashState, e: String) {
-    let e = tagged(TAG_GPT_RELOCATE_SKIPPED, e);
-    log_error!(MODULE, "Backup GPT not relocated: {}", e);
-    state.set_warning(Some(e));
-}
-
-/// Writes through the write-through handle; reads through a no-buffering handle so they reach the medium.
-struct WindowsSectorDevice<'a> {
-    writer: &'a std::fs::File,
-    reader: std::fs::File,
-}
-
-impl super::gpt::SectorDevice for WindowsSectorDevice<'_> {
-    fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
-        use std::os::windows::fs::FileExt;
-        // FILE_FLAG_NO_BUFFERING needs a sector-aligned buffer address.
-        let mut aligned = super::AlignedBuf::new(buf.len(), config::flash::MAX_SECTOR_SIZE)?;
-        let mut done = 0;
-        while done < aligned.len() {
-            let n = self
-                .reader
-                .seek_read(&mut aligned[done..], offset + done as u64)?;
-            if n == 0 {
-                return Err(std::io::ErrorKind::UnexpectedEof.into());
-            }
-            done += n;
-        }
-        buf.copy_from_slice(&aligned);
-        Ok(())
-    }
-
-    fn write_at(&mut self, offset: u64, buf: &[u8]) -> std::io::Result<()> {
-        use std::os::windows::fs::FileExt;
-        let mut done = 0;
-        while done < buf.len() {
-            let n = self.writer.seek_write(&buf[done..], offset + done as u64)?;
-            if n == 0 {
-                return Err(std::io::ErrorKind::WriteZero.into());
-            }
-            done += n;
-        }
-        Ok(())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        let mut writer = self.writer;
-        writer.flush()?;
-        flush_device_buffers(self.writer).map_err(std::io::Error::other)
-    }
+    Ok(result)
 }
 
 /// Extracts the disk number from a device path (e.g., `\\.\PhysicalDrive1` -> `1`).
@@ -347,15 +258,10 @@ impl Drop for VolumeLocks {
         log_info!(MODULE, "Releasing {} volume lock(s)...", self.handles.len());
 
         for handle in self.handles.drain(..) {
-            // usize is Send, so the raw handle can cross the thread boundary.
-            let handle_val = handle as usize;
-
-            // Unlock off-thread so a stuck volume can't block the flash from returning.
-            std::thread::spawn(move || unsafe {
-                let h = handle_val as *mut std::ffi::c_void;
-                let mut bytes_ret: u32 = 0;
+            unsafe {
+                let mut bytes_ret = 0;
                 DeviceIoControl(
-                    h,
+                    handle,
                     FSCTL_UNLOCK_VOLUME,
                     std::ptr::null(),
                     0,
@@ -364,11 +270,9 @@ impl Drop for VolumeLocks {
                     &mut bytes_ret,
                     std::ptr::null_mut(),
                 );
-                CloseHandle(h);
-            });
+                CloseHandle(handle);
+            }
         }
-
-        log_info!(MODULE, "Volume lock release initiated");
     }
 }
 
@@ -563,126 +467,6 @@ fn flush_device_buffers(_device: &std::fs::File) -> Result<(), String> {
     Ok(())
 }
 
-/// Verifies written data using sector-aligned reads, required by `FILE_FLAG_NO_BUFFERING` (bypasses OS cache).
-#[cfg(target_os = "windows")]
-fn verify_with_sector_alignment(
-    image_file: &mut std::fs::File,
-    mut device: std::fs::File,
-    state: Arc<FlashState>,
-) -> Result<(), String> {
-    state.is_verifying.store(true, Ordering::SeqCst);
-    state.verified_bytes.store(0, Ordering::SeqCst);
-
-    super::verify::rewind_image(image_file)?;
-
-    let image_size = state.total_bytes.load(Ordering::SeqCst);
-
-    log_info!(
-        MODULE,
-        "Verifying {} bytes ({:.2} GB)",
-        image_size,
-        bytes_to_gb(image_size)
-    );
-
-    let sector_size = get_device_sector_size(&device)?;
-    let chunk_size = config::flash::CHUNK_SIZE;
-    let aligned_chunk_size = (chunk_size / sector_size) * sector_size;
-
-    log_debug!(
-        MODULE,
-        "Sector size: {} bytes, chunk size: {} bytes",
-        sector_size,
-        aligned_chunk_size
-    );
-
-    let mut image_buffer = vec![0u8; aligned_chunk_size];
-    let mut device_buffer = vec![0u8; aligned_chunk_size];
-    let mut verified: u64 = 0;
-
-    let mut tracker = ProgressTracker::new(
-        "Verify",
-        MODULE,
-        image_size,
-        config::logging::WRITE_LOG_INTERVAL_MB,
-    );
-
-    while verified < image_size {
-        if state.is_cancelled.load(Ordering::SeqCst) {
-            return Err(verify_cancelled_err());
-        }
-
-        let remaining = image_size - verified;
-        let read_size = std::cmp::min(aligned_chunk_size as u64, remaining) as usize;
-
-        let image_read =
-            super::fill_chunk(image_file, &mut image_buffer[..read_size]).map_err(|e| {
-                tagged(
-                    TAG_VERIFY_READ_FAILED,
-                    format!("Failed to read image: {}", e),
-                )
-            })?;
-
-        if image_read == 0 {
-            break;
-        }
-
-        // Round the device read up to a whole sector (no-buffering requirement).
-        let device_read_size = super::padded_len(image_read, sector_size);
-
-        let mut total_read = 0;
-        while total_read < device_read_size {
-            let n = device
-                .read(&mut device_buffer[total_read..device_read_size])
-                .map_err(|e| {
-                    tagged(
-                        TAG_VERIFY_READ_FAILED,
-                        format!(
-                            "Failed to read device at byte {}: {}",
-                            verified + total_read as u64,
-                            e
-                        ),
-                    )
-                })?;
-            if n == 0 {
-                break;
-            }
-            total_read += n;
-        }
-
-        if total_read < image_read {
-            return Err(short_read_err(verified, image_read, total_read));
-        }
-
-        if image_buffer[..image_read] != device_buffer[..image_read] {
-            log_error!(MODULE, "Data mismatch at byte {}", verified);
-
-            for i in 0..std::cmp::min(image_read, 16) {
-                if image_buffer[i] != device_buffer[i] {
-                    log_error!(
-                        MODULE,
-                        "First mismatch at offset {}: expected {:02x}, got {:02x}",
-                        i,
-                        image_buffer[i],
-                        device_buffer[i]
-                    );
-                    break;
-                }
-            }
-
-            return Err(data_mismatch_err(verified));
-        }
-
-        verified += image_read as u64;
-        state.verified_bytes.store(verified, Ordering::SeqCst);
-
-        tracker.update(image_read as u64);
-    }
-
-    super::verify::check_verified_length(verified, image_size)?;
-    tracker.finish();
-    Ok(())
-}
-
 /// Size and logical sector size of the opened disk, from the same IOCTL device detection uses.
 #[cfg(target_os = "windows")]
 fn opened_device_geometry(device: &std::fs::File) -> Result<(u64, u64), String> {
@@ -715,60 +499,6 @@ fn opened_device_geometry(device: &std::fs::File) -> Result<(u64, u64), String> 
     let size = u64::try_from(geometry.DiskSize)
         .map_err(|_| "Device reported a negative size".to_string())?;
     Ok((size, u64::from(geometry.Geometry.BytesPerSector)))
-}
-
-/// Retrieves the logical sector size of the device.
-#[cfg(target_os = "windows")]
-fn get_device_sector_size(device: &std::fs::File) -> Result<usize, String> {
-    use std::os::windows::io::AsRawHandle;
-    use windows_sys::Win32::System::Ioctl::IOCTL_DISK_GET_DRIVE_GEOMETRY;
-    use windows_sys::Win32::System::IO::DeviceIoControl;
-
-    #[repr(C)]
-    struct DiskGeometry {
-        cylinders: i64,
-        media_type: u32,
-        tracks_per_cylinder: u32,
-        sectors_per_track: u32,
-        bytes_per_sector: u32,
-    }
-
-    unsafe {
-        let handle = device.as_raw_handle();
-        let mut geometry: DiskGeometry = std::mem::zeroed();
-        let mut bytes_returned: u32 = 0;
-
-        let result = DeviceIoControl(
-            handle as *mut _,
-            IOCTL_DISK_GET_DRIVE_GEOMETRY,
-            std::ptr::null(),
-            0,
-            &mut geometry as *mut _ as *mut _,
-            std::mem::size_of::<DiskGeometry>() as u32,
-            &mut bytes_returned,
-            std::ptr::null_mut(),
-        );
-
-        if result == 0 {
-            log_warn!(MODULE, "Failed to query sector size, using default 512");
-            return Ok(512);
-        }
-
-        let sector_size = geometry.bytes_per_sector as usize;
-
-        if !(config::flash::MIN_SECTOR_SIZE..=config::flash::MAX_SECTOR_SIZE).contains(&sector_size)
-            || !sector_size.is_power_of_two()
-        {
-            log_warn!(
-                MODULE,
-                "Invalid sector size {}, using default 512",
-                sector_size
-            );
-            return Ok(512);
-        }
-
-        Ok(sector_size)
-    }
 }
 
 /// Opens device for writing with write-through caching.

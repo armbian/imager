@@ -54,7 +54,6 @@
     "successHintQdlReady": "设备已可正常启动。",
     "successHintVerifySkipped": "校验已中断，未对写入内容进行检查。",
     "successHintGptSkipped": "镜像已写入，但备份分区表未能移到设备末尾。部分 UEFI 电脑可能无法从中启动。",
-    "successHintFakeCapacity": "这张卡或这个驱动器的实际容量似乎小于标称容量。镜像已写入，但超出实际容量保存的文件会丢失。请更换其他卡或驱动器。",
     "noShaTitle": "没有可用的校验和",
     "noShaMessage": "此镜像没有 SHA 校验和，因此无法校验已写入的数据。烧录仍会继续。",
     "extracting": "正在提取归档文件……",
