@@ -54,7 +54,6 @@
     "successHintQdlReady": "Naprava je pripravljena za zagon.",
     "successHintVerifySkipped": "Preverjanje prekinjeno: zapis ni bil preverjen.",
     "successHintGptSkipped": "Slika je zapisana, vendar varnostne kopije particijske tabele ni bilo mogoče premakniti na konec naprave. Nekateri računalniki UEFI se z nje morda ne bodo zagnali.",
-    "successHintFakeCapacity": "Videti je, da ta kartica ali pogon sprejme manj, kot piše na oznaki. Slika je zapisana, vendar bodo datoteke, shranjene preko dejanske velikosti, izgubljene. Uporabite drugo kartico ali drug pogon.",
     "noShaTitle": "Preverjanje celovitosti ni na voljo",
     "noShaMessage": "Kontrolna vsota SHA za to sliko ni na voljo. Zapisovanje bo nadaljevalo brez preverjanja celovitosti.",
     "extracting": "Razpakiranje arhiva...",

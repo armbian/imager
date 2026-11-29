@@ -54,7 +54,6 @@
     "successHintQdlReady": "Het apparaat is klaar om op te starten.",
     "successHintVerifySkipped": "Controle afgebroken: het schrijven is niet gecontroleerd.",
     "successHintGptSkipped": "De image is geschreven, maar de back-up van de partitietabel kon niet naar het einde van het apparaat worden verplaatst. Sommige UEFI-computers starten er mogelijk niet van op.",
-    "successHintFakeCapacity": "Deze kaart of schijf lijkt minder te bevatten dan op het label staat. De image is geschreven, maar bestanden die voorbij de echte grootte worden opgeslagen, gaan verloren. Gebruik een andere kaart of schijf.",
     "noShaTitle": "Geen checksum beschikbaar",
     "noShaMessage": "Dit image heeft geen SHA-checksum, dus de geschreven data kan niet worden geverifieerd. Het flashen gaat toch door.",
     "extracting": "Archief uitpakken...",

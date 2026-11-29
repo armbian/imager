@@ -12,6 +12,7 @@ interface FlashActionsProps {
   onRetry: () => void;
   onCancel: () => void;
   cancelPending: boolean;
+  actionPending: boolean;
 }
 
 export function FlashActions({
@@ -21,16 +22,17 @@ export function FlashActions({
   onRetry,
   onCancel,
   cancelPending,
+  actionPending,
 }: FlashActionsProps) {
   const { t } = useTranslation();
 
   if (stage === 'complete') {
     return (
       <div className="flash-actions-inline">
-        <button className="btn btn-secondary" onClick={onBack}>
+        <button className="btn btn-secondary" onClick={onBack} disabled={actionPending}>
           {t('flash.flashAnother')}
         </button>
-        <button className="btn btn-primary" onClick={onComplete}>
+        <button className="btn btn-primary" onClick={onComplete} disabled={actionPending}>
           {t('flash.done')}
         </button>
       </div>
@@ -40,10 +42,10 @@ export function FlashActions({
   if (stage === 'error') {
     return (
       <div className="flash-actions-inline">
-        <button className="btn btn-secondary" onClick={onBack}>
+        <button className="btn btn-secondary" onClick={onBack} disabled={actionPending}>
           {t('flash.cancel')}
         </button>
-        <button className="btn btn-primary" onClick={onRetry}>
+        <button className="btn btn-primary" onClick={onRetry} disabled={actionPending}>
           <RotateCcw size={16} />
           {t('flash.retry')}
         </button>

@@ -1,256 +1,303 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-//! Shared verification logic for all platforms.
+//! Shared verification of the exact bytes streamed to the device.
 
-#![allow(dead_code)]
+use std::io;
+#[cfg(any(test, not(target_os = "windows")))]
+use std::io::Read;
+use std::sync::atomic::Ordering;
+
+use sha2::{Digest, Sha256};
 
 use crate::config;
-use crate::utils::{bytes_to_gb, tagged, ProgressTracker, TAG_CANCELLED, TAG_IMAGE_INVALID};
+use crate::utils::{tagged, ProgressTracker, TAG_CANCELLED};
 use crate::{log_error, log_info};
-use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
-use std::sync::atomic::Ordering;
-use std::sync::Arc;
 
-use super::FlashState;
+use super::gpt::{Capture, DeviceGeometry, Plan};
+use super::{FlashResult, FlashState, FlashWarning};
 
 const MODULE: &str = "flash::verify";
 
 pub(crate) const TAG_VERIFY_MISMATCH: &str = "[VERIFY_MISMATCH]";
 pub(crate) const TAG_VERIFY_READ_FAILED: &str = "[VERIFY_READ_FAILED]";
-pub(crate) const VERIFY_CANCELLED: &str = "Verification cancelled";
+const VERIFY_CANCELLED: &str = "Verification cancelled";
 
 pub(crate) fn verify_cancelled_err() -> String {
     tagged(TAG_CANCELLED, VERIFY_CANCELLED)
 }
 
-pub(crate) fn is_verify_cancel(e: &str) -> bool {
-    e == verify_cancelled_err()
-}
-
+#[cfg(debug_assertions)]
 pub(crate) fn data_mismatch_err(offset: u64) -> String {
     tagged(
         TAG_VERIFY_MISMATCH,
-        format!("Verification failed: data mismatch at byte {}", offset),
+        format!("Verification failed: data mismatch at byte {offset}"),
     )
 }
 
-/// The device returned fewer bytes than the image chunk it is compared with.
-pub(crate) fn short_read_err(offset: u64, expected: usize, got: usize) -> String {
-    let e = tagged(
-        TAG_VERIFY_MISMATCH,
-        format!(
-            "Verification failed: size mismatch at byte {} (expected {}, got {})",
-            offset, expected, got
-        ),
-    );
-    log_error!(MODULE, "{}", e);
-    e
+pub(crate) fn read_failed_err(offset: u64, e: impl std::fmt::Display) -> String {
+    tagged(
+        TAG_VERIFY_READ_FAILED,
+        format!("Failed to read device at byte {offset}: {e}"),
+    )
 }
 
-/// Verification reader trait for platform-specific device reading
-pub trait VerificationReader: Read + Send {}
+pub(crate) struct ImageStream {
+    size: u64,
+    offset: u64,
+    digest: Sha256,
+    gpt: Option<Capture>,
+}
 
-impl<T: Read + Send> VerificationReader for T {}
+impl ImageStream {
+    pub(crate) fn new(size: u64, geometry: DeviceGeometry) -> Self {
+        Self {
+            size,
+            offset: 0,
+            digest: Sha256::new(),
+            gpt: Capture::new(size, geometry),
+        }
+    }
 
-/// Seek the image handle the writer used back to its start for the read-back.
-pub(crate) fn rewind_image(image_file: &mut File) -> Result<(), String> {
-    image_file
-        .seek(SeekFrom::Start(0))
-        .map(|_| ())
-        .map_err(|e| {
-            tagged(
-                TAG_VERIFY_READ_FAILED,
-                format!("Failed to rewind image for verification: {}", e),
-            )
+    pub(crate) fn update(&mut self, data: &[u8]) {
+        let end = self.offset.saturating_add(data.len() as u64);
+        if end <= self.size {
+            self.digest.update(data);
+            if let Some(gpt) = &mut self.gpt {
+                gpt.update(self.offset, data);
+            }
+        }
+        self.offset = end;
+    }
+
+    pub(crate) fn finish(self) -> Result<WrittenImage, String> {
+        let Self {
+            size,
+            offset,
+            digest,
+            gpt,
+        } = self;
+        if offset != size || size == 0 {
+            return Err(super::image_length_changed_err(offset, size));
+        }
+        Ok(WrittenImage {
+            size,
+            digest: digest.finalize().into(),
+            gpt,
         })
+    }
 }
 
-/// Refuse a verification with nothing to compare, or one where the image ended early.
-pub(crate) fn check_verified_length(verified: u64, image_size: u64) -> Result<(), String> {
-    let e = if image_size == 0 {
-        tagged(TAG_IMAGE_INVALID, "nothing to verify: image length is 0")
-    } else if verified < image_size {
-        super::image_length_changed_err(verified, image_size)
-    } else {
-        return Ok(());
-    };
-    log_error!(MODULE, "Verification failed: {}", e);
-    Err(e)
+pub(crate) struct WrittenImage {
+    size: u64,
+    digest: [u8; 32],
+    gpt: Option<Capture>,
 }
 
-/// Verify written data by comparing the image, read from its start, against a device reader.
-pub fn verify_data<I: Read, R: Read>(
-    image_file: &mut I,
-    device_reader: &mut R,
-    state: Arc<FlashState>,
-) -> Result<(), String> {
+pub(crate) struct VerifiedImage(WrittenImage);
+
+impl VerifiedImage {
+    pub(crate) fn native_result(self) -> FlashResult {
+        if self.plan().is_some() {
+            log_info!(MODULE, "Backup GPT left unchanged: the native device handle is not qualified for relocation");
+            return FlashResult {
+                warning: Some(FlashWarning::GptRelocateSkipped),
+            };
+        }
+        FlashResult::default()
+    }
+
+    fn plan(self) -> Option<Plan> {
+        match self.0.gpt?.plan() {
+            Ok(plan) => Some(plan),
+            Err(reason) => {
+                log_info!(MODULE, "Backup GPT left unchanged: {reason}");
+                None
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn into_relocation(self) -> (u64, [u8; 32], Option<Plan>) {
+        (self.0.size, self.0.digest, self.plan())
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn verify_data<R: Read>(
+    image: WrittenImage,
+    device: &mut R,
+    state: &FlashState,
+) -> Result<VerifiedImage, String> {
+    let mut buffer = vec![0; config::flash::CHUNK_SIZE];
+    verify_with(image, state, &mut buffer, 1, |_, buf| {
+        device.read_exact(buf)
+    })
+}
+
+pub(crate) fn verify_with(
+    image: WrittenImage,
+    state: &FlashState,
+    buffer: &mut [u8],
+    sector: usize,
+    mut read: impl FnMut(u64, &mut [u8]) -> io::Result<()>,
+) -> Result<VerifiedImage, String> {
+    debug_assert!(!buffer.is_empty() && buffer.len().is_multiple_of(sector));
     state.is_verifying.store(true, Ordering::SeqCst);
     state.verified_bytes.store(0, Ordering::SeqCst);
 
-    let chunk_size = config::flash::CHUNK_SIZE;
-    let mut image_buffer = vec![0u8; chunk_size];
-    let mut device_buffer = vec![0u8; chunk_size];
-    let mut verified: u64 = 0;
-
-    let image_size = state.total_bytes.load(Ordering::SeqCst);
-
+    let mut digest = Sha256::new();
+    let mut verified = 0;
     let mut tracker = ProgressTracker::new(
         "Verify",
         MODULE,
-        image_size,
+        image.size,
         config::logging::WRITE_LOG_INTERVAL_MB,
     );
-
     log_info!(
         MODULE,
-        "Starting verification of {} bytes ({:.2} GB)",
-        image_size,
-        bytes_to_gb(image_size)
+        "Starting verification of {} written bytes",
+        image.size
     );
-
-    while verified < image_size {
+    while verified < image.size {
         if state.is_cancelled.load(Ordering::SeqCst) {
             return Err(verify_cancelled_err());
         }
-
-        let to_read = std::cmp::min(chunk_size as u64, image_size - verified) as usize;
-
-        let image_read = image_file.read(&mut image_buffer[..to_read]).map_err(|e| {
-            tagged(
-                TAG_VERIFY_READ_FAILED,
-                format!("Failed to read image: {}", e),
-            )
-        })?;
-
-        if image_read == 0 {
-            break;
-        }
-
-        // Read the matching byte count back from the device.
-        let mut device_read = 0;
-        while device_read < image_read {
-            let n = device_reader
-                .read(&mut device_buffer[device_read..image_read])
-                .map_err(|e| {
-                    tagged(
-                        TAG_VERIFY_READ_FAILED,
-                        format!("Failed to read device: {}", e),
-                    )
-                })?;
-            if n == 0 {
-                break;
+        let count = (image.size - verified).min(buffer.len() as u64) as usize;
+        let padded = super::padded_len(count, sector);
+        read(verified, &mut buffer[..padded]).map_err(|e| {
+            if e.kind() == io::ErrorKind::UnexpectedEof {
+                tagged(
+                    TAG_VERIFY_MISMATCH,
+                    format!("Short device read at byte {verified}: expected {padded} bytes"),
+                )
+            } else {
+                read_failed_err(verified, e)
             }
-            device_read += n;
+        })?;
+        digest.update(&buffer[..count]);
+        verified += count as u64;
+        if verified < image.size {
+            state.verified_bytes.store(verified, Ordering::SeqCst);
         }
-
-        if device_read != image_read {
-            return Err(short_read_err(verified, image_read, device_read));
-        }
-
-        if image_buffer[..image_read] != device_buffer[..device_read] {
-            log_error!(
-                MODULE,
-                "Verification failed: data mismatch at byte {}",
-                verified
-            );
-            return Err(data_mismatch_err(verified));
-        }
-
-        verified += image_read as u64;
-        state.verified_bytes.store(verified, Ordering::SeqCst);
-
-        tracker.update(image_read as u64);
+        tracker.update(count as u64);
     }
-
-    check_verified_length(verified, image_size)?;
+    if state.is_cancelled.load(Ordering::SeqCst) {
+        return Err(verify_cancelled_err());
+    }
+    let actual: [u8; 32] = digest.finalize().into();
+    if actual != image.digest {
+        let error = tagged(
+            TAG_VERIFY_MISMATCH,
+            "Device read-back does not match the SHA-256 digest of the written image",
+        );
+        log_error!(MODULE, "{}", error);
+        return Err(error);
+    }
+    state.verified_bytes.store(verified, Ordering::SeqCst);
     tracker.finish();
-    Ok(())
+    Ok(VerifiedImage(image))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Cursor, Error};
+    use std::io::Cursor;
 
-    fn run_with_total(
-        image: &[u8],
-        total: u64,
-        device: &mut impl Read,
-        cancelled: bool,
-    ) -> Result<(), String> {
-        let state = Arc::new(FlashState::new());
-        state.total_bytes.store(total, Ordering::SeqCst);
-        state.is_cancelled.store(cancelled, Ordering::SeqCst);
-        verify_data(&mut Cursor::new(image.to_vec()), device, state)
-    }
-
-    fn run(image: &[u8], device: &mut impl Read, cancelled: bool) -> Result<(), String> {
-        run_with_total(image, image.len() as u64, device, cancelled)
-    }
-
-    struct FailingReader;
-
-    impl Read for FailingReader {
-        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
-            Err(Error::other("boom"))
+    fn stream(image: &[u8], size: u64) -> ImageStream {
+        let mut stream = ImageStream::new(
+            size,
+            DeviceGeometry {
+                size,
+                sector_size: 512,
+            },
+        );
+        for chunk in image.chunks(17) {
+            stream.update(chunk);
         }
+        stream
+    }
+
+    fn verify(
+        stream: ImageStream,
+        read: impl FnMut(u64, &mut [u8]) -> io::Result<()>,
+    ) -> Result<VerifiedImage, String> {
+        verify_with(stream.finish()?, &FlashState::new(), &mut [0; 512], 1, read)
     }
 
     #[test]
-    fn matching_data_passes() {
-        assert!(run(&[7u8; 1024], &mut Cursor::new(vec![7u8; 1024]), false).is_ok());
+    fn verifies_exact_stream_across_chunk_boundaries() {
+        let bytes = vec![7; 1000];
+        let mut device = Cursor::new(&bytes);
+        assert!(verify(stream(&bytes, 1000), |_, buf| device.read_exact(buf)).is_ok());
     }
 
     #[test]
-    fn data_mismatch_is_tagged() {
-        let err = run(&[7u8; 1024], &mut Cursor::new(vec![8u8; 1024]), false).unwrap_err();
-        assert_eq!(
-            err,
-            "[VERIFY_MISMATCH] Verification failed: data mismatch at byte 0"
+    fn mutable_source_cannot_redefine_expected_device_content() {
+        let mut image = vec![7; 1000];
+        let written = stream(&image, 1000);
+        image[980] = 8;
+        let mut device = Cursor::new(&image);
+        assert!(
+            matches!(verify(written, |_, buf| device.read_exact(buf)), Err(e) if e.starts_with(TAG_VERIFY_MISMATCH))
         );
     }
 
     #[test]
-    fn short_device_is_tagged_size_mismatch() {
-        let err = run(&[7u8; 1024], &mut Cursor::new(vec![7u8; 10]), false).unwrap_err();
-        assert!(err.starts_with(TAG_VERIFY_MISMATCH), "{err}");
-        assert!(err.contains("size mismatch at byte 0 (expected 1024, got 10)"));
+    fn short_stream_and_short_device_are_refused() {
+        let mut device = Cursor::new([7; 10]);
+        for bytes in [0, 10, 1001] {
+            assert!(
+                matches!(stream(&vec![7; bytes], 1000).finish(), Err(e) if e.starts_with(crate::utils::TAG_IMAGE_INVALID))
+            );
+        }
+        assert!(
+            matches!(verify(stream(&[7; 1000], 1000), |_, buf| device.read_exact(buf)), Err(e) if e.starts_with(TAG_VERIFY_MISMATCH))
+        );
     }
 
     #[test]
-    fn device_read_failure_is_tagged() {
-        let err = run(&[7u8; 1024], &mut FailingReader, false).unwrap_err();
-        assert_eq!(err, "[VERIFY_READ_FAILED] Failed to read device: boom");
+    fn read_error_is_distinct_from_mismatch() {
+        assert!(
+            matches!(verify(stream(&[7; 10], 10), |_, _| Err(io::Error::other("boom"))), Err(e) if e.starts_with(TAG_VERIFY_READ_FAILED))
+        );
     }
 
     #[test]
-    fn image_read_failure_is_tagged() {
-        let state = Arc::new(FlashState::new());
-        state.total_bytes.store(1024, Ordering::SeqCst);
-        let err =
-            verify_data(&mut FailingReader, &mut Cursor::new(vec![7u8; 1024]), state).unwrap_err();
-        assert_eq!(err, "[VERIFY_READ_FAILED] Failed to read image: boom");
+    fn cancellation_while_reading_last_chunk_never_issues_proof() {
+        let state = FlashState::new();
+        let result = verify_with(
+            stream(&[7; 10], 10).finish().unwrap(),
+            &state,
+            &mut [0; 512],
+            1,
+            |_, buf| {
+                buf.fill(7);
+                state.request_cancel();
+                Ok(())
+            },
+        );
+        assert!(matches!(result, Err(e) if e == verify_cancelled_err()));
     }
 
     #[test]
-    fn an_image_shorter_than_the_written_length_fails() {
-        let err = run_with_total(&[7u8; 1024], 4096, &mut Cursor::new(vec![7u8; 4096]), false)
-            .unwrap_err();
-        assert!(err.starts_with(TAG_IMAGE_INVALID), "{err}");
-        assert!(err.contains("delivered 1024 bytes, expected 4096"), "{err}");
-    }
-
-    #[test]
-    fn nothing_to_verify_is_refused() {
-        let err = run_with_total(&[], 0, &mut Cursor::new(Vec::new()), false).unwrap_err();
-        assert!(err.starts_with(TAG_IMAGE_INVALID), "{err}");
-    }
-
-    #[test]
-    fn cancel_is_tagged_and_still_says_cancelled() {
-        let err = run(&[7u8; 1024], &mut Cursor::new(vec![7u8; 1024]), true).unwrap_err();
-        assert_eq!(err, "[CANCELLED] Verification cancelled");
+    fn partial_sector_verifies_only_the_streamed_bytes_after_complete_physical_read() {
+        let mut calls = Vec::new();
+        let result = verify_with(
+            stream(&[7; 520], 520).finish().unwrap(),
+            &FlashState::new(),
+            &mut [0; 512],
+            512,
+            |offset, buf| {
+                calls.push((offset, buf.len()));
+                buf.fill(7);
+                if offset == 512 {
+                    buf[8..].fill(0);
+                }
+                Ok(())
+            },
+        );
+        assert!(result.is_ok());
+        assert_eq!(calls, [(0, 512), (512, 512)]);
     }
 }

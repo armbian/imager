@@ -54,7 +54,6 @@
     "successHintQdlReady": "The device is ready to boot.",
     "successHintVerifySkipped": "Verification stopped, so the write wasn't checked.",
     "successHintGptSkipped": "The image was written, but its backup partition table couldn't be moved to the end of the device. Some UEFI computers may not boot from it.",
-    "successHintFakeCapacity": "This card or drive seems to hold less than its label says. The image was written, but files saved past its real size will be lost. Use a different card or drive.",
     "noShaTitle": "No checksum available",
     "noShaMessage": "This image has no SHA checksum, so the written data can't be verified. Flashing will continue anyway.",
     "extracting": "Extracting archive...",

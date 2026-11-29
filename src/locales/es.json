@@ -54,7 +54,6 @@
     "successHintQdlReady": "El dispositivo está listo para arrancar.",
     "successHintVerifySkipped": "Verificación interrumpida: la escritura no se comprobó.",
     "successHintGptSkipped": "La imagen se escribió, pero no se pudo mover su tabla de particiones de respaldo al final del dispositivo. Algunos equipos UEFI podrían no arrancar desde él.",
-    "successHintFakeCapacity": "Esta tarjeta o unidad parece tener menos capacidad de la que indica su etiqueta. La imagen se escribió, pero los archivos guardados más allá de su tamaño real se perderán. Usa otra tarjeta o unidad.",
     "noShaTitle": "No hay suma de verificación",
     "noShaMessage": "Esta imagen no tiene suma de verificación SHA, así que no se pueden comprobar los datos escritos. La escritura continuará de todos modos.",
     "extracting": "Extrayendo archivo...",

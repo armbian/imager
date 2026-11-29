@@ -51,13 +51,15 @@ export function FlashProgress({
     verifyAborted,
     warning,
     cancelPending,
+    actionPending,
     cancelledAfterWrite,
     handleCancel,
     handleRetry,
     handleBack,
+    handleComplete,
     handleShaWarningConfirm,
     handleShaWarningCancel,
-  } = useFlashOperation({ image, device, soc: board.soc, boardSlug: board.slug, autoconfig, onBack });
+  } = useFlashOperation({ image, device, soc: board.soc, boardSlug: board.slug, autoconfig, onBack, onComplete });
 
   useEffect(() => {
     getCachedBoardImage(board.slug)
@@ -79,8 +81,8 @@ export function FlashProgress({
   const isCancelled = stage === 'cancelled';
   const isComplete = stage === 'complete';
   const showHeader = stage !== 'authorizing' && !isError && !isCancelled;
-  const settled = isError || isCancelled || isComplete;
-  const settledExit = useEffectEvent(() => (isComplete ? onComplete : handleBack));
+  const settled = (isError || isCancelled || isComplete) && !actionPending;
+  const settledExit = useEffectEvent(() => (isComplete ? handleComplete : handleBack));
 
   useEffect(() => {
     if (!settled || !onSettledChange) return;
@@ -208,11 +210,12 @@ export function FlashProgress({
 
             <FlashActions
               stage={stage}
-              onComplete={onComplete}
+              onComplete={handleComplete}
               onBack={handleBack}
               onRetry={handleRetry}
               onCancel={handleCancel}
               cancelPending={cancelPending}
+              actionPending={actionPending}
             />
           </div>
         </div>
@@ -222,9 +225,15 @@ export function FlashProgress({
           error={error || ''}
           onRetry={handleRetry}
           onCancel={handleBack}
+          actionsDisabled={actionPending}
         />
       ) : isCancelled ? (
-        <FlashCancelled partlyWritten={cancelledAfterWrite} onRetry={handleRetry} onBack={handleBack} />
+        <FlashCancelled
+          partlyWritten={cancelledAfterWrite}
+          onRetry={handleRetry}
+          onBack={handleBack}
+          actionsDisabled={actionPending}
+        />
       ) : (
         // Authorizing (pkexec): narrow centered status column.
         <div className="flash-fallback">
@@ -235,11 +244,12 @@ export function FlashProgress({
 
           <FlashActions
             stage={stage}
-            onComplete={onComplete}
+            onComplete={handleComplete}
             onBack={handleBack}
             onRetry={handleRetry}
             onCancel={handleCancel}
             cancelPending={cancelPending}
+            actionPending={actionPending}
           />
         </div>
       )}

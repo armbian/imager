@@ -15,9 +15,9 @@ use std::sync::Arc;
 use crate::config;
 use crate::devices::{device_changed_error, FlashTarget, TAG_INVALID_PATH};
 use crate::flash::gpt::DeviceGeometry;
+use crate::flash::verify::{verify_data, ImageStream};
 use crate::flash::{
-    finalize_gpt, may_finalize, open_image, reject_simulated, sync_device, unmount_device,
-    FileSectorDevice, FlashState,
+    open_image, reject_simulated, sync_device, unmount_device, FlashResult, FlashState,
 };
 use crate::utils::{bytes_to_gb, ProgressTracker};
 use crate::{log_debug, log_error, log_info, log_warn};
@@ -89,7 +89,7 @@ fn open_device_direct(device_path: &str) -> Result<File, String> {
         .map_err(|e| format!("Failed to open device {}: {}", device_path, e))
 }
 
-/// Logical sector size from BLKSSZGET; 0 (relocation skips) when the ioctl fails.
+/// Logical sector size from BLKSSZGET, or 0 if unavailable.
 fn logical_sector_size(device: &File) -> u64 {
     let mut size: libc::c_int = 0;
     if unsafe { libc::ioctl(device.as_raw_fd(), libc::BLKSSZGET, &mut size) } != 0 {
@@ -133,7 +133,7 @@ pub async fn flash_image(
     target: &FlashTarget,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     reject_simulated(target.path())?;
     let device_path = target.path();
     state.reset_progress();
@@ -154,7 +154,8 @@ pub async fn flash_image(
     ));
 
     // Opened after the unmount: a handle on the target's own filesystem would keep it busy and mounted.
-    let (mut image_file, image_size) = open_image(image_path)?;
+    let (image_file, image_size) = open_image(image_path)?;
+    let mut image_reader = image_file.take(image_size);
 
     state.total_bytes.store(image_size, Ordering::SeqCst);
 
@@ -183,6 +184,16 @@ pub async fn flash_image(
         }
     };
 
+    crate::flash::check_capacity(image_size, device_size)?;
+    let mut image_stream = verify.then(|| {
+        ImageStream::new(
+            image_size,
+            DeviceGeometry {
+                size: device_size,
+                sector_size: logical_sector_size(&device),
+            },
+        )
+    });
     let device_fd = device.as_raw_fd();
 
     state.ensure_not_cancelled()?;
@@ -207,7 +218,7 @@ pub async fn flash_image(
     loop {
         state.ensure_not_cancelled()?;
 
-        let bytes_read = image_file
+        let bytes_read = image_reader
             .read(&mut buffer)
             .map_err(|e| format!("Failed to read image: {}", e))?;
 
@@ -220,6 +231,9 @@ pub async fn flash_image(
             return Err(crate::flash::write_failed_err(written, e));
         }
 
+        if let Some(stream) = &mut image_stream {
+            stream.update(&buffer[..bytes_read]);
+        }
         written += bytes_read as u64;
         bytes_since_sync += bytes_read as u64;
 
@@ -252,44 +266,22 @@ pub async fn flash_image(
     crate::flash::fsync_checked(device_fd, written)?;
     sync_device(device_path);
 
-    let verified = if verify {
-        log_info!(MODULE, "Starting verification...");
-        state.is_verifying.store(true, Ordering::SeqCst);
-        state.verified_bytes.store(0, Ordering::SeqCst);
-
-        // Drop page cache so verification reads from the device, not cached data
+    state.written_bytes.store(written, Ordering::SeqCst);
+    let result = if let Some(stream) = image_stream {
+        // This is a cache hint for the legacy verification, not a GPT relocation guarantee.
         unsafe {
             libc::posix_fadvise(device_fd, 0, image_size as i64, libc::POSIX_FADV_DONTNEED);
         }
-
         device
             .seek(SeekFrom::Start(0))
-            .map_err(|e| format!("Failed to seek device: {}", e))?;
-
-        verify_written_data(&mut image_file, &mut device, state.clone())
+            .map_err(|e| crate::flash::verify::read_failed_err(0, e))?;
+        verify_data(stream.finish()?, &mut device, &state)?.native_result()
     } else {
-        Ok(())
+        FlashResult::default()
     };
-    if !may_finalize(&verified) {
-        return verified;
-    }
-
-    let geometry = DeviceGeometry {
-        size: device_size,
-        sector_size: logical_sector_size(&device),
-    };
-    finalize_gpt(
-        &mut FileSectorDevice(&device),
-        &mut image_file,
-        image_size,
-        geometry,
-        &state,
-    )?;
-    sync_device(device_path);
-    verified?;
 
     log_info!(MODULE, "Flash complete!");
-    Ok(())
+    Ok(result)
 }
 
 /// Zero the first portion of the device to wipe the old partition table.
@@ -320,14 +312,4 @@ fn quick_erase(device: &mut File) -> Result<(), String> {
 
     log_debug!(MODULE, "Quick erase complete");
     Ok(())
-}
-
-/// Verify written data
-fn verify_written_data(
-    image_file: &mut File,
-    device: &mut File,
-    state: Arc<FlashState>,
-) -> Result<(), String> {
-    crate::flash::verify::rewind_image(image_file)?;
-    crate::flash::verify::verify_data(image_file, device, state)
 }

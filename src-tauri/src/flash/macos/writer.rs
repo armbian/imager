@@ -4,7 +4,7 @@
 //! macOS device writer: opens devices via authopen authorization and writes data.
 
 use std::fs::File;
-use std::io::{BufReader, Write};
+use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::FileTypeExt;
 use std::os::unix::io::{AsRawFd, FromRawFd};
 use std::path::Path;
@@ -14,15 +14,14 @@ use std::sync::Arc;
 use crate::config;
 use crate::devices::{device_changed_error, FlashTarget, TAG_INVALID_PATH};
 use crate::flash::gpt::DeviceGeometry;
+use crate::flash::verify::{verify_data, ImageStream};
 use crate::flash::{
-    finalize_gpt, may_finalize, open_image, reject_simulated, sync_device, unmount_device,
-    FileSectorDevice, FlashState,
+    open_image, reject_simulated, sync_device, unmount_device, FlashResult, FlashState,
 };
 use crate::utils::{bytes_to_gb, ProgressTracker};
 use crate::{log_debug, log_error, log_info};
 
-use super::authorization::{free_authorization, SAVED_AUTH};
-use super::bindings::AuthorizationRef;
+use super::authorization::{raw_device_path, SavedAuthorization};
 
 const MODULE: &str = "flash::macos::writer";
 
@@ -33,46 +32,16 @@ const SECTOR_SIZE: usize = 512;
 const DKIOCGETBLOCKSIZE: libc::c_ulong = 0x4004_6418;
 const DKIOCGETBLOCKCOUNT: libc::c_ulong = 0x4008_6419;
 
-/// Wrapper to make auth_ref Send safe
-pub struct SendableAuthRef(pub AuthorizationRef);
-unsafe impl Send for SendableAuthRef {}
-
-/// Result of opening device - includes auth_ref that must be kept alive
-pub struct OpenDeviceResult {
-    pub file: File,
-    pub auth_ref: SendableAuthRef,
-}
-
-/// Open device using the authorization saved before flash `generation` began
-pub fn open_device_with_saved_auth(
+fn open_device_with_saved_auth(
     device_path: &str,
-    generation: u64,
-) -> Result<OpenDeviceResult, String> {
-    let mut saved_guard = SAVED_AUTH.lock().unwrap();
-    // A newer authorization belongs to a later flash: leave it for that one.
-    if !saved_guard
-        .as_ref()
-        .is_some_and(|auth| crate::flash::saved_before(auth.saved_at, generation))
-    {
-        return Err("No authorization saved - call request_authorization first".to_string());
-    }
-    let Some(auth) = saved_guard.take() else {
-        return Err("No authorization saved - call request_authorization first".to_string());
-    };
-
+    auth: &SavedAuthorization,
+) -> Result<File, String> {
     if auth.device_path != device_path {
-        // Restore the saved auth before bailing.
-        *saved_guard = Some(auth);
         return Err(format!(
             "Authorization mismatch: saved for {} but trying to open {}",
-            saved_guard.as_ref().unwrap().device_path,
-            device_path
+            auth.device_path, device_path
         ));
     }
-
-    let external_form = auth.external_form;
-    let auth_ref = auth.auth_ref.0;
-    drop(saved_guard); // Release lock before fork
 
     let result = unsafe {
         // Socket pair receives the device fd back from authopen via SCM_RIGHTS.
@@ -137,8 +106,8 @@ pub fn open_device_with_saved_auth(
         log_debug!(MODULE, "Sending saved authorization to authopen");
         libc::write(
             stdin_pipe[1],
-            external_form.bytes.as_ptr() as *const libc::c_void,
-            external_form.bytes.len(),
+            auth.external_form.bytes.as_ptr() as *const libc::c_void,
+            auth.external_form.bytes.len(),
         );
         libc::close(stdin_pipe[1]);
 
@@ -206,10 +175,7 @@ pub fn open_device_with_saved_auth(
         }
 
         log_debug!(MODULE, "Successfully received fd: {}", fd);
-        OpenDeviceResult {
-            file: File::from_raw_fd(fd),
-            auth_ref: SendableAuthRef(auth_ref),
-        }
+        File::from_raw_fd(fd)
     };
 
     Ok(result)
@@ -283,18 +249,21 @@ fn check_opened_device(device: &File, target: &FlashTarget) -> Result<DeviceGeom
 }
 
 /// Flash an image to a block device on macOS
-pub async fn flash_image(
+pub(crate) async fn flash_image(
     image_path: &Path,
     target: &FlashTarget,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+    authorization: Option<SavedAuthorization>,
+) -> Result<FlashResult, String> {
     reject_simulated(target.path())?;
     let device_path = target.path();
     state.reset_progress();
 
     // rdisk is the raw, unbuffered device, much faster to write than disk.
-    let raw_device = device_path.replace("/dev/disk", "/dev/rdisk");
+    let raw_device = raw_device_path(device_path);
+    let authorization = authorization
+        .ok_or_else(|| "No authorization saved - call request_authorization first".to_owned())?;
 
     unmount_device(device_path)?;
 
@@ -310,15 +279,10 @@ pub async fn flash_image(
 
     // Reuse the auth captured earlier, so no dialog appears now.
     log_debug!(MODULE, "Opening device with saved authorization");
-    let open_result = open_device_with_saved_auth(&raw_device, state.session_generation())?;
-    let mut device = open_result.file;
+    let mut device = open_device_with_saved_auth(&raw_device, &authorization)?;
     let device_fd = device.as_raw_fd();
-    let auth_ref_wrapper = open_result.auth_ref;
 
-    log_debug!(MODULE, "Keeping authorization ref alive during flash");
-
-    // Delegate to an inner fn so we can always free the auth ref afterward.
-    let result = match check_opened_device(&device, target) {
+    match check_opened_device(&device, target) {
         Ok(geometry) => {
             do_flash_work(
                 &mut image_file,
@@ -336,15 +300,7 @@ pub async fn flash_image(
             log_error!(MODULE, "Refusing to write {}: {}", device_path, e);
             Err(e)
         }
-    };
-
-    drop(device);
-
-    unsafe {
-        free_authorization(auth_ref_wrapper.0);
     }
-
-    result
 }
 
 #[cfg(debug_assertions)]
@@ -354,7 +310,7 @@ pub(crate) async fn flash_to_vdisk(
     mut file: File,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     let metadata = file
         .metadata()
         .map_err(|e| format!("Failed to stat virtual disk {label}: {e}"))?;
@@ -406,13 +362,16 @@ async fn do_flash_work(
     geometry: DeviceGeometry,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
+    crate::flash::check_capacity(image_size, geometry.size)?;
     state.ensure_not_cancelled()?;
     quick_erase(device, device_fd)?;
 
     let chunk_size = config::flash::CHUNK_SIZE;
     let mut buffer = vec![0u8; chunk_size];
     let mut written: u64 = 0;
+    let mut image_reader = image_file.take(image_size);
+    let mut image_stream = verify.then(|| ImageStream::new(image_size, geometry));
 
     let mut tracker = ProgressTracker::new(
         "Write",
@@ -431,7 +390,7 @@ async fn do_flash_work(
     loop {
         state.ensure_not_cancelled()?;
 
-        let bytes_read = crate::flash::fill_chunk(image_file, &mut buffer)
+        let bytes_read = crate::flash::fill_chunk(&mut image_reader, &mut buffer)
             .map_err(|e| format!("Failed to read image: {}", e))?;
 
         if bytes_read == 0 {
@@ -467,6 +426,9 @@ async fn do_flash_work(
             return Err(crate::flash::write_failed_err(written, e));
         }
 
+        if let Some(stream) = &mut image_stream {
+            stream.update(&buffer[..bytes_read]);
+        }
         // Count real image bytes, not the sector padding.
         written += bytes_read as u64;
         state.written_bytes.store(written, Ordering::SeqCst);
@@ -493,46 +455,19 @@ async fn do_flash_work(
     crate::flash::fsync_checked(device_fd, written)?;
     sync_device(device_path);
 
-    // Verification and the GPT relocation reuse the same fd, so no extra auth prompt.
-    let verified = if verify {
-        log_info!(MODULE, "Starting verification");
-        verify_written_data(image_file, device, device_fd, state.clone())
+    let result = if let Some(stream) = image_stream {
+        device
+            .seek(SeekFrom::Start(0))
+            .map_err(|e| crate::flash::verify::read_failed_err(0, e))?;
+        // BufReader keeps the final raw-device read sector-aligned.
+        let mut reader = BufReader::with_capacity(config::flash::CHUNK_SIZE, &*device);
+        verify_data(stream.finish()?, &mut reader, &state)?.native_result()
     } else {
-        Ok(())
+        FlashResult::default()
     };
-    if !may_finalize(&verified) {
-        return verified;
-    }
-
-    finalize_gpt(
-        &mut FileSectorDevice(device),
-        image_file,
-        image_size,
-        geometry,
-        &state,
-    )?;
-    sync_device(device_path);
-    verified?;
 
     log_info!(MODULE, "Flash complete!");
-    Ok(())
-}
-
-/// Verify written data by reading back and comparing.
-fn verify_written_data(
-    image_file: &mut File,
-    device: &mut File,
-    device_fd: i32,
-    state: Arc<FlashState>,
-) -> Result<(), String> {
-    unsafe {
-        libc::lseek(device_fd, 0, libc::SEEK_SET);
-    }
-
-    // BufReader keeps raw-device reads sector-aligned, avoiding EINVAL on the final read.
-    let mut buf_reader = BufReader::with_capacity(config::flash::CHUNK_SIZE, &*device);
-    crate::flash::verify::rewind_image(image_file)?;
-    crate::flash::verify::verify_data(image_file, &mut buf_reader, state)
+    Ok(result)
 }
 
 #[cfg(all(test, debug_assertions))]
@@ -633,44 +568,31 @@ mod tests {
         let (disk, file) = vdisk(dir, 16 * 1024 * 1024);
         let before: Vec<u8> = (0..16 * 1024 * 1024).map(|i| (i % 5) as u8 + 1).collect();
         std::fs::write(&disk, &before).unwrap();
-        let state = Arc::new(FlashState::new());
-        let old = state.begin_session().await.unwrap();
-        state.cancel();
-        let next = {
-            let state = state.clone();
-            tokio::spawn(async move { state.begin_session().await })
-        };
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        let sessions = Arc::new(crate::flash::FlashSessions::default());
+        let old = sessions
+            .register(Some("old".into()))
+            .unwrap()
+            .acquire()
+            .await
+            .unwrap();
+        let state = old.state();
+        sessions.cancel(Some("old".into())).unwrap();
+        let next = sessions.register(Some("next".into())).unwrap();
+        let next = tokio::spawn(next.acquire());
+        assert!(!next.is_finished());
 
         let err = flash_to_vdisk(&image, "test", file, state.clone(), false)
             .await
             .unwrap_err();
         drop(old);
-        let next = next.await.unwrap();
+        let next = next.await.unwrap().unwrap();
 
         assert_eq!(err, crate::flash::cancelled_err());
         assert!(
             std::fs::read(&disk).unwrap() == before,
             "nothing may be erased"
         );
-        assert!(next.is_ok());
-        assert!(state.ensure_not_cancelled().is_ok());
-    }
-
-    #[test]
-    fn a_newer_authorization_is_left_for_its_own_flash() {
-        use super::super::authorization::SavedAuthorization;
-        use super::super::bindings::{AuthorizationExternalForm, SafeAuthRef};
-        *SAVED_AUTH.lock().unwrap() = Some(SavedAuthorization {
-            auth_ref: SafeAuthRef(std::ptr::null_mut()),
-            external_form: AuthorizationExternalForm { bytes: [0; 32] },
-            device_path: "/dev/rdisk99".to_string(),
-            saved_at: 7,
-        });
-
-        assert!(open_device_with_saved_auth("/dev/rdisk99", 7).is_err());
-        let kept = SAVED_AUTH.lock().unwrap().take();
-        assert_eq!(kept.map(|auth| auth.saved_at), Some(7));
+        assert!(next.state().ensure_not_cancelled().is_ok());
     }
 
     #[tokio::test]
@@ -678,15 +600,11 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path();
         let image = image(dir, 1024);
-        let null = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open("/dev/null")
-            .unwrap();
+        let dir_handle = File::open(dir).unwrap();
         let err = flash_to_vdisk(
             &image,
-            "/dev/null",
-            null,
+            "directory",
+            dir_handle,
             Arc::new(FlashState::new()),
             false,
         )
@@ -783,18 +701,8 @@ mod tests {
         (path, data)
     }
 
-    fn read_gpt(disk: &std::path::Path) -> (gptman::GPT, gptman::GPTHeader) {
-        use std::io::{Seek, SeekFrom};
-        let mut f = File::open(disk).unwrap();
-        let gpt = gptman::GPT::read_from(&mut f, 512).unwrap();
-        f.seek(SeekFrom::Start(gpt.header.backup_lba * 512))
-            .unwrap();
-        let backup = gptman::GPTHeader::read_from(&mut f).unwrap();
-        (gpt, backup)
-    }
-
     #[tokio::test]
-    async fn moves_the_backup_gpt_to_the_end_of_a_virtual_disk() {
+    async fn native_fallback_never_moves_the_gpt_even_when_verification_passes() {
         for verify in [true, false] {
             let tmp = tempfile::tempdir().unwrap();
             let dir = tmp.path();
@@ -802,27 +710,18 @@ mod tests {
             let disk_len: u64 = 32 * 1024 * 1024;
             let (disk, file) = vdisk(dir, disk_len);
             let state = Arc::new(FlashState::new());
-
-            flash_to_vdisk(&image, "test", file, state.clone(), verify)
+            let result = flash_to_vdisk(&image, "test", file, state.clone(), verify)
                 .await
                 .unwrap();
-
-            let n = disk_len / 512;
-            let (gpt, backup) = read_gpt(&disk);
-            assert_eq!(gpt.header.backup_lba, n - 1);
-            assert_eq!(gpt.header.last_usable_lba, n - 2 - 32);
-            assert_eq!(backup.primary_lba, n - 1);
-            assert_eq!(backup.partition_entry_lba, n - 1 - 32);
-            assert_eq!(state.warning(), None);
+            assert_eq!(
+                result.warning,
+                verify.then_some(crate::flash::FlashWarning::GptRelocateSkipped)
+            );
+            assert!(!state.is_finalizing.load(Ordering::SeqCst));
             let written = std::fs::read(&disk).unwrap();
             assert_eq!(written.len() as u64, disk_len);
-            assert_eq!(
-                &written[1024..data.len() - 512],
-                &data[1024..data.len() - 512]
-            );
-            assert!(written[data.len() - 512..data.len()]
-                .iter()
-                .all(|b| *b == 0));
+            assert_eq!(&written[..data.len()], data.as_slice());
+            assert!(written[data.len()..].iter().all(|b| *b == 0));
         }
     }
 

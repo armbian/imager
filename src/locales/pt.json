@@ -54,7 +54,6 @@
     "successHintQdlReady": "O dispositivo está pronto para arrancar.",
     "successHintVerifySkipped": "Verificação interrompida: a gravação não foi conferida.",
     "successHintGptSkipped": "A imagem foi gravada, mas não foi possível mover a tabela de partições de cópia de segurança para o fim do dispositivo. Alguns computadores UEFI podem não arrancar a partir dele.",
-    "successHintFakeCapacity": "Este cartão ou unidade parece ter menos capacidade do que indica a etiqueta. A imagem foi gravada, mas os ficheiros guardados além do tamanho real serão perdidos. Utilize outro cartão ou outra unidade.",
     "noShaTitle": "Sem checksum disponível",
     "noShaMessage": "Esta imagem não tem checksum SHA, por isso não é possível verificar os dados gravados. A gravação prossegue mesmo assim.",
     "extracting": "A extrair o arquivo...",

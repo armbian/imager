@@ -194,12 +194,6 @@ pub fn presets() -> Vec<Preset> {
             scenario: sd_with(FlashOutcome::GptRelocateSkipped),
         },
         Preset {
-            id: "gpt-fake-capacity",
-            label: "Fake capacity",
-            description: "The flash succeeds with a [GPT_FAKE_CAPACITY] warning.",
-            scenario: sd_with(FlashOutcome::GptFakeCapacity),
-        },
-        Preset {
             id: "gpt-relocate-failed",
             label: "GPT move failed",
             description: "After the finishing window the flash fails with [GPT_RELOCATE_FAILED].",

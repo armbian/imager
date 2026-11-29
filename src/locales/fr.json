@@ -54,7 +54,6 @@
     "successHintQdlReady": "L'appareil est prêt à démarrer.",
     "successHintVerifySkipped": "Vérification interrompue : l'écriture n'a pas été contrôlée.",
     "successHintGptSkipped": "L'image a été écrite, mais sa table de partitions de sauvegarde n'a pas pu être déplacée à la fin du périphérique. Certains ordinateurs UEFI pourraient ne pas démarrer dessus.",
-    "successHintFakeCapacity": "Cette carte ou ce support semble contenir moins que ce qu'indique son étiquette. L'image a été écrite, mais les fichiers enregistrés au-delà de sa taille réelle seront perdus. Utilisez une autre carte ou un autre support.",
     "noShaTitle": "Aucune somme de contrôle disponible",
     "noShaMessage": "Cette image n'a pas de somme de contrôle SHA, les données écrites ne peuvent donc pas être vérifiées. Le flash se poursuivra malgré tout.",
     "extracting": "Extraction de l'archive...",

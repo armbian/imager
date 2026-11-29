@@ -54,7 +54,6 @@
     "successHintQdlReady": "Urządzenie jest gotowe do uruchomienia.",
     "successHintVerifySkipped": "Sprawdzanie przerwane: zapis nie został zweryfikowany.",
     "successHintGptSkipped": "Obraz został zapisany, ale jego zapasowa tablica partycji nie mogła zostać przeniesiona na koniec urządzenia. Niektóre komputery UEFI mogą się z niego nie uruchomić.",
-    "successHintFakeCapacity": "Ta karta lub ten dysk wydaje się mieć mniejszą pojemność, niż podaje etykieta. Obraz został zapisany, ale pliki zapisane poza rzeczywistym rozmiarem zostaną utracone. Użyj innej karty lub innego dysku.",
     "noShaTitle": "Brak sumy kontrolnej",
     "noShaMessage": "Ten obraz nie ma sumy kontrolnej SHA, więc nie można zweryfikować zapisanych danych. Zapis i tak będzie kontynuowany.",
     "extracting": "Wyodrębnianie archiwum...",

@@ -3,7 +3,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { qdlToBlockDevice, isDeviceConnected } from '../utils/deviceUtils';
-import type { BoardInfo, ImageInfo, BlockDevice, DownloadProgress, FlashProgress, CustomImageInfo, CustomImageClassification, ArmbianReleaseInfo, CachedImageInfo, CacheBreakdown, QdlDevice, VendorInfo, AutoconfigConfig, DevScenario, DevScenariosStatus, DevTestImage, SshKeyLookup, SshKeySource } from '../types';
+import type { BoardInfo, ImageInfo, BlockDevice, DownloadProgress, FlashProgress, BlockFlashResult, CustomImageInfo, CustomImageClassification, ArmbianReleaseInfo, CachedImageInfo, CacheBreakdown, QdlDevice, VendorInfo, AutoconfigConfig, DevScenario, DevScenariosStatus, DevTestImage, SshKeyLookup, SshKeySource } from '../types';
 
 export async function getBoards(): Promise<BoardInfo[]> {
   return invoke('get_boards');
@@ -46,25 +46,23 @@ export async function getDownloadProgress(): Promise<DownloadProgress> {
   return invoke('get_download_progress');
 }
 
-/** Flash an image to a device. With `autoconfig`, the Armbian first-boot file is written
- * into the image; omitting it keeps default behaviour. Resolves only after the backup GPT
- * relocation; read `getFlashProgress().warning` afterwards (also after a verify cancel). */
 export async function flashImage(
   imagePath: string,
   devicePath: string,
   expectedSize: number,
-  verify: boolean = true,
-  autoconfig?: AutoconfigConfig | null
-): Promise<void> {
-  return invoke('flash_image', { imagePath, devicePath, expectedSize, verify, autoconfig });
+  verify: boolean,
+  autoconfig: AutoconfigConfig | undefined,
+  operationId: string
+): Promise<BlockFlashResult> {
+  return invoke('flash_image', { imagePath, devicePath, expectedSize, verify, autoconfig, operationId });
 }
 
-export async function getFlashProgress(): Promise<FlashProgress> {
-  return invoke('get_flash_progress');
+export async function getFlashProgress(operationId: string): Promise<FlashProgress> {
+  return invoke('get_flash_progress', { operationId });
 }
 
-export async function cancelOperation(): Promise<void> {
-  return invoke('cancel_operation');
+export async function cancelOperation(operationId?: string): Promise<void> {
+  return invoke('cancel_operation', { operationId });
 }
 
 export async function deleteDownloadedImage(imagePath: string): Promise<void> {
@@ -273,9 +271,10 @@ export async function isTargetConnected(device: BlockDevice, edl: boolean): Prom
 export async function flashQdlImage(
   tarPath: string,
   devicePath: string,
-  autoconfig?: AutoconfigConfig | null
+  autoconfig: AutoconfigConfig | undefined,
+  operationId: string
 ): Promise<void> {
-  return invoke('flash_qdl_image', { tarPath, devicePath, autoconfig });
+  return invoke('flash_qdl_image', { tarPath, devicePath, autoconfig, operationId });
 }
 
 /** Flash a decompressed UFS .img to an EDL device via a raw Firehose write; the loader is
@@ -285,9 +284,10 @@ export async function flashQdlUfsImage(
   soc: string,
   boardSlug: string,
   devicePath: string,
-  autoconfig?: AutoconfigConfig | null
+  autoconfig: AutoconfigConfig | undefined,
+  operationId: string
 ): Promise<void> {
-  return invoke('flash_qdl_ufs_image', { imagePath, soc, boardSlug, devicePath, autoconfig });
+  return invoke('flash_qdl_ufs_image', { imagePath, soc, boardSlug, devicePath, autoconfig, operationId });
 }
 
 // === Dev scenarios emulator (debug builds only: a rejected dev_scenarios_status means release) ===

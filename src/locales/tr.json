@@ -54,7 +54,6 @@
     "successHintQdlReady": "Cihaz önyüklemeye hazır.",
     "successHintVerifySkipped": "Doğrulama durduruldu: yazma denetlenmedi.",
     "successHintGptSkipped": "İmaj yazıldı, ancak yedek bölüm tablosu cihazın sonuna taşınamadı. Bazı UEFI bilgisayarlar bu cihazdan açılmayabilir.",
-    "successHintFakeCapacity": "Bu kart veya sürücü, etiketinde yazandan daha az kapasiteye sahip görünüyor. İmaj yazıldı, ancak gerçek boyutunun ötesine kaydedilen dosyalar kaybolacak. Başka bir kart veya sürücü kullanın.",
     "noShaTitle": "Sağlama toplamı yok",
     "noShaMessage": "Bu imajın SHA sağlama toplamı yok, bu nedenle yazılan veriler doğrulanamaz. Yazma işlemi yine de sürecek.",
     "extracting": "Arşiv çıkarılıyor...",

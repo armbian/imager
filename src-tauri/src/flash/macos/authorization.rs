@@ -20,21 +20,50 @@ use super::bindings::{
 const MODULE: &str = "flash::macos::auth";
 
 /// Saved authorization state between request and flash
-pub struct SavedAuthorization {
-    pub auth_ref: SafeAuthRef,
-    pub external_form: AuthorizationExternalForm,
-    pub device_path: String,
-    /// Flash generation current when this was saved
-    pub saved_at: u64,
+pub(crate) struct SavedAuthorization {
+    pub(super) auth_ref: SafeAuthRef,
+    pub(super) external_form: AuthorizationExternalForm,
+    pub(super) device_path: String,
 }
 
-/// Global state to store authorization between request and flash
-pub static SAVED_AUTH: Lazy<Mutex<Option<SavedAuthorization>>> = Lazy::new(|| Mutex::new(None));
+impl Drop for SavedAuthorization {
+    fn drop(&mut self) {
+        if !self.auth_ref.0.is_null() {
+            unsafe { AuthorizationFree(self.auth_ref.0, 0) };
+        }
+    }
+}
+
+static SAVED_AUTH: Lazy<Mutex<Option<SavedAuthorization>>> = Lazy::new(|| Mutex::new(None));
+
+pub(crate) fn claim_saved_authorization(device_path: &str) -> Option<SavedAuthorization> {
+    let raw_device = raw_device_path(device_path);
+    take_matching_authorization(&SAVED_AUTH, &raw_device)
+}
+
+fn take_matching_authorization(
+    storage: &Mutex<Option<SavedAuthorization>>,
+    raw_device: &str,
+) -> Option<SavedAuthorization> {
+    let mut saved = storage.lock().unwrap_or_else(|p| p.into_inner());
+    if saved
+        .as_ref()
+        .is_some_and(|auth| auth.device_path == raw_device)
+    {
+        saved.take()
+    } else {
+        None
+    }
+}
+
+pub(super) fn raw_device_path(path: &str) -> String {
+    path.replace("/dev/disk", "/dev/rdisk")
+}
 
 /// Show the auth dialog up front (on Write click) so the prompt precedes the download.
 pub fn request_authorization(target: &FlashTarget) -> Result<bool, String> {
     reject_simulated(target.path())?;
-    let raw_device = target.path().replace("/dev/disk", "/dev/rdisk");
+    let raw_device = raw_device_path(target.path());
 
     unsafe {
         let right_name = format!("sys.openfile.readwrite.{}", raw_device);
@@ -90,45 +119,57 @@ pub fn request_authorization(target: &FlashTarget) -> Result<bool, String> {
         }
 
         // Keep auth_ref alive: the saved external form is only valid while it lives.
-        let mut saved = SAVED_AUTH.lock().unwrap();
-        let replaced = saved.replace(SavedAuthorization {
-            auth_ref: SafeAuthRef(auth_ref),
-            external_form,
-            device_path: raw_device,
-            saved_at: crate::flash::current_generation(),
-        });
-        if let Some(old) = replaced {
-            AuthorizationFree(old.auth_ref.0, 0);
-        }
+        let replaced = SAVED_AUTH
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .replace(SavedAuthorization {
+                auth_ref: SafeAuthRef(auth_ref),
+                external_form,
+                device_path: raw_device,
+            });
+        drop(replaced);
 
         log_info!(MODULE, "Authorization saved successfully");
         Ok(true)
     }
 }
 
-/// Free the authorization saved before flash `generation` began, if that flash left it unused.
-pub fn discard_saved_authorization(generation: u64) {
-    let saved = {
-        let mut guard = SAVED_AUTH.lock().unwrap_or_else(|p| p.into_inner());
-        match guard.as_ref() {
-            Some(auth) if crate::flash::saved_before(auth.saved_at, generation) => guard.take(),
-            _ => None,
-        }
-    };
-    if let Some(auth) = saved {
-        log_info!(
-            MODULE,
-            "Discarding unused authorization for {}",
-            auth.device_path
-        );
-        unsafe {
-            AuthorizationFree(auth.auth_ref.0, 0);
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inert_grant(device_path: &str, marker: u8) -> SavedAuthorization {
+        SavedAuthorization {
+            auth_ref: SafeAuthRef(std::ptr::null_mut()),
+            external_form: AuthorizationExternalForm {
+                bytes: [marker; 32],
+            },
+            device_path: device_path.into(),
         }
     }
-}
 
-/// Free an authorization reference
-pub unsafe fn free_authorization(auth_ref: AuthorizationRef) {
-    log_debug!(MODULE, "Freeing authorization ref");
-    AuthorizationFree(auth_ref, 0);
+    #[test]
+    fn refusing_an_attempt_leaves_later_and_other_target_grants_alone() {
+        use crate::flash::{FlashSessions, SessionRefusal};
+        use std::sync::Arc;
+
+        let target = "/dev/rdisk99";
+        let storage = Mutex::new(Some(inert_grant(target, 1)));
+        assert!(take_matching_authorization(&storage, "/dev/rdisk98").is_none());
+        let claimed = take_matching_authorization(&storage, target).unwrap();
+        assert_eq!(claimed.external_form.bytes[0], 1);
+        assert!(take_matching_authorization(&storage, target).is_none());
+
+        *storage.lock().unwrap() = Some(inert_grant(target, 2));
+        let sessions = Arc::new(FlashSessions::default());
+        let operation_id = Some("cancelled-before-register".into());
+        sessions.cancel(operation_id.clone()).unwrap();
+        assert!(matches!(
+            sessions.register(operation_id),
+            Err(SessionRefusal::Cancelled)
+        ));
+        drop(claimed);
+        let later = take_matching_authorization(&storage, target).unwrap();
+        assert_eq!(later.external_form.bytes[0], 2);
+    }
 }
