@@ -56,7 +56,7 @@ export function WizardAccessStep({ wizard, uid }: { wizard: ProfileWizardState; 
             htmlFor={`${uid}-keys`}
             hint={
               showError && inputError ? (
-                <FieldHint tone="warn">{t(`settings.autoconfig.${inputError}`)}</FieldHint>
+                <FieldHint id={`${uid}-key-error`} tone="warn">{t(inputError)}</FieldHint>
               ) : keyCheck.status !== 'idle' ? (
                 <KeyCheckHint check={keyCheck} forge={forge?.label ?? null} />
               ) : forge ? undefined : (
@@ -71,6 +71,7 @@ export function WizardAccessStep({ wizard, uid }: { wizard: ProfileWizardState; 
               icon={<ForgeIcon size={15} className="pe-input__icon" aria-hidden="true" />}
               placeholder={forge ? AUTOCONFIG_PLACEHOLDERS.USER_NAME : AUTOCONFIG_PLACEHOLDERS.SSH_KEYS_URL}
               invalid={showError}
+              describedBy={showError ? `${uid}-key-error` : undefined}
               onChange={(next) => patch('access', forge ? { keyUser: next } : { keyLink: next })}
             />
           </WizardField>

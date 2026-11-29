@@ -3,7 +3,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { qdlToBlockDevice, isDeviceConnected } from '../utils/deviceUtils';
-import type { BoardInfo, ImageInfo, BlockDevice, DownloadProgress, FlashProgress, CustomImageInfo, CustomImageClassification, ArmbianReleaseInfo, CachedImageInfo, CacheBreakdown, QdlDevice, VendorInfo, AutoconfigConfig, DevScenario, DevScenariosStatus, DevTestImage, SshKeyLookup, SshKeySource } from '../types';
+import type { BoardInfo, ImageInfo, BlockDevice, DownloadProgress, FlashProgress, CustomImageInfo, CustomImageClassification, ArmbianReleaseInfo, CachedImageInfo, CacheBreakdown, QdlDevice, QdlFlashCompletion, VendorInfo, AutoconfigConfig, DevScenario, DevScenariosStatus, DevTestImage, SshKeyLookup, SshKeySource } from '../types';
 
 export async function getBoards(): Promise<BoardInfo[]> {
   return invoke('get_boards');
@@ -273,7 +273,7 @@ export async function flashQdlImage(
   tarPath: string,
   devicePath: string,
   autoconfig?: AutoconfigConfig | null
-): Promise<void> {
+): Promise<QdlFlashCompletion> {
   return invoke('flash_qdl_image', { tarPath, devicePath, autoconfig });
 }
 

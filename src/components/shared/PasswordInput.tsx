@@ -12,10 +12,11 @@ interface PasswordInputProps {
   id?: string;
   trailing?: ReactNode;
   invalid?: boolean;
+  describedBy?: string;
 }
 
 /** Password field: never autofilled, autocorrected or sent to a cloud spellchecker. */
-export function PasswordInput({ value, onChange, placeholder, id, trailing, invalid = false }: PasswordInputProps) {
+export function PasswordInput({ value, onChange, placeholder, id, trailing, invalid = false, describedBy }: PasswordInputProps) {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);
   return (
@@ -27,6 +28,7 @@ export function PasswordInput({ value, onChange, placeholder, id, trailing, inva
         value={value ?? ''}
         placeholder={placeholder}
         aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         autoComplete="new-password"
         autoCapitalize="off"
         autoCorrect="off"

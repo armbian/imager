@@ -37,6 +37,8 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
   const ipMissing = editorIpMissing(n);
   const wifiProblems = wifiIssues(n);
   const subId = fieldId(uid, 'network-more');
+  const keyId = fieldId(uid, 'wifi-key');
+  const ssidId = fieldId(uid, 'ssid');
 
   const countries = useMemo<SelectOption<string>[]>(
     () => [
@@ -108,30 +110,32 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
         <>
           <SettingsRow
             label={t('settings.autoconfig.wizard.network.ssid')}
-            controlId={fieldId(uid, 'ssid')}
+            controlId={ssidId}
             tall={!!wifiProblems.ssid}
-            description={wifiProblems.ssid ? <FieldHint tone="warn">{t(wifiProblems.ssid)}</FieldHint> : undefined}
+            description={wifiProblems.ssid ? <FieldHint id={`${ssidId}-hint`} tone="warn">{t(wifiProblems.ssid)}</FieldHint> : undefined}
             control={
               <TextField
-                id={fieldId(uid, 'ssid')}
+                id={ssidId}
                 value={n.ssid}
                 icon={<Wifi size={16} className="pe-input__icon" aria-hidden="true" />}
                 placeholder={AUTOCONFIG_PLACEHOLDERS.WIFI_SSID}
                 invalid={!!wifiProblems.ssid}
+                describedBy={wifiProblems.ssid ? `${ssidId}-hint` : undefined}
                 onChange={(ssid) => patch('network', { ssid })}
               />
             }
           />
           <SettingsRow
             label={t('settings.autoconfig.wizard.password')}
-            controlId={fieldId(uid, 'wifi-key')}
+            controlId={keyId}
             tall
-            description={<WifiKeyHint wifiKey={n.key} issue={wifiProblems.key} />}
+            description={<WifiKeyHint id={`${keyId}-hint`} wifiKey={n.key} issue={wifiProblems.key} />}
             control={
               <PasswordInput
-                id={fieldId(uid, 'wifi-key')}
+                id={keyId}
                 value={n.key}
                 invalid={!!wifiProblems.key}
+                describedBy={`${keyId}-hint`}
                 onChange={(key) => patch('network', { key })}
               />
             }

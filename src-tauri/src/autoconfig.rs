@@ -5,15 +5,17 @@
 //! [`inject_into_image`] writes it to `/root/.not_logged_in_yet` in the image's ext4 rootfs, consumed on first boot,
 //! together with any SSH keys fetched at flash time. See https://docs.armbian.com/User-Guide_Autoconfig/.
 
+use std::collections::HashSet;
+use std::future::Future;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
 use armbian_write_conf::{
-    read_bare_ext4_file_capped, read_rootfs_file_capped, rootfs_has_regular_file,
-    write_entries_into_bare_ext4_image, write_entries_into_image, Entry, WriteConfError,
-    WriteEntriesReport,
+    bare_ext4_has_regular_file, read_bare_ext4_file_capped, read_rootfs_file_capped,
+    rootfs_has_regular_file, verify_image_ext4_layout, write_entries_into_bare_ext4_image,
+    write_entries_into_image, Entry, WriteConfError, WriteEntriesReport,
 };
 use serde::Deserialize;
 
@@ -29,8 +31,12 @@ pub const TAG_NOT_ARMBIAN: &str = "[AUTOCONFIG_NOT_ARMBIAN]";
 pub const TAG_USER_NAME_INVALID: &str = "[AUTOCONFIG_USER_NAME_INVALID]";
 /// The profile's user name already exists as a user or group in the image (twin in errorUtils.ts).
 pub const TAG_USER_NAME_TAKEN: &str = "[AUTOCONFIG_USER_NAME_TAKEN]";
-/// The image's /etc/passwd or /etc/group could not be read to check the user name (twin in errorUtils.ts).
+/// The image's /etc/passwd or /etc/group is missing, unreadable or malformed.
 pub const TAG_USERS_UNREADABLE: &str = "[AUTOCONFIG_USERS_UNREADABLE]";
+pub const TAG_EXISTING_USER: &str = "[AUTOCONFIG_EXISTING_USER]";
+pub const TAG_REMOTE_LOCAL_CONFLICT: &str = "[AUTOCONFIG_REMOTE_LOCAL_CONFLICT]";
+pub const TAG_WIFI_KEY_INVALID: &str = "[AUTOCONFIG_WIFI_KEY_INVALID]";
+pub const TAG_LOCALE_INVALID: &str = "[AUTOCONFIG_LOCALE_INVALID]";
 /// A path the profile writes is a link or has the wrong type in the image (twin in errorUtils.ts).
 pub const TAG_UNSAFE_TARGET: &str = "[AUTOCONFIG_UNSAFE_TARGET]";
 
@@ -148,7 +154,7 @@ fn is_valid_locale(locale: &str) -> bool {
     };
     match body.split_once('_') {
         Some((lang, region)) => is_ascii_letters(lang, 2..=3) && is_ascii_letters(region, 2..=2),
-        None => is_ascii_letters(body, 2..=3),
+        None => body == "C" || is_ascii_letters(body, 2..=3),
     }
 }
 
@@ -279,6 +285,56 @@ pub fn preset_user_name(config: &AutoconfigConfig) -> Result<Option<String>, Str
     Ok(Some(name))
 }
 
+fn sets_local_user(config: &AutoconfigConfig) -> bool {
+    trimmed(&config.user_name).is_some()
+        || verbatim(&config.user_password).is_some()
+        || trimmed(&config.user_key_url).is_some()
+        || config.user_shell.is_some()
+        || trimmed(&config.user_real_name).is_some()
+}
+
+fn valid_wifi_key(key: &str) -> bool {
+    key.is_empty()
+        || (cfg::WIFI_KEY_MIN..=cfg::WIFI_KEY_MAX).contains(&key.len())
+        || key.len() == cfg::WIFI_PSK_HEX_LENGTH && key.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn validate_profile(config: &AutoconfigConfig) -> Result<Option<String>, String> {
+    let user_name = preset_user_name(config)?;
+    if trimmed(&config.remote_config_url).is_some()
+        && (sets_local_user(config)
+            || verbatim(&config.root_password).is_some()
+            || trimmed(&config.root_key_url).is_some())
+    {
+        return Err(format!(
+            "{TAG_REMOTE_LOCAL_CONFLICT} A remote preset can override the local account settings"
+        ));
+    }
+    if config.apply_network == Some(true)
+        && config.wifi_enabled == Some(true)
+        && config
+            .wifi_key
+            .as_deref()
+            .is_some_and(|key| !valid_wifi_key(key))
+    {
+        return Err(format!(
+            "{TAG_WIFI_KEY_INVALID} Invalid Wi-Fi key length or format"
+        ));
+    }
+    if trimmed(&config.locale).is_some_and(|locale| !is_valid_locale(locale)) {
+        return Err(format!("{TAG_LOCALE_INVALID} Invalid UTF-8 locale syntax"));
+    }
+    for url in [&config.root_key_url, &config.user_key_url] {
+        if trimmed(url).is_some_and(|url| crate::ssh_keys::parse_key_url(url).is_none()) {
+            return Err(format!(
+                "{} SSH key links must be HTTPS URLs without credentials",
+                crate::ssh_keys::TAG_INVALID_INPUT
+            ));
+        }
+    }
+    Ok(user_name)
+}
+
 /// The typed real name without ':' and control characters, else the user name with its first letter uppercased.
 fn real_name(typed: &Option<String>, user_name: &str) -> String {
     let cleaned: String = typed
@@ -319,7 +375,7 @@ pub fn render_preset(
     user_key_file: bool,
     host: &HostRegion,
 ) -> Result<String, String> {
-    let user_name = preset_user_name(config)?;
+    let user_name = validate_profile(config)?;
     let mut out = String::new();
     if !has_content(config) {
         return Ok(out);
@@ -429,7 +485,7 @@ impl std::fmt::Debug for ResolvedProfile {
 
 impl ResolvedProfile {
     #[cfg(test)]
-    fn new(
+    pub(crate) fn new(
         config: AutoconfigConfig,
         root_keys: Option<String>,
         user_keys: Option<String>,
@@ -456,7 +512,14 @@ impl ResolvedProfile {
 }
 
 /// Clears the published prep stage when the step it covers ends, errors and panics included.
-struct PrepStageGuard<'a>(&'a FlashState);
+pub(crate) struct PrepStageGuard<'a>(&'a FlashState);
+
+impl<'a> PrepStageGuard<'a> {
+    pub(crate) fn start(state: &'a FlashState, stage: &'static str) -> Self {
+        state.set_prep_stage(Some(stage));
+        Self(state)
+    }
+}
 
 impl Drop for PrepStageGuard<'_> {
     fn drop(&mut self) {
@@ -490,28 +553,26 @@ async fn fetch_keys(account: &str, url: &str, state: &FlashState) -> Result<Stri
 /// Check the user name and fetch the profile's SSH keys, publishing the fetch stage and stopping at a cancel.
 pub async fn resolve_profile(
     config: AutoconfigConfig,
-    state: &FlashState,
+    state: Arc<FlashState>,
 ) -> Result<ResolvedProfile, PrepError> {
-    state
-        .ensure_not_cancelled()
-        .map_err(|_| PrepError::Cancelled)?;
-    let user_name = preset_user_name(&config).map_err(PrepError::Failed)?;
+    cancel_check(&state)?;
+    let user_name = validate_profile(&config).map_err(PrepError::Failed)?;
     let root_url = trimmed(&config.root_key_url).map(str::to_string);
     let user_url = user_name
         .as_ref()
         .and(trimmed(&config.user_key_url))
         .map(str::to_string);
 
-    let _stage = PrepStageGuard(state);
+    let _stage = PrepStageGuard(&state);
     if root_url.is_some() || user_url.is_some() {
         state.set_prep_stage(Some(config::flash::PREP_STAGE_FETCHING_KEYS));
     }
     let root_keys = match &root_url {
-        Some(url) => Some(fetch_keys(cfg::KEYS_ACCOUNT_ROOT, url, state).await?),
+        Some(url) => Some(fetch_keys(cfg::KEYS_ACCOUNT_ROOT, url, &state).await?),
         None => None,
     };
     let user_keys = match &user_url {
-        Some(url) => Some(fetch_keys(cfg::KEYS_ACCOUNT_USER, url, state).await?),
+        Some(url) => Some(fetch_keys(cfg::KEYS_ACCOUNT_USER, url, &state).await?),
         None => None,
     };
     log_info!(
@@ -530,46 +591,122 @@ pub async fn resolve_profile(
     })
 }
 
-/// User and group names of a passwd- or group-format file.
-fn account_names(content: &[u8]) -> impl Iterator<Item = &[u8]> {
-    content
-        .split(|b| *b == b'\n')
-        .filter_map(|line| line.split(|b| *b == b':').next())
-        .filter(|name| !name.is_empty())
+fn account_id(field: &str) -> Option<u32> {
+    if field.is_empty() || !field.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    field.parse().ok().filter(|id| *id != u32::MAX)
 }
 
-/// Refuse `user_name` when the image's passwd or group already has it; an unreadable file refuses too.
-fn check_user_name_free(
-    user_name: &str,
+fn valid_account_name(name: &str) -> bool {
+    let name = name.strip_suffix('$').unwrap_or(name);
+    !name.is_empty()
+        && !name.starts_with('-')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        && name != "."
+        && name != ".."
+}
+
+fn account_records<const N: usize>(
+    content: &[u8],
+    mut record: impl FnMut([&str; N]) -> Option<()>,
+) -> Option<()> {
+    let text = std::str::from_utf8(content).ok()?;
+    let mut names = HashSet::new();
+    for line in text.split('\n').filter(|line| !line.is_empty()) {
+        if line.chars().any(char::is_control) {
+            return None;
+        }
+        let mut fields = line.split(':');
+        let mut row = [""; N];
+        for field in &mut row {
+            *field = fields.next()?;
+        }
+        if fields.next().is_some() || !valid_account_name(row[0]) || !names.insert(row[0]) {
+            return None;
+        }
+        record(row)?;
+    }
+    (!names.is_empty()).then_some(())
+}
+
+fn check_accounts(
+    user_name: Option<&str>,
     read: impl Fn(&str) -> Result<Vec<u8>, WriteConfError>,
 ) -> Result<(), String> {
-    for path in [cfg::PASSWD_PATH, cfg::GROUP_PATH] {
-        let content = read(path).map_err(|e| {
+    let unreadable = |path: &str| {
+        format!("{TAG_USERS_UNREADABLE} Could not verify the account database {path} in this image")
+    };
+    let read_db = |path: &str| {
+        read(path).map_err(|e| {
             log_warn!(MODULE, "Could not read {} from the image: {}", path, e);
-            format!("{TAG_USERS_UNREADABLE} Could not read {path} from the image to check the user name")
-        })?;
-        if account_names(&content).any(|name| name == user_name.as_bytes()) {
-            return Err(format!(
-                "{TAG_USER_NAME_TAKEN} The user name already exists in this image; choose another one"
-            ));
+            unreadable(path)
+        })
+    };
+    let mut has_root = false;
+    let mut reuses_account = false;
+    let mut name_taken = false;
+    account_records(
+        &read_db(cfg::PASSWD_PATH)?,
+        |[name, _, uid, gid, _, _, _]| {
+            let uid = account_id(uid)?;
+            account_id(gid)?;
+            if name == cfg::KEYS_ACCOUNT_ROOT {
+                has_root = uid == 0;
+            }
+            // armbian-firstlogin selects an existing account by UID before consulting PRESET_USER_NAME.
+            reuses_account |=
+                uid >= cfg::FIRSTLOGIN_USER_UID_MIN && name != cfg::FIRSTLOGIN_IGNORED_USER;
+            name_taken |= Some(name) == user_name;
+            Some(())
+        },
+    )
+    .filter(|_| has_root)
+    .ok_or_else(|| unreadable(cfg::PASSWD_PATH))?;
+    account_records(&read_db(cfg::GROUP_PATH)?, |[name, _, gid, members]| {
+        account_id(gid)?;
+        if !members.is_empty() && !members.split(',').all(valid_account_name) {
+            return None;
         }
+        name_taken |= Some(name) == user_name;
+        Some(())
+    })
+    .ok_or_else(|| unreadable(cfg::GROUP_PATH))?;
+    if name_taken {
+        return Err(format!(
+            "{TAG_USER_NAME_TAKEN} The user name already exists in this image"
+        ));
     }
-    log_info!(MODULE, "User name is free in the image");
+    if reuses_account {
+        return Err(format!(
+            "{TAG_EXISTING_USER} Armbian would reuse an existing account in this image"
+        ));
+    }
     Ok(())
 }
 
-/// [`check_user_name_free`] against a raw disk image. Read-only.
-pub fn check_user_name_free_in_image(image_path: &Path, user_name: &str) -> Result<(), String> {
-    check_user_name_free(user_name, |path| {
-        read_rootfs_file_capped(image_path, path, cfg::USERS_FILE_MAX_BYTES)
-    })
+pub fn preflight_bare_profile(image_path: &Path, config: &AutoconfigConfig) -> Result<(), String> {
+    let user_name = validate_profile(config)?;
+    check_bare_target(image_path, config, user_name.as_deref())
 }
 
-/// [`check_user_name_free`] against a bare ext4 image. Read-only.
-pub fn check_user_name_free_in_bare_ext4(image_path: &Path, user_name: &str) -> Result<(), String> {
-    check_user_name_free(user_name, |path| {
-        read_bare_ext4_file_capped(image_path, path, cfg::USERS_FILE_MAX_BYTES)
-    })
+fn check_bare_target(
+    image_path: &Path,
+    config: &AutoconfigConfig,
+    user_name: Option<&str>,
+) -> Result<(), String> {
+    marker_verdict(bare_ext4_has_regular_file(
+        image_path,
+        cfg::FIRSTLOGIN_MARKER,
+    ))?;
+    if sets_local_user(config) {
+        check_accounts(user_name, |path| {
+            read_bare_ext4_file_capped(image_path, path, cfg::USERS_FILE_MAX_BYTES)
+        })?;
+    }
+    Ok(())
 }
 
 /// The SSH directory and key files (when fetched) followed by the preset, all root-owned and root-only.
@@ -670,6 +807,7 @@ fn inject_with(
 /// Write the preset and fetched keys into the image's ext4 rootfs; `image_path` must be a raw (decompressed) image
 /// that will be mutated. Never logs secret values.
 pub fn inject_into_image(image_path: &Path, profile: &ResolvedProfile) -> Result<(), String> {
+    check_raw_accounts(image_path, &profile.config, profile.user_name())?;
     inject_with(image_path, profile, write_entries_into_image)
 }
 
@@ -678,6 +816,7 @@ pub fn inject_into_bare_ext4_image(
     image_path: &Path,
     profile: &ResolvedProfile,
 ) -> Result<(), String> {
+    check_bare_target(image_path, &profile.config, profile.user_name())?;
     restrict_to_owner(image_path, config::autoconfig::FILE_MODE)
         .map_err(|e| format!("Failed to protect the rootfs image: {e}"))?;
     inject_with(image_path, profile, write_entries_into_bare_ext4_image)
@@ -818,12 +957,23 @@ fn cancel_check(state: &FlashState) -> Result<(), PrepError> {
         .map_err(|_| PrepError::Cancelled)
 }
 
-/// Read-only refusals on the source before any network access or copy: the first-login marker when
-/// `require_marker`, then a user name the image already has.
+fn check_raw_accounts(
+    image_path: &Path,
+    config: &AutoconfigConfig,
+    user_name: Option<&str>,
+) -> Result<(), String> {
+    if sets_local_user(config) {
+        check_accounts(user_name, |path| {
+            read_rootfs_file_capped(image_path, path, cfg::USERS_FILE_MAX_BYTES)
+        })?;
+    }
+    Ok(())
+}
+
 fn check_source(
     source: &Path,
     require_marker: bool,
-    user_name: Option<&str>,
+    config: &AutoconfigConfig,
     state: &FlashState,
 ) -> Result<(), PrepError> {
     cancel_check(state)?;
@@ -831,25 +981,29 @@ fn check_source(
         require_firstlogin_marker(source).map_err(PrepError::Failed)?;
         cancel_check(state)?;
     }
-    if let Some(user_name) = user_name {
-        check_user_name_free_in_image(source, user_name).map_err(PrepError::Failed)?;
-        cancel_check(state)?;
-    }
-    Ok(())
+    let user_name = validate_profile(config).map_err(PrepError::Failed)?;
+    verify_image_ext4_layout(source).map_err(|e| PrepError::Failed(injection_error(e)))?;
+    check_raw_accounts(source, config, user_name.as_deref()).map_err(PrepError::Failed)?;
+    cancel_check(state)
 }
 
 fn copy_and_inject(
     source: &Path,
     temp_dir: &Path,
     profile: &ResolvedProfile,
+    require_marker: bool,
     state: &FlashState,
 ) -> Result<WorkingCopy, PrepError> {
-    let _stage = PrepStageGuard(state);
     cancel_check(state)?;
-    state.set_prep_stage(Some(config::flash::PREP_STAGE_COPYING));
+    let stage = PrepStageGuard::start(state, config::flash::PREP_STAGE_COPYING);
     let copy = create_private_copy(source, temp_dir).map_err(PrepError::Failed)?;
+    drop(stage);
     cancel_check(state)?;
-    state.set_prep_stage(Some(config::flash::PREP_STAGE_APPLYING_PROFILE));
+    let _stage = PrepStageGuard::start(state, config::flash::PREP_STAGE_APPLYING_PROFILE);
+    if require_marker {
+        require_firstlogin_marker(copy.path()).map_err(PrepError::Failed)?;
+        cancel_check(state)?;
+    }
     inject_into_image(copy.path(), profile).map_err(PrepError::Failed)?;
     cancel_check(state)?;
     Ok(copy)
@@ -868,19 +1022,23 @@ async fn blocking<T: Send + 'static>(
     })
 }
 
-async fn prepare_steps(
+async fn prepare_steps<F: Future<Output = Result<ResolvedProfile, PrepError>>>(
     source: PathBuf,
     temp_dir: PathBuf,
     config: AutoconfigConfig,
     require_marker: bool,
     state: Arc<FlashState>,
+    resolve: impl FnOnce(AutoconfigConfig, Arc<FlashState>) -> F,
 ) -> Result<WorkingCopy, PrepError> {
-    let user_name = preset_user_name(&config).map_err(PrepError::Failed)?;
     let (checked, check_state) = (source.clone(), state.clone());
-    blocking(move || check_source(&checked, require_marker, user_name.as_deref(), &check_state))
-        .await?;
-    let profile = resolve_profile(config, &state).await?;
-    blocking(move || copy_and_inject(&source, &temp_dir, &profile, &state)).await
+    let config = blocking(move || {
+        check_source(&checked, require_marker, &config, &check_state)?;
+        Ok(config)
+    })
+    .await?;
+    cancel_check(&state)?;
+    let profile = resolve(config, state.clone()).await?;
+    blocking(move || copy_and_inject(&source, &temp_dir, &profile, require_marker, &state)).await
 }
 
 /// Check the source read-only (marker, user name), then fetch the profile's keys, then on a blocking thread copy it
@@ -894,7 +1052,15 @@ pub async fn prepare_flash_copy(
 ) -> Result<WorkingCopy, PrepError> {
     log_info!(MODULE, "Preparing autoconfig copy of {}", source.display());
     let started = Instant::now();
-    let result = prepare_steps(source, temp_dir, config, require_marker, state).await;
+    let result = prepare_steps(
+        source,
+        temp_dir,
+        config,
+        require_marker,
+        state,
+        resolve_profile,
+    )
+    .await;
     let secs = started.elapsed().as_secs_f64();
     match &result {
         Ok(_) => log_info!(MODULE, "Autoconfig prep done in {:.1} s", secs),
@@ -916,7 +1082,7 @@ pub fn sweep_stale_working_copies(temp_dir: &Path) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::utils::test_scratch_dir;
 
@@ -928,8 +1094,8 @@ mod tests {
         require_marker: bool,
         state: &FlashState,
     ) -> Result<WorkingCopy, PrepError> {
-        check_source(source, require_marker, profile.user_name(), state)?;
-        copy_and_inject(source, temp_dir, profile, state)
+        check_source(source, require_marker, &profile.config, state)?;
+        copy_and_inject(source, temp_dir, profile, require_marker, state)
     }
 
     fn empty() -> AutoconfigConfig {
@@ -1253,7 +1419,7 @@ mod tests {
         c.apply_network = Some(true);
         c.wifi_enabled = Some(true);
         c.wifi_ssid = s(" My Net ");
-        c.wifi_key = s(" k e y ");
+        c.wifi_key = s(" k e y ! ");
         c.wifi_country_code = s(" IT ");
         c.use_static_ip = Some(true);
         c.static_ip = s("192.168.1.50 ");
@@ -1269,14 +1435,13 @@ mod tests {
         c.user_key_url = s("https://github.com/u.keys ");
         c.user_shell = Some(UserShell::Bash);
         c.user_real_name = s(" Armbian User ");
-        c.remote_config_url = s(" https://example.com/config.txt ");
         c
     }
 
     const PADDED_PRESET: &str = "PRESET_NET_CHANGE_DEFAULTS=\"1\"\n\
         PRESET_NET_WIFI_ENABLED=\"1\"\n\
         PRESET_NET_WIFI_SSID=\" My Net \"\n\
-        PRESET_NET_WIFI_KEY=\" k e y \"\n\
+        PRESET_NET_WIFI_KEY=\" k e y ! \"\n\
         PRESET_NET_WIFI_COUNTRYCODE=\"IT\"\n\
         PRESET_NET_USE_STATIC=\"1\"\n\
         PRESET_NET_STATIC_IP=\"192.168.1.50\"\n\
@@ -1292,7 +1457,6 @@ mod tests {
         PRESET_USER_KEY=\"file:///root/.imager-user-authorized-keys\"\n\
         PRESET_USER_SHELL=\"bash\"\n\
         PRESET_DEFAULT_REALNAME=\"Armbian User\"\n\
-        PRESET_CONFIGURATION=\"https://example.com/config.txt\"\n\
         PRESET_CONNECT_WIRELESS=\"n\"\n";
 
     #[test]
@@ -1322,16 +1486,148 @@ mod tests {
                 _ => b"root:x:0:\nnetdev:x:106:\n".to_vec(),
             })
         };
-        assert!(check_user_name_free("john", files).is_ok());
+        assert!(check_accounts(Some("john"), files).is_ok());
         for taken in ["root", "sshd", "netdev"] {
-            let err = check_user_name_free(taken, files).unwrap_err();
+            let err = check_accounts(Some(taken), files).unwrap_err();
             assert!(err.starts_with(TAG_USER_NAME_TAKEN), "{taken}: {err}");
         }
         let unreadable = |_: &str| -> Result<Vec<u8>, WriteConfError> {
             Err(WriteConfError::Ext4("missing".into()))
         };
-        let err = check_user_name_free("john", unreadable).unwrap_err();
+        let err = check_accounts(Some("john"), unreadable).unwrap_err();
         assert!(err.starts_with(TAG_USERS_UNREADABLE), "{err}");
+    }
+
+    #[test]
+    fn account_databases_must_be_well_formed_before_firstlogin_reuse_can_be_excluded() {
+        let check = |passwd: &str, group: &str| {
+            check_accounts(Some("newuser"), |path| {
+                Ok(if path == cfg::PASSWD_PATH {
+                    passwd
+                } else {
+                    group
+                }
+                .as_bytes()
+                .to_vec())
+            })
+        };
+        for row in [
+            "daemon:x:999:999::/var/lib/daemon:/usr/sbin/nologin\n",
+            NOBODY_PASSWD,
+            "_apt:x:100:65534::/nonexistent:/usr/sbin/nologin\n",
+        ] {
+            assert!(check(&format!("{ROOT_PASSWD}{row}"), ROOT_GROUP).is_ok());
+        }
+        for row in [
+            "other:x:1000:1000::/home/other:/bin/bash\n",
+            "User:x:65534:65534::/nonexistent:/usr/sbin/nologin\n",
+            "Nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n",
+        ] {
+            let err = check(&format!("{ROOT_PASSWD}{row}"), ROOT_GROUP).unwrap_err();
+            assert!(err.starts_with(TAG_EXISTING_USER), "{err}");
+        }
+        for row in [
+            "broken",
+            "broken:x:abc:1000::/tmp:/bin/sh",
+            "broken:x:+1000:1000::/tmp:/bin/sh",
+            "broken:x:4294967296:1000::/tmp:/bin/sh",
+            "broken:x:0:bad::/tmp:/bin/sh",
+            "broken:x:0:0::/tmp",
+            "bad name:x:0:0::/tmp:/bin/sh",
+            "root:x:0:0::/tmp:/bin/sh",
+        ] {
+            let err = check(&format!("{ROOT_PASSWD}{row}"), ROOT_GROUP).unwrap_err();
+            assert!(err.starts_with(TAG_USERS_UNREADABLE), "{row}: {err}");
+        }
+        for group in [
+            "",
+            "root:x:bad:\n",
+            "root:x:0:bad member\n",
+            "root:x:0:a,,b\n",
+        ] {
+            assert!(check(ROOT_PASSWD, group)
+                .unwrap_err()
+                .starts_with(TAG_USERS_UNREADABLE));
+        }
+    }
+
+    #[test]
+    fn wifi_key_lengths_are_utf8_bytes_and_only_active_wifi_is_validated() {
+        let mut profile = empty();
+        profile.apply_network = Some(true);
+        profile.wifi_enabled = Some(true);
+        for valid in [
+            "",
+            "éééé",
+            "😀😀",
+            "12345678",
+            &"x".repeat(63),
+            &"aF".repeat(32),
+        ] {
+            profile.wifi_key = s(valid);
+            assert!(validate_profile(&profile).is_ok(), "{} bytes", valid.len());
+        }
+        for invalid in [
+            "ééé",
+            "1234567",
+            &"é".repeat(32),
+            &"g".repeat(64),
+            &"a".repeat(65),
+        ] {
+            profile.wifi_key = s(invalid);
+            assert!(validate_profile(&profile)
+                .unwrap_err()
+                .starts_with(TAG_WIFI_KEY_INVALID));
+        }
+        profile.wifi_enabled = Some(false);
+        assert!(validate_profile(&profile).is_ok());
+        profile.wifi_enabled = Some(true);
+        profile.apply_network = None;
+        assert!(validate_profile(&profile).is_ok());
+    }
+
+    #[test]
+    fn locale_syntax_is_not_an_availability_check() {
+        let mut profile = empty();
+        for locale in ["C.UTF-8", " zz_ZZ.UTF-8 ", "fil_PH.UTF-8", "de.UTF-8"] {
+            profile.locale = s(locale);
+            assert!(render(&profile).contains(&format!("PRESET_LOCALE=\"{}\"", locale.trim())));
+        }
+        for locale in [
+            "C",
+            "EN_us.UTF8",
+            "en_us.UTF-8@foo",
+            "en-US.UTF-8",
+            "éé_US.UTF-8",
+            "a_ZZ.UTF-8",
+        ] {
+            profile.locale = s(locale);
+            assert!(validate_profile(&profile)
+                .unwrap_err()
+                .starts_with(TAG_LOCALE_INVALID));
+        }
+    }
+
+    #[test]
+    fn remote_configuration_cannot_override_an_explicit_local_account() {
+        let mut profile = empty();
+        profile.remote_config_url = s(" http://example.test/setup ");
+        assert!(render(&profile).contains("PRESET_CONFIGURATION=\"http://example.test/setup\""));
+        for set in [
+            (|c: &mut AutoconfigConfig| c.user_name = s("imager")) as fn(&mut AutoconfigConfig),
+            |c| c.user_password = s(" "),
+            |c| c.user_key_url = s(KEYS_URL),
+            |c| c.user_real_name = s("Imager"),
+            |c| c.user_shell = Some(UserShell::Bash),
+            |c| c.root_password = s(" "),
+            |c| c.root_key_url = s(KEYS_URL),
+        ] {
+            let mut mixed = profile.clone();
+            set(&mut mixed);
+            assert!(validate_profile(&mixed)
+                .unwrap_err()
+                .starts_with(TAG_REMOTE_LOCAL_CONFLICT));
+        }
     }
 
     #[test]
@@ -1374,11 +1670,22 @@ mod tests {
     }
 
     /// A bare mkfs.ext4 rootfs with /root, the first-login marker and an /etc/passwd holding `taken`; None without e2fsprogs.
+    const ROOT_PASSWD: &str = "root:x:0:0:root:/root:/bin/bash\n";
+    const ROOT_GROUP: &str = "root:x:0:\n";
+    const NOBODY_PASSWD: &str = "nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n";
+    const KEYS_URL: &str = "https://example.test/keys";
+
     fn armbian_like_rootfs(dir: &Path, taken: &str) -> Option<PathBuf> {
-        rootfs_with(dir, taken, true)
+        let passwd = format!("{ROOT_PASSWD}{taken}:x:1000:1000::/home/{taken}:/bin/bash\n");
+        fixture_rootfs(dir, &passwd, ROOT_GROUP, true)
     }
 
-    fn rootfs_with(dir: &Path, taken: &str, marker_present: bool) -> Option<PathBuf> {
+    pub(crate) fn fixture_rootfs(
+        dir: &Path,
+        passwd: &str,
+        group: &str,
+        marker_present: bool,
+    ) -> Option<PathBuf> {
         let (mkfs, debugfs) = (e2fs_tool("mkfs.ext4")?, e2fs_tool("debugfs")?);
         let image = dir.join("rootfs.img");
         std::fs::File::create(&image)
@@ -1391,21 +1698,20 @@ mod tests {
             .status()
             .unwrap()
             .success());
-        let passwd = dir.join("passwd");
-        std::fs::write(
-            &passwd,
-            format!("root:x:0:0::/root:/bin/bash\n{taken}:x:1000:1000::/home/{taken}:/bin/bash\n"),
-        )
-        .unwrap();
+        let passwd_file = dir.join("passwd");
+        let group_file = dir.join("group");
+        std::fs::write(&passwd_file, passwd).unwrap();
+        std::fs::write(&group_file, group).unwrap();
         let marker = dir.join("marker");
         std::fs::write(&marker, b"#!/bin/bash\n").unwrap();
         let script = dir.join("setup.debugfs");
         std::fs::write(
             &script,
             format!(
-                "mkdir root\nsif root mode 040700\nmkdir etc\nwrite {p} etc/passwd\nwrite {p} etc/group\n\
+                "mkdir root\nsif root mode 040700\nmkdir etc\nwrite {p} etc/passwd\nwrite {g} etc/group\n\
                  mkdir usr\nmkdir usr/lib\nmkdir usr/lib/armbian\n{m}",
-                p = passwd.display(),
+                p = passwd_file.display(),
+                g = group_file.display(),
                 m = if marker_present {
                     format!("write {} usr/lib/armbian/armbian-firstlogin\n", marker.display())
                 } else {
@@ -1439,7 +1745,8 @@ mod tests {
     #[test]
     fn keys_and_preset_land_root_only_in_a_bare_rootfs() {
         let dir = tempfile::tempdir().unwrap();
-        let Some(image) = armbian_like_rootfs(dir.path(), "armbian") else {
+        let passwd = format!("{ROOT_PASSWD}{NOBODY_PASSWD}");
+        let Some(image) = fixture_rootfs(dir.path(), &passwd, ROOT_GROUP, true) else {
             return;
         };
         let mut c = empty();
@@ -1450,9 +1757,7 @@ mod tests {
         let profile =
             ResolvedProfile::new(c, Some(KEY_LINE.into()), Some(KEY_LINE.into()), host()).unwrap();
 
-        check_user_name_free_in_bare_ext4(&image, "pi").unwrap();
-        let taken = check_user_name_free_in_bare_ext4(&image, "armbian").unwrap_err();
-        assert!(taken.starts_with(TAG_USER_NAME_TAKEN), "{taken}");
+        preflight_bare_profile(&image, &profile.config).unwrap();
         inject_into_bare_ext4_image(&image, &profile).unwrap();
 
         for (path, mode) in [
@@ -1494,83 +1799,140 @@ mod tests {
         (path, disk)
     }
 
-    /// Port 1 on loopback refuses at once, so a request that is made fails as [SSH_KEYS_NETWORK].
-    const UNREACHABLE_KEYS: &str = "https://127.0.0.1:1/keys";
+    fn with_keys(user: &str) -> AutoconfigConfig {
+        let mut config = empty();
+        config.user_name = s(user);
+        config.root_key_url = s(KEYS_URL);
+        config.user_key_url = s(KEYS_URL);
+        config
+    }
 
-    async fn prep_error(source: &Path, temp_dir: &Path, c: AutoconfigConfig) -> String {
+    const FAKE_RESOLVER_CALLED: &str = "fake resolver called";
+
+    async fn prep_error(source: &Path, temp_dir: &Path, config: AutoconfigConfig) -> String {
         let state = Arc::new(FlashState::new());
-        match prepare_flash_copy(source.into(), temp_dir.into(), c, true, state.clone()).await {
-            Err(PrepError::Failed(e)) => {
-                assert_eq!(state.prep_stage(), None);
-                e
-            }
+        let result = prepare_steps(
+            source.into(),
+            temp_dir.into(),
+            config,
+            true,
+            state.clone(),
+            |_, _| async { Err(PrepError::Failed(FAKE_RESOLVER_CALLED.into())) },
+        )
+        .await;
+        assert_eq!(state.prep_stage(), None);
+        match result {
+            Err(PrepError::Failed(e)) => e,
             other => panic!("expected a refusal, got {:?}", other.map(|_| ())),
         }
     }
 
     #[tokio::test]
-    async fn source_refusals_come_before_any_key_request() {
+    async fn block_and_ufs_source_refusals_come_before_any_key_request() {
         let dir = tempfile::tempdir().unwrap();
         let Some(rootfs) = armbian_like_rootfs(dir.path(), "pi") else {
             return;
         };
         let (source, disk) = disk_around(dir.path(), &rootfs, "disk.img");
         let temp_dir = dir.path().join("work");
-        let with_keys = |user: &str| {
-            let mut c = empty();
-            c.user_name = s(user);
-            c.root_key_url = s(UNREACHABLE_KEYS);
-            c.user_key_url = s(UNREACHABLE_KEYS);
-            c
-        };
 
         let taken = prep_error(&source, &temp_dir, with_keys("PI")).await;
         assert!(taken.starts_with(TAG_USER_NAME_TAKEN), "{taken}");
+        let existing = prep_error(&source, &temp_dir, with_keys("john")).await;
+        assert!(existing.starts_with(TAG_EXISTING_USER), "{existing}");
 
-        let bare = dir.path().join("no-marker");
-        std::fs::create_dir_all(&bare).unwrap();
-        let no_marker_rootfs = rootfs_with(&bare, "pi", false).unwrap();
-        let (no_marker, _) = disk_around(dir.path(), &no_marker_rootfs, "custom.img");
-        let missing = prep_error(&no_marker, &temp_dir, with_keys("john")).await;
-        assert!(missing.starts_with(TAG_NOT_ARMBIAN), "{missing}");
-
-        // Control: once the source passes, the same URL is requested and fails as a network error.
-        let fetched = prep_error(&source, &temp_dir, with_keys("john")).await;
-        assert!(
-            fetched.starts_with(crate::ssh_keys::TAG_NETWORK),
-            "{fetched}"
-        );
-
+        for (passwd, group, marker, expected) in [
+            (ROOT_PASSWD, ROOT_GROUP, false, TAG_NOT_ARMBIAN),
+            (ROOT_PASSWD, "broken group row", true, TAG_USERS_UNREADABLE),
+            (ROOT_PASSWD, ROOT_GROUP, true, FAKE_RESOLVER_CALLED),
+        ] {
+            let rootfs = fixture_rootfs(dir.path(), passwd, group, marker).unwrap();
+            let (path, _) = disk_around(dir.path(), &rootfs, "other.img");
+            let error = prep_error(&path, &temp_dir, with_keys("john")).await;
+            assert!(error.starts_with(expected), "{error}");
+        }
         assert!(!temp_dir.exists(), "no working copy at any step");
         assert!(std::fs::read(&source).unwrap() == disk, "source untouched");
     }
 
-    #[test]
-    fn a_taken_user_name_stops_before_the_copy() {
+    #[tokio::test]
+    async fn account_preflight_is_repeated_on_the_private_copy() {
         let dir = tempfile::tempdir().unwrap();
-        let Some(rootfs) = armbian_like_rootfs(dir.path(), "pi") else {
+        let Some(rootfs) = fixture_rootfs(dir.path(), ROOT_PASSWD, ROOT_GROUP, true) else {
             return;
         };
-        let (source, disk) = disk_around(dir.path(), &rootfs, "disk.img");
-        let temp_dir = dir.path().join("work");
-        let mut c = empty();
-        c.user_name = s("PI");
-        let profile = ResolvedProfile::new(c, None, None, host()).unwrap();
+        let (source, _) = disk_around(dir.path(), &rootfs, "source.img");
+        let occupied = armbian_like_rootfs(dir.path(), "pi").unwrap();
+        let (replacement, _) = disk_around(dir.path(), &occupied, "replacement.img");
+        let work = dir.path().join("work");
+        let result = prepare_steps(
+            source.clone(),
+            work.clone(),
+            with_keys("john"),
+            true,
+            Arc::new(FlashState::new()),
+            |config, _| async {
+                std::fs::copy(&replacement, &source).unwrap();
+                ResolvedProfile::new(config, Some(KEY_LINE.into()), Some(KEY_LINE.into()), host())
+                    .map_err(PrepError::Failed)
+            },
+        )
+        .await;
+        assert!(
+            matches!(result, Err(PrepError::Failed(ref e)) if e.starts_with(TAG_EXISTING_USER))
+        );
+        assert_eq!(std::fs::read_dir(&work).unwrap().count(), 0);
+        assert!(std::fs::read(&source).unwrap() == std::fs::read(&replacement).unwrap());
+    }
 
-        let err = match prepare_tracked(&source, &temp_dir, &profile, true, &FlashState::new()) {
-            Err(PrepError::Failed(e)) => e,
-            other => panic!("expected a refusal, got {:?}", other.map(|_| ())),
-        };
-        assert!(err.starts_with(TAG_USER_NAME_TAKEN), "{err}");
-        assert!(!temp_dir.exists(), "no working copy");
-        assert!(std::fs::read(&source).unwrap() == disk, "source untouched");
-
-        let mut free = empty();
-        free.user_name = s("john");
-        let profile = ResolvedProfile::new(free, None, None, host()).unwrap();
-        let copy = prepare_tracked(&source, &temp_dir, &profile, true, &FlashState::new()).unwrap();
-        assert!(std::fs::read(&source).unwrap() == disk, "source untouched");
-        drop(copy);
+    #[tokio::test]
+    #[ignore = "requires ARMBIAN_TEST_IMAGE and a new ARMBIAN_TEST_OUTPUT path for an offline QEMU run"]
+    async fn prepare_opt_in_qemu_fixture() {
+        let source =
+            PathBuf::from(std::env::var_os("ARMBIAN_TEST_IMAGE").expect("set ARMBIAN_TEST_IMAGE"));
+        let output = PathBuf::from(
+            std::env::var_os("ARMBIAN_TEST_OUTPUT").expect("set ARMBIAN_TEST_OUTPUT"),
+        );
+        assert!(
+            source
+                .symlink_metadata()
+                .expect("input must exist")
+                .is_file(),
+            "input must be a plain regular file"
+        );
+        let temp = tempfile::tempdir().unwrap();
+        let mut config = empty();
+        config.user_name = s("imagerproof");
+        config.user_password = s("imager-fixture-only");
+        config.root_password = config.user_password.clone();
+        config.locale = s("C.UTF-8");
+        config.timezone = s("Etc/UTC");
+        let copy = prepare_flash_copy(
+            source,
+            temp.path().join("prep"),
+            config,
+            true,
+            Arc::new(FlashState::new()),
+        )
+        .await
+        .expect("production profile preparation failed");
+        let preset = read_rootfs_file_capped(copy.path(), cfg::PRESET_PATH, 4096).unwrap();
+        let preset = std::str::from_utf8(&preset).unwrap();
+        assert!(preset.contains("PRESET_USER_NAME=\"imagerproof\"\n"));
+        assert!(preset.contains("PRESET_LOCALE=\"C.UTF-8\"\n"));
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(cfg::FILE_MODE);
+        }
+        let mut output = options
+            .open(output)
+            .expect("output must be a new regular file");
+        let mut input = std::fs::File::open(copy.path()).unwrap();
+        std::io::copy(&mut input, &mut output).expect("write QEMU fixture");
+        output.sync_all().expect("flush QEMU fixture");
     }
 
     #[test]
@@ -1585,7 +1947,7 @@ mod tests {
 
         assert!(result.is_err(), "a non-ext4 image must be refused");
         assert_eq!(std::fs::read(&source).unwrap(), original);
-        assert_eq!(std::fs::read_dir(&temp_dir).unwrap().count(), 0);
+        assert!(!temp_dir.exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -1618,19 +1980,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_failed_prep_clears_the_stage_and_the_copy() {
+    async fn a_rejected_raw_layout_never_resolves_keys_or_opens_a_working_copy() {
         let dir = tempfile::tempdir().unwrap();
         let source = dir.path().join("source.img");
         std::fs::write(&source, vec![0x5au8; 64 * 1024]).unwrap();
         let temp_dir = dir.path().join("work");
         let state = Arc::new(FlashState::new());
 
-        let result =
-            prepare_flash_copy(source, temp_dir.clone(), profile(), false, state.clone()).await;
+        let result = prepare_steps(
+            source,
+            temp_dir.clone(),
+            with_keys("pi"),
+            false,
+            state.clone(),
+            |_, _| async { panic!("invalid raw layout must not resolve keys") },
+        )
+        .await;
 
         assert!(matches!(result, Err(PrepError::Failed(_))));
         assert_eq!(state.prep_stage(), None);
-        assert_eq!(std::fs::read_dir(&temp_dir).unwrap().count(), 0);
+        assert!(!temp_dir.exists());
     }
 
     #[cfg(unix)]

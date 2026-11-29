@@ -5,18 +5,19 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Clock, Globe, Laptop } from 'lucide-react';
 import { COMMON_LOCALES, getTimezones, localeLabel, timezoneOffset } from '../../config/autoconfig';
-import { REGION_NEEDS_BOTH, localeCountry, regionIncomplete, type RegionMode } from '../../config/profileEditorModel';
+import { localeCountry, regionIssues, type RegionMode } from '../../config/profileEditorModel';
 import type { ProfileWizardState } from '../../hooks/useProfileWizard';
 import { SegmentedControl, SelectMenu, type SelectOption } from '../settings/controls';
 import { CountryFlag, FieldHint } from '../settings/editor/EditorParts';
 import { WizardField } from './WizardFields';
 
-export function WizardLocaleStep({ wizard }: { wizard: ProfileWizardState }) {
+export function WizardLocaleStep({ wizard, uid }: { wizard: ProfileWizardState; uid: string }) {
   const { t, i18n } = useTranslation();
   const { model, attempted, patch } = wizard;
   const region = model.region;
-  const missing = attempted && regionIncomplete(region);
-  const missingHint = <FieldHint tone="warn">{t(REGION_NEEDS_BOTH)}</FieldHint>;
+  const { locale: localeIssue, timezone: timezoneIssue } = regionIssues(region, attempted);
+  const localeHintId = `${uid}-locale-hint`;
+  const timezoneHintId = `${uid}-timezone-hint`;
   const placeholder = t('settings.autoconfig.selectPlaceholder');
 
   const timezones = useMemo<SelectOption<string>[]>(() => {
@@ -57,10 +58,14 @@ export function WizardLocaleStep({ wizard }: { wizard: ProfileWizardState }) {
         <p className="pw-line">{t('settings.autoconfig.editor.regionDefaults')}</p>
       ) : region.mode === 'choose' ? (
         <div className="pw-two">
-          <WizardField label={t('settings.autoconfig.wizard.locale.language')} hint={missing && !region.locale ? missingHint : undefined}>
+          <WizardField
+            label={t('settings.autoconfig.wizard.locale.language')}
+            hint={localeIssue ? <FieldHint id={localeHintId} tone="warn">{t(localeIssue)}</FieldHint> : undefined}
+          >
             <SelectMenu
               value={region.locale}
-              invalid={missing && !region.locale}
+              invalid={!!localeIssue}
+              describedBy={localeIssue ? localeHintId : undefined}
               options={locales}
               onChange={(locale) => patch('region', { locale })}
               ariaLabel={t('settings.autoconfig.wizard.locale.language')}
@@ -68,10 +73,14 @@ export function WizardLocaleStep({ wizard }: { wizard: ProfileWizardState }) {
               searchPlaceholder={t('settings.searchLanguage')}
             />
           </WizardField>
-          <WizardField label={t('settings.autoconfig.timezone')} hint={missing && !region.timezone ? missingHint : undefined}>
+          <WizardField
+            label={t('settings.autoconfig.timezone')}
+            hint={timezoneIssue ? <FieldHint id={timezoneHintId} tone="warn">{t(timezoneIssue)}</FieldHint> : undefined}
+          >
             <SelectMenu
               value={region.timezone}
-              invalid={missing && !region.timezone}
+              invalid={!!timezoneIssue}
+              describedBy={timezoneIssue ? timezoneHintId : undefined}
               options={timezones}
               onChange={(timezone) => patch('region', { timezone })}
               ariaLabel={t('settings.autoconfig.timezone')}

@@ -77,7 +77,11 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
   });
   const [saved, setSaved] = useState(initial);
   const [model, setModel] = useState(initial);
-  const [more, setMore] = useState(() => (openOn?.more ? { ...NO_MORE, [openOn.more]: true } : NO_MORE));
+  const [more, setMore] = useState(() => ({
+    ...NO_MORE,
+    access: !!initial.access.extraRootKeyUrl,
+    ...(openOn?.more ? { [openOn.more]: true } : {}),
+  }));
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'discard' | null>(null);
   const [leaving, setLeaving] = useState<((ok: boolean) => void) | null>(null);

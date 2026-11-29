@@ -98,15 +98,19 @@ pub fn parse_key_url(value: &str) -> Option<Url> {
         .get(..prefix.len())
         .filter(|p| p.eq_ignore_ascii_case(&prefix))
         .map(|_| &value[prefix.len()..])?;
-    if authority.is_empty() || authority.starts_with(['/', '\\']) {
+    let authority = authority.split(['/', '\\', '?', '#']).next()?;
+    if authority.is_empty() || authority.contains('@') {
         return None;
     }
     let url = Url::parse(value).ok()?;
-    let ok = url.scheme() == cfg::REQUIRED_SCHEME
+    is_credential_free_https(&url).then_some(url)
+}
+
+fn is_credential_free_https(url: &Url) -> bool {
+    url.scheme() == cfg::REQUIRED_SCHEME
         && url.host_str().is_some_and(|h| !h.is_empty())
         && url.username().is_empty()
-        && url.password().is_none();
-    ok.then_some(url)
+        && url.password().is_none()
 }
 
 pub fn source_url(source: SshKeySource, value: &str) -> Option<Url> {
@@ -131,12 +135,68 @@ pub fn fingerprint(blob: &[u8]) -> String {
     )
 }
 
-fn blob_key_type(blob: &[u8]) -> Option<&[u8]> {
-    let len = u32::from_be_bytes(blob.get(..4)?.try_into().ok()?) as usize;
-    let end = 4usize.checked_add(len)?;
-    let key_type = blob.get(4..end)?;
-    // A type string followed by nothing is not a key.
-    (end < blob.len()).then_some(key_type)
+fn wire_string<'a>(remaining: &mut &'a [u8]) -> Option<&'a [u8]> {
+    let (length, payload) = remaining.split_at_checked(std::mem::size_of::<u32>())?;
+    let length = u32::from_be_bytes(length.try_into().ok()?) as usize;
+    let (value, rest) = payload.split_at_checked(length)?;
+    *remaining = rest;
+    Some(value)
+}
+
+fn positive_mpint(field: &[u8]) -> bool {
+    match field {
+        [0, second, ..] => *second >= 0x80,
+        [first, ..] => (1..0x80).contains(first),
+        [] => false,
+    }
+}
+
+fn validate_key_blob(key_type: &str, mut fields: &[u8]) -> Option<()> {
+    if wire_string(&mut fields)? != key_type.as_bytes() {
+        return None;
+    }
+    let security_key = match key_type {
+        "ssh-rsa" => {
+            if !positive_mpint(wire_string(&mut fields)?)
+                || !positive_mpint(wire_string(&mut fields)?)
+            {
+                return None;
+            }
+            false
+        }
+        "ssh-ed25519" | "sk-ssh-ed25519@openssh.com" => {
+            if wire_string(&mut fields)?.len() != cfg::ED25519_PUBLIC_KEY_BYTES {
+                return None;
+            }
+            key_type != "ssh-ed25519"
+        }
+        _ => {
+            let (curve, length, security_key) = match key_type {
+                "ecdsa-sha2-nistp256" => (b"nistp256", cfg::ECDSA_P256_POINT_BYTES, false),
+                "ecdsa-sha2-nistp384" => (b"nistp384", cfg::ECDSA_P384_POINT_BYTES, false),
+                "ecdsa-sha2-nistp521" => (b"nistp521", cfg::ECDSA_P521_POINT_BYTES, false),
+                "sk-ecdsa-sha2-nistp256@openssh.com" => {
+                    (b"nistp256", cfg::ECDSA_P256_POINT_BYTES, true)
+                }
+                _ => return None,
+            };
+            if wire_string(&mut fields)? != curve {
+                return None;
+            }
+            let point = wire_string(&mut fields)?;
+            if point.len() != length || point.first() != Some(&cfg::ECDSA_UNCOMPRESSED_POINT) {
+                return None;
+            }
+            security_key
+        }
+    };
+    if security_key {
+        let application = wire_string(&mut fields)?;
+        if application.is_empty() || application.contains(&0) {
+            return None;
+        }
+    }
+    fields.is_empty().then_some(())
 }
 
 fn sanitize_comment(raw: &str) -> Option<String> {
@@ -188,9 +248,7 @@ fn parse_key(line: &str) -> Option<ParsedKey<'_>> {
     let blob = base64::engine::general_purpose::STANDARD
         .decode(encoded)
         .ok()?;
-    if blob_key_type(&blob)? != key_type.as_bytes() {
-        return None;
-    }
+    validate_key_blob(key_type, &blob)?;
     Some(ParsedKey {
         key_type,
         label,
@@ -272,8 +330,8 @@ fn redirect_policy() -> reqwest::redirect::Policy {
     reqwest::redirect::Policy::custom(|attempt| {
         if attempt.previous().len() > cfg::MAX_REDIRECTS {
             attempt.error("too many redirects")
-        } else if attempt.url().scheme() != cfg::REQUIRED_SCHEME {
-            attempt.error("redirect to a non-https URL")
+        } else if !is_credential_free_https(attempt.url()) {
+            attempt.error("redirect to an invalid SSH keys URL")
         } else {
             attempt.follow()
         }
@@ -441,6 +499,7 @@ mod tests {
             "http://example.com/keys",
             "https://user:pw@example.com/keys",
             "https://user@example.com/keys",
+            "https://@example.com/keys",
             "https:///keys",
             "https://",
             "file:///etc/passwd",
@@ -482,6 +541,52 @@ mod tests {
         let blob = ED25519.split(' ').nth(1).unwrap();
         assert!(parse_key_line(&format!("ssh-rsa {blob}")).is_none());
         assert!(parse_key_line(&format!("sk-ssh-ed25519@openssh.com {blob}")).is_none());
+    }
+
+    #[test]
+    fn typed_blobs_require_complete_structural_fields_and_no_trailing_bytes() {
+        let encode_line = |ty: &str, bytes: &[u8]| {
+            format!(
+                "{ty} {}",
+                base64::engine::general_purpose::STANDARD.encode(bytes)
+            )
+        };
+        for valid in [ED25519, RSA, P256, P384, P521, SK_ED25519, SK_ECDSA] {
+            let mut tokens = valid.split_ascii_whitespace();
+            let ty = tokens.next().unwrap();
+            let mut bytes = base64::engine::general_purpose::STANDARD
+                .decode(tokens.next().unwrap())
+                .unwrap();
+            for size in 0..bytes.len() {
+                assert!(
+                    parse_key_line(&encode_line(ty, &bytes[..size])).is_none(),
+                    "{ty} at {size} bytes"
+                );
+            }
+            bytes.push(0);
+            assert!(
+                parse_key_line(&encode_line(ty, &bytes)).is_none(),
+                "{ty} with trailing bytes"
+            );
+        }
+        let raw = |fields: &[&[u8]]| {
+            let mut bytes = Vec::new();
+            for field in fields {
+                bytes.extend_from_slice(&(field.len() as u32).to_be_bytes());
+                bytes.extend_from_slice(field);
+            }
+            bytes
+        };
+        for exponent in [b"".as_slice(), &[0], &[0, 1], &[0xff]] {
+            let bytes = raw(&[b"ssh-rsa", exponent, &[0, 0x80]]);
+            assert!(parse_key_line(&encode_line("ssh-rsa", &bytes)).is_none());
+        }
+        let mut point = [0; 65];
+        point[0] = 4;
+        let bytes = raw(&[b"ecdsa-sha2-nistp256", b"nistp521", &point]);
+        assert!(parse_key_line(&encode_line("ecdsa-sha2-nistp256", &bytes)).is_none());
+        let bytes = raw(&[b"sk-ssh-ed25519@openssh.com", &[0; 32], b"ssh:\0app"]);
+        assert!(parse_key_line(&encode_line("sk-ssh-ed25519@openssh.com", &bytes)).is_none());
     }
 
     #[test]

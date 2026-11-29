@@ -5,17 +5,18 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Globe, Laptop } from 'lucide-react';
 import { COMMON_LOCALES, getTimezones, localeLabel, timezoneOffset } from '../../../config/autoconfig';
-import { REGION_NEEDS_BOTH, localeCountry, regionIncomplete, type RegionMode } from '../../../config/profileEditorModel';
+import { localeCountry, regionIssues, type RegionMode } from '../../../config/profileEditorModel';
 import { SegmentedControl, SelectMenu, SettingsRow, type SelectOption } from '../controls';
 import { CountryFlag, DefaultsAction, EditorSection, FieldHint } from './EditorParts';
 import type { EditorGroupProps } from './types';
 
-export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupProps) {
+export function RegionGroup({ model, uid, status, patch, keepDefaults }: EditorGroupProps) {
   const { t, i18n } = useTranslation();
   const r = model.region;
   const choose = r.apply && r.mode === 'choose';
-  const incomplete = regionIncomplete(r);
-  const missingHint = <FieldHint tone="warn">{t(REGION_NEEDS_BOTH)}</FieldHint>;
+  const { locale: localeIssue, timezone: timezoneIssue } = regionIssues(r);
+  const localeHintId = `${uid}-locale-hint`;
+  const timezoneHintId = `${uid}-timezone-hint`;
   const placeholder = t('settings.autoconfig.selectPlaceholder');
 
   const locales = useMemo<SelectOption<string>[]>(
@@ -73,12 +74,13 @@ export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupP
         <>
           <SettingsRow
             label={t('settings.autoconfig.wizard.locale.language')}
-            tall={incomplete && !r.locale}
-            description={incomplete && !r.locale ? missingHint : undefined}
+            tall={!!localeIssue}
+            description={localeIssue ? <FieldHint id={localeHintId} tone="warn">{t(localeIssue)}</FieldHint> : undefined}
             control={
               <SelectMenu
                 value={r.locale}
-                invalid={incomplete && !r.locale}
+                invalid={!!localeIssue}
+                describedBy={localeIssue ? localeHintId : undefined}
                 options={locales}
                 onChange={(locale) => patch('region', { locale })}
                 ariaLabel={t('settings.autoconfig.wizard.locale.language')}
@@ -89,12 +91,13 @@ export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupP
           />
           <SettingsRow
             label={t('settings.autoconfig.timezone')}
-            tall={incomplete && !r.timezone}
-            description={incomplete && !r.timezone ? missingHint : undefined}
+            tall={!!timezoneIssue}
+            description={timezoneIssue ? <FieldHint id={timezoneHintId} tone="warn">{t(timezoneIssue)}</FieldHint> : undefined}
             control={
               <SelectMenu
                 value={r.timezone}
-                invalid={incomplete && !r.timezone}
+                invalid={!!timezoneIssue}
+                describedBy={timezoneIssue ? timezoneHintId : undefined}
                 options={timezones}
                 onChange={(timezone) => patch('region', { timezone })}
                 ariaLabel={t('settings.autoconfig.timezone')}

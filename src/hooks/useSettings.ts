@@ -381,9 +381,3 @@ export async function deleteAutoconfigProfile(id: string): Promise<AutoconfigPro
   emitProfilesChanged({ id, action: 'deleted' });
   return next;
 }
-
-/** Get a single profile by id, or null when not found */
-export async function getAutoconfigProfile(id: string): Promise<AutoconfigProfile | null> {
-  const list = await getAutoconfigProfiles();
-  return list.find(existing => existing.id === id) ?? null;
-}

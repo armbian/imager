@@ -3,6 +3,7 @@
 
 // Parse the backend's tagged error strings (e.g. [SHA_UNAVAILABLE]) and map them to i18n keys
 
+import { SSH_KEY_LINK_ISSUE } from '../config/autoconfig';
 import type { Translate, TranslateKey } from '../types/i18n';
 import { formatBytes, getErrorMessage } from './index';
 
@@ -38,6 +39,10 @@ const PROFILE_ERROR_KEYS = {
   '[AUTOCONFIG_USER_NAME_INVALID]': 'error.autoconfigUserNameInvalid',
   '[AUTOCONFIG_USER_NAME_TAKEN]': 'error.autoconfigUserNameTaken',
   '[AUTOCONFIG_USERS_UNREADABLE]': 'error.autoconfigUsersUnreadable',
+  '[AUTOCONFIG_EXISTING_USER]': 'error.autoconfigExistingUser',
+  '[AUTOCONFIG_REMOTE_LOCAL_CONFLICT]': 'error.autoconfigRemoteLocalConflict',
+  '[AUTOCONFIG_WIFI_KEY_INVALID]': 'error.autoconfigWifiKeyInvalid',
+  '[AUTOCONFIG_LOCALE_INVALID]': 'error.autoconfigLocaleInvalid',
   '[AUTOCONFIG_UNSAFE_TARGET]': 'error.autoconfigUnsafeTarget',
   '[SSH_KEYS_INVALID_KEY]': 'error.sshKeysInvalidKey',
   '[SSH_KEYS_NOT_FOUND]': 'error.sshKeysNotFound',
@@ -81,7 +86,6 @@ export function imageErrorKey(error: unknown): string | undefined {
   return findTaggedKey(getErrorMessage(error, ''), IMAGE_ERROR_KEYS);
 }
 
-/** Map tagged backend flash errors ([AUTOCONFIG_*], [SSH_KEYS_*], [DEVICE_*], [FLASH_BUSY], [WRITE_FAILED:offset], image checks, [QDL_*]) to translated messages */
 export function translateFlashError(error: string, t: Translate): string {
   // Block and QDL flashes both refuse a profile this way; the UFS path wraps it in [QDL_AUTOCONFIG_FAILED].
   if (error.includes(AUTOCONFIG_NOT_ARMBIAN_TAG)) return t('error.autoconfigNotArmbian');
@@ -122,7 +126,7 @@ const SSH_KEYS_ERROR_KEYS = {
   '[SSH_KEYS_NOT_FOUND]': { forge: 'settings.autoconfig.keys.notFoundForge', link: 'settings.autoconfig.keys.notFoundLink' },
   '[SSH_KEYS_NONE]': { forge: 'settings.autoconfig.keys.noneForge', link: 'settings.autoconfig.keys.noneLink' },
   '[SSH_KEYS_TOO_LARGE]': { forge: 'settings.autoconfig.keys.tooLarge', link: 'settings.autoconfig.keys.tooLarge' },
-  '[SSH_KEYS_INVALID_INPUT]': { forge: 'settings.autoconfig.keys.invalidForge', link: 'settings.autoconfig.keys.invalidLink' },
+  '[SSH_KEYS_INVALID_INPUT]': { forge: 'settings.autoconfig.keys.invalidForge', link: SSH_KEY_LINK_ISSUE },
   '[SSH_KEYS_INVALID_KEY]': { forge: 'settings.autoconfig.keys.invalidKey', link: 'settings.autoconfig.keys.invalidKey' },
 } as const;
 

@@ -21,6 +21,8 @@ const EXT4_MAGIC: [u8; 2] = [0x53, 0xEF];
 /// Superblock start and the fields the write path depends on.
 const EXT4_SB_START: u64 = 0x400;
 const EXT4_SB_LEN: usize = 0x400;
+const SB_BLOCKS_COUNT_LO: usize = 0x4;
+const SB_BLOCKS_COUNT_HI: usize = 0x150;
 const SB_LOG_BLOCK_SIZE: usize = 0x18;
 const SB_FEATURE_INCOMPAT: usize = 0x60;
 const SB_FEATURE_RO_COMPAT: usize = 0x64;
@@ -220,6 +222,41 @@ pub(crate) fn verify_supported_ext4(image_path: &Path, base: u64) -> Result<(), 
     f.seek(SeekFrom::Start(base + EXT4_SB_START))?;
     let mut sb = [0u8; EXT4_SB_LEN];
     f.read_exact(&mut sb)?;
+    check_supported_ext4(&sb)
+}
+
+pub(crate) fn verify_bare_ext4_layout(image_path: &Path) -> Result<(), WriteConfError> {
+    let mut file = File::open(image_path)?;
+    let len = file.metadata()?.len();
+    if len < EXT4_SB_START + EXT4_SB_LEN as u64 {
+        return Err(WriteConfError::NoExt4Rootfs(
+            "No complete ext4 superblock".into(),
+        ));
+    }
+    file.seek(SeekFrom::Start(EXT4_SB_START))?;
+    let mut sb = [0u8; EXT4_SB_LEN];
+    file.read_exact(&mut sb)?;
+    let magic = (EXT4_SB_OFFSET - EXT4_SB_START) as usize;
+    if sb[magic..magic + EXT4_MAGIC.len()] != EXT4_MAGIC {
+        return Err(WriteConfError::NoExt4Rootfs(
+            "Not a bare ext4 filesystem".into(),
+        ));
+    }
+    check_supported_ext4(&sb)?;
+    let field = |at: usize| u32::from_le_bytes(sb[at..at + 4].try_into().unwrap());
+    let mut blocks = u64::from(field(SB_BLOCKS_COUNT_LO));
+    if field(SB_FEATURE_INCOMPAT) & INCOMPAT_64BIT != 0 {
+        blocks |= u64::from(field(SB_BLOCKS_COUNT_HI)) << u32::BITS;
+    }
+    if blocks == 0 || blocks > len / armbian_ext4fs::BLOCK_SIZE as u64 {
+        return Err(WriteConfError::UnsupportedImage(
+            "Ext4 block count exceeds the available image data".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn check_supported_ext4(sb: &[u8; EXT4_SB_LEN]) -> Result<(), WriteConfError> {
     let field = |at: usize| u32::from_le_bytes(sb[at..at + 4].try_into().unwrap());
 
     let log_block_size = field(SB_LOG_BLOCK_SIZE);

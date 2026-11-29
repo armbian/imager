@@ -3,7 +3,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { AUTOCONFIG_PLACEHOLDERS } from '../../../config/autoconfig';
-import { isHttpUrl } from '../../../utils';
+import { remoteConfigIssue } from '../../../config/profileEditorModel';
 import { SettingsRow } from '../controls';
 import { EditorSection, FieldHint, TextField } from './EditorParts';
 import { fieldId, type EditorGroupProps } from './types';
@@ -12,7 +12,7 @@ export function AdvancedGroup({ model, status, uid, set }: EditorGroupProps) {
   const { t } = useTranslation();
   const id = fieldId(uid, 'remote');
   const url = model.remote.trim();
-  const bad = !!url && !isHttpUrl(url);
+  const issue = remoteConfigIssue(model);
 
   return (
     <EditorSection
@@ -26,11 +26,9 @@ export function AdvancedGroup({ model, status, uid, set }: EditorGroupProps) {
         controlId={id}
         tall
         description={
-          bad ? (
-            <FieldHint tone="warn">{t('settings.autoconfig.urlInvalid')}</FieldHint>
-          ) : (
-            <FieldHint tone={url ? 'ok' : 'plain'}>{t('settings.autoconfig.editor.remoteHint')}</FieldHint>
-          )
+          <FieldHint id={`${id}-hint`} tone={issue ? 'warn' : url ? 'ok' : 'plain'}>
+            {t(issue ?? 'settings.autoconfig.editor.remoteHint')}
+          </FieldHint>
         }
         control={
           <TextField
@@ -38,7 +36,8 @@ export function AdvancedGroup({ model, status, uid, set }: EditorGroupProps) {
             mono
             value={model.remote}
             placeholder={AUTOCONFIG_PLACEHOLDERS.REMOTE_CONFIG_URL}
-            invalid={bad}
+            invalid={!!issue}
+            describedBy={`${id}-hint`}
             onChange={(remote) => set({ remote })}
           />
         }

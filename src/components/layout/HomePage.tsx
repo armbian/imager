@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { getCachedBoardImage } from '../../hooks/useTauri';
 import { IMAGE_VARIANT } from '../../config';
 import { boardDisplayName, isDetectedBoard, formatImageIdentity, formatKernelLabel } from '../../utils';
-import type { BoardInfo, ImageInfo, BlockDevice, Manufacturer } from '../../types';
+import type { AutoconfigConfig, BoardInfo, ImageInfo, BlockDevice, Manufacturer } from '../../types';
 import { deriveFlashMethod, isEdlImage } from '../../types';
 import { MarqueeText, MotdTip, BoardImage, UpdateEntry } from '../shared';
 import { ManufacturerPanel } from './ManufacturerPanel';
@@ -35,7 +35,7 @@ interface HomePageProps {
   /** Pick a storage device (populates the steps, shows the confirm summary). */
   onSelectDevice: (device: BlockDevice) => void;
   /** Confirm the inline storage summary and start flashing. */
-  onConfirmDevice: () => void;
+  onConfirmDevice: (autoconfig: AutoconfigConfig | null) => void;
   /** Cancel the inline storage summary (back to the device list). */
   onClearDevice: () => void;
   /** Opens Settings > About, where the update is detailed */

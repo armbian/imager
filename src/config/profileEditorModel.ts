@@ -3,21 +3,26 @@
 
 import type { AutoconfigConfig, AutoconfigProfile, ProfileBoard, UserShell } from '../types';
 import type { Translate } from '../types/i18n';
-import { isHttpUrl, trimmedOrUndefined } from '../utils';
-import type { StaticIpErrors } from '../utils';
+import { isHttpUrl, trimmedOrUndefined, type StaticIpErrors } from '../utils';
 import { AUTOCONFIG, UI } from './constants';
 import {
   AUTOCONFIG_PLACEHOLDERS,
   RESERVED_USER_NAMES,
   SSH_KEY_FORGES,
+  SSH_KEY_LINK_ISSUE,
   forgeKeysUrl,
+  hasLocalUserSettings,
   hasNetplanUnsafeChar,
+  hasRemoteLocalConflict,
   isValidKeyUser,
-  isWifiKeyLength,
+  isValidProfileLocale,
+  isValidSshKeyLink,
+  isValidWifiKey,
   parseForgeKeysUrl,
   presetIsEmpty,
   profileBoards,
   staticIpConfigErrors,
+  trimProfileValue,
   trimStaticIp,
   type SshKeySource,
 } from './autoconfig';
@@ -45,7 +50,7 @@ const USER_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
 /** The account armbian-firstlogin creates from a valid name */
 export function firstLoginUserName(name: string): string {
-  return name.trim().toLowerCase();
+  return trimProfileValue(name).toLowerCase();
 }
 
 export type UserNameIssue = 'required' | 'pattern' | 'tooLong' | 'reserved';
@@ -58,7 +63,7 @@ export const USER_NAME_ISSUE_KEY: Record<UserNameIssue, string> = {
 };
 
 export function userNameIssue(name: string): UserNameIssue | null {
-  const raw = name.trim();
+  const raw = trimProfileValue(name);
   if (!raw) return 'required';
   if (!USER_NAME_PATTERN.test(raw)) return 'pattern';
   if (raw.length > AUTOCONFIG.USER_NAME_MAX) return 'tooLong';
@@ -96,7 +101,6 @@ export interface EditorModel {
     dns: string;
   };
   user: { mode: UserMode; name: string; password: string; realName: string; shell: UserShell | '' };
-  /** `extraRootKeyUrl` keeps a root key that differs from the user's, which the editor does not show */
   access: { mode: AccessMode; source: SshKeySource; keyUser: string; keyLink: string; rootPassword: string; extraRootKeyUrl: string };
   region: { apply: boolean; mode: RegionMode; locale: string; timezone: string };
   remote: string;
@@ -104,7 +108,7 @@ export interface EditorModel {
 
 export const hasWifi = (mode: NetMode) => mode !== 'cable';
 
-export const createsUser = (m: EditorModel): boolean => m.user.mode === 'now' && !!m.user.name.trim();
+export const createsUser = (m: EditorModel): boolean => m.user.mode === 'now' && !!trimProfileValue(m.user.name);
 
 /** i18n keys of the root password field: left empty, it takes the created user's password, else Armbian asks for it */
 export function rootPasswordCopy(m: EditorModel): { hint: string; placeholder: string } {
@@ -114,8 +118,9 @@ export function rootPasswordCopy(m: EditorModel): { hint: string; placeholder: s
 }
 const hasCable = (mode: NetMode) => mode !== 'wifi';
 
-function splitKeyUrl(url: string): Pick<EditorModel['access'], 'source' | 'keyUser' | 'keyLink'> {
-  const parsed = parseForgeKeysUrl(url);
+function splitKeyUrl(value: string): Pick<EditorModel['access'], 'source' | 'keyUser' | 'keyLink'> {
+  const url = trimProfileValue(value);
+  const parsed = isValidSshKeyLink(url) ? parseForgeKeysUrl(url) : null;
   if (parsed) return { source: parsed.forge, keyUser: parsed.user, keyLink: '' };
   return { source: url ? 'link' : 'github', keyUser: '', keyLink: url };
 }
@@ -124,9 +129,11 @@ export function toEditorModel(profile: AutoconfigProfile | null, defaults: { tim
   const c: AutoconfigConfig = profile?.config ?? {};
   const boards = profile ? profileBoards(profile) : [];
   const net = !!c.applyNetwork;
-  const keyUrl = c.userKeyUrl || c.rootKeyUrl || '';
+  const userConfigured = hasLocalUserSettings(c);
+  const keyUrl = trimProfileValue(c.userKeyUrl ?? '') || (!userConfigured ? trimProfileValue(c.rootKeyUrl ?? '') : '');
+  const extraRootKeyUrl = userConfigured ? trimProfileValue(c.rootKeyUrl ?? '') : '';
   const regionSet = c.langBasedOnLocation !== undefined || !!c.locale || !!c.timezone;
-  const chooses = c.langBasedOnLocation === false || (!c.langBasedOnLocation && (!!c.locale || !!c.timezone));
+  const chooses = c.langBasedOnLocation === false || !!(c.locale || c.timezone);
   return {
     name: profile?.name ?? '',
     scope: boards.length ? 'some' : 'all',
@@ -144,17 +151,17 @@ export function toEditorModel(profile: AutoconfigProfile | null, defaults: { tim
       dns: c.staticDns ?? '',
     },
     user: {
-      mode: c.userName?.trim() ? 'now' : 'later',
+      mode: userConfigured ? 'now' : 'later',
       name: c.userName ?? '',
       password: c.userPassword ?? '',
       realName: c.userRealName ?? '',
       shell: c.userShell ?? '',
     },
     access: {
-      mode: keyUrl ? 'keys' : 'password',
+      mode: keyUrl || extraRootKeyUrl ? 'keys' : 'password',
       ...splitKeyUrl(keyUrl),
       rootPassword: c.rootPassword ?? '',
-      extraRootKeyUrl: c.userKeyUrl && c.rootKeyUrl && c.rootKeyUrl !== c.userKeyUrl ? c.rootKeyUrl : '',
+      extraRootKeyUrl,
     },
     // A saved half-chosen region must show what it misses, so defaults never fill it
     region: {
@@ -170,10 +177,14 @@ export function toEditorModel(profile: AutoconfigProfile | null, defaults: { tim
 // Passwords, the Wi-Fi key and the SSID are kept as typed: a leading or trailing space can be part of one.
 const asTyped = (value: string) => (value ? value : undefined);
 
-function editorKeyUrl(access: EditorModel['access']): string {
-  if (access.mode !== 'keys') return '';
-  if (access.source === 'link') return access.keyLink.trim();
-  return access.keyUser.trim() ? forgeKeysUrl(access.source, access.keyUser) : '';
+function editorKeyUrl(access: EditorModel['access']): string | undefined {
+  if (access.mode !== 'keys') return undefined;
+  if (access.source === 'link') return trimProfileValue(access.keyLink) || undefined;
+  return access.keyUser.trim() ? forgeKeysUrl(access.source, access.keyUser) : undefined;
+}
+
+function editorRootKeyUrl(access: EditorModel['access']): string | undefined {
+  return access.mode === 'keys' ? trimProfileValue(access.extraRootKeyUrl) || undefined : undefined;
 }
 
 function editorConfig(m: EditorModel): AutoconfigConfig {
@@ -194,28 +205,23 @@ function editorConfig(m: EditorModel): AutoconfigConfig {
     }
   }
   if (m.user.mode === 'now') {
-    config.userName = trimmedOrUndefined(m.user.name);
+    config.userName = trimProfileValue(m.user.name) || undefined;
     config.userPassword = asTyped(m.user.password);
-    config.userRealName = trimmedOrUndefined(m.user.realName);
+    config.userRealName = trimProfileValue(m.user.realName) || undefined;
     config.userShell = m.user.shell || undefined;
   }
   if (m.region.apply) {
     config.langBasedOnLocation = m.region.mode === 'location';
     if (m.region.mode === 'choose') {
-      config.locale = trimmedOrUndefined(m.region.locale);
+      config.locale = trimProfileValue(m.region.locale) || undefined;
       config.timezone = trimmedOrUndefined(m.region.timezone);
     }
   }
   const keyUrl = editorKeyUrl(m.access);
-  // PRESET_USER_KEY needs the user this profile creates; without one the keys go to root.
-  if (keyUrl && config.userName) {
-    config.userKeyUrl = keyUrl;
-    config.rootKeyUrl = m.access.extraRootKeyUrl || undefined;
-  } else if (keyUrl) {
-    config.rootKeyUrl = keyUrl;
-  }
+  config.userKeyUrl = config.userName ? keyUrl : undefined;
+  config.rootKeyUrl = editorRootKeyUrl(m.access) ?? (!config.userName ? keyUrl : undefined);
   config.rootPassword = asTyped(m.access.rootPassword);
-  config.remoteConfigUrl = trimmedOrUndefined(m.remote);
+  config.remoteConfigUrl = trimProfileValue(m.remote) || undefined;
   return Object.fromEntries(Object.entries(config).filter(([, v]) => v !== undefined)) as AutoconfigConfig;
 }
 
@@ -227,15 +233,29 @@ export function fromEditorModel(m: EditorModel): Pick<AutoconfigProfile, 'name' 
   };
 }
 
-/** i18n key (under settings.autoconfig) of what is wrong with the key source input, or null */
 export function keySourceError(access: EditorModel['access']): string | null {
   if (access.mode !== 'keys') return null;
+  const hasRootKey = !!editorRootKeyUrl(access);
   if (access.source === 'link') {
-    if (!access.keyLink.trim()) return 'editor.keyLinkRequired';
-    return isHttpUrl(access.keyLink) ? null : 'keys.invalidLink';
+    if (!trimProfileValue(access.keyLink)) return hasRootKey ? null : 'settings.autoconfig.editor.keyLinkRequired';
+    return isValidSshKeyLink(access.keyLink) ? null : SSH_KEY_LINK_ISSUE;
   }
-  if (!access.keyUser.trim()) return 'editor.keyUserRequired';
-  return isValidKeyUser(access.source, access.keyUser) ? null : 'wizard.keyUserInvalid';
+  if (!access.keyUser.trim()) return hasRootKey ? null : 'settings.autoconfig.editor.keyUserRequired';
+  return isValidKeyUser(access.source, access.keyUser) ? null : 'settings.autoconfig.wizard.keyUserInvalid';
+}
+
+export function extraRootKeyError(m: EditorModel): string | null {
+  const url = editorRootKeyUrl(m.access);
+  if (!url) return null;
+  if (!isValidSshKeyLink(url)) return SSH_KEY_LINK_ISSUE;
+  return !createsUser(m) && editorKeyUrl(m.access) ? 'settings.autoconfig.editor.rootKeyNeedsUser' : null;
+}
+
+export function remoteConfigIssue(m: EditorModel): string | null {
+  const url = trimProfileValue(m.remote);
+  if (!url) return null;
+  if (!isHttpUrl(url)) return 'settings.autoconfig.urlInvalid';
+  return hasRemoteLocalConflict(editorConfig(m)) ? 'settings.autoconfig.editor.remoteLocalConflict' : null;
 }
 
 export function editorIpErrors(n: EditorModel['network']) {
@@ -266,7 +286,7 @@ export function wifiIssues(n: EditorModel['network']): { ssid?: string; key?: st
   if (n.key) {
     if (/^\s/.test(n.key)) key = 'settings.autoconfig.editor.wifiKeyLeadingSpace';
     else if (hasNetplanUnsafeChar(n.key)) key = WIFI_BAD_CHARS;
-    else if (!isWifiKeyLength(n.key)) key = 'settings.autoconfig.editor.wifiKeyLengthNeeded';
+    else if (!isValidWifiKey(n.key)) key = 'settings.autoconfig.editor.wifiKeyBytes';
   }
   return { ssid, key };
 }
@@ -289,11 +309,22 @@ function userBlocked(u: EditorModel['user']): boolean {
   return u.mode === 'now' && (!!userNameIssue(u.name) || !u.password || !!realNameIssue(u.realName));
 }
 
-export const REGION_NEEDS_BOTH = 'settings.autoconfig.editor.regionNeedsBoth';
+const REGION_NEEDS_BOTH = 'settings.autoconfig.editor.regionNeedsBoth';
 
-/** "I choose" writes both the language and the time zone, or neither */
-export const regionIncomplete = (r: EditorModel['region']): boolean =>
-  r.apply && r.mode === 'choose' && !(r.locale && r.timezone);
+export function regionIssues(r: EditorModel['region'], showMissing = true): { locale?: string; timezone?: string } {
+  if (!r.apply || r.mode !== 'choose') return {};
+  return {
+    locale: !isValidProfileLocale(r.locale)
+      ? 'settings.autoconfig.editor.localeFormat'
+      : showMissing && !trimProfileValue(r.locale) ? REGION_NEEDS_BOTH : undefined,
+    timezone: showMissing && !r.timezone.trim() ? REGION_NEEDS_BOTH : undefined,
+  };
+}
+
+export function regionIssue(r: EditorModel['region']): string | null {
+  const issues = regionIssues(r);
+  return issues.locale ?? issues.timezone ?? null;
+}
 
 export interface ProfileProgress {
   status: Record<EditorGroup, GroupStatus>;
@@ -308,9 +339,9 @@ export function profileProgress(m: EditorModel, keyProblem = false): ProfileProg
     name: m.name.trim() && (m.scope === 'all' || m.boards.length) ? 'set' : 'attn',
     network: !n.apply ? 'none' : networkBlocked(n) ? 'attn' : 'set',
     user: m.user.mode === 'later' ? 'none' : userBlocked(m.user) ? 'attn' : 'set',
-    access: m.access.mode === 'password' ? 'none' : keySourceError(m.access) || keyProblem ? 'attn' : 'set',
-    region: !m.region.apply ? 'none' : regionIncomplete(m.region) ? 'attn' : 'set',
-    advanced: !m.remote.trim() ? 'none' : isHttpUrl(m.remote) ? 'set' : 'attn',
+    access: m.access.mode === 'password' ? 'none' : keySourceError(m.access) || extraRootKeyError(m) || keyProblem ? 'attn' : 'set',
+    region: !m.region.apply ? 'none' : regionIssue(m.region) ? 'attn' : 'set',
+    advanced: !trimProfileValue(m.remote) ? 'none' : remoteConfigIssue(m) ? 'attn' : 'set',
   };
   const done = EDITOR_GROUPS.filter((g) => status[g] === 'set').length;
   return { status, done, total: EDITOR_GROUPS.length };
@@ -326,8 +357,9 @@ function firstBootBlockingGroup(m: EditorModel): BlockingGroup | null {
     return { group: 'user', more: inMore ? 'user' : undefined };
   }
   if (keySourceError(m.access)) return { group: 'access' };
-  if (regionIncomplete(m.region)) return { group: 'region' };
-  if (m.remote.trim() && !isHttpUrl(m.remote)) return { group: 'advanced' };
+  if (extraRootKeyError(m)) return { group: 'access', more: 'access' };
+  if (regionIssue(m.region)) return { group: 'region' };
+  if (remoteConfigIssue(m)) return { group: 'advanced' };
   return null;
 }
 
@@ -353,8 +385,11 @@ const NO_DEFAULTS = { timezone: '', locale: '' };
 
 /** The group a saved profile must fix before it can be flashed under the current rules, or null */
 export function profileNeedsFix(profile: AutoconfigProfile): EditorGroup | null {
-  const blocking = firstBlockingGroup(toEditorModel(profile, NO_DEFAULTS));
-  return blocking && !blocking.empty ? blocking.group : null;
+  const { config } = profile;
+  if (hasRemoteLocalConflict(config)) return 'advanced';
+  if ([config.rootKeyUrl, config.userKeyUrl].some((url) => url && trimProfileValue(url) && !isValidSshKeyLink(url))) return 'access';
+  if (config.locale && !isValidProfileLocale(config.locale)) return 'region';
+  return firstBlockingGroup(toEditorModel(profile, NO_DEFAULTS))?.group ?? null;
 }
 
 export function sameModel(a: EditorModel, b: EditorModel): boolean {
@@ -401,10 +436,10 @@ export function profileFacts(m: EditorModel, keyCount: number | null, keyProblem
 
   const userNow = createsUser(m);
   const a = m.access;
-  const forge = a.source === 'link' ? null : SSH_KEY_FORGES[a.source].label;
+  const forge = a.source === 'link' || !editorKeyUrl(a) ? null : SSH_KEY_FORGES[a.source].label;
   let access: ProfileFact;
   if (a.mode === 'password') access = { icon: 'lock', text: t('settings.autoconfig.wizard.access.passwordOnly'), tone: 'plain' };
-  else if (keySourceError(a) || keyProblem) access = { icon: 'keys', text: t('settings.autoconfig.editor.factKeysMissing'), tone: 'off' };
+  else if (keySourceError(a) || extraRootKeyError(m) || keyProblem) access = { icon: 'keys', text: t('settings.autoconfig.editor.factKeysMissing'), tone: 'off' };
   else if (keyCount !== null) {
     const source = forge ?? t('settings.autoconfig.wizard.access.link');
     access = { icon: 'keys', text: t('settings.autoconfig.editor.factKeys', { count: keyCount, source }), tone: 'ok' };
@@ -445,14 +480,13 @@ export interface BootVerdict {
   hint: string | null;
 }
 
-/** Whether armbian-firstlogin finishes with this profile or stops at the board's console, and why */
 export function firstBootVerdict(m: EditorModel, t: Translate): BootVerdict {
   // Until every first-boot field can be written the outcome is unknown; the name and boards play no part in it
   if (firstBootBlockingGroup(m)) {
     return { tone: 'warn', title: t('settings.autoconfig.editor.verdictNeedsFix'), hint: t('settings.autoconfig.editor.verdictNeedsFixHint') };
   }
-  const remote = m.remote.trim();
-  if (remote && isHttpUrl(remote)) {
+  const remote = trimProfileValue(m.remote);
+  if (remote) {
     // The remote config is fetched before the profile's network comes up, so Wi-Fi alone cannot reach it
     const wifiOnly = m.network.apply && m.network.mode === 'wifi';
     return {
@@ -465,7 +499,7 @@ export function firstBootVerdict(m: EditorModel, t: Translate): BootVerdict {
     const name = firstLoginUserName(m.user.name);
     return {
       tone: 'ok',
-      title: t('settings.autoconfig.editor.verdictFinishes'),
+      title: t('settings.autoconfig.editor.verdictAccountConfigured'),
       hint: m.access.rootPassword ? null : t('settings.autoconfig.editor.verdictRootFromUser', { name }),
     };
   }

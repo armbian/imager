@@ -104,6 +104,7 @@ pub mod flash {
     pub const BUSY_POLL_MS: u64 = 100;
 
     /// `prep_stage` values; twin of `FLASH_PREP_STAGE` in src/config/constants.ts
+    pub const PREP_STAGE_EXTRACTING: &str = "extracting";
     pub const PREP_STAGE_COPYING: &str = "copying";
     pub const PREP_STAGE_APPLYING_PROFILE: &str = "applying_profile";
     pub const PREP_STAGE_FETCHING_KEYS: &str = "fetching_keys";
@@ -148,6 +149,12 @@ pub mod autoconfig {
     pub const PASSWD_PATH: &str = "/etc/passwd";
     pub const GROUP_PATH: &str = "/etc/group";
     pub const USERS_FILE_MAX_BYTES: u64 = 1024 * 1024;
+    pub const FIRSTLOGIN_USER_UID_MIN: u32 = 1000;
+    pub const FIRSTLOGIN_IGNORED_USER: &str = "nobody";
+
+    pub const WIFI_KEY_MIN: usize = 8;
+    pub const WIFI_KEY_MAX: usize = 63;
+    pub const WIFI_PSK_HEX_LENGTH: usize = 64;
 
     /// Longest user name accepted; twin of AUTOCONFIG.USER_NAME_MAX in src/config/constants.ts
     pub const USER_NAME_MAX_CHARS: usize = 32;
@@ -283,6 +290,12 @@ pub mod ssh_keys {
         ("sk-ssh-ed25519@openssh.com", "ED25519-SK"),
         ("sk-ecdsa-sha2-nistp256@openssh.com", "ECDSA-SK"),
     ];
+
+    pub const ED25519_PUBLIC_KEY_BYTES: usize = 32;
+    pub const ECDSA_UNCOMPRESSED_POINT: u8 = 4;
+    pub const ECDSA_P256_POINT_BYTES: usize = 65;
+    pub const ECDSA_P384_POINT_BYTES: usize = 97;
+    pub const ECDSA_P521_POINT_BYTES: usize = 133;
 
     /// Prefix of the fingerprint string, as ssh-keygen prints it
     pub const FINGERPRINT_PREFIX: &str = "SHA256:";

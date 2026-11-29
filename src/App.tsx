@@ -14,10 +14,9 @@ import { ToastProvider, useToasts } from './hooks/useToasts';
 import { useModalExitAnimation } from './hooks/useModalExitAnimation';
 import { UpdateProvider, useUpdate } from './contexts/UpdateContext';
 import { useMotion } from './contexts/MotionContext';
-import { getArmbianBoardDetection, getShowWelcome, getAutoconfigProfile } from './hooks/useSettings';
+import { getArmbianBoardDetection, getShowWelcome } from './hooks/useSettings';
 import { EVENTS, SLUGS, VENDOR, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, UI, SETTINGS, SETTINGS_VIEW, PLATFORM } from './config';
 import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
-import { presetIsEmpty } from './config/autoconfig';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
 import { imageErrorKey } from './utils/errorUtils';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, LeaveGuard, SettingsView } from './types';
@@ -53,9 +52,7 @@ function AppContent() {
   const [selectedBoard, setSelectedBoard] = useState<BoardInfo | null>(null);
   const [selectedImage, setSelectedImage] = useState<ImageInfo | null>(null);
   const [selectedDevice, setSelectedDevice] = useState<BlockDevice | null>(null);
-  // Opt-in autoconfig profile id picked at flash time; null means unchanged behaviour.
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
-  const [autoconfig, setAutoconfig] = useState<AutoconfigConfig | null>(null);
+  const [confirmedAutoconfig, setConfirmedAutoconfig] = useState<AutoconfigConfig | null>(null);
 
   const { showSuccess, showError } = useToasts();
 
@@ -206,38 +203,6 @@ function AppContent() {
     useCallback(() => setSelectedDevice(null), []),
     !isFlashing
   );
-
-  // Receive the opt-in autoconfig profile id chosen in the DevicePanel confirm view
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const id = (e as CustomEvent<{ id: string | null }>).detail?.id ?? null;
-      setSelectedProfileId(id);
-    };
-    window.addEventListener(EVENTS.AUTOCONFIG_PROFILE_SELECTED, handler);
-    return () => window.removeEventListener(EVENTS.AUTOCONFIG_PROFILE_SELECTED, handler);
-  }, []);
-
-  // Resolve the picked profile id to its config; null when no profile is selected
-  useEffect(() => {
-    if (!selectedProfileId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a deselected profile must stop autoconfig injection at once
-      setAutoconfig(null);
-      return;
-    }
-    let cancelled = false;
-    getAutoconfigProfile(selectedProfileId)
-      .then((profile) => {
-        // An all-defaults profile renders an empty preset: nothing to prepare or inject
-        const config = profile?.config;
-        if (!cancelled) setAutoconfig(config && !presetIsEmpty(config) ? config : null);
-      })
-      .catch(() => {
-        if (!cancelled) setAutoconfig(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedProfileId]);
 
   useEffect(() => {
     // Toast on reconnect, but not on initial mount
@@ -454,11 +419,7 @@ function AppContent() {
     if (stepIndex <= 0) setSelectedManufacturer(null);
     if (stepIndex <= 1) setSelectedBoard(null);
     if (stepIndex <= 2) setSelectedImage(null);
-    if (stepIndex <= 3) {
-      setSelectedDevice(null);
-      // The profile picker belongs to the device step; drop the opt-in selection.
-      setSelectedProfileId(null);
-    }
+    if (stepIndex <= 3) setSelectedDevice(null);
   }
 
   function handleManufacturerSelect(manufacturer: Manufacturer) {
@@ -482,14 +443,15 @@ function AppContent() {
   }
 
   // Confirm the inline summary: begin flashing the picked device
-  function handleConfirmFlash() {
+  function handleConfirmFlash(autoconfig: AutoconfigConfig | null) {
+    if (!selectedBoard || !selectedImage || !selectedDevice || isFlashing) return;
+    setConfirmedAutoconfig(autoconfig);
     setIsFlashing(true);
   }
 
   // Cancel the inline confirm: drop back to the device list
   function handleClearDevice() {
     setSelectedDevice(null);
-    setSelectedProfileId(null);
   }
 
   async function handleCustomImage() {
@@ -556,13 +518,14 @@ function AppContent() {
 
   function handleComplete() {
     setIsFlashing(false);
+    setConfirmedAutoconfig(null);
     resetSelectionsFrom('manufacturer');
   }
 
   function handleBackFromFlash() {
     setIsFlashing(false);
-    setSelectedDevice(null); // Allow re-selection
-    setSelectedProfileId(null);
+    setConfirmedAutoconfig(null);
+    setSelectedDevice(null);
   }
 
   function handleReset() {
@@ -644,7 +607,7 @@ function AppContent() {
               board={selectedBoard}
               image={selectedImage}
               device={selectedDevice}
-              autoconfig={autoconfig}
+              autoconfig={confirmedAutoconfig}
               onComplete={handleComplete}
               onBack={handleBackFromFlash}
               onSettledChange={DevScenarios ? handleFlashSettled : undefined}

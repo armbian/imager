@@ -4,16 +4,16 @@
 import type { AutoconfigProfile, ProfileBoard } from '../types';
 import type { Translate } from '../types/i18n';
 import {
-  REGION_NEEDS_BOTH,
   USER_NAME_ISSUE_KEY,
   editorIpErrors,
   editorIpMissing,
+  extraRootKeyError,
   firstBootVerdict,
   fromEditorModel,
   keySourceError,
   profileFacts,
   realNameIssue,
-  regionIncomplete,
+  regionIssue,
   toEditorModel,
   userNameIssue,
   wifiIssues,
@@ -73,11 +73,9 @@ export function wizardStepError(step: WizardStep, m: EditorModel): string | null
       return realNameIssue(m.user.realName);
     }
     case 'locale':
-      return regionIncomplete(m.region) ? REGION_NEEDS_BOTH : null;
-    case 'access': {
-      const error = keySourceError(m.access);
-      return error ? `settings.autoconfig.${error}` : null;
-    }
+      return regionIssue(m.region);
+    case 'access':
+      return keySourceError(m.access) ?? extraRootKeyError(m);
     default:
       return null;
   }

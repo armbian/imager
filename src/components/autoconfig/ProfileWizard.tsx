@@ -43,7 +43,7 @@ function WizardStepBody({ wizard, uid, board }: { wizard: ProfileWizardState; ui
     case 'user':
       return <WizardUserStep wizard={wizard} uid={uid} />;
     case 'locale':
-      return <WizardLocaleStep wizard={wizard} />;
+      return <WizardLocaleStep wizard={wizard} uid={uid} />;
     case 'access':
       return <WizardAccessStep wizard={wizard} uid={uid} />;
     case 'review':

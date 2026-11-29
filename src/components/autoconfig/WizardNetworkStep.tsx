@@ -68,7 +68,7 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
             <WizardField
               label={t('settings.autoconfig.wizard.network.ssid')}
               htmlFor={`${uid}-ssid`}
-              hint={ssidProblem ? <FieldHint tone="warn">{t(ssidProblem)}</FieldHint> : undefined}
+              hint={ssidProblem ? <FieldHint id={`${uid}-ssid-hint`} tone="warn">{t(ssidProblem)}</FieldHint> : undefined}
             >
               <WizardTextField
                 id={`${uid}-ssid`}
@@ -76,11 +76,22 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
                 icon={<Wifi size={15} className="pe-input__icon" aria-hidden="true" />}
                 placeholder={AUTOCONFIG_PLACEHOLDERS.WIFI_SSID}
                 invalid={!!ssidProblem}
+                describedBy={ssidProblem ? `${uid}-ssid-hint` : undefined}
                 onChange={(ssid) => patch('network', { ssid })}
               />
             </WizardField>
-            <WizardField label={t('settings.autoconfig.wizard.password')} htmlFor={`${uid}-key`} hint={<WifiKeyHint wifiKey={n.key} issue={wifiProblems.key} />}>
-              <PasswordInput id={`${uid}-key`} value={n.key} invalid={!!wifiProblems.key} onChange={(key) => patch('network', { key })} />
+            <WizardField
+              label={t('settings.autoconfig.wizard.password')}
+              htmlFor={`${uid}-key`}
+              hint={<WifiKeyHint id={`${uid}-key-hint`} wifiKey={n.key} issue={wifiProblems.key} />}
+            >
+              <PasswordInput
+                id={`${uid}-key`}
+                value={n.key}
+                invalid={!!wifiProblems.key}
+                describedBy={`${uid}-key-hint`}
+                onChange={(key) => patch('network', { key })}
+              />
             </WizardField>
           </div>
           <FieldHint>{t('settings.autoconfig.editor.wifiNoAdapterHint')}</FieldHint>

@@ -57,9 +57,9 @@ export function DefaultsAction({ onClick }: { onClick: (byPointer: boolean) => v
 
 type HintTone = 'ok' | 'warn' | 'plain';
 
-export function FieldHint({ tone = 'plain', children }: { tone?: HintTone; children: ReactNode }) {
+export function FieldHint({ id, tone = 'plain', children }: { id?: string; tone?: HintTone; children: ReactNode }) {
   return (
-    <span className={`pe-hint is-${tone}`}>
+    <span id={id} className={`pe-hint is-${tone}`}>
       {tone === 'ok' && <CircleCheck size={12} aria-hidden="true" />}
       {tone === 'warn' && <TriangleAlert size={12} aria-hidden="true" />}
       <span className="pe-hint__text">{children}</span>
@@ -85,13 +85,13 @@ export function UserNameHint({ name }: { name: string }) {
   );
 }
 
-export function WifiKeyHint({ wifiKey, issue }: { wifiKey: string; issue?: string }) {
+export function WifiKeyHint({ id, wifiKey, issue }: { id: string; wifiKey: string; issue?: string }) {
   const { t } = useTranslation();
-  if (issue) return <FieldHint tone="warn">{t(issue, { min: AUTOCONFIG.WIFI_KEY_MIN, max: AUTOCONFIG.WIFI_KEY_MAX })}</FieldHint>;
-  if (!wifiKey) return <FieldHint>{t('settings.autoconfig.editor.wifiKeyEmpty')}</FieldHint>;
+  if (issue) return <FieldHint id={id} tone="warn">{t(issue)}</FieldHint>;
+  if (!wifiKey) return <FieldHint id={id}>{t('settings.autoconfig.editor.wifiKeyEmpty')}</FieldHint>;
   return (
-    <FieldHint tone="ok">
-      {t(isWifiRawPsk(wifiKey) ? 'settings.autoconfig.editor.wifiKeyRawPsk' : 'settings.autoconfig.wifiKeyFits')}
+    <FieldHint id={id} tone="ok">
+      {t(isWifiRawPsk(wifiKey) ? 'settings.autoconfig.editor.wifiKeyRawPsk' : 'settings.autoconfig.editor.wifiKeyValid')}
     </FieldHint>
   );
 }

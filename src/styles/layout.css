@@ -2192,10 +2192,15 @@
   box-shadow: 0 10px 22px -8px rgba(var(--color-error-rgb), 0.6);
 }
 
-.device-confirm__go:hover {
+.device-confirm__go:not(:disabled):hover {
   background: #e23b3b;
   transform: translateY(-1px);
   box-shadow: 0 14px 28px -8px rgba(var(--color-error-rgb), 0.7);
+}
+
+.device-confirm__go:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .device-confirm__go:active {
@@ -2220,7 +2225,7 @@
   transition: background 0.18s ease;
 }
 
-.device-summary__profilerow:hover,
+.device-summary__profilerow:not(:disabled):hover,
 .device-summary__profilerow.is-open {
   background: var(--bg-hover);
 }
@@ -2230,6 +2235,28 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.device-summary__profilerow:disabled {
+  cursor: wait;
+}
+
+.device-summary__profileskeleton {
+  width: var(--space-4xl);
+  height: var(--space-md);
+  border-radius: var(--radius-md);
+}
+
+.device-summary__profile-note {
+  margin: 0;
+  padding: 0 var(--space-lg) var(--space-md);
+  color: var(--text-secondary);
+}
+
+.device-summary__profile-note > .error-display-compact {
+  padding: 0;
+  align-items: flex-start;
+  text-align: start;
 }
 
 .device-summary__profilename {

@@ -25,6 +25,7 @@ interface SelectMenuProps<T extends string> {
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
   ariaLabel: string;
+  describedBy?: string;
   searchable?: boolean;
   searchPlaceholder?: string;
   /** Trigger width in px; the menu opens at least UI.SELECT_MENU.MIN_WIDTH wide. */
@@ -57,6 +58,7 @@ export function SelectMenu<T extends string>({
   options,
   onChange,
   ariaLabel,
+  describedBy,
   searchable = false,
   searchPlaceholder,
   width,
@@ -136,6 +138,7 @@ export function SelectMenu<T extends string>({
         aria-expanded={open}
         aria-label={ariaLabel}
         aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onTriggerKey}
