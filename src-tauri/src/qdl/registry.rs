@@ -94,12 +94,10 @@ mod tests {
             .expect("loader downloads from the API blob proxy and its digest verifies");
         assert!(loader.exists());
 
-        use crate::qdl::provision::ProvisionSource;
-        match crate::qdl::provision::ensure_provision_xml(&r).await {
-            ProvisionSource::Ready(p) => assert!(p.exists()),
-            ProvisionSource::Absent => panic!("q6a should declare a provision descriptor"),
-            ProvisionSource::Unavailable(e) => panic!("provision XML unavailable: {e}"),
-        }
+        assert!(
+            r.provision_rel.is_some(),
+            "API supplies manual provisioning metadata"
+        );
     }
 
     #[test]

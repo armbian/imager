@@ -1,0 +1,31 @@
+[package]
+name = "qdl"
+version = "0.1.0"
+edition = "2024"
+authors = ["Konrad Dybcio <konrad.dybcio@oss.qualcomm.com>"]
+license = "BSD-3-Clause"
+repository = "https://github.com/qualcomm/qdlrs"
+categories = ["embedded"]
+publish = false # TODO
+
+[badges]
+maintenance = { status = "actively-developed" }
+
+[lib]
+name = "qdl"
+path = "src/lib.rs"
+
+[dependencies]
+anstream = "0.6.15"
+anyhow = "1.0"
+bincode = "1.3.3"
+indexmap = "2.5.0"
+nusb = { version = "0.2.1", optional = true }
+owo-colors = "4.1.0"
+pbr = "1.1.1"
+serde = { version = "1.0.210", features = ["derive"] }
+serde_repr = "0.1.19"
+xmltree = { version = "0.11.0", features = ["attribute-order"] }
+
+[features]
+usb = ["dep:nusb"]
