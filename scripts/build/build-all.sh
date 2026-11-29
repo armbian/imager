@@ -97,17 +97,20 @@ build_macos() {
 # ============================================
 # $1: docker platform
 run_linux_docker() {
+    local NODE_VERSION
+    NODE_VERSION="$(<"${PROJECT_DIR}/.nvmrc")"
+
     docker run --rm -v "${PROJECT_DIR}:${CONTAINER_ROOT}" -w "$CONTAINER_ROOT" \
         --platform "$1" \
         -e VITE_MODE="$VITE_MODE" \
         -e TAURI_ARGS="$CONTAINER_TAURI_ARGS" \
-        debian:bookworm-slim \
+        "node:${NODE_VERSION}-bookworm-slim" \
         bash -c '
             apt-get update && apt-get install -y \
                 curl build-essential \
                 libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
                 librsvg2-dev patchelf libssl-dev libgtk-3-dev \
-                squashfs-tools pkg-config nodejs npm && \
+                squashfs-tools pkg-config && \
             curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
             . "$HOME/.cargo/env" && \
             npm ci && npm run build -- --mode "$VITE_MODE" && \

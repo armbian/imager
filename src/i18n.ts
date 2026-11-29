@@ -53,6 +53,7 @@ export async function initI18n(): Promise<void> {
       resources,
       lng: language,
       fallbackLng: getDefaultLanguage(),
+      returnEmptyString: true, // Preserve the pre-v27 behavior for empty translations
       interpolation: {
         escapeValue: false, // React already escapes values
       },

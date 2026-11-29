@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import type { AutoconfigConfig, AutoconfigProfile, ProfileBoard, UserShell } from '../types';
+import type { Translate } from '../types/i18n';
 import { isHttpUrl, trimmedOrUndefined } from '../utils';
-import type { TFn } from '../utils/errorUtils';
 import { UI } from './constants';
 import {
   SSH_KEY_FORGES,
@@ -281,7 +281,7 @@ export interface ProfileFact {
 }
 
 /** What the board does at first boot with this profile, one line per area; `keyCount` is null until a check finds keys */
-export function profileFacts(m: EditorModel, keyCount: number | null, keyProblem: boolean, t: TFn): ProfileFact[] {
+export function profileFacts(m: EditorModel, keyCount: number | null, keyProblem: boolean, t: Translate): ProfileFact[] {
   const sep = PROFILE_EDITOR.SEPARATOR;
   const n = m.network;
   const address = n.ip === 'fixed' ? n.address.trim() : '';
@@ -342,7 +342,7 @@ export interface ProfileSpec extends ProfileFact {
 }
 
 /** A saved profile's first-boot facts for the list card, in reading order; under its label the user is just the account */
-export function profileSpec(profile: AutoconfigProfile, t: TFn): ProfileSpec[] {
+export function profileSpec(profile: AutoconfigProfile, t: Translate): ProfileSpec[] {
   const model = toEditorModel(profile, { timezone: '', locale: '' });
   const [network, user, access, region] = profileFacts(model, null, false, t);
   const account = model.user.mode === 'now' ? firstLoginUserName(model.user.name) : '';
@@ -354,7 +354,7 @@ export function profileSpec(profile: AutoconfigProfile, t: TFn): ProfileSpec[] {
   ];
 }
 
-export function profileScopeLabel(boards: readonly ProfileBoard[], t: TFn): string {
+export function profileScopeLabel(boards: readonly ProfileBoard[], t: Translate): string {
   if (boards.length === 0) return t('settings.profiles.allBoards');
   if (boards.length === 1) return boards[0].name;
   return t('settings.profiles.boardCount', { count: boards.length });

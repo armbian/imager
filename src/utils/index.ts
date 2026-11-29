@@ -5,6 +5,7 @@ import { COLORS, UI, SLUGS, SUPPORT_TIER, SUPPORT_TIER_ORDER, IMAGE_VARIANT, LOC
 import { getImageVariantLabel, getOsInfo } from '../config/os-info';
 import { getVariantBadge, getKernelType, KERNEL_BADGES } from '../config/badges';
 import { IMAGE_STABILITY, type ImageInfo, type BoardInfo, type Manufacturer } from '../types';
+import type { Translate } from '../types/i18n';
 
 // Re-export color helpers from the dedicated color module
 export { hexToRgb, hexToRgba, adjustBrightness, solidBadgeVars } from './color';
@@ -20,7 +21,7 @@ export function staggerDelay(index: number): string {
 /** Format a Unix timestamp as relative time (e.g. "2 hours ago"). */
 export function formatRelativeTime(
   timestamp: number,
-  t: (key: string, opts?: Record<string, unknown>) => string
+  t: Translate
 ): string {
   const now = Math.floor(Date.now() / 1000);
   const diff = now - timestamp;
@@ -76,7 +77,7 @@ export function percentOf(part: number, total: number | null): number | null {
 export function formatTransfer(
   done: number,
   total: number | null,
-  t: (key: string, opts?: Record<string, unknown>) => string
+  t: Translate
 ): string {
   const doneText = formatFileSize(done, ZERO_BYTES_LABEL, true);
   return total
