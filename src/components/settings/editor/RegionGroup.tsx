@@ -3,17 +3,20 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, MapPin } from 'lucide-react';
+import { Globe, Laptop } from 'lucide-react';
 import { COMMON_LOCALES, getTimezones, localeLabel, timezoneOffset } from '../../../config/autoconfig';
-import { localeCountry, type RegionMode } from '../../../config/profileEditorModel';
+import { localeCountry, regionIssues, type RegionMode } from '../../../config/profileEditorModel';
 import { SegmentedControl, SelectMenu, SettingsRow, type SelectOption } from '../controls';
 import { CountryFlag, DefaultsAction, EditorSection, FieldHint } from './EditorParts';
 import type { EditorGroupProps } from './types';
 
-export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupProps) {
+export function RegionGroup({ model, uid, status, patch, keepDefaults }: EditorGroupProps) {
   const { t, i18n } = useTranslation();
   const r = model.region;
   const choose = r.apply && r.mode === 'choose';
+  const { locale: localeIssue, timezone: timezoneIssue } = regionIssues(r);
+  const localeHintId = `${uid}-locale-hint`;
+  const timezoneHintId = `${uid}-timezone-hint`;
   const placeholder = t('settings.autoconfig.selectPlaceholder');
 
   const locales = useMemo<SelectOption<string>[]>(
@@ -52,7 +55,7 @@ export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupP
         tall={!choose}
         description={
           choose ? undefined : (
-            <FieldHint>{t(r.apply ? 'settings.autoconfig.editor.locationHint' : 'settings.autoconfig.armbianDefaults')}</FieldHint>
+            <FieldHint>{t(r.apply ? 'settings.autoconfig.editor.thisComputerHint' : 'settings.autoconfig.editor.regionDefaults')}</FieldHint>
           )
         }
         control={
@@ -60,7 +63,7 @@ export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupP
             value={r.apply ? r.mode : null}
             ariaLabel={t('settings.autoconfig.wizard.steps.locale')}
             options={[
-              { value: 'location', label: t('settings.autoconfig.wizard.locale.location'), icon: <MapPin aria-hidden="true" /> },
+              { value: 'location', label: t('settings.autoconfig.wizard.locale.thisComputer'), icon: <Laptop aria-hidden="true" /> },
               { value: 'choose', label: t('settings.autoconfig.wizard.locale.choose'), icon: <Globe aria-hidden="true" /> },
             ]}
             onChange={(mode) => patch('region', { mode })}
@@ -71,9 +74,13 @@ export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupP
         <>
           <SettingsRow
             label={t('settings.autoconfig.wizard.locale.language')}
+            tall={!!localeIssue}
+            description={localeIssue ? <FieldHint id={localeHintId} tone="warn">{t(localeIssue)}</FieldHint> : undefined}
             control={
               <SelectMenu
                 value={r.locale}
+                invalid={!!localeIssue}
+                describedBy={localeIssue ? localeHintId : undefined}
                 options={locales}
                 onChange={(locale) => patch('region', { locale })}
                 ariaLabel={t('settings.autoconfig.wizard.locale.language')}
@@ -84,9 +91,13 @@ export function RegionGroup({ model, status, patch, keepDefaults }: EditorGroupP
           />
           <SettingsRow
             label={t('settings.autoconfig.timezone')}
+            tall={!!timezoneIssue}
+            description={timezoneIssue ? <FieldHint id={timezoneHintId} tone="warn">{t(timezoneIssue)}</FieldHint> : undefined}
             control={
               <SelectMenu
                 value={r.timezone}
+                invalid={!!timezoneIssue}
+                describedBy={timezoneIssue ? timezoneHintId : undefined}
                 options={timezones}
                 onChange={(timezone) => patch('region', { timezone })}
                 ariaLabel={t('settings.autoconfig.timezone')}

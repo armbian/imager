@@ -24,6 +24,28 @@ pub const REQUIRED_FILES: &[&str] = &[RAWPROGRAM_XML];
 /// The firehose programmer ELF (required for Sahara upload)
 pub const FIREHOSE_ELF: &str = "prog_firehose_ddr.elf";
 
+pub fn validate_extraction_paths(output_dir: &Path, extract_dir: &Path) -> Result<(), String> {
+    for path in [output_dir, extract_dir] {
+        match fs::symlink_metadata(path) {
+            Ok(meta) if meta.is_dir() => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Ok(_) => {
+                return Err(format!(
+                    "Refusing non-directory QDL extraction path {}",
+                    path.display()
+                ))
+            }
+            Err(e) => {
+                return Err(format!(
+                    "Could not inspect QDL extraction path {}: {e}",
+                    path.display()
+                ))
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Extract a QDL TAR archive under `output_dir`, validate the required flash
 /// files are present, and return the directory holding them.
 pub fn extract_qdl_archive(tar_path: &Path, output_dir: &Path) -> Result<PathBuf, String> {
@@ -41,6 +63,15 @@ pub fn extract_qdl_archive(tar_path: &Path, output_dir: &Path) -> Result<PathBuf
     }
     fs::create_dir_all(&extract_dir)
         .map_err(|e| format!("Failed to create extraction directory: {}", e))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(
+            &extract_dir,
+            fs::Permissions::from_mode(config::autoconfig::DIR_MODE),
+        )
+        .map_err(|e| format!("Failed to protect extraction directory: {e}"))?;
+    }
 
     let reader = open_tar_reader(tar_path)?;
     safe_unpack(reader, &extract_dir)?;

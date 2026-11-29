@@ -6,8 +6,8 @@ import {
   RefreshCw, TriangleAlert, Shield, Usb, Lock, Cpu, ArrowRight, ChevronDown,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PanelError, DeviceIcon, getDeviceBadge, BoardImage, MarqueeText, EmptyState } from '../shared';
-import type { BlockDevice, AutoconfigProfile, AutoconfigProfilesChangedDetail, FlashMethod } from '../../types';
+import { PanelError, DeviceIcon, getDeviceBadge, BoardImage, ErrorDisplay, MarqueeText, EmptyState } from '../shared';
+import type { BlockDevice, AutoconfigConfig, FlashMethod } from '../../types';
 import { isEdlMethod } from '../../types';
 import { getTargetDevices } from '../../hooks/useTauri';
 import { getAutoconfigProfiles, getAllowSystemDevices } from '../../hooks/useSettings';
@@ -16,7 +16,8 @@ import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { useSkeletonLoading } from '../../hooks/useSkeletonLoading';
 import { POLLING, UI, EVENTS, qdlInstructionsKey } from '../../config';
 import { isProfileOfferedFor } from '../../config/autoconfig';
-import { ProfileMenu, ProfileWizard } from '../autoconfig';
+import { profileNeedsFix } from '../../config/profileEditorModel';
+import { NeedsFixPill, ProfileMenu, ProfileWizard } from '../autoconfig';
 import { getDeviceColors } from '../../config/deviceColors';
 import { getDeviceType, devicesChanged, sortDevices } from '../../utils/deviceUtils';
 
@@ -24,7 +25,7 @@ interface DevicePanelProps {
   /** Pick a device, revealing the confirm summary (does not flash yet). */
   onSelect: (device: BlockDevice) => void;
   /** Confirm the summary and start flashing. */
-  onConfirm: () => void;
+  onConfirm: (autoconfig: AutoconfigConfig | null) => void;
   /** Cancel the summary, back to the device list. */
   onCancel: () => void;
   /** The picked device; when set, the panel shows the confirm summary. */
@@ -85,60 +86,40 @@ export function DevicePanel({
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState('');
   const [wizardOpen, setWizardOpen] = useState(false);
-  // A profile the wizard just created, picked once the reloaded list has it
-  const [pendingPickId, setPendingPickId] = useState<string | null>(null);
   const profileRowRef = useRef<HTMLButtonElement>(null);
   const wizardBoard = useMemo(
     () => (boardSlug && boardName ? { slug: boardSlug, name: boardName } : null),
     [boardSlug, boardName]
   );
 
-  const { data: profilesData, reload: reloadProfiles } = useAsyncData<AutoconfigProfile[]>(
-    () => (showAutoconfig ? getAutoconfigProfiles() : Promise.resolve([])),
-    [showAutoconfig]
+  const { data: profilesData, loading: profilesLoading, error: profilesError, reload: reloadProfiles } = useAsyncData(
+    getAutoconfigProfiles,
+    [],
+    { immediate: showAutoconfig }
   );
+  const { showSkeleton: showProfileSkeleton } = useSkeletonLoading(profilesLoading, !profilesLoading);
+  const showProfileLoading = !profilesError && (profilesLoading || showProfileSkeleton);
   const profiles = useMemo(
-    () => (profilesData ?? []).filter((p) => isProfileOfferedFor(p, boardSlug)),
-    [profilesData, boardSlug]
+    () => (profilesError ? [] : (profilesData ?? []).filter((p) => isProfileOfferedFor(p, boardSlug))),
+    [profilesData, profilesError, boardSlug]
   );
-  const selectedProfile = profiles.find((p) => p.id === selectedProfileId) ?? null;
+  const selectedProfile = selectedProfileId ? profiles.find((p) => p.id === selectedProfileId) : undefined;
+  const profileNeedsRepair = !!selectedProfile && profileNeedsFix(selectedProfile) !== null;
+  const profileBlocked = !!selectedProfileId && (showProfileLoading || !!profilesError || !selectedProfile || profileNeedsRepair);
+  const missingProfile = !!selectedProfileId && !selectedProfile && !showProfileLoading && !profilesError;
 
-  // Notify App of the opt-in selection; default "" means no profile (unchanged behaviour).
-  const handleProfileChange = useCallback((id: string) => {
+  const handleProfileChange = (id: string) => {
     setSelectedProfileId(id);
     setMenuOpen(false);
-    window.dispatchEvent(
-      new CustomEvent(EVENTS.AUTOCONFIG_PROFILE_SELECTED, { detail: { id: id || null } })
-    );
-  }, []);
+    profileRowRef.current?.focus();
+  };
 
-  // Keep the picker in sync with profile create/edit/delete done in Settings, without re-mounting.
   useEffect(() => {
     if (!showAutoconfig) return;
-    const onProfilesChanged = (e: Event) => {
-      const detail = (e as CustomEvent<AutoconfigProfilesChangedDetail>).detail;
-      reloadProfiles();
-      if (detail?.action === 'deleted' && detail.id === selectedProfileId) {
-        handleProfileChange('');
-      }
-    };
+    const onProfilesChanged = () => { void reloadProfiles(); };
     window.addEventListener(EVENTS.PROFILES_CHANGED, onProfilesChanged);
     return () => window.removeEventListener(EVENTS.PROFILES_CHANGED, onProfilesChanged);
-  }, [showAutoconfig, selectedProfileId, reloadProfiles, handleProfileChange]);
-
-  // A profile edited to another board scope is no longer offered here, so it cannot stay picked.
-  useEffect(() => {
-    if (!profilesData || !selectedProfileId || selectedProfile) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- drop a pick the board no longer offers
-    handleProfileChange('');
-  }, [profilesData, selectedProfileId, selectedProfile, handleProfileChange]);
-
-  useEffect(() => {
-    if (!pendingPickId || !profiles.some((p) => p.id === pendingPickId)) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pick the new profile once the reloaded list offers it
-    setPendingPickId(null);
-    handleProfileChange(pendingPickId);
-  }, [pendingPickId, profiles, handleProfileChange]);
+  }, [showAutoconfig, reloadProfiles]);
 
   const openWizard = useCallback(() => {
     setMenuOpen(false);
@@ -197,7 +178,15 @@ export function DevicePanel({
 
   function handleDeviceClick(device: BlockDevice) {
     if (device.is_read_only || (device.is_system && !allowSystemDevices)) return;
+    setSelectedProfileId('');
+    setWizardOpen(false);
+    setMenuOpen(false);
     onSelect(device);
+  }
+
+  function handleConfirm() {
+    if (wizardOpen || (showAutoconfig && profileBlocked)) return;
+    onConfirm(showAutoconfig ? selectedProfile?.config ?? null : null);
   }
 
   const refreshButton = (
@@ -267,17 +256,37 @@ export function DevicePanel({
                       onClick={() => setMenuOpen((v) => !v)}
                       aria-haspopup="listbox"
                       aria-expanded={menuOpen}
+                      aria-busy={showProfileLoading || undefined}
+                      disabled={showProfileLoading && !profilesData && !selectedProfileId}
                     >
                       <span className="device-summary__label">{t('flash.profile.rowLabel')}</span>
                       <span className="device-summary__profileval">
-                        {selectedProfile ? (
-                          <span className="device-summary__profilename">{selectedProfile.name}</span>
+                        {showProfileLoading ? (
+                          <>
+                            <span className="sk-shim device-summary__profileskeleton" aria-hidden="true" />
+                            <span className="visually-hidden">{t('modal.loading')}</span>
+                          </>
+                        ) : selectedProfile ? (
+                          <>
+                            <span className="device-summary__profilename">{selectedProfile.name}</span>
+                            {profileNeedsRepair && <NeedsFixPill />}
+                          </>
                         ) : (
-                          <span className="device-summary__profilenone">{t('flash.profile.none')}</span>
+                          <span className="device-summary__profilenone">
+                            {t(selectedProfileId ? 'flash.profile.unavailable' : 'flash.profile.none')}
+                          </span>
                         )}
-                        <ChevronDown size={15} className="device-summary__profilechevron" />
+                        <ChevronDown size={15} className="device-summary__profilechevron" aria-hidden="true" />
                       </span>
                     </button>
+
+                    {profilesError ? (
+                      <div className="device-summary__profile-note" role="alert">
+                        <ErrorDisplay error={t('flash.profile.loadFailed')} onRetry={reloadProfiles} compact />
+                      </div>
+                    ) : !showProfileLoading && (missingProfile || profileNeedsRepair) ? (
+                      <p className="device-summary__profile-note" role="alert">{t('flash.profile.needsRepair')}</p>
+                    ) : null}
 
                     {menuOpen && (
                       <ProfileMenu
@@ -297,7 +306,7 @@ export function DevicePanel({
                         returnFocusRef={profileRowRef}
                         onClose={() => setWizardOpen(false)}
                         onCreated={(profile) => {
-                          if (isProfileOfferedFor(profile, boardSlug)) setPendingPickId(profile.id);
+                          if (isProfileOfferedFor(profile, boardSlug)) setSelectedProfileId(profile.id);
                         }}
                       />
                     )}
@@ -314,7 +323,12 @@ export function DevicePanel({
                 <button type="button" className="device-confirm__cancel" onClick={onCancel}>
                   {t('common.cancel')}
                 </button>
-                <button type="button" className="device-confirm__go" onClick={onConfirm}>
+                <button
+                  type="button"
+                  className="device-confirm__go"
+                  onClick={handleConfirm}
+                  disabled={wizardOpen || (showAutoconfig && profileBlocked)}
+                >
                   {t('flash.eraseAndFlash')}
                 </button>
               </div>

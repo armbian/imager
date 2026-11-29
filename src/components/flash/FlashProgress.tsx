@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 import { useState, useEffect, useEffectEvent } from 'react';
-import { Usb, Disc, FileImage, ShieldOff } from 'lucide-react';
+import { Usb, Disc, FileImage, ShieldOff, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BoardInfo, ImageInfo, BlockDevice, AutoconfigConfig, FlashExit } from '../../types';
 import { isEdlImage } from '../../types';
 import { getMonoLogo } from '../../config/mono-logos';
 import { distroBlock } from '../../utils/distroTheme';
 import { boardDisplayName, formatImageIdentity } from '../../utils';
-import { SLUGS, getOsName } from '../../config';
+import { SLUGS, UI, getOsName } from '../../config';
 import { getCachedBoardImage } from '../../hooks/useTauri';
 import { useFlashOperation } from '../../hooks/useFlashOperation';
 import { getDeviceType } from '../../utils/deviceUtils';
@@ -49,6 +49,7 @@ export function FlashProgress({
     error,
     showShaWarning,
     verifyAborted,
+    profileSkipped,
     cancelledAfterWrite,
     handleCancel,
     handleRetry,
@@ -156,11 +157,8 @@ export function FlashProgress({
               </div>
             </div>
 
-            <div className="flash-progress">
-              <div
-                className={`flash-progress__head${isComplete ? ' is-done' : ''}`}
-                key={stage}
-              >
+            <div className="flash-progress" role="status">
+              <div className={`flash-progress__head${isComplete ? ' is-done' : ''}`} key={stage}>
                 <FlashStageIcon stage={stage} />
                 <span className={`flash-progress__label${isComplete ? ' is-done' : ''}`}>
                   {t(getStageKey(stage))}
@@ -192,6 +190,12 @@ export function FlashProgress({
                     <p className="flash-success-caveat">
                       <ShieldOff size={15} aria-hidden="true" />
                       {t('flash.successHintVerifySkipped')}
+                    </p>
+                  )}
+                  {profileSkipped && (
+                    <p className="flash-success-caveat">
+                      <TriangleAlert size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
+                      {t('flash.autoconfigProfileSkipped')}
                     </p>
                   )}
                 </>

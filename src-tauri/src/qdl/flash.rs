@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+use armbian_write_conf::{verify_bare_ext4_layout, WriteConfError};
 use indexmap::IndexMap;
 use qdl::parsers::{firehose_parser_ack_nak, firehose_parser_configure_response};
 use qdl::sahara::{sahara_run, SaharaMode};
@@ -32,45 +33,21 @@ use super::{
 use crate::flash::FlashState;
 use crate::{log_error, log_info, log_warn};
 
-/// Full QDL flash of `flash_dir` (inside the extraction `extract_root`) to the EDL device at `device_path`.
 pub fn qdl_flash(
     flash_dir: &Path,
-    extract_root: &Path,
+    plan: &TarProgram,
     device_path: &str,
-    autoconfig: Option<crate::autoconfig::AutoconfigConfig>,
     state: Arc<FlashState>,
 ) -> Result<(), String> {
-    // Every file rawprogram0.xml names must stay inside the extraction, checked before USB is touched.
-    let rawprogram_path = flash_dir.join(RAWPROGRAM_XML);
-    for entry in program_elements(&parse_xml(&rawprogram_path)?) {
-        program_file(extract_root, flash_dir, &entry.attributes)?;
-    }
-
+    check_cancelled(&state)?;
     state.qdl.is_active.store(true, Ordering::SeqCst);
 
-    // Connect, upload the firehose programmer, and configure Firehose (eMMC defaults).
     let elf_path = flash_dir.join(FIREHOSE_ELF);
     let mut device = connect_and_configure(device_path, &elf_path, QdlStorage::Emmc, &state)?;
 
-    // --- Autoconfig injection (still within the "configuring" stage) ---
-    // Inject first-boot preset into the extracted ext4 rootfs blob IN PLACE before Firehose reads it.
-    // Skipped silently when no profile selected or rootfs is not an injectable bare-ext4 image.
-    if let Some(cfg) = autoconfig.as_ref() {
-        check_cancelled(&state)?;
-        inject_autoconfig(flash_dir, extract_root, cfg)?;
-    }
-
-    // --- Stage 4: Program partitions from rawprogram0.xml ---
     check_cancelled(&state)?;
     update_qdl_stage(&state, STAGE_FIREHOSE);
-
-    program_from_xml(
-        &mut device,
-        &rawprogram_path,
-        flash_dir,
-        extract_root,
-        &state,
-    )?;
+    program_partitions(&mut device, plan, &state)?;
 
     // --- Stage 5: Apply patches from patch0.xml ---
     let patch_path = flash_dir.join(PATCH_XML);
@@ -109,6 +86,7 @@ pub fn qdl_flash_ufs(
 ) -> Result<(), String> {
     // Refused before connecting, so an empty image can never reach the NAK-means-provision path.
     let img_len = crate::utils::ensure_regular_nonempty(image_path)?;
+    check_cancelled(&state)?;
 
     state.qdl.is_active.store(true, Ordering::SeqCst);
 
@@ -377,65 +355,32 @@ fn connect_and_configure(
     Ok(device)
 }
 
-/// Offset of the ext4 superblock magic within a bare ext4 image, and its value.
-const EXT4_SB_OFFSET: u64 = 0x438;
-const EXT4_MAGIC: [u8; 2] = [0x53, 0xEF];
+pub struct InjectableRootfs {
+    path: PathBuf,
+    window_bytes: u64,
+}
 
-/// Inject first-boot autoconfig preset into the extracted ext4 rootfs from rawprogram0.xml. Skips (warn) if non-injectable
-/// (non-ext4/sparse/readbackverify/file offset/multi-part, B3); ext4 write/validate fail or over window (B2) are fatal "[QDL_AUTOCONFIG_FAILED]".
-fn inject_autoconfig(
-    flash_dir: &Path,
-    extract_root: &Path,
-    config: &crate::autoconfig::AutoconfigConfig,
-) -> Result<(), String> {
-    let rawprogram_path = flash_dir.join(RAWPROGRAM_XML);
-
-    let found = find_rootfs_image(extract_root, flash_dir)
-        .map_err(|e| format!("{TAG_QDL_AUTOCONFIG_FAILED} {e}"))?;
-    let (rootfs_path, window_bytes) = match found {
-        Some(found) => found,
-        None => {
-            // B3: non-injectable rootfs -> skip, do not abort.
-            log_warn!(
-                "qdl::flash",
-                "Autoconfig: no injectable ext4 rootfs found in {}; skipping injection",
-                rawprogram_path.display()
-            );
-            return Ok(());
-        }
-    };
-
-    log_info!(
-        "qdl::flash",
-        "Autoconfig: injecting preset into rootfs {}",
-        rootfs_path.display()
-    );
-
-    // A confirmed-ext4 rootfs that fails to write/validate is fatal.
-    crate::autoconfig::inject_into_bare_ext4_image(&rootfs_path, config)
-        .map_err(|e| format!("{TAG_QDL_AUTOCONFIG_FAILED} {e}"))?;
-
-    // B2: the mutated file must still fit within the partition window.
-    let file_len = fs::metadata(&rootfs_path)
-        .map_err(|e| {
-            format!("{TAG_QDL_AUTOCONFIG_FAILED} failed to stat rootfs after injection: {e}")
-        })?
-        .len();
-    if file_len > window_bytes {
-        return Err(format!(
-            "{TAG_QDL_AUTOCONFIG_FAILED} rootfs grew beyond partition window after injection \
-             ({file_len} bytes > {window_bytes} bytes)"
-        ));
+impl InjectableRootfs {
+    pub fn preflight(&self, config: &crate::autoconfig::AutoconfigConfig) -> Result<(), String> {
+        crate::autoconfig::preflight_bare_profile(&self.path, config)
+            .map_err(|e| format!("{TAG_QDL_AUTOCONFIG_FAILED} {e}"))
     }
 
-    log_info!(
-        "qdl::flash",
-        "Autoconfig: injection complete ({} bytes, window {} bytes)",
-        file_len,
-        window_bytes
-    );
-
-    Ok(())
+    pub fn inject(&self, profile: &crate::autoconfig::ResolvedProfile) -> Result<(), String> {
+        let apply = || {
+            if check_plain_file(&self.path)? > self.window_bytes {
+                return Err("Rootfs no longer fits in the Firehose write window".to_string());
+            }
+            crate::autoconfig::inject_into_bare_ext4_image(&self.path, profile)?;
+            if check_plain_file(&self.path)? > self.window_bytes {
+                return Err(
+                    "Rootfs grew beyond the Firehose write window after injection".to_string(),
+                );
+            }
+            Ok(())
+        };
+        apply().map_err(|e| format!("{TAG_QDL_AUTOCONFIG_FAILED} {e}"))
+    }
 }
 
 fn parse_xml(xml_path: &Path) -> Result<Element, String> {
@@ -466,287 +411,230 @@ fn program_file(
 }
 
 // The rootfs is written in place, so it must be a plain file owned by the extraction alone.
-fn check_plain_file(path: &Path) -> Result<(), String> {
+fn check_plain_file(path: &Path) -> Result<u64, String> {
     let meta = fs::symlink_metadata(path)
-        .map_err(|e| format!("failed to stat rootfs {}: {}", path.display(), e))?;
+        .map_err(|e| format!("Failed to stat rootfs {}: {e}", path.display()))?;
     if !meta.is_file() {
-        return Err(format!("rootfs {} is not a regular file", path.display()));
+        return Err(format!("Rootfs {} is not a regular file", path.display()));
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         if meta.nlink() != 1 {
-            return Err(format!("rootfs {} has other hard links", path.display()));
+            return Err(format!("Rootfs {} has other hard links", path.display()));
         }
     }
-    Ok(())
+    Ok(meta.len())
 }
 
-// Some((path, window)) only for one non-sparse, offset-0, no-readbackverify ext4 "rootfs" entry (B2/B3/M3), else None.
-// A rootfs outside the extraction, a link or a hard-linked file is an error, never a skip.
-fn find_rootfs_image(
-    extract_root: &Path,
-    flash_dir: &Path,
-) -> Result<Option<(PathBuf, u64)>, String> {
-    let Ok(xml) = parse_xml(&flash_dir.join(RAWPROGRAM_XML)) else {
-        return Ok(None);
-    };
-
-    let rootfs_entries: Vec<&Element> = program_elements(&xml)
-        .filter(|e| {
-            e.attributes
-                .get("label")
-                .is_some_and(|s| s.eq_ignore_ascii_case("rootfs"))
-        })
-        .collect();
-
-    // M3: a multi-part rootfs is not injectable.
-    let [entry] = rootfs_entries[..] else {
-        return Ok(None);
-    };
-    let attrs = &entry.attributes;
-
-    // M3: sparse / readbackverify / non-zero file offset are not injectable.
-    let is_true = |key: &str| {
-        attrs
-            .get(key)
-            .is_some_and(|s| s.eq_ignore_ascii_case("true"))
-    };
-    if is_true("sparse") || is_true("readbackverify") {
-        return Ok(None);
-    }
-    let file_sector_offset: u64 = attrs
-        .get("file_sector_offset")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    if file_sector_offset != 0 {
-        return Ok(None);
-    }
-
-    let Some(rootfs_path) = program_file(extract_root, flash_dir, attrs)? else {
-        return Ok(None);
-    };
-    check_plain_file(&rootfs_path)?;
-
-    // B3: probe the ext4 superblock magic at offset 0x438; non-ext4 -> skip.
-    let mut magic = [0u8; 2];
-    let is_ext4 = fs::File::open(&rootfs_path)
-        .and_then(|mut file| {
-            file.seek(SeekFrom::Start(EXT4_SB_OFFSET))?;
-            file.read_exact(&mut magic)
-        })
-        .is_ok()
-        && magic == EXT4_MAGIC;
-    if !is_ext4 {
-        return Ok(None);
-    }
-
-    // B2: partition window = num_partition_sectors * SECTOR_SIZE_IN_BYTES.
-    let num_partition_sectors: u64 = attrs
-        .get("num_partition_sectors")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    let sector_size: u64 = attrs
-        .get("SECTOR_SIZE_IN_BYTES")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(512);
-    let window_bytes = num_partition_sectors.saturating_mul(sector_size);
-    if window_bytes == 0 {
-        return Ok(None);
-    }
-
-    Ok(Some((rootfs_path, window_bytes)))
+struct ProgramGeometry {
+    sectors: usize,
+    window_bytes: u64,
+    offset_bytes: u64,
+    injectable: bool,
 }
 
-/// Parse rawprogram0.xml and program each partition
-fn program_from_xml<T: QdlChan>(
+impl ProgramGeometry {
+    fn parse(attrs: &IndexMap<String, String>, sector_size: usize) -> Result<Self, String> {
+        let sectors = attrs
+            .get("num_partition_sectors")
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(0);
+        let offset = attrs
+            .get("file_sector_offset")
+            .map_or(Some(0), |s| s.parse::<u32>().ok());
+        let declared_size = attrs
+            .get("SECTOR_SIZE_IN_BYTES")
+            .map_or(Some(sector_size), |s| s.parse::<usize>().ok());
+        let flag_off = |key: &str| {
+            attrs
+                .get(key)
+                .is_none_or(|s| s == "0" || s.eq_ignore_ascii_case("false"))
+        };
+        // The TAR writer always configures eMMC. XML may describe a different sector size, but never changes the write window.
+        let window_bytes = sectors
+            .checked_mul(sector_size)
+            .ok_or_else(|| "TAR program sector count overflows its write window".to_string())?
+            as u64;
+        let offset_bytes = u64::from(offset.unwrap_or(0))
+            .checked_mul(sector_size as u64)
+            .ok_or_else(|| "TAR program file offset overflows".to_string())?;
+        Ok(Self {
+            sectors,
+            window_bytes,
+            offset_bytes,
+            injectable: offset == Some(0)
+                && declared_size == Some(sector_size)
+                && flag_off("sparse")
+                && flag_off("readbackverify")
+                && flag_off("read_back_verify"),
+        })
+    }
+}
+
+struct ProgramEntry {
+    file: Option<PathBuf>,
+    label: String,
+    display_label: String,
+    geometry: ProgramGeometry,
+    slot: u8,
+    phys_part_idx: u8,
+    start_sector: String,
+}
+
+pub struct TarProgram {
+    entries: Vec<ProgramEntry>,
+    total_bytes: u64,
+}
+
+impl TarProgram {
+    pub fn read(flash_dir: &Path, extract_root: &Path) -> Result<Self, String> {
+        let xml = parse_xml(&flash_dir.join(RAWPROGRAM_XML))?;
+        let sector_size = QdlStorage::Emmc.sector_size();
+        let mut entries = Vec::new();
+        let mut total_bytes = 0_u64;
+        for element in program_elements(&xml) {
+            let attrs = &element.attributes;
+            let value = |key: &str| attrs.get(key).map(String::as_str).unwrap_or_default();
+            let file = program_file(extract_root, flash_dir, attrs)?;
+            let geometry = ProgramGeometry::parse(attrs, sector_size)?;
+            let label = value("label");
+            let filename = value("filename");
+            if file.is_some() {
+                total_bytes = total_bytes
+                    .checked_add(geometry.window_bytes)
+                    .ok_or_else(|| "TAR program total write size overflows".to_string())?;
+            } else if geometry.sectors > 0 && !filename.is_empty() {
+                log_warn!(
+                    "qdl::flash",
+                    "Skipping missing file: {filename} (partition: {label})"
+                );
+            }
+            entries.push(ProgramEntry {
+                file,
+                label: label.to_string(),
+                display_label: if label.is_empty() { filename } else { label }.to_string(),
+                geometry,
+                slot: value("slot").parse().unwrap_or(0),
+                phys_part_idx: value("physical_partition_number").parse().unwrap_or(0),
+                start_sector: attrs
+                    .get("start_sector")
+                    .map_or("0", String::as_str)
+                    .to_string(),
+            });
+        }
+        Ok(Self {
+            entries,
+            total_bytes,
+        })
+    }
+
+    pub fn injectable_rootfs(&self) -> Result<Option<InjectableRootfs>, String> {
+        let mut candidates = self
+            .entries
+            .iter()
+            .filter(|entry| entry.label.eq_ignore_ascii_case("rootfs"));
+        let Some(rootfs) = candidates.next() else {
+            return Ok(None);
+        };
+        if candidates.next().is_some() || !rootfs.geometry.injectable {
+            return Ok(None);
+        }
+        let Some(path) = &rootfs.file else {
+            return Ok(None);
+        };
+        let window_bytes = rootfs.geometry.window_bytes;
+        let len = check_plain_file(path)?;
+        if len > window_bytes
+            || self.entries.iter().any(|other| {
+                !std::ptr::eq(rootfs, other)
+                    && other.geometry.sectors > 0
+                    && other.file.as_ref() == Some(path)
+            })
+        {
+            return Ok(None);
+        }
+        match verify_bare_ext4_layout(path) {
+            Ok(()) => Ok(Some(InjectableRootfs {
+                path: path.clone(),
+                window_bytes,
+            })),
+            Err(WriteConfError::NoExt4Rootfs(_) | WriteConfError::UnsupportedImage(_)) => Ok(None),
+            Err(e) => Err(format!("Failed to inspect rootfs layout: {e}")),
+        }
+    }
+}
+
+fn program_partitions<T: QdlChan>(
     channel: &mut T,
-    xml_path: &Path,
-    flash_dir: &Path,
-    extract_root: &Path,
+    plan: &TarProgram,
     state: &Arc<FlashState>,
 ) -> Result<(), String> {
-    let xml = parse_xml(xml_path)?;
-
-    // Pre-count real program entries to size the progress total.
-    let mut program_entries: Vec<&Element> = Vec::new();
-    for e in program_elements(&xml) {
-        let num_sectors: usize = e
-            .attributes
-            .get("num_partition_sectors")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0);
-        if num_sectors > 0 && program_file(extract_root, flash_dir, &e.attributes)?.is_some() {
-            program_entries.push(e);
-        }
-    }
-
-    let total_entries = program_entries.len();
+    let entries = plan.entries.iter().filter_map(|entry| {
+        entry
+            .file
+            .as_ref()
+            .filter(|_| entry.geometry.sectors > 0)
+            .map(|path| (entry, path))
+    });
+    let total_entries = entries.clone().count() as u64;
     state
         .qdl
         .partitions_total
-        .store(total_entries as u64, Ordering::SeqCst);
-
+        .store(total_entries, Ordering::SeqCst);
+    state.total_bytes.store(plan.total_bytes, Ordering::SeqCst);
     log_info!(
         "qdl::flash",
-        "Programming {} partitions from rawprogram0.xml...",
-        total_entries
+        "Programming {total_entries} partitions from {RAWPROGRAM_XML}..."
     );
 
-    // Progress total in bytes, derived from each entry's sector count.
-    let sector_size = channel.fh_config().storage_sector_size;
-    let total_bytes: u64 = program_entries
-        .iter()
-        .map(|e| {
-            let num_sectors: usize = e
-                .attributes
-                .get("num_partition_sectors")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0);
-            num_sectors as u64 * sector_size as u64
-        })
-        .sum();
-    state.total_bytes.store(total_bytes, Ordering::SeqCst);
-
-    let mut bytes_written: u64 = 0;
-    let mut partition_idx: u64 = 0;
-
-    // Only <program> entries here; patches come from patch0.xml later.
-    for node in &xml.children {
-        if let XMLNode::Element(e) = node {
-            match e.name.to_lowercase().as_str() {
-                "program" => {
-                    program_single_partition(
-                        channel,
-                        flash_dir,
-                        extract_root,
-                        &e.attributes,
-                        state,
-                        &mut bytes_written,
-                        &mut partition_idx,
-                    )?;
-                }
-                _ => {
-                    // Non-program entries are ignored here.
-                }
-            }
-        }
-    }
-
-    state
-        .qdl
-        .partitions_written
-        .store(partition_idx, Ordering::SeqCst);
-    log_info!("qdl::flash", "All partitions programmed successfully");
-
-    Ok(())
-}
-
-/// Program a single partition from a <program> XML entry
-fn program_single_partition<T: QdlChan>(
-    channel: &mut T,
-    flash_dir: &Path,
-    extract_root: &Path,
-    attrs: &IndexMap<String, String>,
-    state: &Arc<FlashState>,
-    bytes_written: &mut u64,
-    partition_idx: &mut u64,
-) -> Result<(), String> {
-    let filename = attrs.get("filename").map(|s| s.as_str()).unwrap_or("");
-    let label = attrs.get("label").map(|s| s.as_str()).unwrap_or("");
-    let num_sectors: usize = attrs
-        .get("num_partition_sectors")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    let slot: u8 = attrs.get("slot").and_then(|s| s.parse().ok()).unwrap_or(0);
-    let phys_part_idx: u8 = attrs
-        .get("physical_partition_number")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    let start_sector = attrs.get("start_sector").map(|s| s.as_str()).unwrap_or("0");
-    let file_sector_offset: u32 = attrs
-        .get("file_sector_offset")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    let sector_size = channel.fh_config().storage_sector_size;
-
-    if num_sectors == 0 {
-        return Ok(());
-    }
-
-    if filename.is_empty() {
-        return Ok(());
-    }
-
-    let Some(file_path) = program_file(extract_root, flash_dir, attrs)? else {
-        log_warn!(
+    let mut bytes_written = 0;
+    for (partition_idx, (entry, path)) in entries.enumerate() {
+        check_cancelled(state)?;
+        let label = &entry.display_label;
+        update_qdl_stage(state, &format!("{STAGE_PARTITION_PREFIX}{label}"));
+        state
+            .qdl
+            .partitions_written
+            .store(partition_idx as u64, Ordering::SeqCst);
+        log_info!(
             "qdl::flash",
-            "Skipping missing file: {} (partition: {})",
-            filename,
-            label
+            "Programming partition: {label} (file: {}, sectors: {})",
+            path.display(),
+            entry.geometry.sectors
         );
-        return Ok(());
-    };
-
-    check_cancelled(state)?;
-
-    let display_label = if label.is_empty() { filename } else { label };
-    update_qdl_stage(state, &format!("{STAGE_PARTITION_PREFIX}{display_label}"));
+        let mut file =
+            fs::File::open(path).map_err(|e| format!("Failed to open {}: {e}", path.display()))?;
+        if entry.geometry.offset_bytes > 0 {
+            file.seek(SeekFrom::Start(entry.geometry.offset_bytes))
+                .map_err(|e| format!("Failed to seek in {}: {e}", path.display()))?;
+        }
+        let progress_state = state.clone();
+        let base_bytes = bytes_written;
+        let mut reader = ProgressReader::new(file, state.clone(), move |transferred| {
+            progress_state
+                .written_bytes
+                .store(base_bytes + transferred, Ordering::SeqCst);
+        });
+        firehose_program_storage(
+            channel,
+            &mut reader,
+            label,
+            entry.geometry.sectors,
+            entry.slot,
+            entry.phys_part_idx,
+            &entry.start_sector,
+        )
+        .map_err(|e| format!("Failed to program partition {label}: {e}"))?;
+        bytes_written += entry.geometry.window_bytes;
+        state.written_bytes.store(bytes_written, Ordering::SeqCst);
+        log_info!("qdl::flash", "Partition {label} programmed successfully");
+    }
     state
         .qdl
         .partitions_written
-        .store(*partition_idx, Ordering::SeqCst);
-
-    log_info!(
-        "qdl::flash",
-        "Programming partition: {} (file: {}, sectors: {})",
-        display_label,
-        filename,
-        num_sectors,
-    );
-
-    let mut file =
-        fs::File::open(&file_path).map_err(|e| format!("Failed to open {}: {}", filename, e))?;
-
-    if file_sector_offset > 0 {
-        file.seek(SeekFrom::Current(
-            sector_size as i64 * file_sector_offset as i64,
-        ))
-        .map_err(|e| format!("Failed to seek in {}: {}", filename, e))?;
-    }
-
-    // Wrap file in ProgressReader for real-time progress and mid-partition cancellation
-    let base_bytes = *bytes_written;
-    let progress_state = state.clone();
-    let cancel_state = state.clone();
-    let mut reader = ProgressReader::new(file, cancel_state, move |bytes_transferred| {
-        progress_state
-            .written_bytes
-            .store(base_bytes + bytes_transferred, Ordering::SeqCst);
-    });
-
-    firehose_program_storage(
-        channel,
-        &mut reader,
-        display_label,
-        num_sectors,
-        slot,
-        phys_part_idx,
-        start_sector,
-    )
-    .map_err(|e| format!("Failed to program partition {}: {}", display_label, e))?;
-
-    // Settle progress on the sector-count figure, matching the total_bytes math.
-    *bytes_written += num_sectors as u64 * sector_size as u64;
-    state.written_bytes.store(*bytes_written, Ordering::SeqCst);
-    *partition_idx += 1;
-
-    log_info!(
-        "qdl::flash",
-        "Partition {} programmed successfully",
-        display_label
-    );
-
+        .store(total_entries, Ordering::SeqCst);
+    log_info!("qdl::flash", "All partitions programmed successfully");
     Ok(())
 }
 
@@ -891,8 +779,7 @@ mod tests {
         let root = super::super::extract::extraction_dir(&dir);
         let flash_dir = root.join("arduino-images").join("flash");
         fs::create_dir_all(&flash_dir).unwrap();
-        let mut rootfs = vec![0u8; 4096];
-        rootfs[EXT4_SB_OFFSET as usize..EXT4_SB_OFFSET as usize + 2].copy_from_slice(&EXT4_MAGIC);
+        let rootfs = vec![0u8; 4096];
         fs::write(
             root.join("arduino-images").join("disk-sdcard.img.root"),
             rootfs,
@@ -915,11 +802,22 @@ mod tests {
     #[test]
     fn the_arduino_rootfs_resolves_inside_the_extraction() {
         let layout = arduino_layout("ok", "../disk-sdcard.img.root");
-        let (path, window) = find_rootfs_image(&layout.root, &layout.flash_dir)
+        let program = TarProgram::read(&layout.flash_dir, &layout.root).unwrap();
+        let entry = &program.entries[0];
+        assert!(entry
+            .file
+            .as_ref()
             .unwrap()
-            .unwrap();
-        assert!(path.starts_with(layout.root.canonicalize().unwrap()));
-        assert_eq!(window, ROOTFS_WINDOW_SECTORS * 512);
+            .starts_with(layout.root.canonicalize().unwrap()));
+        assert_eq!(
+            entry.geometry.window_bytes,
+            ROOTFS_WINDOW_SECTORS * QdlStorage::Emmc.sector_size() as u64
+        );
+        assert!(entry.geometry.injectable);
+        assert!(
+            program.injectable_rootfs().unwrap().is_none(),
+            "not actually ext4"
+        );
     }
 
     #[test]
@@ -927,12 +825,14 @@ mod tests {
         for escape in ["../../../user.img", "/etc/hosts"] {
             let layout = arduino_layout("escape", escape);
             assert!(
-                find_rootfs_image(&layout.root, &layout.flash_dir).is_err(),
+                TarProgram::read(&layout.flash_dir, &layout.root).is_err(),
                 "{escape}"
             );
         }
         let missing = arduino_layout("missing", "../absent.root");
-        assert!(find_rootfs_image(&missing.root, &missing.flash_dir)
+        assert!(TarProgram::read(&missing.flash_dir, &missing.root)
+            .unwrap()
+            .injectable_rootfs()
             .unwrap()
             .is_none());
     }
@@ -946,7 +846,10 @@ mod tests {
             .join("arduino-images")
             .join("disk-sdcard.img.root");
         std::os::unix::fs::symlink(&real, layout.flash_dir.join("rootfs.link")).unwrap();
-        assert!(find_rootfs_image(&layout.root, &layout.flash_dir).is_err());
+        assert!(TarProgram::read(&layout.flash_dir, &layout.root)
+            .unwrap()
+            .injectable_rootfs()
+            .is_err());
 
         let layout = arduino_layout("hardlink", "../disk-sdcard.img.root");
         let real = layout
@@ -954,7 +857,41 @@ mod tests {
             .join("arduino-images")
             .join("disk-sdcard.img.root");
         fs::hard_link(&real, layout.root.join("second-name")).unwrap();
-        assert!(find_rootfs_image(&layout.root, &layout.flash_dir).is_err());
+        assert!(TarProgram::read(&layout.flash_dir, &layout.root)
+            .unwrap()
+            .injectable_rootfs()
+            .is_err());
+    }
+
+    #[test]
+    fn tar_layout_uses_actual_emmc_sectors_and_checked_offsets() {
+        let mut attrs = IndexMap::new();
+        let sector = QdlStorage::Emmc.sector_size();
+        attrs.insert("num_partition_sectors".to_string(), "8".to_string());
+        attrs.insert("SECTOR_SIZE_IN_BYTES".to_string(), "4096".to_string());
+        let geometry = ProgramGeometry::parse(&attrs, sector).unwrap();
+        assert_eq!(geometry.window_bytes, 8 * sector as u64);
+        assert!(!geometry.injectable);
+        attrs.shift_remove("SECTOR_SIZE_IN_BYTES");
+        attrs.insert("file_sector_offset".to_string(), u32::MAX.to_string());
+        let geometry = ProgramGeometry::parse(&attrs, sector).unwrap();
+        assert_eq!(geometry.offset_bytes, u64::from(u32::MAX) * sector as u64);
+        assert!(!geometry.injectable);
+        attrs.insert(
+            "file_sector_offset".to_string(),
+            (u64::from(u32::MAX) + 1).to_string(),
+        );
+        let geometry = ProgramGeometry::parse(&attrs, sector).unwrap();
+        assert_eq!(
+            geometry.offset_bytes, 0,
+            "the writer retains its legacy zero offset"
+        );
+        assert!(
+            !geometry.injectable,
+            "an invalid offset cannot authorize injection"
+        );
+        attrs.insert("num_partition_sectors".to_string(), usize::MAX.to_string());
+        assert!(ProgramGeometry::parse(&attrs, sector).is_err());
     }
 
     #[test]

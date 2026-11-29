@@ -6,7 +6,9 @@
 /** `prep_stage` values from get_flash_progress; twin of config::flash::PREP_STAGE_* in Rust */
 export const FLASH_PREP_STAGE = {
   COPYING: 'copying',
+  EXTRACTING: 'extracting',
   APPLYING_PROFILE: 'applying_profile',
+  FETCHING_KEYS: 'fetching_keys',
 } as const;
 
 /** `qdl_stage` values from get_flash_progress; twin of qdl::STAGE_* in Rust */
@@ -104,8 +106,6 @@ export const EVENTS = {
   SETTINGS_CHANGED: 'armbian-settings-changed',
   CACHE_IMAGE_REUSE: 'armbian-cache-image-reuse',
   PROFILES_CHANGED: 'armbian-autoconfig-profiles-changed',
-  /** Carries the opt-in autoconfig profile id (or null) picked at flash time */
-  AUTOCONFIG_PROFILE_SELECTED: 'armbian-autoconfig-profile-selected',
   CONNECTIVITY_RECHECK: 'armbian-connectivity-recheck',
 } as const;
 
@@ -406,9 +406,15 @@ export const UI = {
 
 /** Autoconfig limits and timings for the profile forms */
 export const AUTOCONFIG = {
-  /** WPA passphrase length; a 64-character hex PSK also works, so the check never blocks */
+  // WPA limits are in UTF-8 bytes; twin of the Rust autoconfig validator.
   WIFI_KEY_MIN: 8,
   WIFI_KEY_MAX: 63,
+  WIFI_PSK_HEX_LENGTH: 64,
+  // Twin of config::ssh_keys::URL_MAX_CHARS in Rust (measured in UTF-8 bytes).
+  SSH_KEY_URL_MAX_BYTES: 2048,
+  SSH_KEY_URL_PREFIX: 'https://',
+  /** Longest first user name, checked again by the backend at flash time */
+  USER_NAME_MAX: 32,
   KEY_LOOKUP_DEBOUNCE_MS: 600,
 } as const;
 

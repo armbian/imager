@@ -3,18 +3,21 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock, Globe, MapPin } from 'lucide-react';
+import { Clock, Globe, Laptop } from 'lucide-react';
 import { COMMON_LOCALES, getTimezones, localeLabel, timezoneOffset } from '../../config/autoconfig';
-import { localeCountry, type RegionMode } from '../../config/profileEditorModel';
+import { localeCountry, regionIssues, type RegionMode } from '../../config/profileEditorModel';
 import type { ProfileWizardState } from '../../hooks/useProfileWizard';
 import { SegmentedControl, SelectMenu, type SelectOption } from '../settings/controls';
-import { CountryFlag } from '../settings/editor/EditorParts';
+import { CountryFlag, FieldHint } from '../settings/editor/EditorParts';
 import { WizardField } from './WizardFields';
 
-export function WizardLocaleStep({ wizard }: { wizard: ProfileWizardState }) {
+export function WizardLocaleStep({ wizard, uid }: { wizard: ProfileWizardState; uid: string }) {
   const { t, i18n } = useTranslation();
-  const { model, patch } = wizard;
+  const { model, attempted, patch } = wizard;
   const region = model.region;
+  const { locale: localeIssue, timezone: timezoneIssue } = regionIssues(region, attempted);
+  const localeHintId = `${uid}-locale-hint`;
+  const timezoneHintId = `${uid}-timezone-hint`;
   const placeholder = t('settings.autoconfig.selectPlaceholder');
 
   const timezones = useMemo<SelectOption<string>[]>(() => {
@@ -46,18 +49,23 @@ export function WizardLocaleStep({ wizard }: { wizard: ProfileWizardState }) {
         value={region.apply ? region.mode : null}
         ariaLabel={t('settings.autoconfig.wizard.locale.title')}
         options={[
-          { value: 'location', label: t('settings.autoconfig.wizard.locale.location'), icon: <MapPin aria-hidden="true" /> },
+          { value: 'location', label: t('settings.autoconfig.wizard.locale.thisComputer'), icon: <Laptop aria-hidden="true" /> },
           { value: 'choose', label: t('settings.autoconfig.wizard.locale.choose'), icon: <Globe aria-hidden="true" /> },
         ]}
         onChange={(mode) => patch('region', { mode, apply: true })}
       />
       {!region.apply ? (
-        <p className="pw-line">{t('settings.autoconfig.wizard.pending.locale')}</p>
+        <p className="pw-line">{t('settings.autoconfig.editor.regionDefaults')}</p>
       ) : region.mode === 'choose' ? (
         <div className="pw-two">
-          <WizardField label={t('settings.autoconfig.wizard.locale.language')}>
+          <WizardField
+            label={t('settings.autoconfig.wizard.locale.language')}
+            hint={localeIssue ? <FieldHint id={localeHintId} tone="warn">{t(localeIssue)}</FieldHint> : undefined}
+          >
             <SelectMenu
               value={region.locale}
+              invalid={!!localeIssue}
+              describedBy={localeIssue ? localeHintId : undefined}
               options={locales}
               onChange={(locale) => patch('region', { locale })}
               ariaLabel={t('settings.autoconfig.wizard.locale.language')}
@@ -65,9 +73,14 @@ export function WizardLocaleStep({ wizard }: { wizard: ProfileWizardState }) {
               searchPlaceholder={t('settings.searchLanguage')}
             />
           </WizardField>
-          <WizardField label={t('settings.autoconfig.timezone')}>
+          <WizardField
+            label={t('settings.autoconfig.timezone')}
+            hint={timezoneIssue ? <FieldHint id={timezoneHintId} tone="warn">{t(timezoneIssue)}</FieldHint> : undefined}
+          >
             <SelectMenu
               value={region.timezone}
+              invalid={!!timezoneIssue}
+              describedBy={timezoneIssue ? timezoneHintId : undefined}
               options={timezones}
               onChange={(timezone) => patch('region', { timezone })}
               ariaLabel={t('settings.autoconfig.timezone')}
@@ -77,7 +90,7 @@ export function WizardLocaleStep({ wizard }: { wizard: ProfileWizardState }) {
           </WizardField>
         </div>
       ) : (
-        <p className="pw-line">{t('settings.autoconfig.wizard.locale.locationLine')}</p>
+        <p className="pw-line">{t('settings.autoconfig.wizard.locale.thisComputerLine')}</p>
       )}
     </>
   );

@@ -121,10 +121,66 @@ export function localeForLanguage(language: string): string {
   return exact || COMMON_LOCALES.find((l) => l.startsWith(`${lang}_`)) || '';
 }
 
-/** Whether a Wi-Fi key has a WPA passphrase length; purely visual, nothing is blocked on it. */
-export function isWifiKeyLength(key: string): boolean {
-  return key.length >= AUTOCONFIG.WIFI_KEY_MIN && key.length <= AUTOCONFIG.WIFI_KEY_MAX;
+const utf8 = new TextEncoder();
+
+export function isWifiRawPsk(key: string): boolean {
+  return key.length === AUTOCONFIG.WIFI_PSK_HEX_LENGTH && !/[^0-9a-fA-F]/.test(key);
 }
+
+export function isValidWifiKey(key: string): boolean {
+  const bytes = utf8.encode(key).length;
+  return bytes === 0 || (bytes >= AUTOCONFIG.WIFI_KEY_MIN && bytes <= AUTOCONFIG.WIFI_KEY_MAX) || isWifiRawPsk(key);
+}
+
+export function trimProfileValue(value: string): string {
+  return value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+}
+
+export function isValidProfileLocale(value: string): boolean {
+  const locale = trimProfileValue(value);
+  return !locale || /^(?:C|[A-Za-z]{2,3}(?:_[A-Za-z]{2})?)\.UTF-8$/.test(locale);
+}
+
+export const SSH_KEY_LINK_ISSUE = 'settings.autoconfig.keys.publicHttpsLinkRequired';
+
+// Twin of parse_key_url in src-tauri/src/ssh_keys.rs.
+export function isValidSshKeyLink(raw: string): boolean {
+  const value = trimProfileValue(raw);
+  const prefix = AUTOCONFIG.SSH_KEY_URL_PREFIX;
+  if (!value.toLowerCase().startsWith(prefix) || utf8.encode(value).length > AUTOCONFIG.SSH_KEY_URL_MAX_BYTES ||
+      /[\p{White_Space}\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(value)) return false;
+  const [authority] = value.slice(prefix.length).split(/[/\\?#]/, 1);
+  if (!authority || authority.includes('@')) return false;
+  try {
+    const url = new URL(value);
+    return !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+const isSetProfileValue = (value?: string | null): boolean => !!value && !!trimProfileValue(value);
+
+export function hasLocalUserSettings(c: AutoconfigConfig): boolean {
+  return isSetProfileValue(c.userName) || isSetProfileValue(c.userRealName) || isSetProfileValue(c.userKeyUrl) ||
+    !!c.userPassword || !!c.userShell;
+}
+
+export function hasRemoteLocalConflict(c: AutoconfigConfig): boolean {
+  return isSetProfileValue(c.remoteConfigUrl) &&
+    (hasLocalUserSettings(c) || !!c.rootPassword || isSetProfileValue(c.rootKeyUrl));
+}
+
+// armbian-firstlogin writes the SSID and key into netplan YAML with no escaping that survives every release.
+export const hasNetplanUnsafeChar = (value: string): boolean => /["\\]/.test(value);
+
+/** System users and groups of a stock Armbian image; the backend also refuses any name already in the image. */
+export const RESERVED_USER_NAMES: ReadonlySet<string> = new Set([
+  'root', 'daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news', 'uucp', 'proxy', 'backup', 'list',
+  'irc', 'gnats', 'nobody', 'sshd', 'messagebus', 'avahi', 'polkitd', 'ntp', 'chrony',
+  'adm', 'tty', 'disk', 'kmem', 'dialout', 'cdrom', 'floppy', 'sudo', 'audio', 'dip', 'video', 'plugdev', 'users',
+  'staff', 'input', 'render', 'kvm', 'netdev', 'lpadmin', 'sgx',
+]);
 
 export type ProfileGlyph = 'wifi' | 'cable' | 'user' | 'timezone' | 'keys';
 
@@ -140,7 +196,7 @@ export function profileGlyphs(c: AutoconfigConfig): ProfileGlyph[] {
   return glyphs;
 }
 
-// Twin of render_preset in src-tauri/src/autoconfig.rs: true when it would write nothing.
+// Twin of has_content in src-tauri/src/autoconfig.rs; render_preset appends its defaults only after that check.
 export function presetIsEmpty(c: AutoconfigConfig): boolean {
   const verbatim = (v?: string | null) => !!v;
   const trimmed = (v?: string | null) => !!v?.trim();
@@ -163,7 +219,7 @@ export function presetIsEmpty(c: AutoconfigConfig): boolean {
 /** Where public SSH keys come from: a forge account the app turns into a URL, or any link. */
 export type SshKeySource = 'github' | 'gitlab' | 'link';
 
-/** Forge key endpoints; the board fetches <prefix><user>.keys at first boot. Labels are brand names, never translated. */
+/** Forge key endpoints. Labels are brand names, never translated. */
 export const SSH_KEY_FORGES = {
   github: { label: 'GitHub', prefix: 'https://github.com/', display: 'github.com/' },
   gitlab: { label: 'GitLab', prefix: 'https://gitlab.com/', display: 'gitlab.com/' },
