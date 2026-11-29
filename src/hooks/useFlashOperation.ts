@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-// Drives the full flash lifecycle: authorize, download, decompress, flash, verify, cleanup
-
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ImageInfo, BlockDevice, AutoconfigConfig } from '../types';
+import type { ImageInfo, BlockDevice, AutoconfigConfig, BlockFlashResult } from '../types';
 import { FLASH_METHOD, deriveFlashMethod, isEdlMethod, isIdleFlashProgress, isQdlWriteStage } from '../types';
 import { PHASE_ORDER, type FlashStage, type FlashPhase } from '../components/flash/FlashStageIcon';
 import {
@@ -30,700 +28,552 @@ import {
 import { getCacheEnabled, getSkipVerify } from './useSettings';
 import { POLLING, CACHE, STORAGE_KEYS, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
 import { getErrorMessage, armbianIdentityKey, isCompressedImage } from '../utils';
-import { isDeviceRefusalError, isShaUnavailableError, translateFlashError } from '../utils/errorUtils';
+import {
+  isCancelledError,
+  isDeviceRefusalError,
+  isGptRelocateFailedError,
+  isShaUnavailableError,
+  isVerifyCancelledError,
+  translateFlashError,
+  translateFlashWarning,
+} from '../utils/errorUtils';
 
 interface UseFlashOperationProps {
   image: ImageInfo;
   device: BlockDevice;
-  /** Board SoC, used to select the firehose loader for UFS (QDL) flashing. */
   soc?: string;
-  /** Board slug, the fallback loader key when the API leaves `soc` null. */
   boardSlug?: string;
-  /** Opt-in autoconfig profile config written into the image on first boot; null when none. */
   autoconfig?: AutoconfigConfig | null;
   onBack: () => void;
+  onComplete: () => void;
 }
 
-interface UseFlashOperationReturn {
+interface FlashRun {
   stage: FlashStage;
-  phases: FlashPhase[];
-  progress: number;
-  error: string | null;
-  showShaWarning: boolean;
-  verifyAborted: boolean;
-  /** An EDL flash cancelled after the board's storage started to change. */
-  cancelledAfterWrite: boolean;
-  handleCancel: () => Promise<void>;
-  handleRetry: () => Promise<void>;
-  handleBack: () => Promise<void>;
-  handleShaWarningConfirm: () => Promise<void>;
-  handleShaWarningCancel: () => Promise<void>;
+  path: string | null;
+  skipVerify: boolean;
+  operationId?: string;
+  qdlWriteSeen: boolean;
+  awaitingSha: boolean;
+  stop: 'cancelled' | 'disconnected' | null;
+  action: 'retry' | 'leave' | null;
+  stopProgress?: () => void;
+  task: Promise<void>;
+  cancel?: Promise<boolean>;
+  downloadCleanup?: Promise<void>;
 }
 
-/** Delete a decompressed custom or downloaded image, ignoring errors; true when the file is gone. */
-async function cleanupImageSafely(
-  path: string | null,
-  isCustom?: boolean
-): Promise<boolean> {
-  if (!path) return false;
-  try {
-    if (isCustom) {
-      // Backend refuses paths outside custom-decompress, so a user's own file never counts as gone.
-      await deleteDecompressedCustomImage(path);
-      return true;
-    }
-    await deleteDownloadedImage(path);
-    // The backend keeps the download while the cache is enabled.
-    return !(await getCacheEnabled());
-  } catch {
-    return false;
-  }
-}
-
-
-function buildPhases(opts: { download: boolean; prepare: boolean; verify: boolean }): FlashPhase[] {
+function buildPhases({ download, prepare, verify }: { download: boolean; prepare: boolean; verify: boolean }): FlashPhase[] {
   const phases: FlashPhase[] = [];
-  if (opts.download) phases.push('download');
-  if (opts.prepare) phases.push('prepare');
+  if (download) phases.push('download');
+  if (prepare) phases.push('prepare');
   phases.push('write');
-  if (opts.verify) phases.push('verify');
+  if (verify) phases.push('verify');
   return phases;
 }
 
-// 'pending' until a poll shows an idle or live prep state that belongs to this run.
-type PrepTracking = 'none' | 'pending' | 'idle' | 'active';
+function isRetryable(stage: FlashStage): boolean {
+  return stage === 'error' || stage === 'cancelled';
+}
 
-export function useFlashOperation({
-  image,
-  device,
-  soc,
-  boardSlug,
-  autoconfig,
-  onBack,
-}: UseFlashOperationProps): UseFlashOperationReturn {
+function isTerminal(stage: FlashStage): boolean {
+  return stage === 'complete' || isRetryable(stage);
+}
+
+function shouldMonitor(stage: FlashStage, edl: boolean): boolean {
+  return stage === 'downloading' || stage === 'verifying_sha' || stage === 'decompressing'
+    || (!edl && (stage === FLASH_PREP_STAGE.APPLYING_PROFILE || stage === 'flashing' || stage === 'verifying' || stage === 'finalizing'));
+}
+
+function poll(interval: number, read: (isPolling: () => boolean) => Promise<void>): () => void {
+  let active = true;
+  let pending = false;
+  const timer = window.setInterval(async () => {
+    if (!active || pending) return;
+    pending = true;
+    try {
+      await read(() => active);
+    } catch {
+      // The invoke, not its progress, reports the outcome.
+    } finally {
+      pending = false;
+    }
+  }, interval);
+  return () => {
+    active = false;
+    window.clearInterval(timer);
+  };
+}
+
+export function useFlashOperation({ image, device, soc, boardSlug, autoconfig, onBack, onComplete }: UseFlashOperationProps) {
   const { t } = useTranslation();
-
-  // Operation state
   const [stage, setStage] = useState<FlashStage>('authorizing');
   const [phases, setPhases] = useState<FlashPhase[]>(() => [...PHASE_ORDER]);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showShaWarning, setShowShaWarning] = useState(false);
   const [verifyAborted, setVerifyAborted] = useState(false);
+  const [warning, setWarning] = useState<string | null>(null);
+  const [cancelPending, setCancelPending] = useState(false);
+  const [actionPending, setActionPending] = useState(false);
   const [cancelledAfterWrite, setCancelledAfterWrite] = useState(false);
 
-  // Refs for lifecycle management
-  const intervalRef = useRef<number | null>(null);
-  const deviceMonitorRef = useRef<number | null>(null);
-  const maxProgressRef = useRef<number>(0);
-  // True once this flash's write phase is observed; guards against a stale is_verifying from a
-  // previous run latching the UI onto "verifying" with a full bar before this run writes.
-  const flashWriteSeenRef = useRef<boolean>(false);
-  const prepRef = useRef<PrepTracking>('none');
-  const hasStartedRef = useRef<boolean>(false);
-  const deviceDisconnectedRef = useRef<boolean>(false);
-  const userCancelledRef = useRef<boolean>(false);
-  const mountedRef = useRef<boolean>(false);
-  const retryInFlightRef = useRef<boolean>(false);
-  // Precedence latch: a specific error (real write failure) beats the generic
-  // "device disconnected", never the reverse, regardless of which path fires first.
-  const shownErrorRef = useRef<null | 'generic' | 'specific'>(null);
-  const pendingCleanupRef = useRef<Promise<void> | null>(null);
-  // The whole current run (auth -> download -> write); Retry awaits it so two runs never overlap.
-  const runRef = useRef<Promise<void> | null>(null);
-  // A ref, not state: a Retry clicked while the failed run still cleans up must see the cleared path.
-  const imagePathRef = useRef<string | null>(null);
-  const skipVerifyRef = useRef<boolean>(false);
-  // Keep the latest opt-in profile config for the event-driven flash flow.
-  const autoconfigRef = useRef<AutoconfigConfig | null>(autoconfig ?? null);
-  autoconfigRef.current = autoconfig ?? null;
-  const hasProfile = autoconfigRef.current !== null;
+  const runRef = useRef<FlashRun | null>(null);
+  const autoconfigRef = useRef(autoconfig);
+  useEffect(() => {
+    autoconfigRef.current = autoconfig;
+  }, [autoconfig]);
 
-  // Failure tracking via sessionStorage
+  const flashMethod = deriveFlashMethod(image);
+  const isQdlMode = flashMethod === FLASH_METHOD.QDL;
+  const isUfsMode = flashMethod === FLASH_METHOD.QDL_UFS;
+  const isEdlFlash = isEdlMethod(flashMethod);
   const failureStorageKey = `${STORAGE_KEYS.FLASH_FAILURE_PREFIX}${image.file_url}`;
 
-  const getFlashFailureCount = (): number => {
+  const isCurrent = (run: FlashRun) => runRef.current === run;
+  const isActive = (run: FlashRun) => isCurrent(run) && !run.stop && !run.action && !isTerminal(run.stage);
+
+  function showStage(run: FlashRun, next: FlashStage) {
+    run.stage = next;
+    setStage(next);
+  }
+
+  function storeFlashFailureCount(count: number) {
     try {
-      const stored = sessionStorage.getItem(failureStorageKey);
-      return stored ? parseInt(stored, 10) : 0;
+      if (count === 0) sessionStorage.removeItem(failureStorageKey);
+      else sessionStorage.setItem(failureStorageKey, count.toString());
+    } catch {
+      // Storage can be unavailable in the WebView.
+    }
+  }
+
+  function incrementFlashFailureCount(): number {
+    try {
+      const count = Number(sessionStorage.getItem(failureStorageKey)) + 1;
+      storeFlashFailureCount(count);
+      return count;
     } catch {
       return 0;
     }
-  };
+  }
 
-  const setFlashFailureCount = (count: number): void => {
+  function failFlash(run: FlashRun, raw: string, fallback = 'error.flashFailed') {
+    if (!isCurrent(run) || run.stop === 'cancelled' || run.action === 'leave') return;
+    if (run.stop === 'disconnected' && (!raw || isCancelledError(raw))) return;
+    const message = raw && translateFlashError(raw, t);
+    setError(message.trim() || t(fallback));
+    showStage(run, 'error');
+  }
+
+  async function cleanupImage(run: FlashRun): Promise<void> {
+    const path = run.path;
+    if (!path) return;
     try {
-      if (count === 0) {
-        sessionStorage.removeItem(failureStorageKey);
+      if (image.is_custom) {
+        // The backend refuses to delete files outside the decompression directory.
+        await deleteDecompressedCustomImage(path);
       } else {
-        sessionStorage.setItem(failureStorageKey, count.toString());
+        await deleteDownloadedImage(path);
+        if (await getCacheEnabled()) return;
       }
+      run.path = null;
     } catch {
-      // Ignore storage errors
+      // Keep the path for Retry if it could not be deleted.
     }
-  };
+  }
 
-  /** Clear all active polling intervals */
-  const clearIntervals = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    if (deviceMonitorRef.current) {
-      clearInterval(deviceMonitorRef.current);
-      deviceMonitorRef.current = null;
-    }
-  }, []);
+  function requestCancel(run: FlashRun): Promise<boolean> {
+    return run.cancel ??= cancelOperation(run.operationId).then(() => true, () => false);
+  }
 
-  /** Single exit into the error screen: never empty, honors the precedence latch, never covers a cancel. */
-  const failFlash = useCallback(
-    (message: string, specific = true) => {
-      if (userCancelledRef.current) return;
-      if (shownErrorRef.current === 'specific') return;
-      if (shownErrorRef.current === 'generic' && !specific) return;
-      shownErrorRef.current = specific ? 'specific' : 'generic';
-      setError(message.trim() || t('error.flashFailed'));
-      setStage('error');
-    },
-    [t]
-  );
-
-  // Cancel or unmount during an await must not start the next step, above all the write.
-  const isAborted = () => userCancelledRef.current || !mountedRef.current;
-
-  // Write path: TAR-based QDL ('qdl'), raw UFS over QDL ('qdl-ufs'), or block dd.
-  const flashMethod = deriveFlashMethod(image);
-  // isQdlMode == the TAR path specifically (extract + rawprogram, no download cleanup).
-  const isQdlMode = flashMethod === FLASH_METHOD.QDL;
-  const isUfsMode = flashMethod === FLASH_METHOD.QDL_UFS;
-  // Both flash an EDL device, so they share device handling, auth skip, and no block verify.
-  const isEdlFlash = isEdlMethod(flashMethod);
-
-  /** Check the device is connected; trigger the disconnect handler and return false if not */
-  const checkDeviceOrDisconnect = useCallback(async (): Promise<boolean> => {
-    try {
-      if (!(await isTargetConnected(device, isEdlFlash))) {
-        await handleDeviceDisconnectedInternal();
-        return false;
-      }
-    } catch {
-      // If we can't check, assume still connected
-    }
-    return true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [device.path, isEdlFlash]);
-
-  /** Handle device disconnection during operations */
-  const handleDeviceDisconnectedInternal = useCallback(async () => {
-    if (deviceDisconnectedRef.current) return;
-    deviceDisconnectedRef.current = true;
+  function disconnect(run: FlashRun) {
+    if (!isActive(run)) return;
+    run.stop = 'disconnected';
+    run.awaitingSha = false;
     setShowShaWarning(false);
-    clearIntervals();
-    // Error state first, synchronously: the UI must never wait on backend cleanup.
-    failFlash(t('error.deviceDisconnected'), false);
-    pendingCleanupRef.current = (async () => {
-      try {
-        await cancelOperation();
-      } catch {
-        // Ignore
-      }
-      try {
-        await cleanupFailedDownload();
-      } catch {
-        // Ignore cleanup errors
-      }
-    })();
-    await pendingCleanupRef.current;
-  }, [t, clearIntervals, failFlash]);
+    run.stopProgress?.();
+    setError(t('error.deviceDisconnected'));
+    showStage(run, 'error');
+    void requestCancel(run);
+    if (!run.operationId) cleanupDownloadAfterRun(run);
+  }
 
-  // Monitor device connection during active operations.
-  // QDL flash stages are excluded: the USB device is busy/resets during Sahara/Firehose (expected).
+  function cleanupDownloadAfterRun(run: FlashRun) {
+    run.downloadCleanup ??= Promise.all([run.task, run.cancel])
+      .then(() => cleanupFailedDownload())
+      .catch(() => undefined);
+  }
+
+  async function drain(run: FlashRun) {
+    await Promise.all([run.task, run.cancel, run.downloadCleanup]);
+  }
+
+  async function leave(run: FlashRun, exit: () => void) {
+    if (!isCurrent(run) || run.action) return;
+    run.action = 'leave';
+    setActionPending(true);
+    await drain(run);
+    if (!isCurrent(run)) return;
+    await cleanupImage(run);
+    if (isCurrent(run)) exit();
+  }
+
+  const checkDevice = useEffectEvent(async (run: FlashRun, isWatching: () => boolean) => {
+    try {
+      const connected = await isTargetConnected(device, isEdlFlash);
+      if (!connected && isWatching() && shouldMonitor(run.stage, isEdlFlash)) disconnect(run);
+    } catch {
+      // A failed probe does not mean a device was removed.
+    }
+  });
+
+  const monitorDevice = shouldMonitor(stage, isEdlFlash);
   useEffect(() => {
-    const activeStages: FlashStage[] = isEdlFlash
-      ? ['downloading', 'verifying_sha', 'decompressing']
-      : ['downloading', 'verifying_sha', 'decompressing',
-         FLASH_PREP_STAGE.APPLYING_PROFILE, 'flashing', 'verifying'];
-    if (!activeStages.includes(stage)) {
-      if (deviceMonitorRef.current) {
-        clearInterval(deviceMonitorRef.current);
-        deviceMonitorRef.current = null;
+    const run = runRef.current;
+    if (!monitorDevice || !run) return;
+    let watching = true;
+    void checkDevice(run, () => watching);
+    const stop = poll(POLLING.DEVICE_CHECK, (isPolling) => checkDevice(run, isPolling));
+    return () => {
+      watching = false;
+      stop();
+    };
+  }, [monitorDevice, device, isEdlFlash]);
+
+  async function prepareCustomImage(run: FlashRun, path: string) {
+    try {
+      const decompress = !isQdlMode && await checkNeedsDecompression(path);
+      if (!isActive(run)) return;
+      setPhases(buildPhases({
+        download: false,
+        prepare: isQdlMode || decompress || Boolean(autoconfigRef.current),
+        verify: !isEdlFlash && !run.skipVerify,
+      }));
+      if (decompress) showStage(run, 'decompressing');
+      run.path = decompress ? await decompressCustomImage(path) : path;
+      if (isActive(run)) await startFlash(run, run.path);
+    } catch (err) {
+      failFlash(run, getErrorMessage(err, ''), 'error.decompressionFailed');
+    }
+  }
+
+  async function startDownload(run: FlashRun) {
+    showStage(run, 'downloading');
+    let maxProgress = 0;
+    const stop = poll(POLLING.DOWNLOAD_PROGRESS, async (isPolling) => {
+      const prog = await getDownloadProgress();
+      if (!isPolling() || !isActive(run)) return;
+      if (prog.is_decompressing || prog.is_verifying_sha) {
+        const next = prog.is_decompressing ? 'decompressing' : 'verifying_sha';
+        if (run.stage !== next) {
+          showStage(run, next);
+          setProgress(0);
+        }
+      } else if (run.stage === 'downloading' && prog.progress_percent >= maxProgress) {
+        maxProgress = prog.progress_percent;
+        setProgress(maxProgress);
+      }
+    });
+    run.stopProgress = stop;
+
+    try {
+      // direct_url carries the full filename used by the cache.
+      run.path = await downloadImage(image.direct_url, image.sha_url);
+    } catch (err) {
+      const raw = getErrorMessage(err, '');
+      if (isActive(run) && isShaUnavailableError(raw)) {
+        run.awaitingSha = true;
+        setShowShaWarning(true);
+      } else {
+        failFlash(run, raw, 'error.downloadFailed');
       }
       return;
+    } finally {
+      stop();
     }
-
-    checkDeviceOrDisconnect();
-    deviceMonitorRef.current = window.setInterval(checkDeviceOrDisconnect, POLLING.DEVICE_CHECK);
-
-    return () => {
-      if (deviceMonitorRef.current) {
-        clearInterval(deviceMonitorRef.current);
-        deviceMonitorRef.current = null;
-      }
-    };
-  }, [stage, device.path, isEdlFlash, handleDeviceDisconnectedInternal, checkDeviceOrDisconnect]);
-
-  /** Handle custom image flow (decompress if needed, then flash) */
-  async function handleCustomImage(customPath: string) {
-    try {
-      // QDL custom images (.tar) flash directly; extraction is internal
-      if (isQdlMode) {
-        setPhases(buildPhases({ download: false, prepare: true, verify: false }));
-        imagePathRef.current = customPath;
-        await startFlash(customPath);
-        return;
-      }
-
-      const needsDecompress = await checkNeedsDecompression(customPath);
-      if (isAborted()) return;
-      setPhases(buildPhases({ download: false, prepare: needsDecompress || hasProfile, verify: !skipVerifyRef.current }));
-
-      if (needsDecompress) {
-        setStage('decompressing');
-        setProgress(0);
-        const decompressedPath = await decompressCustomImage(customPath);
-        if (isAborted()) return;
-        imagePathRef.current = decompressedPath;
-        await startFlash(decompressedPath);
-      } else {
-        imagePathRef.current = customPath;
-        await startFlash(customPath);
-      }
-    } catch (err) {
-      const raw = getErrorMessage(err, '');
-      if (deviceDisconnectedRef.current && /cancel/i.test(raw)) return;
-      failFlash(raw ? translateFlashError(raw, t) : t('error.decompressionFailed'));
-    }
+    if (isActive(run)) await startFlash(run, run.path);
   }
 
-  /** Start download with progress polling */
-  async function startDownload() {
-    if (isAborted()) return;
-    setStage('downloading');
-    setProgress(0);
-    setError(null);
-    maxProgressRef.current = 0;
-
-    intervalRef.current = window.setInterval(async () => {
-      try {
-        const prog = await getDownloadProgress();
-        if (isAborted()) return;
-
-        if (prog.is_verifying_sha && stage !== 'verifying_sha') {
-          setStage('verifying_sha');
-          maxProgressRef.current = 0;
-          setProgress(0);
-        } else if (prog.is_decompressing && stage !== 'decompressing') {
-          setStage('decompressing');
-          maxProgressRef.current = 0;
-          setProgress(0);
-        }
-
-        if (!prog.is_decompressing && !prog.is_verifying_sha) {
-          const newProgress = prog.progress_percent;
-          if (newProgress >= maxProgressRef.current) {
-            maxProgressRef.current = newProgress;
-            setProgress(newProgress);
-          }
-        }
-
-        if (prog.error && !deviceDisconnectedRef.current) {
-          failFlash(translateFlashError(prog.error, t));
-          if (intervalRef.current) clearInterval(intervalRef.current);
-        }
-      } catch {
-        // Ignore polling errors
-      }
-    }, POLLING.DOWNLOAD_PROGRESS);
-
-    try {
-      // Use direct_url: it carries the full filename, unlike the extensionless mirror-selector file_url.
-      const path = await downloadImage(image.direct_url, image.sha_url);
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (isAborted()) return;
-      imagePathRef.current = path;
-      await startFlash(path);
-    } catch (err) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-
-      const errorMsg = getErrorMessage(err, String(err));
-
-      // SHA fetch failed: show modal; the file is downloaded and kept
-      if (!deviceDisconnectedRef.current && isShaUnavailableError(errorMsg)) {
-        setShowShaWarning(true);
+  function pollFlash(run: FlashRun, operationId: string, writeStage: FlashStage, awaitPrep: boolean) {
+    let preparing = awaitPrep;
+    let maxProgress = 0;
+    return poll(POLLING.FLASH_PROGRESS, async (isPolling) => {
+      const prog = await getFlashProgress(operationId);
+      if (!isPolling() || !isActive(run) || prog.is_waiting || run.stage === 'finalizing') return;
+      if (prog.is_finalizing) {
+        showStage(run, 'finalizing');
         return;
       }
-
-      if (deviceDisconnectedRef.current && /cancel/i.test(errorMsg)) return;
-      failFlash(errorMsg.trim() ? translateFlashError(errorMsg, t) : t('error.downloadFailed'));
-    }
+      if (preparing) {
+        if (prog.prep_stage || isIdleFlashProgress(prog)) return;
+        preparing = false;
+        showStage(run, writeStage);
+      }
+      if (isEdlFlash) {
+        const qdlStage = prog.is_qdl_mode ? prog.qdl_stage : null;
+        if (!qdlStage) return;
+        run.qdlWriteSeen ||= isQdlWriteStage(qdlStage);
+        if (qdlStage === QDL_STAGE.SAHARA || qdlStage === QDL_STAGE.CONNECTING || qdlStage === QDL_STAGE.CONFIGURING || qdlStage === QDL_STAGE.PROVISIONING) {
+          showStage(run, 'qdl_sahara');
+        } else if (qdlStage.startsWith(QDL_STAGE.PARTITION_PREFIX) || qdlStage === QDL_STAGE.FIREHOSE || qdlStage === QDL_STAGE.PATCHING) {
+          showStage(run, 'qdl_firehose');
+        }
+      } else if (prog.is_verifying && run.stage !== 'verifying') {
+        showStage(run, 'verifying');
+        maxProgress = 0;
+      }
+      if (prog.progress_percent >= maxProgress) {
+        maxProgress = prog.progress_percent;
+        setProgress(maxProgress);
+      }
+    });
   }
 
-  /** Start flash with progress polling */
-  async function startFlash(path: string) {
-    if (isAborted()) return;
+  async function startFlash(run: FlashRun, path: string) {
+    if (!isActive(run)) return;
     const writeStage: FlashStage = isQdlMode ? 'extracting' : 'flashing';
-    // The TAR path injects the profile during extraction, so only block and UFS flashes prep first.
-    const awaitPrep = !isQdlMode && hasProfile;
-    prepRef.current = awaitPrep ? 'pending' : 'none';
-    setStage(awaitPrep ? FLASH_PREP_STAGE.APPLYING_PROFILE : writeStage);
+    const profile = autoconfigRef.current ?? undefined;
+    const awaitPrep = !isQdlMode && Boolean(profile);
+    if (awaitPrep) {
+      setPhases((previous) => PHASE_ORDER.filter((phase) => phase === 'prepare' || previous.includes(phase)));
+    }
+    const operationId = crypto.randomUUID();
+    run.operationId = operationId;
+    showStage(run, awaitPrep ? FLASH_PREP_STAGE.APPLYING_PROFILE : writeStage);
     setProgress(0);
-    maxProgressRef.current = 0;
-    flashWriteSeenRef.current = false;
+    const stop = pollFlash(run, operationId, writeStage, awaitPrep);
+    run.stopProgress = stop;
 
-    intervalRef.current = window.setInterval(async () => {
-      try {
-        const prog = await getFlashProgress();
-        if (prog.is_waiting || isAborted()) return;
-
-        if (prepRef.current !== 'none') {
-          if (prog.prep_stage) {
-            prepRef.current = 'active';
-          } else if (prepRef.current === 'active' || (prepRef.current === 'idle' && !isIdleFlashProgress(prog))) {
-            // Prep ended, or finished between two polls and the write has begun.
-            prepRef.current = 'none';
-            setStage(writeStage);
-          } else if (isIdleFlashProgress(prog)) {
-            prepRef.current = 'idle';
-          }
-        }
-
-        const preparing = prepRef.current !== 'none';
-        if (!preparing && prog.is_qdl_mode && prog.qdl_stage) {
-          const qdlStage = prog.qdl_stage;
-          if (isQdlWriteStage(qdlStage)) {
-            flashWriteSeenRef.current = true;
-          }
-          if (qdlStage === QDL_STAGE.SAHARA || qdlStage === QDL_STAGE.CONNECTING || qdlStage === QDL_STAGE.CONFIGURING || qdlStage === QDL_STAGE.PROVISIONING) {
-            setStage('qdl_sahara');
-          } else if (qdlStage.startsWith(QDL_STAGE.PARTITION_PREFIX) || qdlStage === QDL_STAGE.FIREHOSE || qdlStage === QDL_STAGE.PATCHING) {
-            setStage('qdl_firehose');
-          } else if (qdlStage === QDL_STAGE.COMPLETE || qdlStage === QDL_STAGE.RESETTING) {
-            // Done/resetting: don't trigger a device-disconnect error
-            return;
-          }
-
-          if (prog.progress_percent >= maxProgressRef.current) {
-            maxProgressRef.current = prog.progress_percent;
-            setProgress(prog.progress_percent);
-          }
-        } else if (!preparing && !isEdlFlash) {
-          // A non-verifying poll means this run is actually writing: open the latch.
-          // An EDL run reports no block progress before QDL starts (extraction, loader fetch), so only its QDL stage counts.
-          if (!prog.is_verifying) {
-            flashWriteSeenRef.current = true;
-          }
-          // Only honor verify once the write phase of THIS run has been seen, so a
-          // stale is_verifying from a previous flash can't jump straight to a full bar.
-          const verifying = prog.is_verifying && flashWriteSeenRef.current;
-
-          if (verifying) {
-            setStage('verifying');
-            if (maxProgressRef.current > 50) {
-              maxProgressRef.current = 0;
-            }
-          }
-
-          // Skip stale verify polls (is_verifying true before any write seen).
-          if (verifying || !prog.is_verifying) {
-            if (prog.progress_percent >= maxProgressRef.current) {
-              maxProgressRef.current = prog.progress_percent;
-              setProgress(prog.progress_percent);
-            }
-          }
-        }
-        if (prog.error && !deviceDisconnectedRef.current) {
-          failFlash(translateFlashError(prog.error, t));
-          if (intervalRef.current) clearInterval(intervalRef.current);
-        }
-      } catch {
-        // Ignore polling errors
-      }
-    }, POLLING.FLASH_PROGRESS);
-
+    let result: BlockFlashResult | undefined;
     try {
-      // Pass autoconfig only when a profile was selected (else undefined = unchanged)
       if (isUfsMode) {
-        // UFS path: decompressed .img → Sahara → raw Firehose write to UFS
-        await flashQdlUfsImage(
-          path,
-          soc ?? '',
-          boardSlug ?? '',
-          device.path,
-          autoconfigRef.current ?? undefined
-        );
+        await flashQdlUfsImage(path, soc ?? '', boardSlug ?? '', device.path, profile, operationId);
       } else if (isQdlMode) {
-        // QDL path: TAR archive → extract → Sahara → Firehose
-        await flashQdlImage(path, device.path, autoconfigRef.current ?? undefined);
+        await flashQdlImage(path, device.path, profile, operationId);
       } else {
-        await flashImage(path, device.path, device.size, !skipVerifyRef.current, autoconfigRef.current ?? undefined);
-      }
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      setStage('complete');
-      setProgress(100);
-      setFlashFailureCount(0);
-      // QDL: backend handles temp dir cleanup; don't delete the source TAR
-      if (!isQdlMode) {
-        await cleanupImageSafely(path, image.is_custom);
+        result = await flashImage(path, device.path, device.size, !run.skipVerify, profile, operationId);
       }
     } catch (err) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-
-      const rawError = getErrorMessage(err, String(err));
-      // User-initiated cancel: handleCancel owns navigation/messaging.
-      if (userCancelledRef.current) return;
-      // Cancel-shaped rejection triggered by the disconnect handler's own cancelOperation:
-      // the generic disconnect message is already on screen and more truthful.
-      const causedByDisconnectCancel = deviceDisconnectedRef.current && /cancel/i.test(rawError);
-      if (!causedByDisconnectCancel) {
-        failFlash(translateFlashError(rawError, t));
+      stop();
+      if (!isCurrent(run)) return;
+      const raw = getErrorMessage(err, '').trim();
+      if (!run.stop && !isEdlFlash && isVerifyCancelledError(raw)) {
+        await completeFlash(run, null, true);
+        return;
       }
-
-      let fileGone = false;
-      // Increment failure count for cached (non-custom) images; skip on disconnect or a device
-      // refusal (e.g. card too small, previous flash still finishing) so neither burns down a good cached image.
-      if (!image.is_custom && !isQdlMode && !deviceDisconnectedRef.current && !isDeviceRefusalError(rawError)) {
-        const currentCount = getFlashFailureCount() + 1;
-        setFlashFailureCount(currentCount);
-
-        // Drop cached image after too many failures (possibly corrupted)
-        if (currentCount >= CACHE.MAX_FLASH_FAILURES) {
+      if (!run.stop && isCancelledError(raw)) {
+        if (isEdlFlash) await showQdlCancellation(run, operationId);
+        else {
+          run.stop = 'cancelled';
+          // The exit drains this task, so don't await it here.
+          void leave(run, onBack);
+        }
+        return;
+      }
+      failFlash(run, raw);
+      if (run.stop === 'disconnected' || isQdlMode) return;
+      if (!image.is_custom && !isDeviceRefusalError(raw) && !isGptRelocateFailedError(raw)) {
+        if (incrementFlashFailureCount() >= CACHE.MAX_FLASH_FAILURES) {
           try {
             await forceDeleteCachedImage(path);
-            setFlashFailureCount(0);
-            fileGone = true;
+            run.path = null;
+            storeFlashFailureCount(0);
           } catch {
-            // Ignore deletion errors
+            // Keep normal cleanup and retry if eviction failed.
           }
         }
       }
-
-      if (!isQdlMode && !deviceDisconnectedRef.current) {
-        fileGone = (await cleanupImageSafely(path, image.is_custom)) || fileGone;
-      }
-      // Retry must redo the download or decompression that produced a deleted file.
-      if (fileGone) imagePathRef.current = null;
+      if (isCurrent(run)) await cleanupImage(run);
+      return;
     }
+    stop();
+    // Once the write is invoked, a presence probe cannot override its success.
+    if (isCurrent(run) && run.action !== 'leave') await completeFlash(run, result?.warning ?? null, false);
   }
 
-  /** Authorization flow - entry point for the operation */
-  async function handleAuthorization() {
-    setStage('authorizing');
-    setProgress(0);
-    setError(null);
-    shownErrorRef.current = null;
-    userCancelledRef.current = false;
-
-    try {
+  async function showQdlCancellation(run: FlashRun, operationId: string) {
+    let partlyWritten = run.qdlWriteSeen;
+    if (!partlyWritten) {
       try {
-        skipVerifyRef.current = await getSkipVerify();
+        const prog = await getFlashProgress(operationId);
+        partlyWritten = prog.is_qdl_mode && isQdlWriteStage(prog.qdl_stage);
       } catch {
-        skipVerifyRef.current = false;
+        partlyWritten = true;
       }
-      if (isAborted()) return;
+    }
+    if (!isActive(run)) return;
+    setCancelledAfterWrite(partlyWritten);
+    setProgress(0);
+    showStage(run, 'cancelled');
+  }
 
-      // EDL (QDL/UFS) skips block-device authorization (USB access handled by OS)
+  async function completeFlash(run: FlashRun, caveat: BlockFlashResult['warning'], verifyStopped: boolean) {
+    setError(null);
+    setWarning(caveat ? translateFlashWarning(caveat, t) : null);
+    setVerifyAborted(verifyStopped);
+    setProgress(100);
+    showStage(run, 'complete');
+    storeFlashFailureCount(0);
+    if (!isQdlMode) await cleanupImage(run);
+  }
+
+  async function authorizeAndStart(run: FlashRun) {
+    try {
+      if (!run.path) {
+        run.skipVerify = await getSkipVerify().catch(() => false);
+        if (!isActive(run)) return;
+      }
       if (!isEdlFlash) {
         const authorized = await requestWriteAuthorization(device.path, device.size);
-        if (isAborted()) return;
+        if (!isActive(run)) return;
         if (!authorized) {
-          failFlash(t('error.authCancelled'));
+          failFlash(run, '', 'error.authCancelled');
           return;
         }
       }
-
-      if (image.is_custom && image.custom_path) {
-        await handleCustomImage(image.custom_path);
+      if (run.path) {
+        setPhases(buildPhases({ download: false, prepare: isQdlMode || Boolean(autoconfigRef.current), verify: !isEdlFlash && !run.skipVerify }));
+        await startFlash(run, run.path);
+      } else if (image.is_custom && image.custom_path) {
+        await prepareCustomImage(run, image.custom_path);
       } else {
-        // A cache hit returns the decompressed .img immediately, skipping download + prepare.
-        let cached = false;
-        if (!isQdlMode) {
-          try {
-            const key = armbianIdentityKey(image.direct_url);
-            if (key) {
-              const list = await listCachedImages();
-              cached = list.some((c) => armbianIdentityKey(c.filename) === key);
-            }
-          } catch {
-            cached = false;
-          }
-          if (isAborted()) return;
-        }
-        setPhases(
-          buildPhases({
-            download: !cached,
-            prepare: isQdlMode || hasProfile || (!cached && isCompressedImage(image.direct_url)),
-            verify: !isEdlFlash && !skipVerifyRef.current,
-          })
-        );
-        await startDownload();
+        const key = isQdlMode ? null : armbianIdentityKey(image.direct_url);
+        const cached = key && (await listCachedImages().catch(() => [])).some((c) => armbianIdentityKey(c.filename) === key);
+        if (!isActive(run)) return;
+        setPhases(buildPhases({
+          download: !cached,
+          prepare: isQdlMode || Boolean(autoconfigRef.current) || (!cached && isCompressedImage(image.direct_url)),
+          verify: !isEdlFlash && !run.skipVerify,
+        }));
+        await startDownload(run);
       }
     } catch (err) {
-      failFlash(translateFlashError(getErrorMessage(err, t('error.authFailed')), t));
+      failFlash(run, getErrorMessage(err, ''), 'error.authFailed');
     }
   }
 
+  function startRun(previous?: FlashRun) {
+    const run: FlashRun = {
+      stage: 'authorizing',
+      path: previous?.path ?? null,
+      skipVerify: previous?.skipVerify ?? false,
+      qdlWriteSeen: false,
+      awaitingSha: false,
+      stop: null,
+      action: null,
+      // Strict Mode's first setup is cleaned up before it can start IPC.
+      task: Promise.resolve().then(() => {
+        if (isActive(run)) return authorizeAndStart(run);
+      }),
+    };
+    runRef.current = run;
+    return run.task;
+  }
+
+  const startOnMount = useEffectEvent(() => startRun());
   useEffect(() => {
-    mountedRef.current = true;
+    void startOnMount();
     return () => {
-      mountedRef.current = false;
+      runRef.current?.stopProgress?.();
+      runRef.current = null;
     };
   }, []);
 
-  // Start operation on mount (once)
-  useEffect(() => {
-    if (hasStartedRef.current) return;
-    hasStartedRef.current = true;
-
-    runRef.current = handleAuthorization();
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // === Public action handlers ===
-
-  // The last poll can predate the step past the handshake, so ask once more.
-  const boardWriteStarted = async (): Promise<boolean> => {
-    if (flashWriteSeenRef.current) return true;
-    if (!isEdlFlash) return false;
-    try {
-      const prog = await getFlashProgress();
-      return prog.is_qdl_mode && isQdlWriteStage(prog.qdl_stage);
-    } catch {
-      return false;
-    }
-  };
-
-  const handleCancel = async () => {
-    userCancelledRef.current = true;
-    try {
-      await cancelOperation();
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      // Verify only starts once the write is flushed and fsynced, so the device already
-      // holds the full image; cancelling here drops the read-back check, not the flash.
-      if (stage === 'verifying') {
-        setVerifyAborted(true);
-        setStage('complete');
-        setProgress(100);
-        setFlashFailureCount(0);
-        await cleanupImageSafely(imagePathRef.current, image.is_custom);
-        return;
-      }
-      // EDL: stay put so the blocking flash command can detect cancel and clean up
-      if (isEdlFlash) {
-        setCancelledAfterWrite(await boardWriteStarted());
-        setProgress(0);
-        setStage('cancelled');
-      } else {
-        await cleanupImageSafely(imagePathRef.current, image.is_custom);
-        onBack();
-      }
-    } catch {
-      // Ignore
-    }
-  };
-
-  const restartRun = async () => {
-    const imagePath = imagePathRef.current;
-    if (imagePath) {
-      // EDL: skip block-device authorization (USB access handled by OS). The TAR path
-      // re-extracts (prepare), but a UFS .img is already decompressed and ready.
-      if (isEdlFlash) {
-        setPhases(buildPhases({ download: false, prepare: isQdlMode || hasProfile, verify: false }));
-        await startFlash(imagePath);
-        return;
-      }
-      // The image is already downloaded/decompressed: only the profile prep, write and verify remain.
-      setPhases(buildPhases({ download: false, prepare: hasProfile, verify: !skipVerifyRef.current }));
-      // Re-authorize before re-flashing the existing image
-      setStage('authorizing');
-      try {
-        const authorized = await requestWriteAuthorization(device.path, device.size);
-        if (isAborted()) return;
-        if (!authorized) {
-          failFlash(t('error.authCancelled'));
-          return;
-        }
-        await startFlash(imagePath);
-      } catch (err) {
-        failFlash(translateFlashError(getErrorMessage(err, t('error.authFailed')), t));
-      }
+  async function cancelBeforeFlash(run: FlashRun) {
+    run.stop = 'cancelled';
+    run.stopProgress?.();
+    run.awaitingSha = false;
+    setShowShaWarning(false);
+    cleanupDownloadAfterRun(run);
+    if (isEdlFlash) {
+      await drain(run);
+      if (isCurrent(run)) showStage(run, 'cancelled');
     } else {
-      await handleAuthorization();
+      await leave(run, onBack);
     }
-  };
+  }
 
-  const handleRetry = async () => {
-    // Held until the new run settles, so a double click starts one flash.
-    if (retryInFlightRef.current) return;
-    retryInFlightRef.current = true;
-    try {
-      // Let the disconnect handler's cancel/cleanup land before restarting,
-      // so a stale is_cancelled can't race the new flash's reset.
-      if (pendingCleanupRef.current) {
-        try {
-          await pendingCleanupRef.current;
-        } catch {
-          // Ignore
-        }
-        pendingCleanupRef.current = null;
-      }
-      // A cancelled or disconnected run may still be unwinding; its late catch must not land on this one.
-      if (runRef.current) {
-        try {
-          await runRef.current;
-        } catch {
-          // Ignore
-        }
-      }
-      if (!mountedRef.current) return;
-      setError(null);
-      setVerifyAborted(false);
-      deviceDisconnectedRef.current = false;
-      userCancelledRef.current = false;
-      shownErrorRef.current = null;
-
-      runRef.current = restartRun();
-      await runRef.current;
-    } finally {
-      retryInFlightRef.current = false;
+  async function handleCancel() {
+    const run = runRef.current;
+    if (!run || !isActive(run) || run.cancel || run.stage === 'finalizing') return;
+    setCancelPending(true);
+    const ack = requestCancel(run);
+    if (!run.operationId) {
+      await cancelBeforeFlash(run);
+    } else if (!(await ack) && isActive(run)) {
+      run.cancel = undefined;
+      setCancelPending(false);
     }
-  };
+  }
 
-  const handleBack = async () => {
-    await cleanupImageSafely(imagePathRef.current, image.is_custom);
-    onBack();
-  };
-
-  const handleShaWarningConfirm = async () => {
-    setShowShaWarning(false);
-
-    if (!(await checkDeviceOrDisconnect()) || isAborted()) return;
-
-    setStage('decompressing');
+  async function handleRetry() {
+    const run = runRef.current;
+    if (!run || run.action || !isRetryable(run.stage)) return;
+    run.action = 'retry';
+    setActionPending(true);
+    await drain(run);
+    if (!isCurrent(run)) return;
+    if (!isRetryable(run.stage)) {
+      run.action = null;
+      setActionPending(false);
+      return;
+    }
+    setError(null);
+    setWarning(null);
+    setVerifyAborted(false);
+    setCancelledAfterWrite(false);
+    setCancelPending(false);
+    setActionPending(false);
     setProgress(0);
+    setStage('authorizing');
+    await startRun(run);
+  }
 
-    try {
-      const path = await continueDownloadWithoutSha();
-      if (isAborted()) return;
-      imagePathRef.current = path;
-      runRef.current = startFlash(path);
-    } catch (err) {
-      const raw = getErrorMessage(err, '');
-      if (deviceDisconnectedRef.current && /cancel/i.test(raw)) return;
-      failFlash(raw ? translateFlashError(raw, t) : t('error.decompressionFailed'));
-    }
-  };
+  async function handleBack() {
+    const run = runRef.current;
+    if (run && isTerminal(run.stage)) await leave(run, onBack);
+  }
 
-  const handleShaWarningCancel = async () => {
+  async function handleComplete() {
+    const run = runRef.current;
+    if (run?.stage === 'complete') await leave(run, onComplete);
+  }
+
+  function handleShaWarningConfirm() {
+    const run = runRef.current;
+    if (!run || !run.awaitingSha || !isActive(run)) return;
+    run.awaitingSha = false;
     setShowShaWarning(false);
-    await cleanupFailedDownload();
-    onBack();
-  };
+    run.task = continueWithoutSha(run);
+    return run.task;
+  }
+
+  async function continueWithoutSha(run: FlashRun) {
+    try {
+      const connected = await isTargetConnected(device, isEdlFlash).catch(() => true);
+      if (!isActive(run)) return;
+      if (!connected) {
+        disconnect(run);
+        return;
+      }
+      showStage(run, 'decompressing');
+      setProgress(0);
+      run.path = await continueDownloadWithoutSha();
+      if (isActive(run)) await startFlash(run, run.path);
+    } catch (err) {
+      failFlash(run, getErrorMessage(err, ''), 'error.decompressionFailed');
+    }
+  }
+
+  async function handleShaWarningCancel() {
+    const run = runRef.current;
+    if (!run || !run.awaitingSha || !isActive(run)) return;
+    run.stop = 'cancelled';
+    run.awaitingSha = false;
+    setShowShaWarning(false);
+    cleanupDownloadAfterRun(run);
+    await leave(run, onBack);
+  }
 
   return {
     stage,
@@ -732,10 +582,14 @@ export function useFlashOperation({
     error,
     showShaWarning,
     verifyAborted,
+    warning,
+    cancelPending,
+    actionPending,
     cancelledAfterWrite,
     handleCancel,
     handleRetry,
     handleBack,
+    handleComplete,
     handleShaWarningConfirm,
     handleShaWarningCancel,
   };

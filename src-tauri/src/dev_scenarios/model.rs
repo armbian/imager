@@ -58,6 +58,12 @@ pub enum FlashOutcome {
     VerifyMismatch,
     Unplug,
     AuthDenied,
+    /// Block flash only: the backup GPT relocation window, then success.
+    GptFinalizing,
+    /// Verified block flash only: relocation unavailable, success with a warning.
+    GptRelocateSkipped,
+    /// Block flash only: relocation window, then `[GPT_RELOCATE_FAILED]`.
+    GptRelocateFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

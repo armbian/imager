@@ -182,8 +182,12 @@ export interface FlashProgress {
   partitions_written: number;
   /** Autoconfig work before the write (image copy, then profile injection); null otherwise */
   prep_stage: FlashPrepStage | null;
-  /** A flash waits for the previous one to finish; the other fields still describe that one */
   is_waiting: boolean;
+  is_finalizing: boolean;
+}
+
+export interface BlockFlashResult {
+  warning: 'GPT_RELOCATE_SKIPPED' | null;
 }
 
 export type FlashPrepStage = (typeof FLASH_PREP_STAGE)[keyof typeof FLASH_PREP_STAGE];
@@ -359,7 +363,7 @@ export type FlashExit = () => void | Promise<void>;
 
 // === Dev scenarios emulator (debug builds only; mirrors src-tauri/src/dev_scenarios/model.rs) ===
 
-export type DevFlashOutcome = 'success' | 'writeError' | 'verifyMismatch' | 'unplug' | 'authDenied';
+export type DevFlashOutcome = 'success' | 'writeError' | 'verifyMismatch' | 'unplug' | 'authDenied' | 'gptFinalizing' | 'gptRelocateSkipped' | 'gptRelocateFailed';
 export type DevApiFault = 'normal' | 'offline' | 'slow' | 'empty' | 'serverError';
 export type DevDownloadFault = 'normal' | 'offline' | 'slow' | 'shaMismatch';
 

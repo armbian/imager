@@ -13,6 +13,7 @@ interface ErrorDisplayProps {
   onRetry?: () => void;
   /** Dismiss/cancel handler; renders the secondary button in full-screen mode. */
   onCancel?: () => void;
+  actionsDisabled?: boolean;
   compact?: boolean;
 }
 
@@ -68,7 +69,7 @@ function CompactErrorDisplay({ message, onRetry }: { message: string; onRetry?: 
   );
 }
 
-export function ErrorDisplay({ error, onRetry, onCancel, compact = false }: ErrorDisplayProps) {
+export function ErrorDisplay({ error, onRetry, onCancel, actionsDisabled = false, compact = false }: ErrorDisplayProps) {
   const { t } = useTranslation();
   // The screen must never be message-less, whatever upstream race produced an empty error.
   const message = error.trim() || t('error.flashFailed');
@@ -90,12 +91,12 @@ export function ErrorDisplay({ error, onRetry, onCancel, compact = false }: Erro
         {(onRetry || onCancel) && (
           <div className="error-screen__buttons">
             {onCancel && (
-              <button className="btn btn-secondary" onClick={onCancel}>
+              <button className="btn btn-secondary" onClick={onCancel} disabled={actionsDisabled}>
                 {t('flash.cancel')}
               </button>
             )}
             {onRetry && (
-              <button className="btn btn-primary" onClick={onRetry}>
+              <button className="btn btn-primary" onClick={onRetry} disabled={actionsDisabled}>
                 <RotateCcw size={UI.ICON_SIZE.BUTTON} />
                 {t('flash.retry')}
               </button>
