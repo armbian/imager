@@ -3,20 +3,23 @@
   <br><br>
 </h2>
 
-### About
+# Armbian Imager
 
-Armbian Imager is the official tool for downloading and flashing Armbian OS images to single-board computers. It checks the target disk before writing, validates the checksum, and verifies the image after the write, so a bad download or the wrong disk doesn't turn into a broken card.
+## Purpose of This Repository
 
-### Features
+Armbian Imager is the official cross-platform desktop tool for downloading and flashing Armbian OS images onto SD cards and USB drives for 300+ single-board computers. This repository contains its source: a React frontend wrapped in a Tauri shell with a Rust backend that handles device detection, decompression, writing, and verification.
+
+## Features
 
 - Works with 300+ boards, with filtering and board metadata from armbian.com
 - Disk safety checks, checksum validation, and post-write verification
 - Native builds for Linux, Windows, and macOS, on x64 and ARM64
-- Multi-language interface that follows your system language by default
-- Built-in application updates
-- Small binary with few runtime dependencies
+- Multi-language interface (20 locales) that follows your system language by default
+- Built-in application updates signed with a Tauri updater key
+- First-boot autoconfig: user, hostname, locale, Wi-Fi, SSH key, written directly into the image's ext4 rootfs
+- QDL (EDL) flashing path for Qualcomm-based boards (e.g. Arduino UNO Q)
 
-### Testimonials
+## Testimonials
 
 > "What a fantastic tool for getting people started with a non Raspberry PI"
 > *Interfacing Linux*, hardware and software guides for Linux creatives ([source](https://www.youtube.com/watch?v=RAxQebKsnuc))
@@ -35,12 +38,12 @@ Armbian Imager is the official tool for downloading and flashing Armbian OS imag
 
 ## Download
 
-Prebuilt binaries are available for every supported platform.
+Prebuilt binaries are available for every supported platform on the [Releases page](https://github.com/armbian/imager/releases).
 
 | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/apple.svg" width="24"><br><strong>macOS</strong></a> | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/windows11.svg" width="24"><br><strong>Windows</strong></a> | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/linux.svg" width="24"><br><strong>Linux</strong></a> |
 |:---:|:---:|:---:|
 | Intel & Apple Silicon | x64 & ARM64 (code-signed) | x64 & ARM64 |
-| <code>.dmg</code> / <code>.app.zip</code> | <code>.exe</code> / <code>.msi</code> | <code>.deb</code> / <code>.AppImage</code> |
+| `.dmg` / `.app.zip` | `.exe` / `.msi` | `.deb` / `.AppImage` |
 
 ## How It Works
 
@@ -49,18 +52,12 @@ Prebuilt binaries are available for every supported platform.
 3. **Pick an image.** Desktop or server, a kernel branch, and a stable, nightly, or rolling release build.
 4. **Flash.** The app downloads, decompresses, writes, and verifies for you.
 
-## Customization
-
-- Theme: light, dark, or follow the system setting
-- Developer mode: turn on detailed logging and open the log viewer
-- Language: 20 languages, auto-detected from your system
-
 ## Platform Support
 
 | Platform | Architecture | Notes |
 |----------|-------------|-------|
 | macOS | Intel x64 | Full support |
-| macOS | Apple Silicon | Native ARM64 build, Touch ID support |
+| macOS | Apple Silicon | Native ARM64 build |
 | Windows | x64 | Requires Administrator privileges |
 | Windows | ARM64 | Native ARM64 build, requires Administrator privileges |
 | Linux | x64 | Uses lsblk for detection and UDisks2/polkit for elevated device access |
@@ -68,17 +65,96 @@ Prebuilt binaries are available for every supported platform.
 
 ### Supported Languages
 
-English, Italian, German, French, Spanish, Portuguese, Portuguese (Brazil), Dutch, Polish, Russian, Chinese, Japanese, Korean, Ukrainian, Turkish, Slovenian, Swedish, Croatian, Greek, Serbian
+English, Italian, German, French, Spanish, Portuguese, Portuguese (Brazil), Dutch, Polish, Russian, Chinese, Japanese, Korean, Ukrainian, Turkish, Slovenian, Swedish, Croatian, Greek, Serbian.
+
+## Tech Stack
+
+- **Frontend:** TypeScript + React 19, bundled by Vite 8, internationalized with i18next/react-i18next, icons from lucide-react. Styling via plain CSS modules under `src/styles/`.
+- **Desktop shell:** [Tauri 2](https://tauri.app/) (`src-tauri/`), with the `shell`, `dialog`, `updater`, `process`, and `store` plugins.
+- **Backend:** Rust (edition 2021, MSRV 1.90) using `tokio`, `reqwest` (rustls), `serde`, and decompression via `lzma-rust2`, `xz2`, `bzip2`, `flate2`, and `zstd`. Hashing with `sha2`.
+- **Platform integration:** `udisks2`/`zbus` on Linux, `core-foundation` on macOS, `windows-sys` on Windows.
+- **QDL (Qualcomm EDL) flashing:** `qdl` crate + `nusb`.
+- **In-repo crate:** [`crates/armbian-write-conf`](crates/armbian-write-conf/) — writes the first-boot autoconfig file into an image's ext4 rootfs, in userspace, with pre- and post-write validation. Uses `gptman`, `mbrman`, `ext4-view`, and a vendored `armbian-ext4fs`.
+- **Linting:** ESLint 9 (flat config) with `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`.
+
+## Repository Layout
+
+```
+.
+├── src/                    # React 19 frontend (TypeScript)
+│   ├── components/         # UI (flash, settings, layout, modals, shared, ...)
+│   ├── hooks/              # Custom React hooks (Tauri IPC wrappers, async data, ...)
+│   ├── config/             # Static data: boards, OS info, badges, i18n, ...
+│   ├── contexts/           # Theme, motion, update contexts
+│   ├── locales/            # 20 translation files (en.json is the source of truth)
+│   ├── styles/             # Plain CSS
+│   └── utils/              # Shared helpers
+├── src-tauri/              # Tauri 2 shell + Rust backend
+│   ├── src/
+│   │   ├── commands/       # Tauri IPC commands
+│   │   ├── devices/        # Per-OS device enumeration (linux/macos/windows)
+│   │   ├── flash/          # Per-OS write + verify paths
+│   │   ├── qdl/            # Qualcomm EDL flashing support
+│   │   ├── dev_scenarios/  # Debug-only emulator (devices, network, vdisk, ...)
+│   │   └── ...             # cache, download, decompress, logging, ssh_keys, ...
+│   ├── capabilities/       # Tauri capability manifests
+│   ├── icons/              # App icons (desktop, iOS, Android)
+│   └── tauri.conf.json     # Tauri configuration (plus .dev / .debug variants)
+├── crates/
+│   └── armbian-write-conf/ # ext4 autoconfig writer (MIT), with its own tests
+├── scripts/
+│   ├── locales/            # check-parity + AI-assisted sync of locale files
+│   └── setup/              # Install helpers for Linux / macOS / Windows
+├── public/                 # Static assets served by Vite
+└── index.html              # Vite entry HTML
+```
+
+## Development
+
+Setup, build instructions, and project layout are kept in [DEVELOPMENT.md](DEVELOPMENT.md). The short version:
+
+```bash
+git clone https://github.com/armbian/imager.git && cd imager
+bash scripts/setup/install.sh   # or install-linux.sh / install-macos.sh / install-windows.ps1
+npm install
+npm run tauri:dev
+```
+
+Requirements are Node.js ≥ 22.12 (the repo pins the current LTS in `.nvmrc`) and Rust ≥ 1.90, plus the system WebView dependencies for your OS (see DEVELOPMENT.md).
+
+### Available npm scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Vite dev server (frontend only) |
+| `npm run tauri:dev` | Full app with hot reload |
+| `npm run build` | Production frontend build |
+| `npm run build:dev` | Development-mode frontend build |
+| `npm run tauri:build` | Production distributable |
+| `npm run tauri:build:dev` | Debug build with symbols |
+| `npm run lint` | ESLint |
+| `npm run preview` | Preview the built frontend |
+| `npm run clean` | Remove `node_modules`, `dist`, `src-tauri/target` |
+
+### Dev Scenarios
+
+Development and debug builds ship a "Dev Scenarios" panel that drives an in-process emulator for fake devices, network faults, and file-backed virtual disks. The compile-time flag `__DEV_SCENARIOS__` (set in [`vite.config.ts`](vite.config.ts)) ensures none of it reaches release builds — CI verifies both the Rust binary and the `dist/` bundle are clean.
+
+## Continuous Integration
+
+Builds, lint, tests, release packaging, locale sync, and housekeeping all run on GitHub Actions. A live overview of every workflow and its status for this repository lives at:
+
+- https://actions.armbian.com/?repo=imager
+
+## Contributing
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Translations go in [`src/locales/`](src/locales/) and must keep key parity with `en.json` — `scripts/locales/check-parity.mjs` enforces this in CI.
 
 ## Why We Sign Our Code
 
 Downloading software shouldn't take a leap of faith. Every Windows release is cryptographically signed, so you can confirm the binary is exactly what we built and hasn't been tampered with on the way to you.
 
 This is possible thanks to [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager), which gives free code signing certificates to open source projects, and [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager) for the signing infrastructure.
-
-## Development
-
-Setup, build instructions, and project layout live in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## License
 
