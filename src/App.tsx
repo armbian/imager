@@ -82,6 +82,7 @@ function AppContent() {
 
   const { isOnline } = useConnectivity();
   const prevOnlineRef = useRef<boolean | null>(null);
+  const prevFlashingRef = useRef(isFlashing);
 
   // Installing or relaunching for an update would kill a write in progress
   const { setRestartBlocked } = useUpdate();
@@ -266,11 +267,11 @@ function AppContent() {
       showSuccess(t('home.connectionRestored'));
     }
 
-    // Going offline drops any API-driven selection (manufacturer/board/API image) back to the offline
-    // layout, but preserves local custom/cached images (is_custom), which work offline.
+    // Offline, catalog picks go, but the flash screen needs them until it closes. Local images stay.
     if (
-      prevOnlineRef.current === true &&
       !isOnline &&
+      !isFlashing &&
+      (prevOnlineRef.current === true || prevFlashingRef.current) &&
       selectedManufacturer &&
       !selectedImage?.is_custom
     ) {
@@ -278,8 +279,8 @@ function AppContent() {
     }
 
     prevOnlineRef.current = isOnline;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOnline, showSuccess, t, resetSelectionsFrom]);
+    prevFlashingRef.current = isFlashing;
+  }, [isOnline, isFlashing, selectedManufacturer, selectedImage?.is_custom, showSuccess, t, resetSelectionsFrom]);
 
   // Auto-select manufacturer and board from a detected Armbian board
   const autoSelectBoard = useCallback(async (board: BoardInfo) => {
