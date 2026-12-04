@@ -515,6 +515,8 @@
         "rootHint": "비워 두면 첫 로그인 때 Armbian이 묻습니다",
         "locationHint": "보드가 연결되는 위치를 기준으로 설정됩니다",
         "remoteHint": "첫 부팅 시 적용됩니다",
+        "installClone": "첫 부팅 설치 프로그램",
+        "installCloneHint": "첫 부팅 시 시스템을 내장 드라이브로 복사하도록 제안합니다",
         "atFirstBoot": "첫 부팅 시",
         "factCableWifi": "케이블 + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, 케이블 자동",

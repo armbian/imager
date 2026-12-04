@@ -515,6 +515,8 @@
         "rootHint": "Si vide, Armbian le demande à la première connexion",
         "locationHint": "Défini d'après l'endroit d'où la carte se connecte",
         "remoteHint": "Appliqué au premier démarrage",
+        "installClone": "Installateur au premier démarrage",
+        "installCloneHint": "Au premier démarrage, la configuration propose de copier le système sur un disque interne",
         "atFirstBoot": "Au premier démarrage",
         "factCableWifi": "Câble + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, câble automatique",

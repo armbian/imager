@@ -9,7 +9,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use armbian_write_conf::{
-    rootfs_has_regular_file, write_file_into_bare_ext4_image, write_file_into_image, WriteConfError,
+    rootfs_has_regular_file, write_file_into_bare_ext4_image, write_file_into_boot_partition,
+    write_file_into_image, WriteConfError,
 };
 use serde::Deserialize;
 
@@ -70,6 +71,9 @@ pub struct AutoconfigConfig {
     pub user_real_name: Option<String>,
 
     pub remote_config_url: Option<String>,
+
+    /// Offer the first-boot installer: copy the system to an internal drive (INSTALL_CLONE_SUPPORTED).
+    pub install_clone: Option<bool>,
 }
 
 // Passwords, the Wi-Fi key and key/config URLs must never reach a log: only show which fields are set.
@@ -193,6 +197,12 @@ pub fn render_preset(config: &AutoconfigConfig) -> String {
 
     push_trimmed(&mut out, "PRESET_CONFIGURATION", &config.remote_config_url);
 
+    // Overrides the image's default from /etc/armbian-release.
+    if let Some(v) = config.install_clone {
+        out.push_str("INSTALL_CLONE_SUPPORTED");
+        out.push_str(if v { "=\"yes\"\n" } else { "=\"no\"\n" });
+    }
+
     // Decline "Connect via wireless? [Y/n]": unattended first login would hang on it offline (#193).
     if !out.is_empty() {
         out.push_str("PRESET_CONNECT_WIRELESS=\"n\"\n");
@@ -202,7 +212,8 @@ pub fn render_preset(config: &AutoconfigConfig) -> String {
 }
 
 /// Render the preset and write it into the image's ext4 rootfs; `image_path` must be a raw (decompressed) image
-/// that will be mutated. Never logs secret values (password/wifi key).
+/// that will be mutated. A rootfs that is not ext4 (btrfs, LUKS) gets it on the boot partition (FAT or ext4).
+/// Never logs secret values (password/wifi key).
 pub fn inject_into_image(
     image_path: &Path,
     config: &AutoconfigConfig,
@@ -215,11 +226,26 @@ pub fn inject_into_image(
         image_path.display()
     );
 
-    match write_file_into_image(
+    let written = match write_file_into_image(
         image_path,
         config::autoconfig::PRESET_PATH,
         preset.as_bytes(),
     ) {
+        Err(WriteConfError::NoExt4Rootfs(reason)) => {
+            log_info!(
+                "autoconfig",
+                "Rootfs not writable ({}): preset goes to the boot partition",
+                reason
+            );
+            write_file_into_boot_partition(
+                image_path,
+                config::autoconfig::BOOT_PRESET_NAME,
+                preset.as_bytes(),
+            )
+        }
+        other => other,
+    };
+    match written {
         Ok(report) => {
             log_info!(
                 "autoconfig",
@@ -397,7 +423,9 @@ fn create_private_copy(source: &Path, temp_dir: &Path) -> Result<WorkingCopy, St
 
 fn inject_into_copy(copy: &WorkingCopy, config: &AutoconfigConfig) -> Result<(), String> {
     inject_into_image(&copy.path, config).map_err(|e| match e {
-        WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_) => no_ext4_rootfs(&e),
+        WriteConfError::UnsupportedImage(_)
+        | WriteConfError::NoExt4Rootfs(_)
+        | WriteConfError::NoBootPartition(_) => no_ext4_rootfs(&e),
         other => format!("Failed to apply autoconfig profile: {}", other),
     })
 }
@@ -535,6 +563,7 @@ mod tests {
             user_shell: None,
             user_real_name: None,
             remote_config_url: None,
+            install_clone: None,
         }
     }
 
@@ -565,6 +594,16 @@ mod tests {
         assert!(render_preset(&c).contains("SET_LANG_BASED_ON_LOCATION=\"y\"\n"));
         c.lang_based_on_location = Some(false);
         assert!(render_preset(&c).contains("SET_LANG_BASED_ON_LOCATION=\"n\"\n"));
+    }
+
+    #[test]
+    fn install_clone_is_written_only_when_set() {
+        let mut c = empty();
+        assert!(!render_preset(&c).contains("INSTALL_CLONE_SUPPORTED"));
+        c.install_clone = Some(true);
+        assert!(render_preset(&c).contains("INSTALL_CLONE_SUPPORTED=\"yes\"\n"));
+        c.install_clone = Some(false);
+        assert!(render_preset(&c).contains("INSTALL_CLONE_SUPPORTED=\"no\"\n"));
     }
 
     #[test]

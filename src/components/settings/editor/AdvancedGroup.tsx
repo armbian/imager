@@ -4,7 +4,7 @@
 import { useTranslation } from 'react-i18next';
 import { AUTOCONFIG_PLACEHOLDERS } from '../../../config/autoconfig';
 import { isHttpUrl } from '../../../utils';
-import { SettingsRow } from '../controls';
+import { SettingsRow, ToggleRow } from '../controls';
 import { EditorSection, FieldHint, TextField } from './EditorParts';
 import { fieldId, type EditorGroupProps } from './types';
 
@@ -42,6 +42,12 @@ export function AdvancedGroup({ model, status, uid, set }: EditorGroupProps) {
             onChange={(remote) => set({ remote })}
           />
         }
+      />
+      <ToggleRow
+        label={t('settings.autoconfig.editor.installClone')}
+        description={<FieldHint tone="plain">{t('settings.autoconfig.editor.installCloneHint')}</FieldHint>}
+        checked={model.installClone}
+        onChange={(installClone) => set({ installClone })}
       />
     </EditorSection>
   );

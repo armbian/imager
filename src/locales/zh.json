@@ -515,6 +515,8 @@
         "rootHint": "留空时，Armbian 会在首次登录时询问",
         "locationHint": "根据开发板连接网络的位置设置",
         "remoteHint": "首次启动时应用",
+        "installClone": "首次启动安装程序",
+        "installCloneHint": "首次启动时，设置程序会提供将系统复制到内置驱动器的选项",
         "atFirstBoot": "首次启动时",
         "factCableWifi": "网线 + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}，网线自动获取",

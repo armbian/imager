@@ -515,6 +515,8 @@
         "rootHint": "Boşsa Armbian ilk oturum açmada sorar",
         "locationHint": "Kartın bağlandığı yere göre ayarlanır",
         "remoteHint": "İlk açılışta uygulanır",
+        "installClone": "İlk açılış yükleyicisi",
+        "installCloneHint": "İlk açılışta kurulum, sistemi dahili bir sürücüye kopyalamayı önerir",
         "atFirstBoot": "İlk açılışta",
         "factCableWifi": "Kablo + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kablo otomatik",

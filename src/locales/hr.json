@@ -515,6 +515,8 @@
         "rootHint": "Ako je prazno, Armbian je traži pri prvoj prijavi",
         "locationHint": "Postavlja se prema mjestu s kojeg se ploča spaja",
         "remoteHint": "Primjenjuje se pri prvom pokretanju",
+        "installClone": "Instalacijski program pri prvom pokretanju",
+        "installCloneHint": "Pri prvom pokretanju postavljanje nudi kopiranje sustava na unutarnji disk",
         "atFirstBoot": "Pri prvom pokretanju",
         "factCableWifi": "Kabel + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kabel automatski",

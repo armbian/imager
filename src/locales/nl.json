@@ -515,6 +515,8 @@
         "rootHint": "Als het leeg is, vraagt Armbian erom bij de eerste login",
         "locationHint": "Ingesteld op basis van waar het board verbinding maakt",
         "remoteHint": "Toegepast bij de eerste start",
+        "installClone": "Installatieprogramma bij eerste start",
+        "installCloneHint": "Bij de eerste start biedt de installatie aan het systeem naar een interne schijf te kopiëren",
         "atFirstBoot": "Bij de eerste start",
         "factCableWifi": "Kabel + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kabel automatisch",

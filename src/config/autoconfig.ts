@@ -156,7 +156,8 @@ export function presetIsEmpty(c: AutoconfigConfig): boolean {
     trimmed(c.userKeyUrl) ||
     !!c.userShell ||
     trimmed(c.userRealName) ||
-    trimmed(c.remoteConfigUrl)
+    trimmed(c.remoteConfigUrl) ||
+    typeof c.installClone === 'boolean'
   );
 }
 
