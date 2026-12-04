@@ -515,6 +515,8 @@
         "rootHint": "Se estiver vazia, o Armbian pede-a no primeiro início de sessão",
         "locationHint": "Definido a partir de onde a placa se liga",
         "remoteHint": "Aplicado no primeiro arranque",
+        "installClone": "Instalador no primeiro arranque",
+        "installCloneHint": "No primeiro arranque, a configuração propõe copiar o sistema para uma unidade interna",
         "atFirstBoot": "No primeiro arranque",
         "factCableWifi": "Cabo + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, cabo automático",

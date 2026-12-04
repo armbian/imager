@@ -12,9 +12,11 @@ use std::sync::{Arc, Mutex};
 
 use armbian_ext4fs::{BlockDevice, Ext4, BLOCK_SIZE};
 
+mod boot;
 mod detect;
 mod validate;
 
+pub use boot::write_file_into_boot_partition;
 pub use detect::Scheme;
 
 /// Outcome of a successful write-and-validate operation.
@@ -43,6 +45,8 @@ pub enum WriteConfError {
     UnsupportedImage(String),
     /// No ext4 Linux rootfs partition was found.
     NoExt4Rootfs(String),
+    /// No FAT or ext4 partition besides the rootfs was found.
+    NoBootPartition(String),
     /// The ext4 write layer reported a failure.
     Ext4(String),
     /// Post-write validation failed (checksum/corruption/mismatch).
@@ -55,6 +59,7 @@ impl fmt::Display for WriteConfError {
             WriteConfError::Io(e) => write!(f, "I/O error: {e}"),
             WriteConfError::UnsupportedImage(m) => write!(f, "unsupported image: {m}"),
             WriteConfError::NoExt4Rootfs(m) => write!(f, "no ext4 rootfs: {m}"),
+            WriteConfError::NoBootPartition(m) => write!(f, "no boot partition: {m}"),
             WriteConfError::Ext4(m) => write!(f, "ext4 write error: {m}"),
             WriteConfError::ValidationFailed(m) => write!(f, "validation failed: {m}"),
         }
@@ -99,21 +104,19 @@ impl BlockDevice for PartDev {
     }
 }
 
-/// Write `content` to `dest_path` in the image's ext4 rootfs, then validate read-only.
-/// Errors ([`WriteConfError`]) on non-ext4 raw image, write failure, or bad validation.
-pub fn write_file_into_image(
+/// Write `content` to `dest_path` in the ext4 filesystem at byte `base` of the image.
+/// The caller checks the filesystem first and validates after.
+pub(crate) fn write_ext4(
     image_path: &Path,
+    base: u64,
     dest_path: &str,
     content: &[u8],
-) -> Result<WriteConfReport, WriteConfError> {
-    let part = detect::detect_rootfs(image_path)?;
-    detect::verify_supported_ext4(image_path, part.offset)?;
-
-    // Open the image read+write and wrap the rootfs window for ext4-rs.
+) -> Result<usize, WriteConfError> {
+    // Open the image read+write and wrap the partition window for ext4-rs.
     let file = OpenOptions::new().read(true).write(true).open(image_path)?;
     let dev = Arc::new(PartDev {
         file: Mutex::new(file),
-        base: part.offset,
+        base,
     });
     let fs = Ext4::open(dev.clone());
 
@@ -127,7 +130,19 @@ pub fn write_file_into_image(
     // No fsync: validation and the flash writer read this copy through the same page cache.
     drop(fs);
     drop(dev);
+    Ok(written)
+}
 
+/// Write `content` to `dest_path` in the image's ext4 rootfs, then validate read-only.
+/// Errors ([`WriteConfError`]) on non-ext4 raw image, write failure, or bad validation.
+pub fn write_file_into_image(
+    image_path: &Path,
+    dest_path: &str,
+    content: &[u8],
+) -> Result<WriteConfReport, WriteConfError> {
+    let part = detect::detect_rootfs(image_path)?;
+    detect::verify_supported_ext4(image_path, part.offset)?;
+    let written = write_ext4(image_path, part.offset, dest_path, content)?;
     validate::validate(image_path, part.offset, dest_path, content)?;
 
     Ok(WriteConfReport {
@@ -156,26 +171,7 @@ pub fn write_file_into_bare_ext4_image(
     // The filesystem starts at file byte 0 (no partition table).
     detect::verify_ext4(image_path, 0)?;
     detect::verify_supported_ext4(image_path, 0)?;
-
-    // Open the image read+write; the ext4-rs window covers the whole file.
-    let file = OpenOptions::new().read(true).write(true).open(image_path)?;
-    let dev = Arc::new(PartDev {
-        file: Mutex::new(file),
-        base: 0,
-    });
-    let fs = Ext4::open(dev.clone());
-
-    let ino = fs
-        .ext4_file_open(dest_path, "w+")
-        .map_err(|e| WriteConfError::Ext4(format!("open {dest_path}: {e:?}")))?;
-    let written = fs
-        .ext4_file_write(ino as u64, 0, content)
-        .map_err(|e| WriteConfError::Ext4(format!("write {dest_path}: {e:?}")))?;
-
-    // No fsync: validation and the flash writer read this copy through the same page cache.
-    drop(fs);
-    drop(dev);
-
+    let written = write_ext4(image_path, 0, dest_path, content)?;
     validate::validate(image_path, 0, dest_path, content)?;
 
     let len = std::fs::metadata(image_path)?.len();

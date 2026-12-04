@@ -515,6 +515,8 @@
         "rootHint": "空欄の場合、初回ログイン時にArmbianが確認します",
         "locationHint": "ボードが接続した場所から設定されます",
         "remoteHint": "初回起動時に適用されます",
+        "installClone": "初回起動時のインストーラー",
+        "installCloneHint": "初回起動時に、システムを内蔵ドライブへコピーするよう提案します",
         "atFirstBoot": "初回起動時",
         "factCableWifi": "ケーブル + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}、ケーブルは自動",

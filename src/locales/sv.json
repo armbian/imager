@@ -515,6 +515,8 @@
         "rootHint": "Om tomt frågar Armbian efter det vid första inloggningen",
         "locationHint": "Anges utifrån var kortet ansluter",
         "remoteHint": "Tillämpas vid första uppstarten",
+        "installClone": "Installationsprogram vid första uppstarten",
+        "installCloneHint": "Vid första uppstarten erbjuder installationen att kopiera systemet till en intern enhet",
         "atFirstBoot": "Vid första uppstarten",
         "factCableWifi": "Kabel + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kabel automatisk",

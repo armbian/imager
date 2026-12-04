@@ -321,6 +321,8 @@ export interface AutoconfigConfig {
   userShell?: UserShell;
   userRealName?: string;
   remoteConfigUrl?: string;
+  /** Offer the first-boot installer: copy the system to an internal drive (INSTALL_CLONE_SUPPORTED) */
+  installClone?: boolean;
 }
 
 /** A named, client-side autoconfig profile the user can select before flashing */

@@ -515,6 +515,8 @@
         "rootHint": "If empty, Armbian asks for it at first login",
         "locationHint": "Set from where the board connects",
         "remoteHint": "Applied at first boot",
+        "installClone": "First-boot installer",
+        "installCloneHint": "At first boot, the setup offers to copy the system to an internal drive",
         "atFirstBoot": "At first boot",
         "factCableWifi": "Cable + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, cable automatic",

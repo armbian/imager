@@ -515,6 +515,8 @@
         "rootHint": "Jeśli puste, Armbian zapyta o nie przy pierwszym logowaniu",
         "locationHint": "Ustawiane na podstawie miejsca, z którego płytka się łączy",
         "remoteHint": "Stosowane przy pierwszym uruchomieniu",
+        "installClone": "Instalator przy pierwszym uruchomieniu",
+        "installCloneHint": "Przy pierwszym uruchomieniu konfiguracja proponuje skopiowanie systemu na dysk wewnętrzny",
         "atFirstBoot": "Przy pierwszym uruchomieniu",
         "factCableWifi": "Kabel + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kabel automatycznie",

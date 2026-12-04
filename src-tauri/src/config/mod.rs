@@ -113,6 +113,10 @@ pub mod autoconfig {
     /// Where the preset lands in the rootfs; Armbian's first login sources it
     pub const PRESET_PATH: &str = "/root/.not_logged_in_yet";
 
+    /// The preset on the boot partition, for a rootfs that cannot be written (btrfs, LUKS).
+    /// armbian-boot-preset.service moves it into PRESET_PATH at boot.
+    pub const BOOT_PRESET_NAME: &str = "armbian-preset.conf";
+
     /// Script that consumes the preset on first boot; a custom image without it cannot take a profile
     pub const FIRSTLOGIN_MARKER: &str = "/usr/lib/armbian/armbian-firstlogin";
 

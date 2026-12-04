@@ -1,0 +1,177 @@
+mod common;
+
+use std::io::{Cursor, Read};
+
+use armbian_write_conf::{write_file_into_boot_partition, WriteConfError};
+use tempfile::tempdir;
+
+const MIB: u64 = 1024 * 1024;
+const SECTOR: u64 = 512;
+const NAME: &str = "armbian-preset.conf";
+const PRESET: &[u8] = b"PRESET_USER_NAME=\"tester\"\nINSTALL_CLONE_SUPPORTED=\"yes\"\n";
+
+const EFI_GUID: [u8; 16] = [
+    0x28, 0x73, 0x2A, 0xC1, 0x1F, 0xF8, 0xD2, 0x11, 0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B,
+];
+const LINUX_FS_GUID: [u8; 16] = [
+    0xAF, 0x3D, 0xC6, 0x0F, 0x83, 0x84, 0x72, 0x47, 0x8E, 0x79, 0x3D, 0x69, 0xD8, 0x47, 0x7D, 0xE4,
+];
+
+fn fat_bytes(size: u64) -> Vec<u8> {
+    let mut cur = Cursor::new(vec![0u8; size as usize]);
+    fatfs::format_volume(&mut cur, fatfs::FormatVolumeOptions::new()).unwrap();
+    cur.into_inner()
+}
+
+/// btrfs superblock magic at 0x10040.
+fn btrfs_bytes(size: u64) -> Vec<u8> {
+    let mut b = vec![0u8; size as usize];
+    b[0x10040..0x10048].copy_from_slice(b"_BHRfS_M");
+    b
+}
+
+/// A LUKS2 header: "LUKS\xba\xbe" at byte 0.
+fn luks_bytes(size: u64) -> Vec<u8> {
+    let mut b = vec![0u8; size as usize];
+    b[..6].copy_from_slice(b"LUKS\xba\xbe");
+    b
+}
+
+/// GPT: the partitions in order as (name, type, bytes). Returns the disk and the offsets.
+fn gpt_image(parts: &[(&str, [u8; 16], Vec<u8>)]) -> (Vec<u8>, Vec<u64>) {
+    let used: u64 = parts.iter().map(|p| p.2.len() as u64).sum();
+    let mut cur = Cursor::new(vec![0u8; (used + 2 * MIB) as usize]);
+    let mut gpt = gptman::GPT::new_from(&mut cur, SECTOR, [0x11; 16]).unwrap();
+    let mut lba = MIB / SECTOR;
+    let mut offsets = Vec::new();
+    for (i, (name, kind, bytes)) in parts.iter().enumerate() {
+        let sectors = bytes.len() as u64 / SECTOR;
+        gpt[i as u32 + 1] = gptman::GPTPartitionEntry {
+            partition_type_guid: *kind,
+            unique_partition_guid: [0x22 + i as u8; 16],
+            starting_lba: lba,
+            ending_lba: lba + sectors - 1,
+            attribute_bits: 0,
+            partition_name: (*name).into(),
+        };
+        offsets.push(lba * SECTOR);
+        lba += sectors;
+    }
+    gpt.write_into(&mut cur).unwrap();
+    let mut disk = cur.into_inner();
+    for ((_, _, bytes), offset) in parts.iter().zip(&offsets) {
+        disk[*offset as usize..*offset as usize + bytes.len()].copy_from_slice(bytes);
+    }
+    (disk, offsets)
+}
+
+/// MBR: Linux partitions in order. Returns the disk and the offsets.
+fn mbr_image(parts: &[Vec<u8>]) -> (Vec<u8>, Vec<u64>) {
+    let used: u64 = parts.iter().map(|p| p.len() as u64).sum();
+    let mut disk = vec![0u8; (MIB + used) as usize];
+    let mut offset = MIB;
+    let mut offsets = Vec::new();
+    for (i, bytes) in parts.iter().enumerate() {
+        let entry = &mut disk[0x1be + 16 * i..0x1be + 16 * (i + 1)];
+        entry[4] = 0x83;
+        entry[8..12].copy_from_slice(&((offset / SECTOR) as u32).to_le_bytes());
+        entry[12..16].copy_from_slice(&((bytes.len() as u64 / SECTOR) as u32).to_le_bytes());
+        disk[offset as usize..offset as usize + bytes.len()].copy_from_slice(bytes);
+        offsets.push(offset);
+        offset += bytes.len() as u64;
+    }
+    disk[510] = 0x55;
+    disk[511] = 0xaa;
+    (disk, offsets)
+}
+
+fn fat_read(image: &std::path::Path, offset: u64, len: u64) -> Vec<u8> {
+    let disk = std::fs::read(image).unwrap();
+    let part = Cursor::new(disk[offset as usize..(offset + len) as usize].to_vec());
+    let fs = fatfs::FileSystem::new(part, fatfs::FsOptions::new()).unwrap();
+    let mut back = Vec::new();
+    fs.root_dir()
+        .open_file(NAME)
+        .unwrap()
+        .read_to_end(&mut back)
+        .unwrap();
+    back
+}
+
+#[test]
+fn uefi_btrfs_root_gets_the_preset_on_the_efi_partition() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let (disk, offsets) = gpt_image(&[
+        ("efi", EFI_GUID, fat_bytes(8 * MIB)),
+        ("rootfs", LINUX_FS_GUID, btrfs_bytes(8 * MIB)),
+    ]);
+    std::fs::write(&image, disk).unwrap();
+
+    let report = write_file_into_boot_partition(&image, NAME, PRESET).unwrap();
+
+    assert_eq!(report.scheme, "GPT");
+    assert_eq!(report.partition_offset, offsets[0]);
+    assert_eq!(report.dest_path, "/armbian-preset.conf");
+    assert!(report.validated);
+    assert_eq!(fat_read(&image, offsets[0], 8 * MIB), PRESET);
+}
+
+#[test]
+fn a_second_write_replaces_the_preset_on_fat() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let (disk, offsets) = gpt_image(&[
+        ("efi", EFI_GUID, fat_bytes(8 * MIB)),
+        ("rootfs", LINUX_FS_GUID, luks_bytes(8 * MIB)),
+    ]);
+    std::fs::write(&image, disk).unwrap();
+
+    write_file_into_boot_partition(&image, NAME, &[PRESET, PRESET].concat()).unwrap();
+    write_file_into_boot_partition(&image, NAME, PRESET).unwrap();
+
+    assert_eq!(fat_read(&image, offsets[0], 8 * MIB), PRESET);
+}
+
+#[test]
+fn luks_root_gets_the_preset_on_the_ext4_boot_partition() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    // The rootfs is the largest Linux partition.
+    let (disk, offsets) = mbr_image(&[common::ext4_bytes(16 * MIB, |_| {}), luks_bytes(32 * MIB)]);
+    std::fs::write(&image, disk).unwrap();
+
+    let report = write_file_into_boot_partition(&image, NAME, PRESET).unwrap();
+
+    assert_eq!(report.scheme, "MBR");
+    assert_eq!(report.partition_offset, offsets[0]);
+    assert_eq!(
+        common::read_back(&image, offsets[0], "/armbian-preset.conf"),
+        PRESET
+    );
+    common::assert_e2fsck_clean(&image, offsets[0]);
+}
+
+#[test]
+fn no_boot_partition_is_refused() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let (disk, _) = mbr_image(&[btrfs_bytes(8 * MIB)]);
+    std::fs::write(&image, &disk).unwrap();
+
+    let err = write_file_into_boot_partition(&image, NAME, PRESET).unwrap_err();
+
+    assert!(matches!(err, WriteConfError::NoBootPartition(_)), "{err}");
+    assert_eq!(std::fs::read(&image).unwrap(), disk);
+}
+
+#[test]
+fn a_path_is_not_a_file_name() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let (disk, _) = mbr_image(&[btrfs_bytes(8 * MIB)]);
+    std::fs::write(&image, disk).unwrap();
+
+    assert!(write_file_into_boot_partition(&image, "root/x", PRESET).is_err());
+    assert!(write_file_into_boot_partition(&image, "", PRESET).is_err());
+}
