@@ -541,6 +541,12 @@ mod tests {
             autoconfig_rule(&format!("{armbian}.img.qcow2"), false, false),
             Refused
         );
+        assert_eq!(
+            autoconfig_rule(&format!("{armbian}.iso"), false, false),
+            Allowed
+        );
+        // The marker check cannot read the root of an ISO.
+        assert_eq!(autoconfig_rule("my-build.iso", false, false), Refused);
         assert_eq!(autoconfig_rule("my-build.IMG", false, false), ProbeMarker);
         assert_eq!(autoconfig_rule("my-build.img.xz", false, false), Refused);
         assert_eq!(autoconfig_rule("rootfs.tar.xz", false, false), Refused);

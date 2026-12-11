@@ -59,7 +59,9 @@ pub struct ArmbianFilenameInfo {
 /// Strip a trailing compression extension and then .img.
 fn strip_image_extensions(filename: &str) -> &str {
     let name = super::strip_compression_ext(filename);
-    name.strip_suffix(".img").unwrap_or(name)
+    name.strip_suffix(".img")
+        .or_else(|| name.strip_suffix(".iso"))
+        .unwrap_or(name)
 }
 
 /// Parse an Armbian image filename into structured metadata. Three conventions: Standard `Armbian_{version}_{board}_{distro}_{branch}_{kernel}[_{desktop}]`,
@@ -196,6 +198,16 @@ mod tests {
                 .unwrap();
         assert_eq!(info.board_slug, "nanopim4v2");
         assert_eq!(info.desktop.as_deref(), Some("minimal"));
+    }
+
+    #[test]
+    fn test_parse_armbian_filename_iso() {
+        let info = parse_armbian_filename(
+            "Armbian_27.02.0-trunk_Uefi-x86_resolute_edge_7.3.8_gnome-crypt_desktop.iso",
+        )
+        .unwrap();
+        assert_eq!(info.board_slug, "uefi-x86");
+        assert_eq!(info.desktop.as_deref(), Some("gnome-crypt_desktop"));
     }
 
     #[test]
