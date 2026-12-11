@@ -269,8 +269,9 @@ pub mod images {
     /// Raw disk image extension; only these custom images are probed for the first-login marker
     pub const RAW_IMAGE_EXTENSION: &str = ".img";
 
-    /// Custom image names that can take a profile without a board match (lowercase suffixes)
-    pub const AUTOCONFIG_CUSTOM_EXTENSIONS: &[&str] = &[".img", ".img.xz"];
+    /// Custom image names that can take a profile without a board match (lowercase suffixes).
+    /// A live ISO takes the profile on its EFI partition.
+    pub const AUTOCONFIG_CUSTOM_EXTENSIONS: &[&str] = &[".img", ".img.xz", ".iso"];
 }
 
 /// Cache management settings
