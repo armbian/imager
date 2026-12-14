@@ -3,23 +3,27 @@
   <br><br>
 </h2>
 
-### About
+# Armbian Imager
 
-Armbian Imager is the official tool for downloading and flashing Armbian OS images to single-board computers. It checks the target disk before writing, validates the checksum, and verifies the image after the write, so a bad download or the wrong disk doesn't turn into a broken card.
+## Purpose of This Repository
+
+Armbian Imager is the official cross-platform desktop tool for downloading, validating, and flashing Armbian OS images to SD cards, USB drives, and EDL-capable Qualcomm boards. It performs disk safety checks, checksum validation, and post-write verification so a bad download or the wrong target disk doesn't turn into a broken card.
 
 ### Features
 
-- Works with 300+ boards, with filtering and board metadata from armbian.com
+- Works with 300+ boards, with filtering and metadata sourced from armbian.com
 - Disk safety checks, checksum validation, and post-write verification
 - Native builds for Linux, Windows, and macOS, on x64 and ARM64
-- Multi-language interface that follows your system language by default
-- Built-in application updates
-- Small binary with few runtime dependencies
+- First-boot autoconfig profiles (user, SSH keys, network, locale) written directly into the image's ext4 rootfs
+- QDL / EDL flashing for Qualcomm-based boards (e.g. Arduino UNO Q)
+- Multi-threaded decompression (xz, zstd, gzip, bzip2)
+- 20-language interface, auto-detected from system locale
+- Built-in application updater with signed releases
 
 ### Testimonials
 
 > "What a fantastic tool for getting people started with a non Raspberry PI"
-> *Interfacing Linux*, hardware and software guides for Linux creatives ([source](https://www.youtube.com/watch?v=RAxQebKsnuc))
+> *Interfacing Linux* ([source](https://www.youtube.com/watch?v=RAxQebKsnuc))
 
 > "A proper multi-platform desktop app that actually works, which is rarer than you'd think."
 > *Bruno Verachten*, Senior Developer Relations Engineer ([source](https://www.linkedin.com/pulse/adding-risc-v-support-armbian-imager-tale-qemu-tauri-deja-verachten-86fxe))
@@ -31,54 +35,131 @@ Armbian Imager is the official tool for downloading and flashing Armbian OS imag
 > *Jordan Gloor*, HowtoGeek.com ([source](https://www.howtogeek.com/armbians-raspberry-pi-imager-alternative-is-here/))
 
 > "It's super easy to write an operating system... I'm always happy when an Armbian version comes out because you've got more stability and much more compatibility."
-> *leepspvideo*, Simple Linux install for 300+ Arm devices ([source](https://www.youtube.com/watch?v=vUvGD2GSALI))
+> *leepspvideo* ([source](https://www.youtube.com/watch?v=vUvGD2GSALI))
 
 ## Download
 
-Prebuilt binaries are available for every supported platform.
+Prebuilt binaries are published on the [releases page](https://github.com/armbian/imager/releases).
 
 | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/apple.svg" width="24"><br><strong>macOS</strong></a> | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/windows11.svg" width="24"><br><strong>Windows</strong></a> | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/linux.svg" width="24"><br><strong>Linux</strong></a> |
 |:---:|:---:|:---:|
 | Intel & Apple Silicon | x64 & ARM64 (code-signed) | x64 & ARM64 |
-| <code>.dmg</code> / <code>.app.zip</code> | <code>.exe</code> / <code>.msi</code> | <code>.deb</code> / <code>.AppImage</code> |
+| `.dmg` / `.app.zip` | `.exe` / `.msi` | `.deb` / `.AppImage` |
 
 ## How It Works
 
-1. **Pick a manufacturer.** Choose one of the supported SBC vendors, or load your own image file.
+1. **Pick a manufacturer.** Choose a supported SBC vendor, or load a local image file.
 2. **Pick a board.** Boards show real photos and metadata from armbian.com.
-3. **Pick an image.** Desktop or server, a kernel branch, and a stable, nightly, or rolling release build.
+3. **Pick an image.** Desktop or server, kernel branch, and a stable, nightly, or rolling release build.
 4. **Flash.** The app downloads, decompresses, writes, and verifies for you.
-
-## Customization
-
-- Theme: light, dark, or follow the system setting
-- Developer mode: turn on detailed logging and open the log viewer
-- Language: 20 languages, auto-detected from your system
 
 ## Platform Support
 
 | Platform | Architecture | Notes |
 |----------|-------------|-------|
 | macOS | Intel x64 | Full support |
-| macOS | Apple Silicon | Native ARM64 build, Touch ID support |
+| macOS | Apple Silicon | Native ARM64 build |
 | Windows | x64 | Requires Administrator privileges |
-| Windows | ARM64 | Native ARM64 build, requires Administrator privileges |
-| Linux | x64 | Uses lsblk for detection and UDisks2/polkit for elevated device access |
+| Windows | ARM64 | Native ARM64, requires Administrator privileges |
+| Linux | x64 | Uses UDisks2/polkit for elevated device access |
 | Linux | ARM64 | Native ARM64 build |
 
 ### Supported Languages
 
-English, Italian, German, French, Spanish, Portuguese, Portuguese (Brazil), Dutch, Polish, Russian, Chinese, Japanese, Korean, Ukrainian, Turkish, Slovenian, Swedish, Croatian, Greek, Serbian
+English, Italian, German, French, Spanish, Portuguese, Portuguese (Brazil), Dutch, Polish, Russian, Chinese, Japanese, Korean, Ukrainian, Turkish, Slovenian, Swedish, Croatian, Greek, Serbian. Translation files live in [`src/locales/`](src/locales/) and are kept in parity with `en.json`.
+
+## Tech Stack
+
+Armbian Imager is a [Tauri 2](https://tauri.app) application.
+
+- **Frontend:** TypeScript + React 19, built with Vite 8, internationalized via `i18next` / `react-i18next`, icons from `lucide-react`. Linted with ESLint (flat config, `typescript-eslint`).
+- **Backend:** Rust (edition 2021, MSRV 1.90) with `tokio`, `reqwest` (rustls), and Tauri plugins (`shell`, `dialog`, `updater`, `process`, `store`). Multi-threaded decompression via `lzma-rust2`, `xz2`, `bzip2`, `flate2`, and `zstd`.
+- **Platform integration:** `udisks2` + `zbus` on Linux, `core-foundation` on macOS, `windows-sys` on Windows.
+- **QDL / EDL flashing:** `qdl` (from `qualcomm/qdlrs`) with `nusb`.
+- **Workspace crate:** [`crates/armbian-write-conf`](crates/armbian-write-conf/) — writes a first-boot config file into an ext4 rootfs inside a raw disk image (MBR/GPT aware, userspace only), with its own test suite driving `mkfs.ext4`, `debugfs`, and `e2fsck`.
+
+## Repository Layout
+
+```
+src/                              React 19 frontend (TSX, CSS, locales, assets)
+├── components/                   Feature-grouped React components
+├── hooks/                        Custom React hooks (Tauri IPC, async, UI)
+├── config/                       Static configuration (boards, i18n, filters)
+├── contexts/                     Theme, motion, update contexts
+├── locales/                      20 language JSON files
+├── styles/                       CSS modules
+└── utils/                        Shared helpers
+
+src-tauri/                        Rust backend (Tauri)
+├── src/
+│   ├── commands/                 Tauri IPC command handlers
+│   ├── flash/                    Per-OS flashing (linux, macos, windows) + verify
+│   ├── devices/                  Removable device enumeration per OS
+│   ├── qdl/                      Qualcomm EDL flashing pipeline
+│   ├── dev_scenarios/            Debug-only hardware emulator
+│   ├── images/, config/, utils/, logging/, paste/
+│   └── main.rs
+├── capabilities/                 Tauri capability manifests
+├── icons/                        App icons (desktop, iOS, Android)
+├── tauri.conf.json               Tauri configuration (prod / debug / dev variants)
+└── Cargo.toml
+
+crates/armbian-write-conf/        Workspace crate: ext4 first-boot config writer
+scripts/
+├── locales/                      Locale parity check and AI sync
+└── setup/                        Dev environment installers (Linux/macOS/Windows)
+public/                           Static assets copied by Vite
+.github/                          Issue templates, labels, dependabot, workflows
+```
+
+## Development
+
+Full setup instructions, platform prerequisites, build scripts, and architectural notes live in [DEVELOPMENT.md](DEVELOPMENT.md).
+
+Quick start:
+
+```bash
+git clone https://github.com/armbian/imager.git && cd imager
+bash scripts/setup/install.sh
+npm install
+npm run tauri:dev
+```
+
+Common scripts from `package.json`:
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Vite frontend dev server |
+| `npm run tauri:dev` | Full app with hot reload (frontend + Rust) |
+| `npm run build` | Production frontend build (`tsc -b && vite build`) |
+| `npm run tauri:build` | Production distributable |
+| `npm run tauri:build:dev` | Debug build (includes dev scenarios panel) |
+| `npm run lint` | Run ESLint |
+| `npm run clean` | Remove `node_modules`, `dist`, `src-tauri/target` |
+
+Before opening a pull request, run the same checks CI runs:
+
+```bash
+npm run lint
+npx tsc --noEmit
+cd src-tauri && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings
+```
+
+## Continuous Integration
+
+Build, lint, release, PR test builds, label sync, locale auto-translation and housekeeping all run in GitHub Actions. For a live overview of workflows and their status in this repository, see:
+
+<https://actions.armbian.com/?repo=imager>
+
+## Contributing
+
+Bug reports, feature requests, fixes, and translations are all welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow (branch naming, Conventional Commits, locale parity requirements) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
 
 ## Why We Sign Our Code
 
 Downloading software shouldn't take a leap of faith. Every Windows release is cryptographically signed, so you can confirm the binary is exactly what we built and hasn't been tampered with on the way to you.
 
-This is possible thanks to [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager), which gives free code signing certificates to open source projects, and [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager) for the signing infrastructure.
-
-## Development
-
-Setup, build instructions, and project layout live in [DEVELOPMENT.md](DEVELOPMENT.md).
+This is possible thanks to [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager), which gives free code signing certificates to open-source projects, and [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager) for the signing infrastructure.
 
 ## License
 
