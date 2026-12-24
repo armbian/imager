@@ -38,7 +38,7 @@ dist-ssr
 Thumbs.db
 
 # Tauri
-src-tauri/target/
+src-tauri/target*/
 src-tauri/gen/
 
 # Rust crates build artifacts
