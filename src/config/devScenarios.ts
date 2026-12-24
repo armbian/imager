@@ -295,7 +295,7 @@ export const DEV_DEVICE_TEMPLATES: DevDeviceTemplate[] = [
     key: 'locked',
     label: 'Locked SD',
     idPrefix: 'sd-locked',
-    device: { model: 'Simulated SD card (locked)', sizeBytes: 7_948_206_080, busType: 'SD', isRemovable: true, isReadOnly: true },
+    device: { model: 'Simulated SD card', sizeBytes: 7_948_206_080, busType: 'SD', isRemovable: true, isReadOnly: true },
   },
   {
     key: 'small',
