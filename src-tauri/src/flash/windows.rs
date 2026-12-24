@@ -10,7 +10,7 @@ use super::{reject_simulated, FlashState};
 use crate::config;
 use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
 use crate::devices::{
-    device_changed_error, opened_disk_write_protection, parse_disk_geometry_ex, FlashTarget,
+    device_changed_error, opened_disk_is_write_protected, parse_disk_geometry_ex, FlashTarget,
     TAG_READ_ONLY,
 };
 use crate::utils::{bytes_to_gb, tagged, ProgressTracker};
@@ -88,15 +88,9 @@ pub async fn flash_image(
         return Err(e);
     }
     log_info!(MODULE, "Device sector size: {} bytes", sector_size);
-    if let Some(source) = opened_disk_write_protection(&device) {
+    if opened_disk_is_write_protected(&device) {
         let e = format!("{TAG_READ_ONLY} {device_path:?} is write-protected");
-        log_error!(
-            MODULE,
-            "Refusing to write {} ({}): {}",
-            device_path,
-            source.ioctl_name(),
-            e
-        );
+        log_error!(MODULE, "Refusing to write {}: {}", device_path, e);
         return Err(e);
     }
 

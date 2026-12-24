@@ -287,7 +287,6 @@ pub mod cache {
 
 pub mod devices {
     pub const WINDOWS_GEOMETRY_BUFFER_SIZE: usize = 256;
-    pub const WINDOWS_MEDIA_TYPES_BUFFER_SIZE: usize = 2048;
 
     #[cfg(debug_assertions)]
     pub const BUS_SD: &str = "SD";

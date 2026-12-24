@@ -31,4 +31,4 @@ pub(crate) use types::parse_disk_geometry_ex;
 #[cfg(target_os = "windows")]
 pub use windows::get_block_devices;
 #[cfg(target_os = "windows")]
-pub(crate) use windows::opened_disk_write_protection;
+pub(crate) use windows::opened_disk_is_write_protected;
