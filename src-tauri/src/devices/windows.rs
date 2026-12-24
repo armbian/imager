@@ -5,15 +5,20 @@
 
 use std::collections::BTreeSet;
 use std::ffi::c_void;
+use std::fs::File;
 use std::mem;
+use std::os::windows::io::AsRawHandle;
 use std::sync::Mutex;
 
+use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
 use crate::utils::format_size;
 use crate::{log_error, log_info, log_warn};
 
 use super::types::{
-    classify_windows_disk, normalize_bus_type, parse_extent_disk_numbers, BlockDevice,
-    WindowsDiskSignals, DISK_EXTENTS_HEADER_SIZE, DISK_EXTENT_SIZE,
+    classify_windows_disk, is_write_protected, normalize_bus_type, parse_disk_geometry_ex,
+    parse_extent_disk_numbers, BlockDevice, WindowsDiskSignals, DISK_EXTENTS_HEADER_SIZE,
+    DISK_EXTENT_SIZE, DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET, DISK_GEOMETRY_EX_MIN_SIZE,
+    DISK_GEOMETRY_EX_SIZE_OFFSET, DISK_GEOMETRY_MEDIA_TYPE_OFFSET,
 };
 
 #[cfg(target_os = "windows")]
@@ -27,8 +32,8 @@ use windows_sys::Win32::{
         FILE_SHARE_WRITE, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, OPEN_EXISTING,
     },
     System::Ioctl::{
-        RemovableMedia, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, IOCTL_STORAGE_GET_HOTPLUG_INFO,
-        MEDIA_TYPE,
+        RemovableMedia, DISK_GEOMETRY, DISK_GEOMETRY_EX, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX,
+        IOCTL_DISK_IS_WRITABLE, IOCTL_STORAGE_GET_HOTPLUG_INFO,
     },
     System::SystemInformation::GetSystemWindowsDirectoryW,
     System::IO::DeviceIoControl,
@@ -36,14 +41,21 @@ use windows_sys::Win32::{
 
 // IOCTL Codes
 const IOCTL_STORAGE_QUERY_PROPERTY: u32 = 0x002D1400;
-/// Reports media characteristics incl. write protection; beats IOCTL_DISK_IS_WRITABLE for SD lock switches.
-const IOCTL_STORAGE_GET_MEDIA_TYPES_EX: u32 = 0x002D0030;
 
 const DEFAULT_DISK_MODEL: &str = "Physical Drive";
 
-// Write Protection Constants
-/// DeviceMediaInfo.media_characteristics bit set when the media is write-protected.
-const MEDIA_WRITE_PROTECTED: u32 = 0x00000100;
+// The byte parsers in types.rs must match the windows-sys layouts.
+const _: () = {
+    use std::mem::offset_of;
+    use windows_sys::Win32::Foundation::ERROR_WRITE_PROTECT;
+
+    assert!(offset_of!(DISK_GEOMETRY_EX, Geometry) == 0);
+    assert!(offset_of!(DISK_GEOMETRY, MediaType) == DISK_GEOMETRY_MEDIA_TYPE_OFFSET);
+    assert!(offset_of!(DISK_GEOMETRY, BytesPerSector) == DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET);
+    assert!(offset_of!(DISK_GEOMETRY_EX, DiskSize) == DISK_GEOMETRY_EX_SIZE_OFFSET);
+    assert!(offset_of!(DISK_GEOMETRY_EX, Data) == DISK_GEOMETRY_EX_MIN_SIZE);
+    assert!(super::types::ERROR_WRITE_PROTECT == ERROR_WRITE_PROTECT);
+};
 
 // Storage Property Constants
 const STORAGE_DEVICE_PROPERTY: u32 = 0;
@@ -74,53 +86,6 @@ struct STORAGE_PROPERTY_QUERY {
     property_id: u32,
     query_type: u32,
     additional_parameters: [u8; 1],
-}
-
-/// DISK_GEOMETRY_EX - returned by IOCTL_DISK_GET_DRIVE_GEOMETRY_EX
-#[repr(C)]
-#[derive(Debug, Clone)]
-struct DiskGeometryEx {
-    geometry: DiskGeometry,
-    disk_size: u64,
-    data: [u8; 1],
-}
-
-/// DISK_GEOMETRY - disk geometry parameters
-#[repr(C)]
-#[derive(Debug, Clone)]
-struct DiskGeometry {
-    cylinders: i64,
-    media_type: MEDIA_TYPE,
-    tracks_per_cylinder: u32,
-    sectors_per_track: u32,
-    bytes_per_sector: u32,
-}
-
-/// GET_MEDIA_TYPES structure header returned by IOCTL_STORAGE_GET_MEDIA_TYPES_EX
-/// See: https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-ioctl_storage_get_media_types_ex
-#[repr(C)]
-#[derive(Debug, Clone)]
-struct GetMediaTypes {
-    /// Device type (FILE_DEVICE_*)
-    device_type: u32,
-    /// Number of DEVICE_MEDIA_INFO structures that follow
-    media_info_count: u32,
-    // Followed by array of DEVICE_MEDIA_INFO
-}
-
-/// DEVICE_MEDIA_INFO: media characteristics incl. write protection.
-/// See: https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ns-winioctl-device_media_info
-#[repr(C)]
-#[derive(Debug, Clone)]
-struct DeviceMediaInfo {
-    cylinders: i64,
-    media_type: u32,
-    tracks_per_cylinder: u32,
-    sectors_per_track: u32,
-    bytes_per_sector: u32,
-    number_media_sides: u32,
-    /// Bitmask of media characteristics - check MEDIA_WRITE_PROTECTED (0x100)
-    media_characteristics: u32,
 }
 
 // External Win32 API
@@ -212,48 +177,28 @@ fn extract_ascii_string(buffer: &[u8], offset: usize) -> String {
     }
 }
 
-/// Check MEDIA_WRITE_PROTECTED via IOCTL_STORAGE_GET_MEDIA_TYPES_EX: detects an SD
-/// card's physical lock switch, which IOCTL_DISK_IS_WRITABLE misses.
-#[cfg(target_os = "windows")]
-fn is_disk_read_only(handle: HANDLE) -> bool {
-    let mut buffer = [0u8; 2048];
-    let mut bytes_returned: u32 = 0;
-
+fn query_disk_writability(handle: HANDLE) -> Result<(), u32> {
+    let mut bytes_returned = 0;
     let result = unsafe {
         DeviceIoControl(
             handle,
-            IOCTL_STORAGE_GET_MEDIA_TYPES_EX,
+            IOCTL_DISK_IS_WRITABLE,
             std::ptr::null(),
             0,
-            buffer.as_mut_ptr() as *mut c_void,
-            buffer.len() as u32,
+            std::ptr::null_mut(),
+            0,
             &mut bytes_returned,
             std::ptr::null_mut(),
         )
     };
-
-    const HEADER_SIZE: u32 = 8; // device_type + media_info_count
-    const MEDIA_INFO_SIZE: u32 = 32;
-
-    // On failure or short data, assume writable.
-    if result == 0 || bytes_returned < HEADER_SIZE {
-        return false;
+    if result == 0 {
+        return Err(unsafe { GetLastError() });
     }
+    Ok(())
+}
 
-    let header = unsafe { &*(buffer.as_ptr() as *const GetMediaTypes) };
-
-    if header.media_info_count == 0 {
-        return false;
-    }
-
-    if bytes_returned < HEADER_SIZE + MEDIA_INFO_SIZE {
-        return false;
-    }
-
-    let media_info =
-        unsafe { &*(buffer.as_ptr().add(HEADER_SIZE as usize) as *const DeviceMediaInfo) };
-
-    (media_info.media_characteristics & MEDIA_WRITE_PROTECTED) != 0
+pub(crate) fn opened_disk_is_write_protected(device: &File) -> bool {
+    is_write_protected(query_disk_writability(device.as_raw_handle()))
 }
 
 struct DeviceDescriptor {
@@ -580,7 +525,7 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
                 _ => continue,
             };
 
-            let mut geometry_bytes = [0u8; 256];
+            let mut geometry_bytes = [0u8; WINDOWS_GEOMETRY_BUFFER_SIZE];
             let mut bytes_returned = 0u32;
 
             let result = unsafe {
@@ -612,19 +557,24 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
                 continue;
             }
 
-            let geometry = unsafe { &*(geometry_bytes.as_ptr() as *const DiskGeometryEx) };
-            let size = geometry.disk_size;
-            let media_type = geometry.geometry.media_type;
+            let Some((media_type, size, _)) =
+                parse_disk_geometry_ex(&geometry_bytes, bytes_returned)
+            else {
+                unsafe { CloseHandle(handle) };
+                continue;
+            };
 
-            // Must query before closing the handle.
-            let is_read_only = is_disk_read_only(handle);
+            if size == 0 {
+                unsafe { CloseHandle(handle) };
+                continue;
+            }
+
+            let writability = query_disk_writability(handle);
             let hotplug_flags = query_hotplug_flags(handle);
 
             unsafe { CloseHandle(handle) };
 
-            if size == 0 {
-                continue;
-            }
+            let is_read_only = is_write_protected(writability);
 
             let descriptor = query_device_properties(disk_number);
             let drive_letters = get_drive_letters_for_disk(disk_number);
@@ -647,8 +597,10 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
 
             classification_lines.push(format!(
                 "Disk {disk_number} \"{}\": bus={:?} ({:?}), geometry_media_type={media_type}, \
-                 descriptor_removable={:?}, {}, on_windows_disk={on_windows_disk}, \
-                 has_c_drive={has_c_drive}, is_removable={}, is_system={}",
+                 descriptor_removable={:?}, {}, writability={writability:?}, \
+                 read_only={is_read_only}, \
+                 on_windows_disk={on_windows_disk}, has_c_drive={has_c_drive}, \
+                 is_removable={}, is_system={}",
                 descriptor.model,
                 descriptor.bus_code,
                 descriptor.bus_type,

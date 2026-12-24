@@ -3,6 +3,8 @@
 
 //! Device types and shared helpers for block device representation.
 
+use std::mem;
+
 use serde::{Deserialize, Serialize};
 
 /// Represents a block device (disk) on the system
@@ -118,21 +120,84 @@ pub fn parse_extent_disk_numbers(buffer: &[u8], bytes_returned: u32) -> Vec<u32>
     if buffer.len() < DISK_EXTENTS_HEADER_SIZE {
         return Vec::new();
     }
-    let count = u32::from_le_bytes([buffer[0], buffer[1], buffer[2], buffer[3]]) as usize;
+    let count = read_u32_le(buffer, 0) as usize;
     let usable = (bytes_returned as usize).min(buffer.len());
     let count = count.min(usable.saturating_sub(DISK_EXTENTS_HEADER_SIZE) / DISK_EXTENT_SIZE);
 
     (0..count)
-        .map(|j| {
-            let base = DISK_EXTENTS_HEADER_SIZE + j * DISK_EXTENT_SIZE;
-            u32::from_le_bytes([
-                buffer[base],
-                buffer[base + 1],
-                buffer[base + 2],
-                buffer[base + 3],
-            ])
-        })
+        .map(|j| read_u32_le(buffer, DISK_EXTENTS_HEADER_SIZE + j * DISK_EXTENT_SIZE))
         .collect()
+}
+
+// Callers bound-check the offset first.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn read_u32_le(buffer: &[u8], offset: usize) -> u32 {
+    u32::from_le_bytes([
+        buffer[offset],
+        buffer[offset + 1],
+        buffer[offset + 2],
+        buffer[offset + 3],
+    ])
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn read_i32_le(buffer: &[u8], offset: usize) -> i32 {
+    i32::from_le_bytes([
+        buffer[offset],
+        buffer[offset + 1],
+        buffer[offset + 2],
+        buffer[offset + 3],
+    ])
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn read_u64_le(buffer: &[u8], offset: usize) -> u64 {
+    u64::from_le_bytes([
+        buffer[offset],
+        buffer[offset + 1],
+        buffer[offset + 2],
+        buffer[offset + 3],
+        buffer[offset + 4],
+        buffer[offset + 5],
+        buffer[offset + 6],
+        buffer[offset + 7],
+    ])
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const ERROR_WRITE_PROTECT: u32 = 19;
+
+/// Any other failure says nothing about the lock, so the disk stays selectable.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn is_write_protected(writability: Result<(), u32>) -> bool {
+    writability == Err(ERROR_WRITE_PROTECT)
+}
+
+// DISK_GEOMETRY_EX layout, pinned to windows-sys in windows.rs
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const DISK_GEOMETRY_MEDIA_TYPE_OFFSET: usize = 8;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET: usize = 20;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const DISK_GEOMETRY_EX_SIZE_OFFSET: usize = 24;
+// Ends at DiskSize, before optional partition and detection data.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const DISK_GEOMETRY_EX_MIN_SIZE: usize = DISK_GEOMETRY_EX_SIZE_OFFSET + mem::size_of::<u64>();
+
+/// Read (MediaType, DiskSize, BytesPerSector) from an IOCTL_DISK_GET_DRIVE_GEOMETRY_EX reply.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn parse_disk_geometry_ex(
+    buffer: &[u8],
+    bytes_returned: u32,
+) -> Option<(i32, u64, u32)> {
+    let usable = (bytes_returned as usize).min(buffer.len());
+    if usable < DISK_GEOMETRY_EX_MIN_SIZE {
+        return None;
+    }
+    let media_type = read_i32_le(buffer, DISK_GEOMETRY_MEDIA_TYPE_OFFSET);
+    let size = read_u64_le(buffer, DISK_GEOMETRY_EX_SIZE_OFFSET);
+    let sector_size = read_u32_le(buffer, DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET);
+    Some((media_type, size, sector_size))
 }
 
 #[cfg(test)]
@@ -405,5 +470,66 @@ mod tests {
         assert!(parse_extent_disk_numbers(&[1, 0, 0, 0], 4).is_empty());
         let header_only = extents_buffer(3, &[]);
         assert!(parse_extent_disk_numbers(&header_only, header_only.len() as u32).is_empty());
+    }
+
+    #[test]
+    fn only_an_explicit_write_protect_answer_locks_a_disk() {
+        assert!(is_write_protected(Err(ERROR_WRITE_PROTECT)));
+        for writability in [Ok(()), Err(1), Err(5), Err(21), Err(50), Err(1117)] {
+            assert!(!is_write_protected(writability), "{writability:?}");
+        }
+    }
+
+    fn geometry_buffer(len: usize, media_type: i32, size: u64, sector_size: u32) -> Vec<u8> {
+        let mut buffer = vec![0xAAu8; len];
+        let mt = DISK_GEOMETRY_MEDIA_TYPE_OFFSET;
+        let ss = DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET;
+        let sz = DISK_GEOMETRY_EX_SIZE_OFFSET;
+        if len >= DISK_GEOMETRY_EX_MIN_SIZE {
+            buffer[mt..mt + mem::size_of::<i32>()].copy_from_slice(&media_type.to_le_bytes());
+            buffer[ss..ss + mem::size_of::<u32>()].copy_from_slice(&sector_size.to_le_bytes());
+            buffer[sz..sz + mem::size_of::<u64>()].copy_from_slice(&size.to_le_bytes());
+        }
+        buffer
+    }
+
+    const REMOVABLE_MEDIA_TYPE: i32 = 11;
+    const CARD_SIZE: u64 = 63_864_569_856;
+    const SECTOR_SIZE: u32 = 512;
+
+    #[test]
+    fn geometry_shorter_than_disk_size_end_is_none() {
+        let buffer = geometry_buffer(256, REMOVABLE_MEDIA_TYPE, CARD_SIZE, SECTOR_SIZE);
+        assert_eq!(DISK_GEOMETRY_EX_MIN_SIZE, 32);
+        for len in 0..DISK_GEOMETRY_EX_MIN_SIZE {
+            assert_eq!(parse_disk_geometry_ex(&buffer, len as u32), None, "{len}");
+            assert_eq!(
+                parse_disk_geometry_ex(&buffer[..len], u32::MAX),
+                None,
+                "{len}"
+            );
+        }
+    }
+
+    #[test]
+    fn geometry_of_exactly_32_bytes_parses_without_tail() {
+        let buffer = geometry_buffer(256, REMOVABLE_MEDIA_TYPE, CARD_SIZE, SECTOR_SIZE);
+        let expected = Some((REMOVABLE_MEDIA_TYPE, CARD_SIZE, SECTOR_SIZE));
+        assert_eq!(parse_disk_geometry_ex(&buffer, 32), expected);
+        assert_eq!(parse_disk_geometry_ex(&buffer[..32], 32), expected);
+    }
+
+    #[test]
+    fn geometry_full_buffer_reads_fields_at_their_offsets() {
+        let buffer = geometry_buffer(256, -3, u64::MAX - 7, 4096);
+        assert_eq!(
+            parse_disk_geometry_ex(&buffer, buffer.len() as u32),
+            Some((-3, u64::MAX - 7, 4096))
+        );
+        let buffer = geometry_buffer(256, 12, CARD_SIZE, SECTOR_SIZE);
+        assert_eq!(
+            parse_disk_geometry_ex(&buffer, u32::MAX),
+            Some((12, CARD_SIZE, SECTOR_SIZE))
+        );
     }
 }
