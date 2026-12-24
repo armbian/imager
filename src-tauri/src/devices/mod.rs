@@ -15,7 +15,7 @@ mod linux;
 #[cfg(target_os = "windows")]
 mod windows;
 
-pub(crate) use target::{device_changed_error, TAG_INVALID_PATH};
+pub(crate) use target::{device_changed_error, TAG_INVALID_PATH, TAG_READ_ONLY};
 pub use target::{select_flash_target, FlashTarget, TargetRefusal};
 pub use types::BlockDevice;
 
@@ -25,8 +25,6 @@ pub use macos::get_block_devices;
 #[cfg(target_os = "linux")]
 pub use linux::get_block_devices;
 
-#[cfg(target_os = "windows")]
-pub(crate) use target::TAG_READ_ONLY;
 #[cfg(target_os = "windows")]
 pub(crate) use types::parse_disk_geometry_ex;
 
