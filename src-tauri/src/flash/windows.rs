@@ -159,8 +159,7 @@ pub async fn flash_image(
                 written,
                 e
             );
-            super::write_protect_refusal(written, &e)
-                .unwrap_or_else(|| super::write_failed_err(written, e))
+            super::write_failed_err(written, e)
         })?;
 
         written += bytes_read as u64;

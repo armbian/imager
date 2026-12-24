@@ -25,7 +25,6 @@ use tokio::sync::{Mutex, OwnedMutexGuard};
 
 #[cfg(target_os = "windows")]
 use crate::devices::FlashTarget;
-use crate::devices::TAG_READ_ONLY;
 use crate::utils::{tagged, TAG_IMAGE_INVALID};
 use crate::{log_error, log_info};
 
@@ -365,11 +364,6 @@ pub(crate) fn write_failed_err(offset: u64, e: impl std::fmt::Display) -> String
     format!("[WRITE_FAILED:{}] {}", offset, e)
 }
 
-/// Some readers only reveal the lock by refusing the first write; later on it means a failing card.
-pub(crate) fn write_protect_refusal(offset: u64, e: &io::Error) -> Option<String> {
-    (offset == 0 && e.kind() == io::ErrorKind::ReadOnlyFilesystem).then(|| tagged(TAG_READ_ONLY, e))
-}
-
 #[cfg_attr(target_os = "linux", allow(dead_code))]
 pub(crate) fn padded_len(len: usize, sector: usize) -> usize {
     len.div_ceil(sector) * sector
@@ -431,10 +425,9 @@ pub(crate) fn write_zeros(
     let mut erased: usize = 0;
     while erased < total {
         let to_write = std::cmp::min(chunk_size, total - erased);
-        device.write_all(&zero_buffer[..to_write]).map_err(|e| {
-            write_protect_refusal(erased as u64, &e)
-                .unwrap_or_else(|| format!("Quick erase failed at byte {}: {}", erased, e))
-        })?;
+        device
+            .write_all(&zero_buffer[..to_write])
+            .map_err(|e| format!("Quick erase failed at byte {}: {}", erased, e))?;
         erased += to_write;
     }
     Ok(())
@@ -452,53 +445,6 @@ pub(crate) fn sync_device(_device_path: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[cfg(windows)]
-    const WRITE_PROTECT_CODE: i32 = 19;
-    #[cfg(unix)]
-    const WRITE_PROTECT_CODE: i32 = libc::EROFS;
-
-    #[test]
-    fn a_write_protected_first_write_names_the_lock() {
-        let e = io::Error::from_raw_os_error(WRITE_PROTECT_CODE);
-        assert!(write_protect_refusal(0, &e)
-            .unwrap()
-            .starts_with(TAG_READ_ONLY));
-    }
-
-    #[test]
-    fn a_card_turning_read_only_mid_write_is_not_a_lock() {
-        let e = io::Error::from_raw_os_error(WRITE_PROTECT_CODE);
-        assert_eq!(write_protect_refusal(4096, &e), None);
-    }
-
-    #[test]
-    fn other_first_write_errors_are_not_a_lock() {
-        for kind in [io::ErrorKind::PermissionDenied, io::ErrorKind::Other] {
-            assert_eq!(write_protect_refusal(0, &io::Error::from(kind)), None);
-        }
-    }
-
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    #[test]
-    fn quick_erase_reports_the_lock_only_on_the_first_chunk() {
-        struct LocksAfter(usize);
-        impl io::Write for LocksAfter {
-            fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-                if self.0 == 0 {
-                    return Err(io::Error::from_raw_os_error(WRITE_PROTECT_CODE));
-                }
-                self.0 -= 1;
-                Ok(buf.len())
-            }
-            fn flush(&mut self) -> io::Result<()> {
-                Ok(())
-            }
-        }
-        let erase = |writes| write_zeros(&mut LocksAfter(writes), 16, 8).unwrap_err();
-        assert!(erase(0).starts_with(TAG_READ_ONLY));
-        assert!(erase(1).starts_with("Quick erase failed at byte 8"));
-    }
 
     #[test]
     fn reject_simulated_matches_any_case_and_padding() {
