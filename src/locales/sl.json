@@ -184,6 +184,7 @@
     "deviceNotFound": "Izbrana naprava ni več povezana. Ponovno jo povežite in znova izberite.",
     "deviceChanged": "Izbrana naprava se je spremenila, odkar ste jo izbrali. Pred pisanjem jo izberite znova.",
     "deviceReadOnly": "Naprava je zaščitena pred pisanjem. Drsnik za zaklep kartice potisnite v odklenjen položaj in poskusite znova.",
+    "deviceInUse": "Windows ali drug program uporablja to napravo. Zaprite okna in datoteke, odprte na njej, in poskusite znova. Nič ni bilo zapisano.",
     "deviceSystemBlocked": "To je sistemski disk. Za pisanje nanj v Nastavitvah vklopite „Dovoli sistemske diske“.",
     "deviceTooSmall": "Slika potrebuje {{needed}}, naprava pa ima samo {{available}}. Uporabite večjo napravo.",
     "qdlDeviceNotFound": "Izbrana naprava EDL ni več povezana. Ponovno jo povežite v načinu EDL in znova izberite.",

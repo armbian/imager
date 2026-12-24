@@ -184,6 +184,7 @@
     "deviceNotFound": "Het geselecteerde apparaat is niet meer aangesloten. Sluit het opnieuw aan en selecteer het opnieuw.",
     "deviceChanged": "Het geselecteerde apparaat is gewijzigd sinds je het koos. Selecteer het opnieuw voordat je schrijft.",
     "deviceReadOnly": "Het apparaat is beveiligd tegen schrijven. Schuif de vergrendelschakelaar van de kaart naar ontgrendeld en probeer het opnieuw.",
+    "deviceInUse": "Windows of een ander programma gebruikt dit apparaat. Sluit alle vensters en bestanden die erop geopend zijn en probeer het opnieuw. Er is niets geschreven.",
     "deviceSystemBlocked": "Dit is een systeemschijf. Schakel “Systeemschijven toestaan” in bij Instellingen om ernaar te schrijven.",
     "deviceTooSmall": "De image heeft {{needed}} nodig, maar het apparaat biedt slechts {{available}}. Gebruik een groter apparaat.",
     "qdlDeviceNotFound": "Het geselecteerde EDL-apparaat is niet meer aangesloten. Sluit het opnieuw aan in EDL-modus en selecteer het opnieuw.",

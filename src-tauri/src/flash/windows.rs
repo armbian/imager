@@ -6,6 +6,7 @@
 use super::verify::{
     data_mismatch_err, short_read_err, verify_cancelled_err, TAG_VERIFY_READ_FAILED,
 };
+use super::windows_volumes::VolumeLocks;
 use super::{reject_simulated, FlashState};
 use crate::config;
 use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
@@ -54,8 +55,18 @@ pub async fn flash_image(
 
     let disk_number = extract_disk_number(device_path)?;
 
+    let write_len = crate::utils::ensure_regular_nonempty(image_path)?;
+
+    // Declared before the device: the locks must outlive its handle.
+    let mut volume_locks = VolumeLocks::default();
+
+    // Held through the lock wait: by then the disk number could belong to another disk.
+    log_debug!(MODULE, "Opening device for writing...");
+    let mut device = open_device_for_write(device_path)?;
+    check_opened_device(&device, target)?;
+
     log_info!(MODULE, "Locking volumes on disk {}...", disk_number);
-    let _volume_locks = lock_disk_volumes(disk_number)?;
+    volume_locks.acquire(disk_number, write_len, &state)?;
     std::thread::sleep(std::time::Duration::from_millis(
         config::flash::UNMOUNT_DELAY_MS,
     ));
@@ -72,28 +83,13 @@ pub async fn flash_image(
         bytes_to_gb(image_size)
     );
 
-    log_debug!(MODULE, "Opening device for writing...");
-    let mut device = open_device_for_write(device_path)?;
+    // Again: a volume may have appeared, or the card been swapped, during the wait.
+    check_opened_device(&device, target)?;
+    volume_locks.acquire(disk_number, image_size, &state)?;
+    let (opened_size, sector_size) = check_opened_device(&device, target)?;
+    log_info!(MODULE, "Device sector size: {} bytes", sector_size);
 
     let chunk_size = config::flash::CHUNK_SIZE;
-    let (opened_size, sector_size) = opened_device_geometry(&device)
-        .and_then(|(size, sector)| Ok((size, super::validate_sector_size(sector, chunk_size)?)))
-        .map_err(|e| {
-            log_error!(MODULE, "Refusing to write {}: {}", device_path, e);
-            e
-        })?;
-    if opened_size != target.size() {
-        let e = device_changed_error(device_path, target.size(), opened_size);
-        log_error!(MODULE, "Refusing to write {}: {}", device_path, e);
-        return Err(e);
-    }
-    log_info!(MODULE, "Device sector size: {} bytes", sector_size);
-    if opened_disk_is_write_protected(&device) {
-        let e = format!("{TAG_READ_ONLY} {device_path:?} is write-protected");
-        log_error!(MODULE, "Refusing to write {}: {}", device_path, e);
-        return Err(e);
-    }
-
     let mut buffer = vec![0u8; chunk_size];
     let mut written: u64 = 0;
     // The device was checked against image_size, so never read past it.
@@ -188,12 +184,13 @@ pub async fn flash_image(
 
     if verify {
         log_info!(MODULE, "Starting verification...");
+        // Opened before the write handle closes, so it cannot be another disk.
+        let written_device = open_device_for_read(device_path)?;
         drop(device);
         std::thread::sleep(std::time::Duration::from_millis(
             config::flash::UNMOUNT_DELAY_MS,
         ));
-        let device = open_device_for_read(device_path)?;
-        verify_with_sector_alignment(&mut image_file, device, state)?;
+        verify_with_sector_alignment(&mut image_file, written_device, state)?;
     }
 
     log_info!(MODULE, "Flash complete, releasing volume locks...");
@@ -215,210 +212,25 @@ fn extract_disk_number(device_path: &str) -> Result<u32, String> {
         .map_err(|e| format!("Failed to parse disk number: {}", e))
 }
 
-/// RAII container for locked volume handles.
-#[cfg(target_os = "windows")]
-struct VolumeLocks {
-    handles: Vec<*mut std::ffi::c_void>,
-}
-
-#[cfg(target_os = "windows")]
-impl Drop for VolumeLocks {
-    fn drop(&mut self) {
-        use windows_sys::Win32::Foundation::CloseHandle;
-        use windows_sys::Win32::System::Ioctl::FSCTL_UNLOCK_VOLUME;
-        use windows_sys::Win32::System::IO::DeviceIoControl;
-
-        log_info!(MODULE, "Releasing {} volume lock(s)...", self.handles.len());
-
-        for handle in self.handles.drain(..) {
-            // usize is Send, so the raw handle can cross the thread boundary.
-            let handle_val = handle as usize;
-
-            // Unlock off-thread so a stuck volume can't block the flash from returning.
-            std::thread::spawn(move || unsafe {
-                let h = handle_val as *mut std::ffi::c_void;
-                let mut bytes_ret: u32 = 0;
-                DeviceIoControl(
-                    h,
-                    FSCTL_UNLOCK_VOLUME,
-                    std::ptr::null(),
-                    0,
-                    std::ptr::null_mut(),
-                    0,
-                    &mut bytes_ret,
-                    std::ptr::null_mut(),
-                );
-                CloseHandle(h);
-            });
+/// Size and sector size of the opened disk, refused unless it is still the one the user confirmed.
+fn check_opened_device(
+    device: &std::fs::File,
+    target: &FlashTarget,
+) -> Result<(u64, usize), String> {
+    let checked = opened_device_geometry(device).and_then(|(size, sector)| {
+        let sector_size = super::validate_sector_size(sector, config::flash::CHUNK_SIZE)?;
+        if size != target.size() {
+            return Err(device_changed_error(target.path(), target.size(), size));
         }
-
-        log_info!(MODULE, "Volume lock release initiated");
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-struct VolumeLocks;
-
-/// Locks and dismounts all volumes on the disk via `FindFirst/NextVolume` + `IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS`.
-/// Handles are kept open to prevent Windows from remounting during the operation.
-#[cfg(target_os = "windows")]
-fn lock_disk_volumes(disk_number: u32) -> Result<VolumeLocks, String> {
-    use windows_sys::Win32::Foundation::{
-        CloseHandle, GetLastError, GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE, MAX_PATH,
-    };
-    use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, FindFirstVolumeW, FindNextVolumeW, FindVolumeClose, FILE_SHARE_READ,
-        FILE_SHARE_WRITE, OPEN_EXISTING,
-    };
-    use windows_sys::Win32::System::Ioctl::{FSCTL_DISMOUNT_VOLUME, FSCTL_LOCK_VOLUME};
-    use windows_sys::Win32::System::IO::DeviceIoControl;
-
-    #[repr(C)]
-    struct DiskExtent {
-        disk_number: u32,
-        starting_offset: i64,
-        extent_length: i64,
-    }
-
-    #[repr(C)]
-    struct VolumeDiskExtents {
-        number_of_disk_extents: u32,
-        extents: [DiskExtent; 1],
-    }
-
-    const IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS: u32 = 0x00560000;
-
-    let mut locked_handles = Vec::new();
-    log_info!(MODULE, "Enumerating volumes on disk {}", disk_number);
-
-    unsafe {
-        let mut volume_name: [u16; MAX_PATH as usize] = [0; MAX_PATH as usize];
-
-        let find_handle = FindFirstVolumeW(volume_name.as_mut_ptr(), MAX_PATH);
-        if find_handle.is_null() {
-            log_warn!(MODULE, "FindFirstVolumeW failed: {}", GetLastError());
-            return Ok(VolumeLocks {
-                handles: locked_handles,
-            });
+        if opened_disk_is_write_protected(device) {
+            return Err(format!(
+                "{TAG_READ_ONLY} {:?} is write-protected",
+                target.path()
+            ));
         }
-
-        loop {
-            let vol_len = volume_name
-                .iter()
-                .position(|&c| c == 0)
-                .unwrap_or(volume_name.len());
-            let vol_str = String::from_utf16_lossy(&volume_name[..vol_len]);
-
-            // CreateFile wants the volume path without the trailing backslash.
-            let vol_path: Vec<u16> = if vol_len > 0 && volume_name[vol_len - 1] == b'\\' as u16 {
-                volume_name[..vol_len - 1]
-                    .iter()
-                    .copied()
-                    .chain(std::iter::once(0))
-                    .collect()
-            } else {
-                volume_name[..vol_len]
-                    .iter()
-                    .copied()
-                    .chain(std::iter::once(0))
-                    .collect()
-            };
-
-            let vol_handle = CreateFileW(
-                vol_path.as_ptr(),
-                GENERIC_READ,
-                FILE_SHARE_READ | FILE_SHARE_WRITE,
-                std::ptr::null(),
-                OPEN_EXISTING,
-                0,
-                std::ptr::null_mut(),
-            );
-
-            if vol_handle != INVALID_HANDLE_VALUE && !vol_handle.is_null() {
-                let mut disk_extents: VolumeDiskExtents = std::mem::zeroed();
-                let mut bytes_returned: u32 = 0;
-
-                let result = DeviceIoControl(
-                    vol_handle,
-                    IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,
-                    std::ptr::null(),
-                    0,
-                    &mut disk_extents as *mut _ as *mut _,
-                    std::mem::size_of::<VolumeDiskExtents>() as u32,
-                    &mut bytes_returned,
-                    std::ptr::null_mut(),
-                );
-
-                CloseHandle(vol_handle);
-
-                if result != 0
-                    && disk_extents.number_of_disk_extents > 0
-                    && disk_extents.extents[0].disk_number == disk_number
-                {
-                    log_debug!(MODULE, "Found volume on disk {}: {}", disk_number, vol_str);
-
-                    let lock_handle = CreateFileW(
-                        vol_path.as_ptr(),
-                        GENERIC_READ | GENERIC_WRITE,
-                        FILE_SHARE_READ | FILE_SHARE_WRITE,
-                        std::ptr::null(),
-                        OPEN_EXISTING,
-                        0,
-                        std::ptr::null_mut(),
-                    );
-
-                    if lock_handle != INVALID_HANDLE_VALUE && !lock_handle.is_null() {
-                        let mut bytes_ret: u32 = 0;
-
-                        let lock_ok = DeviceIoControl(
-                            lock_handle,
-                            FSCTL_LOCK_VOLUME,
-                            std::ptr::null(),
-                            0,
-                            std::ptr::null_mut(),
-                            0,
-                            &mut bytes_ret,
-                            std::ptr::null_mut(),
-                        );
-
-                        if lock_ok != 0 {
-                            DeviceIoControl(
-                                lock_handle,
-                                FSCTL_DISMOUNT_VOLUME,
-                                std::ptr::null(),
-                                0,
-                                std::ptr::null_mut(),
-                                0,
-                                &mut bytes_ret,
-                                std::ptr::null_mut(),
-                            );
-                            log_info!(MODULE, "Locked volume: {}", vol_str);
-                            locked_handles.push(lock_handle);
-                        } else {
-                            log_warn!(MODULE, "Cannot lock {}: error {}", vol_str, GetLastError());
-                            CloseHandle(lock_handle);
-                        }
-                    }
-                }
-            }
-
-            if FindNextVolumeW(find_handle, volume_name.as_mut_ptr(), MAX_PATH) == 0 {
-                break;
-            }
-        }
-
-        FindVolumeClose(find_handle);
-    }
-
-    log_info!(MODULE, "Holding {} volume lock(s)", locked_handles.len());
-    Ok(VolumeLocks {
-        handles: locked_handles,
-    })
-}
-
-#[cfg(not(target_os = "windows"))]
-fn lock_disk_volumes(_disk_number: u32) -> Result<VolumeLocks, String> {
-    Ok(VolumeLocks)
+        Ok((size, sector_size))
+    });
+    checked.inspect_err(|e| log_error!(MODULE, "Refusing to write {}: {}", target.path(), e))
 }
 
 /// Flushes all pending writes to the physical device.

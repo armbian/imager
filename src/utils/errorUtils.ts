@@ -17,6 +17,7 @@ const DEVICE_ERROR_KEYS = {
   '[DEVICE_NOT_FOUND]': 'error.deviceNotFound',
   '[DEVICE_CHANGED]': 'error.deviceChanged',
   '[DEVICE_READ_ONLY]': 'error.deviceReadOnly',
+  '[DEVICE_IN_USE]': 'error.deviceInUse',
   '[DEVICE_SYSTEM_BLOCKED]': 'error.deviceSystemBlocked',
   // Twin of TAG_FLASH_BUSY in src-tauri/src/utils/errors.rs: the previous flash still holds the device
   '[FLASH_BUSY]': 'error.flashBusy',

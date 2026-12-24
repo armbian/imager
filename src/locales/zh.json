@@ -184,6 +184,7 @@
     "deviceNotFound": "所选设备已不再连接。请重新连接后再次选择。",
     "deviceChanged": "所选设备在选择之后发生了变化。请在写入前重新选择。",
     "deviceReadOnly": "设备已写保护。请将卡上的锁定开关滑到解锁位置后重试。",
+    "deviceInUse": "Windows 或其他程序正在使用此设备。请关闭设备上打开的窗口和文件，然后重试。尚未写入任何数据。",
     "deviceSystemBlocked": "这是系统磁盘。请在设置中开启“允许系统磁盘”后再写入。",
     "deviceTooSmall": "镜像需要 {{needed}}，但设备只有 {{available}}。请使用容量更大的设备。",
     "qdlDeviceNotFound": "所选 EDL 设备已不再连接。请在 EDL 模式下重新连接后再次选择。",

@@ -184,6 +184,7 @@
     "deviceNotFound": "Den valda enheten är inte längre ansluten. Anslut den igen och välj den på nytt.",
     "deviceChanged": "Den valda enheten har ändrats sedan du valde den. Välj den igen innan du skriver.",
     "deviceReadOnly": "Enheten är skrivskyddad. Skjut kortets låsreglage till olåst läge och försök igen.",
+    "deviceInUse": "Windows eller ett annat program använder den här enheten. Stäng alla fönster och filer som är öppna på den och försök igen. Ingenting har skrivits.",
     "deviceSystemBlocked": "Det här är en systemdisk. Aktivera ”Tillåt systemdiskar” i inställningarna för att skriva till den.",
     "deviceTooSmall": "Avbildningen behöver {{needed}} men enheten rymmer bara {{available}}. Använd en större enhet.",
     "qdlDeviceNotFound": "Den valda EDL-enheten är inte längre ansluten. Anslut den igen i EDL-läge och välj den på nytt.",

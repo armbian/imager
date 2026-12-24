@@ -184,6 +184,7 @@
     "deviceNotFound": "Odabrani uređaj više nije spojen. Ponovno ga spojite i odaberite.",
     "deviceChanged": "Odabrani uređaj promijenio se otkako ste ga odabrali. Ponovno ga odaberite prije pisanja.",
     "deviceReadOnly": "Uređaj je zaštićen od pisanja. Pomaknite sklopku za zaključavanje kartice u otključani položaj i pokušajte ponovno.",
+    "deviceInUse": "Windows ili neki drugi program koristi ovaj uređaj. Zatvorite sve prozore i datoteke otvorene na njemu pa pokušajte ponovno. Ništa nije zapisano.",
     "deviceSystemBlocked": "Ovo je sistemski disk. Uključite „Dopusti sistemske diskove“ u Postavkama da biste pisali na njega.",
     "deviceTooSmall": "Slika zahtijeva {{needed}}, a uređaj ima samo {{available}}. Koristite veći uređaj.",
     "qdlDeviceNotFound": "Odabrani EDL uređaj više nije spojen. Ponovno ga spojite u EDL načinu rada i odaberite.",
