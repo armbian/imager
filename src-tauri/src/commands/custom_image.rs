@@ -287,10 +287,17 @@ pub async fn classify_custom_image(
         supports_autoconfig
     );
 
+    // Never both: a UFS slug would make the frontend write the archive itself to the module.
+    let ufs_board_slug = if is_qdl {
+        None
+    } else {
+        crate::qdl::registry::ufs_board_slug(filename).await
+    };
+
     Ok(CustomImageClassification {
         board,
         is_qdl,
-        ufs_board_slug: crate::qdl::boards::ufs_board_slug_for_filename(filename),
+        ufs_board_slug,
         supports_autoconfig,
     })
 }
@@ -332,17 +339,6 @@ fn check_tar_for_qdl<R: std::io::Read>(reader: R) -> bool {
     false
 }
 
-/// Detect the board for a custom image by parsing its Armbian filename and matching the API list.
-#[tauri::command]
-pub async fn detect_board_from_filename(
-    filename: String,
-    state: State<'_, AppState>,
-) -> Result<Option<BoardInfo>, String> {
-    match_board_from_filename(&filename, &state).await
-}
-
-/// Shared board-matching core: parse the filename, normalize the slug, and match the API list
-/// (loaded on first use). Reused by `detect_board_from_filename` and `classify_custom_image`.
 async fn match_board_from_filename(
     filename: &str,
     state: &AppState,

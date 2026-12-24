@@ -7,8 +7,11 @@
 use std::path::Path;
 
 use super::UFS_MARKERS;
+use crate::config::images::RAW_IMAGE_EXTENSION;
 use crate::qdl::QdlStorage;
-use crate::utils::{normalize_slug, parse_armbian_filename, ArmbianFilenameInfo};
+use crate::utils::{
+    normalize_slug, parse_armbian_filename, strip_compression_ext, ArmbianFilenameInfo,
+};
 
 pub struct QdlBoard {
     /// Matched case-insensitively as a substring of the board slug.
@@ -25,6 +28,12 @@ pub const QDL_BOARDS: &[QdlBoard] = &[
         soc: "QCS6490",
         storage: QdlStorage::Ufs,
         provision_rel: Some("radxa-dragon-q6a/provision_ufs31_lun0_only.xml"),
+    },
+    QdlBoard {
+        slug_token: "dragon-q8b",
+        soc: "SC8280XP",
+        storage: QdlStorage::Ufs,
+        provision_rel: Some("radxa-dragon-q8b/provision_ufs31_lun0_only.xml"),
     },
     QdlBoard {
         slug_token: "arduino-uno-q",
@@ -65,18 +74,14 @@ pub fn is_ufs_build_filename(filename: &str) -> bool {
     }
 }
 
-/// Normalized slug if `filename` is a UFS build of a UFS-capable QDL board, else None.
-pub fn ufs_board_slug_for_filename(filename: &str) -> Option<String> {
-    let (basename, parsed) = parse_basename(filename)?;
-
-    // The UFS suffix lives in the variant field; fall back to the whole name if absent.
-    if !has_ufs_marker(parsed.desktop.as_deref().unwrap_or(basename)) {
+/// Normalized board slug of a raw UFS image. Whether that board takes UFS over QDL is up to the registry.
+pub fn ufs_build_slug(filename: &str) -> Option<String> {
+    // An archive written raw would replace the module's content with the archive itself.
+    if !strip_compression_ext(&filename.to_lowercase()).ends_with(RAW_IMAGE_EXTENSION) {
         return None;
     }
-
-    let slug = normalize_slug(&parsed.board_slug);
-    find(&slug).filter(|b| b.storage == QdlStorage::Ufs)?;
-    Some(slug)
+    let (_, parsed) = parse_basename(filename).filter(|_| is_ufs_build_filename(filename))?;
+    Some(normalize_slug(&parsed.board_slug))
 }
 
 #[cfg(test)]
@@ -96,38 +101,36 @@ mod tests {
     }
 
     #[test]
-    fn ufs_marker_and_capable_board_is_ufs() {
-        assert_eq!(
-            ufs_board_slug_for_filename(
-                "Armbian-unofficial_26.08.0-trunk_Radxa-dragon-q6a_resolute_edge_7.1.3_gnome-ufs_desktop.img",
+    fn published_ufs_names_give_their_board() {
+        for (name, slug) in [
+            (
+                "Armbian_26.11.3_Radxa-dragon-q6a_resolute_vendor_7.0.11-ufs_minimal.img.xz",
+                "radxa-dragon-q6a",
             ),
-            Some("radxa-dragon-q6a".to_string())
-        );
+            (
+                "Armbian_26.11.3_Radxa-dragon-q6a_resolute_vendor_7.0.11_gnome-ufs_desktop.img",
+                "radxa-dragon-q6a",
+            ),
+            (
+                "Armbian_26.11.3_Radxa-dragon-q8b_resolute_vendor_7.0.11-ufs_minimal.img",
+                "radxa-dragon-q8b",
+            ),
+        ] {
+            assert_eq!(ufs_build_slug(name).as_deref(), Some(slug), "{name}");
+        }
     }
 
     #[test]
-    fn ufs_marker_survives_compression_ext() {
-        assert!(ufs_board_slug_for_filename(
-            "Armbian-unofficial_26.08.0-trunk_Radxa-dragon-q6a_resolute_edge_7.1.3_gnome-ufs_desktop.img.xz",
-        )
-        .is_some());
-    }
-
-    #[test]
-    fn sd_variant_of_ufs_board_is_not_ufs() {
-        assert!(ufs_board_slug_for_filename(
-            "Armbian-unofficial_26.08.0-trunk_Radxa-dragon-q6a_resolute_edge_7.1.3_gnome_desktop.img",
-        )
-        .is_none());
-    }
-
-    #[test]
-    fn ufs_marker_on_non_ufs_board_is_none() {
-        // arduino-uno-q storage is eMMC, not UFS => not a raw-UFS target.
-        assert!(ufs_board_slug_for_filename(
-            "Armbian_26.02.0_Arduino-uno-q_trixie_edge_6.19.4_minimal-ufs.img",
-        )
-        .is_none());
+    fn sd_builds_and_other_names_give_no_ufs_board() {
+        for name in [
+            "Armbian_26.11.3_Radxa-dragon-q6a_resolute_vendor_7.0.11_gnome_desktop.img",
+            "ubuntu-24.04-ufs.img",
+            "Armbian_26.11.3_Radxa-dragon-q6a_resolute_vendor_7.0.11-ufs_minimal.qdl.tar.xz",
+            "Armbian_26.11.3_Radxa-dragon-q6a_resolute_vendor_7.0.11-ufs_minimal.tar.xz",
+            "Armbian_26.11.3_Radxa-dragon-q6a_resolute_vendor_7.0.11-ufs_minimal.tar",
+        ] {
+            assert!(ufs_build_slug(name).is_none(), "{name}");
+        }
     }
 
     #[test]
@@ -154,18 +157,5 @@ mod tests {
         ] {
             assert!(!is_ufs_build_filename(name), "{name}");
         }
-    }
-
-    #[test]
-    fn kernel_marker_does_not_change_qdl_routing() {
-        assert!(ufs_board_slug_for_filename(
-            "Armbian_26.8.1_Radxa-dragon-q6a_resolute_current_6.18.2-ufs_minimal.img",
-        )
-        .is_none());
-    }
-
-    #[test]
-    fn non_armbian_name_is_none() {
-        assert!(ufs_board_slug_for_filename("ubuntu-24.04-ufs.img").is_none());
     }
 }

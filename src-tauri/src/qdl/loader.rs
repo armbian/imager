@@ -26,6 +26,7 @@ const SOC_FAMILY: &[(&str, &str)] = &[
     ("QRB2210", "Agatti"),
     ("QCM2290", "Agatti"),
     ("QCS2290", "Agatti"),
+    ("SC8280XP", "Makena"),
 ];
 
 pub fn family_for_soc(soc: &str) -> Option<&'static str> {

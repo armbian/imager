@@ -231,7 +231,7 @@ export interface CustomImageInfo {
   size: number;
 }
 
-/** One-shot classification of a picked custom image (board + QDL TAR + UFS build slug + profiles) */
+/** One-shot classification of a picked or cached image (board + QDL TAR + UFS build slug + profiles) */
 export interface CustomImageClassification {
   board: BoardInfo | null;
   is_qdl: boolean;
