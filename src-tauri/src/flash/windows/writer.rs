@@ -3,17 +3,17 @@
 
 //! Windows-specific flash implementation. Requires Administrator for raw disk access.
 
-use super::verify::{
-    data_mismatch_err, short_read_err, verify_cancelled_err, TAG_VERIFY_READ_FAILED,
-};
-use super::windows_volumes::VolumeLocks;
-use super::{reject_simulated, FlashState};
+use super::volumes::VolumeLocks;
 use crate::config;
 use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
 use crate::devices::{
     device_changed_error, opened_disk_is_write_protected, parse_disk_geometry_ex, FlashTarget,
     TAG_READ_ONLY,
 };
+use crate::flash::verify::{
+    data_mismatch_err, short_read_err, verify_cancelled_err, TAG_VERIFY_READ_FAILED,
+};
+use crate::flash::{reject_simulated, FlashState};
 use crate::utils::{bytes_to_gb, tagged, ProgressTracker};
 use crate::{log_debug, log_error, log_info, log_warn};
 use std::io::{Read, Write};
@@ -72,7 +72,7 @@ pub async fn flash_image(
     ));
 
     // Opened after the volume lock: a handle on the target's own volume would make the lock fail.
-    let (mut image_file, image_size) = super::open_image(image_path)?;
+    let (mut image_file, image_size) = crate::flash::open_image(image_path)?;
 
     state.total_bytes.store(image_size, Ordering::SeqCst);
 
@@ -107,10 +107,10 @@ pub async fn flash_image(
     loop {
         if state.is_cancelled.load(Ordering::SeqCst) {
             log_info!(MODULE, "Flash cancelled by user");
-            return Err(super::cancelled_err());
+            return Err(crate::flash::cancelled_err());
         }
 
-        let bytes_read = super::fill_chunk(&mut image_reader, &mut buffer).map_err(|e| {
+        let bytes_read = crate::flash::fill_chunk(&mut image_reader, &mut buffer).map_err(|e| {
             log_error!(MODULE, "Failed to read image: {}", e);
             format!("Failed to read image: {}", e)
         })?;
@@ -122,7 +122,7 @@ pub async fn flash_image(
         // disk.sys rejects any PhysicalDrive I/O that is not a whole number of sectors.
         let at_eof = bytes_read < buffer.len();
         let to_write = if at_eof {
-            let padded = super::padded_len(bytes_read, sector_size);
+            let padded = crate::flash::padded_len(bytes_read, sector_size);
             buffer[bytes_read..padded].fill(0);
             if padded != bytes_read {
                 log_debug!(
@@ -138,7 +138,7 @@ pub async fn flash_image(
         };
 
         let write_end = written.saturating_add(to_write as u64);
-        if let Err(e) = super::check_capacity(write_end, opened_size) {
+        if let Err(e) = crate::flash::check_capacity(write_end, opened_size) {
             log_error!(
                 MODULE,
                 "Refusing to write past the end of {}: {}",
@@ -155,7 +155,7 @@ pub async fn flash_image(
                 written,
                 e
             );
-            super::write_failed_err(written, e)
+            crate::flash::write_failed_err(written, e)
         })?;
 
         written += bytes_read as u64;
@@ -169,7 +169,7 @@ pub async fn flash_image(
     }
 
     if written != image_size {
-        let e = super::image_length_changed_err(written, image_size);
+        let e = crate::flash::image_length_changed_err(written, image_size);
         log_error!(MODULE, "Image changed during the write: {}", e);
         return Err(e);
     }
@@ -177,8 +177,8 @@ pub async fn flash_image(
     log_debug!(MODULE, "Flushing write cache...");
     device
         .flush()
-        .map_err(|e| super::write_failed_err(written, e))?;
-    flush_device_buffers(&device).map_err(|e| super::write_failed_err(written, e))?;
+        .map_err(|e| crate::flash::write_failed_err(written, e))?;
+    flush_device_buffers(&device).map_err(|e| crate::flash::write_failed_err(written, e))?;
 
     tracker.finish();
 
@@ -218,7 +218,7 @@ fn check_opened_device(
     target: &FlashTarget,
 ) -> Result<(u64, usize), String> {
     let checked = opened_device_geometry(device).and_then(|(size, sector)| {
-        let sector_size = super::validate_sector_size(sector, config::flash::CHUNK_SIZE)?;
+        let sector_size = crate::flash::validate_sector_size(sector, config::flash::CHUNK_SIZE)?;
         if size != target.size() {
             return Err(device_changed_error(target.path(), target.size(), size));
         }
@@ -269,7 +269,7 @@ fn verify_with_sector_alignment(
     state.is_verifying.store(true, Ordering::SeqCst);
     state.verified_bytes.store(0, Ordering::SeqCst);
 
-    super::verify::rewind_image(image_file)?;
+    crate::flash::verify::rewind_image(image_file)?;
 
     let image_size = state.total_bytes.load(Ordering::SeqCst);
 
@@ -310,8 +310,8 @@ fn verify_with_sector_alignment(
         let remaining = image_size - verified;
         let read_size = std::cmp::min(aligned_chunk_size as u64, remaining) as usize;
 
-        let image_read =
-            super::fill_chunk(image_file, &mut image_buffer[..read_size]).map_err(|e| {
+        let image_read = crate::flash::fill_chunk(image_file, &mut image_buffer[..read_size])
+            .map_err(|e| {
                 tagged(
                     TAG_VERIFY_READ_FAILED,
                     format!("Failed to read image: {}", e),
@@ -323,7 +323,7 @@ fn verify_with_sector_alignment(
         }
 
         // Round the device read up to a whole sector (no-buffering requirement).
-        let device_read_size = super::padded_len(image_read, sector_size);
+        let device_read_size = crate::flash::padded_len(image_read, sector_size);
 
         let mut total_read = 0;
         while total_read < device_read_size {
@@ -374,7 +374,7 @@ fn verify_with_sector_alignment(
         tracker.update(image_read as u64);
     }
 
-    super::verify::check_verified_length(verified, image_size)?;
+    crate::flash::verify::check_verified_length(verified, image_size)?;
     tracker.finish();
     Ok(())
 }
