@@ -262,7 +262,8 @@ armbian-imager/
 │   │   │   ├── types.rs             # BlockDevice struct, normalize_bus_type, detect_sd
 │   │   │   ├── linux.rs             # lsblk JSON + sysfs read-only check
 │   │   │   ├── macos.rs             # DiskArbitration framework (~50ms, APFS filtering)
-│   │   │   └── windows.rs           # Win32 IOCTL (PhysicalDrive0-31)
+│   │   │   ├── windows.rs           # Win32 IOCTL (PhysicalDrive0-31)
+│   │   │   └── windows_sd.rs        # SD card or eMMC
 │   │   │
 │   │   ├── flash/                   # Platform-specific flash operations
 │   │   │   ├── verify.rs            # Shared byte-by-byte verification

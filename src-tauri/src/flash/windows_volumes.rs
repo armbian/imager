@@ -13,17 +13,16 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Storage::FileSystem::{
     FindFirstVolumeW, FindNextVolumeW, FindVolumeClose, GetVolumeInformationByHandleW,
-    FILE_DEVICE_DISK, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    FILE_SHARE_READ, FILE_SHARE_WRITE,
 };
 use windows_sys::Win32::System::Ioctl::{
-    FSCTL_DISMOUNT_VOLUME, FSCTL_LOCK_VOLUME, FSCTL_UNLOCK_VOLUME, IOCTL_STORAGE_GET_DEVICE_NUMBER,
-    STORAGE_DEVICE_NUMBER,
+    FSCTL_DISMOUNT_VOLUME, FSCTL_LOCK_VOLUME, FSCTL_UNLOCK_VOLUME,
 };
 use windows_sys::Win32::System::IO::DeviceIoControl;
 
 use super::{refused_lock_stops_write, FlashState};
 use crate::config::flash::{LOCK_RETRY_INTERVAL_MS, LOCK_TIMEOUT_MS};
-use crate::devices::{device_in_use_error, volume_extents, DiskExtent};
+use crate::devices::{device_in_use_error, disk_number_of, volume_extents, DiskExtent};
 use crate::{log_info, log_warn};
 
 const MODULE: &str = "flash::windows";
@@ -183,23 +182,8 @@ fn volumes_on_disk(disk_number: u32) -> Result<Vec<Volume>, String> {
 
 /// For a volume that hides its extents: taken as starting where the disk does, so a file system on it must be locked.
 fn whole_disk_extent(volume: &File) -> Option<DiskExtent> {
-    let mut device: STORAGE_DEVICE_NUMBER = unsafe { std::mem::zeroed() };
-    let mut returned = 0u32;
-    let ok = unsafe {
-        DeviceIoControl(
-            volume.as_raw_handle(),
-            IOCTL_STORAGE_GET_DEVICE_NUMBER,
-            std::ptr::null(),
-            0,
-            std::ptr::addr_of_mut!(device).cast(),
-            std::mem::size_of::<STORAGE_DEVICE_NUMBER>() as u32,
-            &mut returned,
-            std::ptr::null_mut(),
-        )
-    };
-    // A CD drive can carry the same number as a disk.
-    (ok != 0 && device.DeviceType == FILE_DEVICE_DISK).then_some(DiskExtent {
-        disk_number: device.DeviceNumber,
+    disk_number_of(volume.as_raw_handle()).map(|disk_number| DiskExtent {
+        disk_number,
         starting_offset: 0,
     })
 }

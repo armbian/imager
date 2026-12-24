@@ -66,13 +66,15 @@ pub fn detect_sd_from_name(name: &str) -> Option<String> {
 
 /// Normalized bus types on which a built-in card reader can report removable media.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub const REMOVABLE_MEDIA_BUSES: &[&str] = &["Unknown", "SCSI", "SATA", "RAID", "SD"];
+pub const REMOVABLE_MEDIA_BUSES: &[&str] = &["Unknown", "SCSI", "SATA", "RAID"];
 
 /// Signals gathered for one Windows physical disk.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 #[derive(Debug, Clone, Copy)]
 pub struct WindowsDiskSignals<'a> {
     pub bus_type: Option<&'a str>,
+    /// Read only on the SD bus; None when Windows does not say, and then the disk is not a card.
+    pub is_emmc: Option<bool>,
     pub descriptor_read: bool,
     pub media_is_removable: bool,
     pub on_windows_disk: bool,
@@ -91,7 +93,8 @@ pub struct DiskClass {
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn classify_windows_disk(s: &WindowsDiskSignals) -> DiskClass {
     let is_usb = s.bus_type == Some("USB");
-    let is_sd = s.bus_type == Some("SD");
+    // Without firmware data Windows calls a soldered eMMC removable, so the flag alone is not enough.
+    let is_sd_card = s.bus_type == Some("SD") && s.is_emmc == Some(false) && s.media_is_removable;
     // None is a bus code newer than our table: fail closed.
     let bus_trusts_media_flag = s
         .bus_type
@@ -99,12 +102,32 @@ pub fn classify_windows_disk(s: &WindowsDiskSignals) -> DiskClass {
     let removable_media_counts =
         s.descriptor_read && s.media_is_removable && bus_trusts_media_flag && s.system_lookup_ok;
 
-    let is_removable = is_usb || is_sd || removable_media_counts;
+    let is_removable = is_usb || is_sd_card || removable_media_counts;
     let is_system = !is_removable || s.on_windows_disk || s.has_c_drive;
 
     DiskClass {
         is_removable,
         is_system,
+    }
+}
+
+// Compatible IDs matched by sdstor.inf, the Windows SD storage driver.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const SD_CARD_ID: &str = r"SD\CLASS_STORAGE";
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const MMC_ID: &str = r"SD\CLASS_MMC";
+
+/// Tell an eMMC from an SD card by its NUL-separated compatible IDs; None when they name neither.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn emmc_from_compatible_ids(ids: &[u16]) -> Option<bool> {
+    let lists = |wanted: &str| {
+        ids.split(|&c| c == 0)
+            .any(|id| String::from_utf16_lossy(id).eq_ignore_ascii_case(wanted))
+    };
+    if lists(MMC_ID) {
+        Some(true)
+    } else {
+        lists(SD_CARD_ID).then_some(false)
     }
 }
 
@@ -222,6 +245,7 @@ mod tests {
     fn signals(bus_type: Option<&str>, media_is_removable: bool) -> WindowsDiskSignals<'_> {
         WindowsDiskSignals {
             bus_type,
+            is_emmc: (bus_type == Some("SD")).then_some(false),
             descriptor_read: true,
             media_is_removable,
             on_windows_disk: false,
@@ -321,18 +345,50 @@ mod tests {
     }
 
     #[test]
-    fn sd_bus_fixed_media_is_removable() {
-        assert_eq!(
-            classify_windows_disk(&signals(Some("SD"), false)),
-            REMOVABLE
-        );
+    fn sd_card_is_removable() {
+        assert_eq!(classify_windows_disk(&signals(Some("SD"), true)), REMOVABLE);
+    }
+
+    #[test]
+    fn sd_bus_fixed_media_is_system() {
+        assert_eq!(classify_windows_disk(&signals(Some("SD"), false)), INTERNAL);
+    }
+
+    #[test]
+    fn emmc_or_unknown_class_on_sd_bus_is_system_whatever_the_media_flag() {
+        for is_emmc in [Some(true), None] {
+            for media_is_removable in [true, false] {
+                let s = WindowsDiskSignals {
+                    is_emmc,
+                    ..signals(Some("SD"), media_is_removable)
+                };
+                assert_eq!(classify_windows_disk(&s), INTERNAL, "{is_emmc:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_named_sd_class_is_a_card() {
+        for (ids, expected) in [
+            ("SD\\CLASS_MMC\0\0", Some(true)),
+            ("SD\\CLASS_STORAGE\0sd\\class_mmc\0\0", Some(true)),
+            ("SD\\CLASS_STORAGE\0\0", Some(false)),
+            ("PCI\\OTHER\0sd\\class_storage\0\0", Some(false)),
+            ("SD\\CLASS_STORAGE2\0\0", None),
+            ("PCI\\VEN_10EC&CC_0805\0\0", None),
+            ("\0\0", None),
+            ("", None),
+        ] {
+            let utf16: Vec<u16> = ids.encode_utf16().collect();
+            assert_eq!(emmc_from_compatible_ids(&utf16), expected, "{ids:?}");
+        }
     }
 
     #[test]
     fn c_drive_overrides_sd_bus() {
         let s = WindowsDiskSignals {
             has_c_drive: true,
-            ..signals(Some("SD"), false)
+            ..signals(Some("SD"), true)
         };
         assert!(classify_windows_disk(&s).is_system);
     }
@@ -341,7 +397,7 @@ mod tests {
     fn windows_disk_overrides_sd_bus() {
         let s = WindowsDiskSignals {
             on_windows_disk: true,
-            ..signals(Some("SD"), false)
+            ..signals(Some("SD"), true)
         };
         assert!(classify_windows_disk(&s).is_system);
     }
@@ -376,10 +432,10 @@ mod tests {
 
     #[test]
     fn failed_system_lookup_keeps_usb_and_sd_rules() {
-        for bus in ["USB", "SD"] {
+        for (bus, media_is_removable) in [("USB", false), ("SD", true)] {
             let s = WindowsDiskSignals {
                 system_lookup_ok: false,
-                ..signals(Some(bus), false)
+                ..signals(Some(bus), media_is_removable)
             };
             assert_eq!(classify_windows_disk(&s), REMOVABLE, "{bus}");
         }
@@ -404,16 +460,16 @@ mod tests {
 
     #[test]
     fn allowlist_matches_normalized_bus_names() {
-        for raw in [
-            "Unknown", "SCSI", "ATA", "ATAPI", "SATA", "RAID", "SD", "MMC",
-        ] {
+        for raw in ["Unknown", "SCSI", "ATA", "ATAPI", "SATA", "RAID"] {
             let normalized = normalize_bus_type(raw).expect("non-empty");
             assert!(
                 REMOVABLE_MEDIA_BUSES.contains(&normalized.as_str()),
                 "{raw} -> {normalized}"
             );
         }
-        for raw in ["NVMe", "NVMe-oF", "UFS", "SAS", "USB", "Spaces", "Virtual"] {
+        for raw in [
+            "NVMe", "NVMe-oF", "UFS", "SAS", "USB", "SD", "MMC", "Spaces", "Virtual",
+        ] {
             let normalized = normalize_bus_type(raw).expect("non-empty");
             assert!(
                 !REMOVABLE_MEDIA_BUSES.contains(&normalized.as_str()),

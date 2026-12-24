@@ -14,6 +14,8 @@ mod linux;
 
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(target_os = "windows")]
+mod windows_sd;
 
 pub(crate) use target::{device_changed_error, TAG_INVALID_PATH};
 pub use target::{select_flash_target, FlashTarget, TargetRefusal};
@@ -33,4 +35,4 @@ pub(crate) use types::{parse_disk_geometry_ex, DiskExtent};
 #[cfg(target_os = "windows")]
 pub use windows::get_block_devices;
 #[cfg(target_os = "windows")]
-pub(crate) use windows::{opened_disk_is_write_protected, volume_extents};
+pub(crate) use windows::{disk_number_of, opened_disk_is_write_protected, volume_extents};
