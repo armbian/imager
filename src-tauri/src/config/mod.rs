@@ -81,6 +81,11 @@ pub mod flash {
     /// Delay after unmount before writing (milliseconds)
     pub const UNMOUNT_DELAY_MS: u64 = 500;
 
+    /// How long a volume in use is retried before the flash stops (milliseconds)
+    pub const LOCK_TIMEOUT_MS: u64 = 15_000;
+
+    pub const LOCK_RETRY_INTERVAL_MS: u64 = 100;
+
     /// Path prefix reserved for simulated devices; never a valid write target
     pub const SIMULATED_DEVICE_PREFIX: &str = "devsim://";
 

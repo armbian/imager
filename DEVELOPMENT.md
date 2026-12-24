@@ -273,7 +273,8 @@ armbian-imager/
 │   │   │   │   ├── writer.rs        # authopen + /dev/rdisk raw writes
 │   │   │   │   ├── authorization.rs # Security.framework + Touch ID
 │   │   │   │   └── bindings.rs      # FFI bindings
-│   │   │   └── windows.rs           # Win32 volume lock + DeviceIoControl
+│   │   │   ├── windows.rs           # Raw write + DeviceIoControl
+│   │   │   └── windows_volumes.rs   # Volume lock and dismount
 │   │   │
 │   │   ├── images/                  # API data parsing
 │   │   │   ├── models.rs            # BoardInfo, ImageInfo structs

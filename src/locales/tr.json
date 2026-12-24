@@ -184,6 +184,7 @@
     "deviceNotFound": "Seçilen cihaz artık bağlı değil. Yeniden bağlayıp tekrar seçin.",
     "deviceChanged": "Seçtiğinizden beri seçilen cihaz değişti. Yazmadan önce cihazı yeniden seçin.",
     "deviceReadOnly": "Cihaz yazmaya karşı korumalı. Kartın kilit anahtarını kilitsiz konuma kaydırıp tekrar deneyin.",
+    "deviceInUse": "Windows veya başka bir program bu cihazı kullanıyor. Cihazda açık olan pencereleri ve dosyaları kapatıp tekrar deneyin. Hiçbir şey yazılmadı.",
     "deviceSystemBlocked": "Bu bir sistem sürücüsü. Üzerine yazmak için Ayarlar'da “Sistem sürücülerine izin ver” seçeneğini açın.",
     "deviceTooSmall": "İmaj için {{needed}} gerekiyor ancak cihazın kapasitesi yalnızca {{available}}. Daha büyük bir cihaz kullanın.",
     "qdlDeviceNotFound": "Seçilen EDL cihazı artık bağlı değil. EDL modunda yeniden bağlayıp tekrar seçin.",

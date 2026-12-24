@@ -184,6 +184,7 @@
     "deviceNotFound": "O dispositivo selecionado já não está ligado. Volte a ligá-lo e selecione-o novamente.",
     "deviceChanged": "O dispositivo selecionado mudou desde que o escolheu. Selecione-o novamente antes de escrever.",
     "deviceReadOnly": "O dispositivo está protegido contra escrita. Deslize o interruptor de bloqueio do cartão para a posição de desbloqueio e tente novamente.",
+    "deviceInUse": "O Windows ou outro programa está a utilizar este dispositivo. Feche as janelas ou os ficheiros abertos nele e tente novamente. Nada foi escrito.",
     "deviceSystemBlocked": "Este é um disco do sistema. Ative «Permitir discos do sistema» nas Definições para escrever nele.",
     "deviceTooSmall": "A imagem precisa de {{needed}}, mas o dispositivo tem apenas {{available}}. Utilize um dispositivo maior.",
     "qdlDeviceNotFound": "O dispositivo EDL selecionado já não está ligado. Volte a ligá-lo em modo EDL e selecione-o novamente.",

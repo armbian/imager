@@ -15,8 +15,8 @@ use crate::utils::format_size;
 use crate::{log_error, log_info, log_warn};
 
 use super::types::{
-    classify_windows_disk, is_write_protected, normalize_bus_type, parse_disk_geometry_ex,
-    parse_extent_disk_numbers, BlockDevice, WindowsDiskSignals, DISK_EXTENTS_HEADER_SIZE,
+    classify_windows_disk, is_write_protected, normalize_bus_type, parse_disk_extents,
+    parse_disk_geometry_ex, BlockDevice, DiskExtent, WindowsDiskSignals, DISK_EXTENTS_HEADER_SIZE,
     DISK_EXTENT_SIZE, DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET, DISK_GEOMETRY_EX_MIN_SIZE,
     DISK_GEOMETRY_EX_SIZE_OFFSET, DISK_GEOMETRY_MEDIA_TYPE_OFFSET,
 };
@@ -285,7 +285,7 @@ fn query_device_properties(disk_number: i32) -> DeviceDescriptor {
 }
 
 // Retries with a larger buffer on ERROR_MORE_DATA, up to a cap.
-fn volume_disk_numbers(handle: HANDLE) -> Result<Vec<u32>, u32> {
+pub(crate) fn volume_extents(handle: HANDLE) -> Result<Vec<DiskExtent>, u32> {
     let mut capacity = DISK_EXTENTS_INITIAL_CAPACITY;
 
     loop {
@@ -306,7 +306,7 @@ fn volume_disk_numbers(handle: HANDLE) -> Result<Vec<u32>, u32> {
         };
 
         if result != 0 {
-            return Ok(parse_extent_disk_numbers(&buffer, bytes_returned));
+            return Ok(parse_disk_extents(&buffer, bytes_returned));
         }
 
         let err = unsafe { GetLastError() };
@@ -368,12 +368,13 @@ fn windows_disk_numbers() -> Result<BTreeSet<u32>, String> {
     // Access 0 is enough for the extents query and needs no admin rights.
     let handle = try_open_with_access(&volume_path, 0)
         .map_err(|e| format!("Opening system volume {volume_display} failed: error {e}"))?;
-    let extents = volume_disk_numbers(handle);
+    let extents = volume_extents(handle);
     unsafe { CloseHandle(handle) };
 
     let disks: BTreeSet<u32> = extents
         .map_err(|e| format!("Reading extents of {volume_display} failed: error {e}"))?
         .into_iter()
+        .map(|e| e.disk_number)
         .collect();
     if disks.is_empty() {
         return Err(format!(
@@ -470,15 +471,16 @@ fn get_drive_letters_for_disk(disk_number: i32) -> Option<Vec<String>> {
         let drive_path = format!(r"\\?\{}:", letter_char);
         let drive_path_utf16 = to_utf16(&drive_path);
 
-        let handle = match try_open_device(&drive_path_utf16) {
+        // Access 0: a readable handle here makes the writer's volume lock fail.
+        let handle = match try_open_with_access(&drive_path_utf16, 0) {
             Ok(h) if h != INVALID_HANDLE_VALUE => h,
             _ => continue,
         };
 
-        let extents = volume_disk_numbers(handle);
+        let extents = volume_extents(handle);
         unsafe { CloseHandle(handle) };
 
-        if extents.is_ok_and(|disks| disks.iter().any(|&d| d as i32 == disk_number)) {
+        if extents.is_ok_and(|all| all.iter().any(|e| e.disk_number as i32 == disk_number)) {
             drive_letters.push(format!("{}:", letter_char));
         }
     }

@@ -114,9 +114,18 @@ pub const DISK_EXTENTS_HEADER_SIZE: usize = 8; // u32 count + 4 padding
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub const DISK_EXTENT_SIZE: usize = 24; // DISK_EXTENT: u32 + pad + u64 + u64
 
+const DISK_EXTENT_START_OFFSET: usize = 8;
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiskExtent {
+    pub disk_number: u32,
+    pub starting_offset: u64,
+}
+
 // Count is clamped to the returned bytes: multi-extent volumes would read out of bounds (#136).
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub fn parse_extent_disk_numbers(buffer: &[u8], bytes_returned: u32) -> Vec<u32> {
+pub fn parse_disk_extents(buffer: &[u8], bytes_returned: u32) -> Vec<DiskExtent> {
     if buffer.len() < DISK_EXTENTS_HEADER_SIZE {
         return Vec::new();
     }
@@ -125,7 +134,13 @@ pub fn parse_extent_disk_numbers(buffer: &[u8], bytes_returned: u32) -> Vec<u32>
     let count = count.min(usable.saturating_sub(DISK_EXTENTS_HEADER_SIZE) / DISK_EXTENT_SIZE);
 
     (0..count)
-        .map(|j| read_u32_le(buffer, DISK_EXTENTS_HEADER_SIZE + j * DISK_EXTENT_SIZE))
+        .map(|j| {
+            let extent = DISK_EXTENTS_HEADER_SIZE + j * DISK_EXTENT_SIZE;
+            DiskExtent {
+                disk_number: read_u32_le(buffer, extent),
+                starting_offset: read_u64_le(buffer, extent + DISK_EXTENT_START_OFFSET),
+            }
+        })
         .collect()
 }
 
@@ -425,51 +440,52 @@ mod tests {
         assert!(classify_windows_disk(&s).is_system);
     }
 
-    fn extents_buffer(count: u32, disks: &[u32]) -> Vec<u8> {
-        let mut buffer = vec![0u8; DISK_EXTENTS_HEADER_SIZE + disks.len() * DISK_EXTENT_SIZE];
+    fn extents_buffer(count: u32, extents: &[(u32, u64)]) -> Vec<u8> {
+        let mut buffer = vec![0u8; DISK_EXTENTS_HEADER_SIZE + extents.len() * DISK_EXTENT_SIZE];
         buffer[..4].copy_from_slice(&count.to_le_bytes());
-        for (j, disk) in disks.iter().enumerate() {
+        for (j, (disk, start)) in extents.iter().enumerate() {
             let base = DISK_EXTENTS_HEADER_SIZE + j * DISK_EXTENT_SIZE;
             buffer[base..base + 4].copy_from_slice(&disk.to_le_bytes());
+            buffer[base + 8..base + 16].copy_from_slice(&start.to_le_bytes());
         }
         buffer
     }
 
-    #[test]
-    fn one_extent_returns_its_disk() {
-        let buffer = extents_buffer(1, &[2]);
-        assert_eq!(
-            parse_extent_disk_numbers(&buffer, buffer.len() as u32),
-            vec![2]
-        );
+    fn parsed(buffer: &[u8], returned: u32) -> Vec<(u32, u64)> {
+        parse_disk_extents(buffer, returned)
+            .iter()
+            .map(|e| (e.disk_number, e.starting_offset))
+            .collect()
     }
 
     #[test]
-    fn three_extents_return_every_disk() {
-        let buffer = extents_buffer(3, &[0, 4, 7]);
-        assert_eq!(
-            parse_extent_disk_numbers(&buffer, buffer.len() as u32),
-            vec![0, 4, 7]
-        );
+    fn every_extent_returns_its_disk_and_start() {
+        for extents in [
+            vec![(2, 1_048_576)],
+            vec![(0, 16_777_216), (4, 0), (7, 5_000_000_000)],
+        ] {
+            let buffer = extents_buffer(extents.len() as u32, &extents);
+            assert_eq!(parsed(&buffer, buffer.len() as u32), extents);
+        }
     }
 
     #[test]
     fn count_beyond_returned_bytes_is_clamped() {
-        let buffer = extents_buffer(5, &[1, 2, 3]);
+        let buffer = extents_buffer(5, &[(1, 10), (2, 20), (3, 30)]);
         assert_eq!(
-            parse_extent_disk_numbers(&buffer, buffer.len() as u32),
-            vec![1, 2, 3]
+            parsed(&buffer, buffer.len() as u32),
+            vec![(1, 10), (2, 20), (3, 30)]
         );
         let partial = (DISK_EXTENTS_HEADER_SIZE + DISK_EXTENT_SIZE + DISK_EXTENT_SIZE / 2) as u32;
-        assert_eq!(parse_extent_disk_numbers(&buffer, partial), vec![1]);
+        assert_eq!(parsed(&buffer, partial), vec![(1, 10)]);
     }
 
     #[test]
     fn empty_or_short_extents_buffer_returns_nothing() {
-        assert!(parse_extent_disk_numbers(&[], 0).is_empty());
-        assert!(parse_extent_disk_numbers(&[1, 0, 0, 0], 4).is_empty());
+        assert!(parsed(&[], 0).is_empty());
+        assert!(parsed(&[1, 0, 0, 0], 4).is_empty());
         let header_only = extents_buffer(3, &[]);
-        assert!(parse_extent_disk_numbers(&header_only, header_only.len() as u32).is_empty());
+        assert!(parsed(&header_only, header_only.len() as u32).is_empty());
     }
 
     #[test]

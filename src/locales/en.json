@@ -184,6 +184,7 @@
     "deviceNotFound": "The selected device is no longer connected. Reconnect it and select it again.",
     "deviceChanged": "The selected device changed since you picked it. Select it again before writing.",
     "deviceReadOnly": "The device is write-protected. Slide the card's lock switch off and try again.",
+    "deviceInUse": "Windows or another program is using this device. Close any windows or files open on it, then try again. Nothing was written.",
     "deviceSystemBlocked": "This is a system drive. Turn on \"Allow system drives\" in Settings to write to it.",
     "deviceTooSmall": "The image needs {{needed}} but the device holds only {{available}}. Use a larger device.",
     "qdlDeviceNotFound": "The selected EDL device is no longer connected. Reconnect it in EDL mode and select it again.",

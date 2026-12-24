@@ -184,6 +184,7 @@
     "deviceNotFound": "Il dispositivo selezionato non è più collegato. Ricollegalo e selezionalo di nuovo.",
     "deviceChanged": "Il dispositivo selezionato è cambiato dopo la tua scelta. Selezionalo di nuovo prima di scrivere.",
     "deviceReadOnly": "Il dispositivo è protetto da scrittura. Sposta l'interruttore di blocco della scheda in posizione di sblocco e riprova.",
+    "deviceInUse": "Windows o un altro programma sta usando il dispositivo. Chiudi eventuali finestre o file aperti sul dispositivo e riprova. Non è stato scritto nulla.",
     "deviceSystemBlocked": "Questo è un disco di sistema. Attiva «Consenti dischi di sistema» nelle Impostazioni per scriverci.",
     "deviceTooSmall": "L'immagine richiede {{needed}}, ma il dispositivo ha solo {{available}}. Usa un dispositivo più grande.",
     "qdlDeviceNotFound": "Il dispositivo EDL selezionato non è più collegato. Ricollegalo in modalità EDL e selezionalo di nuovo.",

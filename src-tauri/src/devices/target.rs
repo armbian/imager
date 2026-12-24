@@ -26,6 +26,8 @@ pub(crate) const TAG_INVALID_PATH: &str = "[DEVICE_INVALID_PATH]";
 pub(crate) const TAG_NOT_FOUND: &str = "[DEVICE_NOT_FOUND]";
 pub(crate) const TAG_CHANGED: &str = "[DEVICE_CHANGED]";
 pub(crate) const TAG_READ_ONLY: &str = "[DEVICE_READ_ONLY]";
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) const TAG_IN_USE: &str = "[DEVICE_IN_USE]";
 pub(crate) const TAG_SYSTEM_BLOCKED: &str = "[DEVICE_SYSTEM_BLOCKED]";
 
 /// Why a requested target was refused, as the tagged string the frontend maps.
@@ -51,6 +53,11 @@ pub(crate) fn device_not_found_error(path: &str) -> String {
 /// Shared by the scan check and the writers' post-open size checks.
 pub(crate) fn device_changed_error(path: &str, expected: u64, actual: u64) -> String {
     format!("{TAG_CHANGED} {path:?} is now {actual} bytes, {expected} bytes were selected")
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn device_in_use_error(disk_number: u32, detail: &str) -> String {
+    format!("{TAG_IN_USE} disk {disk_number}: {detail}")
 }
 
 /// Write guards for a device already matched by path: size, write protection, system disk.

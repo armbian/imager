@@ -184,6 +184,7 @@
     "deviceNotFound": "Wybrane urządzenie nie jest już podłączone. Podłącz je ponownie i wybierz jeszcze raz.",
     "deviceChanged": "Wybrane urządzenie zmieniło się od momentu wyboru. Wybierz je ponownie przed zapisem.",
     "deviceReadOnly": "Urządzenie jest zabezpieczone przed zapisem. Przesuń przełącznik blokady karty w pozycję odblokowaną i spróbuj ponownie.",
+    "deviceInUse": "System Windows lub inny program używa tego urządzenia. Zamknij otwarte na nim okna i pliki, a następnie spróbuj ponownie. Nic nie zostało zapisane.",
     "deviceSystemBlocked": "To jest dysk systemowy. Włącz „Zezwalaj na dyski systemowe” w Ustawieniach, aby na nim zapisywać.",
     "deviceTooSmall": "Obraz wymaga {{needed}}, a urządzenie ma tylko {{available}}. Użyj większego urządzenia.",
     "qdlDeviceNotFound": "Wybrane urządzenie EDL nie jest już podłączone. Podłącz je ponownie w trybie EDL i wybierz jeszcze raz.",

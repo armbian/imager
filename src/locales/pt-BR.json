@@ -184,6 +184,7 @@
     "deviceNotFound": "O dispositivo selecionado não está mais conectado. Reconecte-o e selecione-o novamente.",
     "deviceChanged": "O dispositivo selecionado mudou desde que você o escolheu. Selecione-o novamente antes de gravar.",
     "deviceReadOnly": "O dispositivo está protegido contra gravação. Deslize a chave de bloqueio do cartão para a posição de desbloqueio e tente novamente.",
+    "deviceInUse": "O Windows ou outro programa está usando este dispositivo. Feche as janelas ou os arquivos abertos nele e tente novamente. Nada foi gravado.",
     "deviceSystemBlocked": "Este é um disco do sistema. Ative “Permitir discos do sistema” em Configurações para gravar nele.",
     "deviceTooSmall": "A imagem precisa de {{needed}}, mas o dispositivo tem apenas {{available}}. Use um dispositivo maior.",
     "qdlDeviceNotFound": "O dispositivo EDL selecionado não está mais conectado. Reconecte-o em modo EDL e selecione-o novamente.",

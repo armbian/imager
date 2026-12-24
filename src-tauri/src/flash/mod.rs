@@ -12,6 +12,8 @@ mod linux;
 mod macos;
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(target_os = "windows")]
+mod windows_volumes;
 
 use std::fs::File;
 use std::io::{self, Read};
@@ -398,6 +400,16 @@ pub(crate) fn validate_sector_size(sector: u64, chunk: usize) -> Result<usize, S
         .ok_or_else(|| format!("Device reported an unsupported sector size: {sector} bytes"))
 }
 
+/// Windows refuses raw writes only inside a mounted file system, so other volumes don't need the lock.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn refused_lock_stops_write(
+    has_file_system: bool,
+    volume_start: Option<u64>,
+    write_len: u64,
+) -> bool {
+    has_file_system && volume_start.is_none_or(|start| start < write_len)
+}
+
 pub(crate) fn cancelled_err() -> String {
     crate::utils::tagged(
         crate::utils::TAG_CANCELLED,
@@ -624,6 +636,24 @@ mod tests {
     fn capacity_refuses_one_byte_over() {
         let err = check_capacity(1025, 1024).unwrap_err();
         assert!(err.starts_with("[DEVICE_TOO_SMALL:1025:1024]"));
+    }
+
+    #[test]
+    fn a_refused_lock_stops_only_a_write_into_a_file_system() {
+        const START: u64 = 1024 * 1024;
+        for (has_file_system, start, write_len, stops) in [
+            (true, Some(START), START + 1, true),
+            (true, Some(0), 1, true),
+            (true, Some(START), START, false),
+            (false, Some(START), START + 1, false),
+            (true, None, 1, true),
+        ] {
+            assert_eq!(
+                refused_lock_stops_write(has_file_system, start, write_len),
+                stops,
+                "{has_file_system} {start:?} {write_len}"
+            );
+        }
     }
 
     #[test]
