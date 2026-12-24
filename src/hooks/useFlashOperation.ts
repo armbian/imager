@@ -275,7 +275,7 @@ export function useFlashOperation({
 
       const needsDecompress = await checkNeedsDecompression(customPath);
       if (isAborted()) return;
-      setPhases(buildPhases({ download: false, prepare: needsDecompress || hasProfile, verify: !skipVerifyRef.current }));
+      setPhases(buildPhases({ download: false, prepare: needsDecompress || hasProfile, verify: !isEdlFlash && !skipVerifyRef.current }));
 
       if (needsDecompress) {
         setStage('decompressing');

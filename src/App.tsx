@@ -7,7 +7,7 @@ import { Header, HomePage, WelcomePage } from './components/layout';
 import { ArmbianBoardModal } from './components/modals';
 import { FlashProgress } from './components/flash';
 import { CacheManagerModal, SettingsPage } from './components/settings';
-import { selectCustomImage, detectBoardFromFilename, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage, checkNeedsDecompression, decompressCustomImage } from './hooks/useTauri';
+import { selectCustomImage, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage, checkNeedsDecompression, decompressCustomImage } from './hooks/useTauri';
 import { useDeviceMonitor } from './hooks/useDeviceMonitor';
 import { useConnectivity } from './hooks/useConnectivity';
 import { ToastProvider, useToasts } from './hooks/useToasts';
@@ -23,6 +23,28 @@ import { imageErrorKey } from './utils/errorUtils';
 import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, LeaveGuard, SettingsView } from './types';
 import './styles/index.css';
+
+/** Board and write path of a local file, the same for a picked and a cached one. */
+async function classifyLocalImage(path: string, name: string) {
+  const { board, is_qdl: isQdl, ufs_board_slug: ufsBoardSlug, supports_autoconfig: supportsAutoconfig } =
+    await classifyCustomImage(path).catch(() => ({
+      board: null,
+      is_qdl: false,
+      ufs_board_slug: null,
+      supports_autoconfig: false,
+    }));
+  const kind = isQdl ? 'QDL archive' : ufsBoardSlug ? 'UFS image' : 'disk image';
+  logInfo('app', `Local image ${name}: ${kind}, board ${board?.slug ?? ufsBoardSlug ?? 'unknown'}`);
+  return {
+    board,
+    ufsBoardSlug,
+    target: {
+      format: isQdl ? IMAGE_FORMAT.QDL : IMAGE_FORMAT.BLOCK,
+      storage: ufsBoardSlug ? IMAGE_STORAGE.UFS : null,
+      supportsAutoconfig,
+    },
+  };
+}
 
 // Debug-only panel; the define folds to false in release builds, which drops the chunk.
 const DevScenarios = __DEV_SCENARIOS__ ? lazy(() => import('./components/dev/DevScenarios')) : null;
@@ -418,20 +440,12 @@ function AppContent() {
 
       logInfo('app', `Reusing cached image: ${filename}`);
 
-      let matchedBoard: BoardInfo | null = null;
-      try {
-        matchedBoard = await detectBoardFromFilename(filename);
-        if (matchedBoard) {
-          logInfo('app', `Detected board from cached filename: ${boardDisplayName(matchedBoard)}`);
-        }
-      } catch {
-        // Ignore detection errors
-      }
+      const { board: matchedBoard, ufsBoardSlug, target } = await classifyLocalImage(path, filename);
 
       let imagePath = path;
       try {
-        const needsDecompress = await checkNeedsDecompression(path);
-        if (needsDecompress) {
+        // A QDL archive is unpacked by the flash itself.
+        if (target.format !== IMAGE_FORMAT.QDL && await checkNeedsDecompression(path)) {
           logInfo('app', `Cached image needs decompression: ${filename}`);
           imagePath = await decompressCustomImage(path);
         }
@@ -446,7 +460,7 @@ function AppContent() {
         name: filename,
         size,
         path: imagePath,
-        format: IMAGE_FORMAT.SD,
+        ...target,
       });
 
       resetSelectionsFrom('board');
@@ -455,7 +469,7 @@ function AppContent() {
       // parsed from the filename) since the API match fails when offline.
       const hasCacheMetadata = boardSlug && boardSlug !== SLUGS.CACHED;
       const displayBoard = matchedBoard || buildLocalBoard({
-        slug: boardSlug || SLUGS.CACHED,
+        slug: ufsBoardSlug ?? (boardSlug || SLUGS.CACHED),
         name: boardName || t('custom.customImage'),
         vendor: hasCacheMetadata ? SLUGS.DETECTED : SLUGS.CACHED,
         vendorName: hasCacheMetadata ? (boardName || VENDOR.UNKNOWN_NAME) : LOCAL_SOURCE_LABEL[IMAGE_VARIANT.CACHED],
@@ -510,37 +524,14 @@ function AppContent() {
   }
 
   async function applyCustomImage(result: CustomImageInfo) {
-    // One backend call classifies the picked file: matched board, QDL TAR, UFS build slug and profile support.
-    const {
-      board: detectedBoard,
-      is_qdl: isQdl,
-      ufs_board_slug: ufsBoardSlug,
-      supports_autoconfig: supportsAutoconfig,
-    } = await classifyCustomImage(result.path).catch(() => ({
-      board: null,
-      is_qdl: false,
-      ufs_board_slug: null,
-      supports_autoconfig: false,
-    }));
-    if (detectedBoard) {
-      logInfo('app', `Detected board from filename: ${boardDisplayName(detectedBoard)} (${detectedBoard.slug})`);
-    }
-    if (isQdl) {
-      logInfo('app', `Custom image detected as QDL archive: ${result.name}`);
-    }
-    if (ufsBoardSlug) {
-      logInfo('app', `Custom image detected as UFS: ${result.name} (board ${ufsBoardSlug})`);
-    }
-    const format = isQdl ? IMAGE_FORMAT.QDL : IMAGE_FORMAT.BLOCK;
+    const { board: detectedBoard, ufsBoardSlug, target } = await classifyLocalImage(result.path, result.name);
 
     const customImage = buildLocalImage({
       variant: IMAGE_VARIANT.CUSTOM,
       name: result.name,
       size: result.size,
       path: result.path,
-      format,
-      storage: ufsBoardSlug ? IMAGE_STORAGE.UFS : null,
-      supportsAutoconfig,
+      ...target,
     });
 
     resetSelectionsFrom('manufacturer');
