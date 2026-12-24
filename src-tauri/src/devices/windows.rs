@@ -20,6 +20,7 @@ use super::types::{
     DISK_EXTENT_SIZE, DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET, DISK_GEOMETRY_EX_MIN_SIZE,
     DISK_GEOMETRY_EX_SIZE_OFFSET, DISK_GEOMETRY_MEDIA_TYPE_OFFSET,
 };
+use super::windows_sd::is_emmc;
 
 #[cfg(target_os = "windows")]
 use windows_sys::Win32::{
@@ -28,12 +29,13 @@ use windows_sys::Win32::{
         MAX_PATH,
     },
     Storage::FileSystem::{
-        CreateFileW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW, FILE_SHARE_READ,
-        FILE_SHARE_WRITE, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, OPEN_EXISTING,
+        CreateFileW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW, FILE_DEVICE_DISK,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, OPEN_EXISTING,
     },
     System::Ioctl::{
         RemovableMedia, DISK_GEOMETRY, DISK_GEOMETRY_EX, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX,
-        IOCTL_DISK_IS_WRITABLE, IOCTL_STORAGE_GET_HOTPLUG_INFO,
+        IOCTL_DISK_IS_WRITABLE, IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_GET_HOTPLUG_INFO,
+        STORAGE_DEVICE_NUMBER,
     },
     System::SystemInformation::GetSystemWindowsDirectoryW,
     System::IO::DeviceIoControl,
@@ -41,6 +43,9 @@ use windows_sys::Win32::{
 
 // IOCTL Codes
 const IOCTL_STORAGE_QUERY_PROPERTY: u32 = 0x002D1400;
+
+/// Bus shown for an eMMC, so the interface does not call it an SD card.
+const EMMC_BUS: &str = "MMC";
 
 const DEFAULT_DISK_MODEL: &str = "Physical Drive";
 
@@ -104,7 +109,7 @@ fn try_open_device(path_utf16: &[u16]) -> Result<HANDLE, u32> {
     try_open_with_access(path_utf16, GENERIC_READ)
 }
 
-fn try_open_with_access(path_utf16: &[u16], desired_access: u32) -> Result<HANDLE, u32> {
+pub(super) fn try_open_with_access(path_utf16: &[u16], desired_access: u32) -> Result<HANDLE, u32> {
     let handle = unsafe {
         CreateFileW(
             path_utf16.as_ptr(),
@@ -321,6 +326,25 @@ pub(crate) fn volume_extents(handle: HANDLE) -> Result<Vec<DiskExtent>, u32> {
         }
         capacity = needed;
     }
+}
+
+/// Number of the disk behind a handle; a CD drive can carry the same number, so it gets none.
+pub(crate) fn disk_number_of(handle: HANDLE) -> Option<u32> {
+    let mut device: STORAGE_DEVICE_NUMBER = unsafe { mem::zeroed() };
+    let mut returned = 0u32;
+    let ok = unsafe {
+        DeviceIoControl(
+            handle,
+            IOCTL_STORAGE_GET_DEVICE_NUMBER,
+            std::ptr::null(),
+            0,
+            std::ptr::addr_of_mut!(device).cast(),
+            mem::size_of::<STORAGE_DEVICE_NUMBER>() as u32,
+            &mut returned,
+            std::ptr::null_mut(),
+        )
+    };
+    (ok != 0 && device.DeviceType == FILE_DEVICE_DISK).then_some(device.DeviceNumber)
 }
 
 fn utf16_until_nul(buffer: &[u16]) -> &[u16] {
@@ -579,6 +603,9 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
             let is_read_only = is_write_protected(writability);
 
             let descriptor = query_device_properties(disk_number);
+            let emmc_lookup =
+                (descriptor.bus_type.as_deref() == Some("SD")).then(|| is_emmc(disk_number as u32));
+            let emmc = emmc_lookup.as_ref().and_then(|r| r.as_ref().ok().copied());
             let drive_letters = get_drive_letters_for_disk(disk_number);
 
             let has_c_drive = drive_letters
@@ -590,6 +617,7 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
 
             let class = classify_windows_disk(&WindowsDiskSignals {
                 bus_type: descriptor.bus_type.as_deref(),
+                is_emmc: emmc,
                 descriptor_read: descriptor.is_read(),
                 media_is_removable: media_type == RemovableMedia,
                 on_windows_disk,
@@ -598,7 +626,7 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
             });
 
             classification_lines.push(format!(
-                "Disk {disk_number} \"{}\": bus={:?} ({:?}), geometry_media_type={media_type}, \
+                "Disk {disk_number} \"{}\": bus={:?} ({:?}), emmc={emmc_lookup:?}, geometry_media_type={media_type}, \
                  descriptor_removable={:?}, {}, writability={writability:?}, \
                  read_only={is_read_only}, \
                  on_windows_disk={on_windows_disk}, has_c_drive={has_c_drive}, \
@@ -615,6 +643,11 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
             let DeviceDescriptor {
                 model, bus_type, ..
             } = descriptor;
+            let bus_type = if emmc == Some(true) {
+                Some(EMMC_BUS.to_string())
+            } else {
+                bus_type
+            };
 
             let name = match &drive_letters {
                 Some(letters) => format!("Disk {} ({})", disk_number, letters.join(", ")),
