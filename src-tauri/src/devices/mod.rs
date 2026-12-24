@@ -14,8 +14,6 @@ mod linux;
 
 #[cfg(target_os = "windows")]
 mod windows;
-#[cfg(target_os = "windows")]
-mod windows_sd;
 
 pub(crate) use target::{device_changed_error, TAG_INVALID_PATH};
 pub use target::{select_flash_target, FlashTarget, TargetRefusal};

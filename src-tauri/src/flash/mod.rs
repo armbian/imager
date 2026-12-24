@@ -12,8 +12,6 @@ mod linux;
 mod macos;
 #[cfg(target_os = "windows")]
 mod windows;
-#[cfg(target_os = "windows")]
-mod windows_volumes;
 
 use std::fs::File;
 use std::io::{self, Read};

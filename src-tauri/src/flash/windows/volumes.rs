@@ -20,9 +20,9 @@ use windows_sys::Win32::System::Ioctl::{
 };
 use windows_sys::Win32::System::IO::DeviceIoControl;
 
-use super::{refused_lock_stops_write, FlashState};
 use crate::config::flash::{LOCK_RETRY_INTERVAL_MS, LOCK_TIMEOUT_MS};
 use crate::devices::{device_in_use_error, disk_number_of, volume_extents, DiskExtent};
+use crate::flash::{refused_lock_stops_write, FlashState};
 use crate::{log_info, log_warn};
 
 const MODULE: &str = "flash::windows";

@@ -16,8 +16,8 @@ use windows_sys::Win32::Devices::Properties::{
 use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::System::Ioctl::GUID_DEVINTERFACE_DISK;
 
-use super::types::emmc_from_compatible_ids;
-use super::windows::{disk_number_of, try_open_with_access};
+use super::disk::{disk_number_of, try_open_with_access};
+use crate::devices::types::emmc_from_compatible_ids;
 
 /// The list can grow between the size call and the read.
 const INTERFACE_LIST_ATTEMPTS: usize = 3;
