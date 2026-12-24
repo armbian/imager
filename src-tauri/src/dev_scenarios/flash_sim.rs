@@ -8,15 +8,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::config::dev;
+use crate::flash::gpt::TAG_GPT_RELOCATE_FAILED;
 use crate::flash::verify::{data_mismatch_err, verify_cancelled_err};
-use crate::flash::{write_failed_err, FlashState};
+use crate::flash::{write_failed_err, FlashResult, FlashState, FlashWarning};
 use crate::qdl::flash::{check_cancelled, update_qdl_stage};
 use crate::qdl::{
     QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING, STAGE_FIREHOSE,
     STAGE_PARTITION_PREFIX, STAGE_RESETTING, STAGE_SAHARA, TAG_QDL_DISCONNECTED, TAG_QDL_ERROR,
     UFS_PARTITION_LABEL,
 };
-use crate::utils::MB;
+use crate::utils::{tagged, MB};
 
 use super::model::{FlashOutcome, FlashSim};
 
@@ -76,7 +77,7 @@ pub async fn simulate_block_flash(
     verify: bool,
     state: Arc<FlashState>,
     on_unplug: impl FnOnce(),
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     state.reset_progress();
     state.total_bytes.store(image_size, Ordering::SeqCst);
     let fail_at = fail_offset(image_size, cfg.fail_at_percent);
@@ -111,25 +112,67 @@ pub async fn simulate_block_flash(
     }
 
     if !verify {
-        return Ok(());
+        return Ok(FlashResult::default());
     }
 
-    state.is_verifying.store(true, Ordering::SeqCst);
-    state.verified_bytes.store(0, Ordering::SeqCst);
-    let verify_fail = (cfg.outcome == FlashOutcome::VerifyMismatch).then_some(fail_at);
-    match run_progress(
-        0,
-        image_size,
-        cfg.verify_mb_per_sec,
-        verify_fail,
-        &state.verified_bytes,
-        &state.is_cancelled,
-    )
-    .await
     {
-        Ok(()) => Ok(()),
-        Err(Stop::Cancelled) => Err(verify_cancelled_err()),
-        Err(Stop::FailedAt(at)) => Err(data_mismatch_err(at)),
+        state.is_verifying.store(true, Ordering::SeqCst);
+        state.verified_bytes.store(0, Ordering::SeqCst);
+        let verify_fail = (cfg.outcome == FlashOutcome::VerifyMismatch).then_some(fail_at);
+        match run_progress(
+            0,
+            image_size,
+            cfg.verify_mb_per_sec,
+            verify_fail,
+            &state.verified_bytes,
+            &state.is_cancelled,
+        )
+        .await
+        {
+            Ok(()) => {}
+            Err(Stop::Cancelled) => return Err(verify_cancelled_err()),
+            Err(Stop::FailedAt(at)) => return Err(data_mismatch_err(at)),
+        }
+    }
+
+    simulate_gpt_relocation(cfg, &state, image_size).await
+}
+
+async fn simulate_gpt_relocation(
+    cfg: &FlashSim,
+    state: &FlashState,
+    image_size: u64,
+) -> Result<FlashResult, String> {
+    match cfg.outcome {
+        FlashOutcome::GptRelocateSkipped => {
+            if state.is_cancelled.load(Ordering::SeqCst) {
+                return Err(verify_cancelled_err());
+            }
+            return Ok(FlashResult {
+                warning: Some(FlashWarning::GptRelocateSkipped),
+            });
+        }
+        FlashOutcome::GptFinalizing | FlashOutcome::GptRelocateFailed => {}
+        _ => return Ok(FlashResult::default()),
+    }
+
+    let total = image_size.saturating_mul(2);
+    state
+        .enter_finalizing(total)
+        .map_err(|_| verify_cancelled_err())?;
+    let mut elapsed = 0;
+    while elapsed < dev::SIM_FINALIZE_MS {
+        let tick = dev::SIM_TICK_MS.min(dev::SIM_FINALIZE_MS - elapsed);
+        tokio::time::sleep(Duration::from_millis(tick)).await;
+        elapsed += tick;
+        let progress =
+            (u128::from(total) * u128::from(elapsed) / u128::from(dev::SIM_FINALIZE_MS)) as u64;
+        state.finalizing_bytes.store(progress, Ordering::SeqCst);
+    }
+    if cfg.outcome == FlashOutcome::GptRelocateFailed {
+        Err(tagged(TAG_GPT_RELOCATE_FAILED, dev::SIM_GPT_DETAIL))
+    } else {
+        Ok(FlashResult::default())
     }
 }
 
@@ -233,7 +276,7 @@ mod tests {
     async fn run(
         outcome: FlashOutcome,
         verify: bool,
-    ) -> (Result<(), String>, Arc<FlashState>, bool) {
+    ) -> (Result<FlashResult, String>, Arc<FlashState>, bool) {
         let state = Arc::new(FlashState::new());
         let mut unplugged = false;
         let result = simulate_block_flash(8 * MB, &sim(outcome), verify, state.clone(), || {
@@ -287,6 +330,56 @@ mod tests {
         assert_eq!(state.written_bytes.load(Ordering::SeqCst), 8 * MB);
         let (result, _, _) = run(FlashOutcome::VerifyMismatch, false).await;
         assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn only_an_attempt_enters_finalizing() {
+        let (result, state, _) = run(FlashOutcome::GptRelocateSkipped, true).await;
+        assert_eq!(
+            result.unwrap().warning,
+            Some(FlashWarning::GptRelocateSkipped)
+        );
+        assert!(!state.is_finalizing.load(Ordering::SeqCst));
+        for outcome in [FlashOutcome::GptFinalizing, FlashOutcome::GptRelocateFailed] {
+            let (result, state, _) = run(outcome, true).await;
+            assert!(state.is_finalizing.load(Ordering::SeqCst));
+            assert_eq!(state.finalizing_bytes.load(Ordering::SeqCst), 16 * MB);
+            assert_eq!(state.finalizing_total_bytes.load(Ordering::SeqCst), 16 * MB);
+            match outcome {
+                FlashOutcome::GptRelocateFailed => {
+                    assert_eq!(result.unwrap_err(), "[GPT_RELOCATE_FAILED] sim")
+                }
+                _ => assert_eq!(result.unwrap(), FlashResult::default()),
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn skipped_or_cancelled_verify_has_no_gpt_outcome() {
+        for outcome in [
+            FlashOutcome::GptRelocateSkipped,
+            FlashOutcome::GptRelocateFailed,
+        ] {
+            let (result, state, _) = run(outcome, false).await;
+            assert_eq!(result.unwrap(), FlashResult::default());
+            assert!(!state.is_finalizing.load(Ordering::SeqCst));
+
+            let cfg = FlashSim {
+                verify_mb_per_sec: 1,
+                ..sim(outcome)
+            };
+            let state = Arc::new(FlashState::new());
+            let task = tokio::spawn({
+                let state = state.clone();
+                async move { simulate_block_flash(8 * MB, &cfg, true, state, || {}).await }
+            });
+            while !state.is_verifying.load(Ordering::SeqCst) {
+                tokio::time::sleep(Duration::from_millis(dev::SIM_TICK_MS)).await;
+            }
+            state.request_cancel();
+            assert_eq!(task.await.unwrap().unwrap_err(), verify_cancelled_err());
+            assert!(!state.is_finalizing.load(Ordering::SeqCst));
+        }
     }
 
     #[tokio::test]

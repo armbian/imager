@@ -8,9 +8,10 @@ interface FlashCancelledProps {
   partlyWritten: boolean;
   onRetry: () => void;
   onBack: () => void;
+  actionsDisabled: boolean;
 }
 
-export function FlashCancelled({ partlyWritten, onRetry, onBack }: FlashCancelledProps) {
+export function FlashCancelled({ partlyWritten, onRetry, onBack, actionsDisabled }: FlashCancelledProps) {
   const { t } = useTranslation();
 
   return (
@@ -30,10 +31,10 @@ export function FlashCancelled({ partlyWritten, onRetry, onBack }: FlashCancelle
         </div>
 
         <div className="error-screen__buttons">
-          <button className="btn btn-secondary" onClick={onBack}>
+          <button className="btn btn-secondary" onClick={onBack} disabled={actionsDisabled}>
             {t('common.back')}
           </button>
-          <button className="btn btn-primary" onClick={onRetry}>
+          <button className="btn btn-primary" onClick={onRetry} disabled={actionsDisabled}>
             <RotateCcw size={16} />
             {t('flash.retry')}
           </button>

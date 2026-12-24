@@ -21,7 +21,7 @@ use crate::dev_scenarios::vdisk;
 use crate::dev_scenarios::{devices, flash_sim, presets, state, test_image, MODULE};
 use crate::devices::target::check_target;
 use crate::devices::BlockDevice;
-use crate::flash::{check_capacity, FlashState};
+use crate::flash::{check_capacity, FlashResult, FlashState};
 use crate::qdl::QdlDevice;
 use crate::utils::{app_cache_dir, autoconfig_temp_dir, ensure_regular_nonempty};
 use crate::{log_error, log_info, log_warn};
@@ -249,7 +249,7 @@ pub(crate) async fn intercept_flash(
     verify: bool,
     autoconfig: Option<&AutoconfigConfig>,
     flash_state: Arc<FlashState>,
-) -> Option<Result<(), String>> {
+) -> Option<Result<FlashResult, String>> {
     let routed = route_write(device_path)?;
     let result = async {
         let (device, block) = routed?;
@@ -291,7 +291,7 @@ pub(crate) async fn intercept_flash(
     .await;
 
     match &result {
-        Ok(()) => log_info!(MODULE, "Simulated flash completed: {}", device_path),
+        Ok(_) => log_info!(MODULE, "Simulated flash completed: {}", device_path),
         Err(e) => log_error!(MODULE, "Simulated flash failed for {}: {}", device_path, e),
     }
     Some(result)
@@ -302,7 +302,7 @@ async fn simulated_write(
     image_path: &Path,
     verify: bool,
     flash_state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     if device.vdisk {
         return vdisk_write(&device.id, image_path, verify, flash_state).await;
     }
@@ -367,7 +367,7 @@ async fn vdisk_write(
     image_path: &Path,
     verify: bool,
     flash_state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     let (file, path) = vdisk::open_in(&app_cache_dir(), id)?;
     let label = path.to_string_lossy().to_string();
     crate::flash::flash_to_vdisk(image_path, &label, file, flash_state, verify).await
@@ -379,7 +379,7 @@ async fn vdisk_write(
     _image_path: &Path,
     _verify: bool,
     _flash_state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     Err(dev::VDISK_UNSUPPORTED.to_string())
 }
 

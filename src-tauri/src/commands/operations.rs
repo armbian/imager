@@ -14,9 +14,11 @@ use crate::devices::target::TAG_NOT_FOUND;
 use crate::devices::{get_block_devices, select_flash_target, FlashTarget, TargetRefusal};
 use crate::download::download_image as do_download;
 use crate::flash::{
-    check_capacity, discard_saved_authorization, flash_image as do_flash, reject_simulated,
-    request_authorization, FlashState,
+    check_capacity, flash_image as do_flash, reject_simulated, request_authorization, FlashResult,
+    FlashState, SessionRefusal,
 };
+#[cfg(target_os = "macos")]
+use crate::flash::{claim_saved_authorization, SavedAuthorization};
 use crate::utils::{
     app_cache_dir, autoconfig_temp_dir, ensure_regular_nonempty, images_dir, validate_cache_path,
 };
@@ -176,15 +178,17 @@ pub async fn download_image(
 /// Start flashing an image to a device. With `autoconfig` Some, injects the Armbian first-boot preset
 /// into a per-flash copy (original never mutated) and flashes that; None flashes the original directly.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn flash_image(
     image_path: String,
     device_path: String,
     expected_size: u64,
     verify: bool,
     autoconfig: Option<AutoconfigConfig>,
+    operation_id: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<FlashResult, String> {
     log_info!(
         "operations",
         "Starting flash: {} -> {} (verify: {}, autoconfig: {})",
@@ -206,60 +210,67 @@ pub async fn flash_image(
     log_debug!("operations", "Verification enabled: {}", verify);
 
     let path = PathBuf::from(&image_path);
-    let flash_state = state.flash_state.clone();
+    #[cfg(target_os = "macos")]
+    let authorization = claim_saved_authorization(&device_path);
+    let registration = state
+        .flash_sessions
+        .register(operation_id)
+        .map_err(flash_not_started)?;
 
-    // One flash at a time: a cancelled one still unwinding keeps its cancel, and this one waits for it.
-    // The session also resets progress, so the frontend never latches onto the previous flash's state.
-    let session = match flash_state.begin_session().await {
-        Ok(session) => session,
-        Err(refusal) => {
-            discard_saved_authorization(refusal.generation());
-            log_error!("operations", "Flash not started: {}", refusal.message());
-            return Err(refusal.message());
+    // The worker keeps the session through cleanup even if the IPC caller disappears.
+    let result = tokio::spawn(async move {
+        let session = registration.acquire().await.map_err(flash_not_started)?;
+        #[cfg(target_os = "macos")]
+        let claimed_grant = authorization;
+        let flash_state = session.state();
+        flash_state.ensure_not_cancelled()?;
+
+        #[cfg(debug_assertions)]
+        if let Some(result) = super::dev_scenarios::intercept_flash(
+            &app,
+            &path,
+            &device_path,
+            expected_size,
+            verify,
+            autoconfig.as_ref(),
+            flash_state.clone(),
+        )
+        .await
+        {
+            return result;
         }
-    };
 
-    #[cfg(debug_assertions)]
-    if let Some(result) = super::dev_scenarios::intercept_flash(
-        &app,
-        &path,
-        &device_path,
-        expected_size,
-        verify,
-        autoconfig.as_ref(),
-        flash_state.clone(),
-    )
+        prepare_and_flash(
+            &app,
+            path,
+            &device_path,
+            expected_size,
+            verify,
+            autoconfig,
+            flash_state,
+            #[cfg(target_os = "macos")]
+            claimed_grant,
+        )
+        .await
+    })
     .await
-    {
-        return result;
-    }
-
-    let result = prepare_and_flash(
-        &app,
-        path,
-        &device_path,
-        expected_size,
-        verify,
-        autoconfig,
-        flash_state,
-    )
-    .await;
-    // The writer consumes the authorization; any earlier exit leaves it saved.
-    discard_saved_authorization(session.generation());
-    drop(session);
+    .map_err(|e| format!("Flash worker failed: {e}"))
+    .and_then(|result| result);
 
     match &result {
-        Ok(_) => {
-            log_info!("operations", "Flash completed successfully");
-        }
-        Err(e) => {
-            log_error!("operations", "Flash failed: {}", e);
-        }
+        Ok(_) => log_info!("operations", "Flash completed successfully"),
+        Err(e) => log_error!("operations", "Flash failed: {}", e),
     }
-
     result
 }
 
+fn flash_not_started(refusal: SessionRefusal) -> String {
+    let message = refusal.message();
+    log_error!("operations", "Flash not started: {}", message);
+    message
+}
+
+#[cfg_attr(target_os = "macos", allow(clippy::too_many_arguments))]
 async fn prepare_and_flash(
     app: &AppHandle,
     path: PathBuf,
@@ -268,7 +279,8 @@ async fn prepare_and_flash(
     verify: bool,
     autoconfig: Option<AutoconfigConfig>,
     flash_state: Arc<FlashState>,
-) -> Result<(), String> {
+    #[cfg(target_os = "macos")] authorization: Option<SavedAuthorization>,
+) -> Result<FlashResult, String> {
     let image_size = ensure_regular_nonempty(&path)?;
     let target = resolve_flash_target(app, device_path, expected_size).await?;
 
@@ -298,7 +310,15 @@ async fn prepare_and_flash(
         .as_ref()
         .map_or(path, |copy| copy.path().to_path_buf());
 
-    let result = do_flash(&flash_path, &target, flash_state, verify).await;
+    let result = do_flash(
+        &flash_path,
+        &target,
+        flash_state,
+        verify,
+        #[cfg(target_os = "macos")]
+        authorization,
+    )
+    .await;
     drop(working_copy);
     result
 }

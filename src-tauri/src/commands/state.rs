@@ -7,7 +7,7 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 
 use crate::download::DownloadState;
-use crate::flash::FlashState;
+use crate::flash::FlashSessions;
 use crate::images::{ApiBoardSummary, ApiVendor};
 
 /// Application state shared across all commands
@@ -17,7 +17,7 @@ pub struct AppState {
     /// Cached vendor list from the REST API
     pub vendors: Mutex<Option<Vec<ApiVendor>>>,
     pub download_state: Arc<DownloadState>,
-    pub flash_state: Arc<FlashState>,
+    pub(crate) flash_sessions: Arc<FlashSessions>,
 }
 
 impl Default for AppState {
@@ -26,7 +26,7 @@ impl Default for AppState {
             boards: Mutex::new(None),
             vendors: Mutex::new(None),
             download_state: Arc::new(DownloadState::new()),
-            flash_state: Arc::new(FlashState::new()),
+            flash_sessions: Arc::new(FlashSessions::default()),
         }
     }
 }

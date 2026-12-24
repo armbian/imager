@@ -3,6 +3,7 @@
 
 // Parse the backend's tagged error strings (e.g. [SHA_UNAVAILABLE]) and map them to i18n keys
 
+import type { BlockFlashResult } from '../types';
 import type { Translate, TranslateKey } from '../types/i18n';
 import { formatBytes, getErrorMessage } from './index';
 
@@ -11,6 +12,15 @@ const DEVICE_TOO_SMALL_PATTERN = /\[DEVICE_TOO_SMALL:(\d+):(\d+)\]/;
 const QDL_ERROR_TAG = '[QDL_ERROR]';
 /** Twin of autoconfig::TAG_NOT_ARMBIAN in src-tauri/src/autoconfig.rs */
 const AUTOCONFIG_NOT_ARMBIAN_TAG = '[AUTOCONFIG_NOT_ARMBIAN]';
+// Twins of the cancellation tags and verification error in Rust.
+const CANCELLED_TAG = '[CANCELLED]';
+const QDL_CANCELLED_TAG = '[QDL_CANCELLED]';
+const VERIFY_CANCELLED_ERROR = `${CANCELLED_TAG} Verification cancelled`;
+const GPT_RELOCATE_FAILED_TAG = '[GPT_RELOCATE_FAILED]';
+
+const FLASH_WARNING_KEYS: Record<NonNullable<BlockFlashResult['warning']>, string> = {
+  GPT_RELOCATE_SKIPPED: 'flash.successHintGptSkipped',
+};
 
 const DEVICE_ERROR_KEYS = {
   '[DEVICE_INVALID_PATH]': 'error.deviceInvalidPath',
@@ -24,8 +34,7 @@ const DEVICE_ERROR_KEYS = {
 
 /** Twins of TAG_SHA_MISMATCH (download.rs), TAG_VERIFY_* (flash/verify.rs), TAG_DECOMPRESS_FAILED (decompress.rs), TAG_CANCELLED and TAG_IMAGE_INVALID (utils/errors.rs) */
 const IMAGE_ERROR_KEYS = {
-  // Only an EDL flash keeps its screen after Cancel, so a cancelled download or decompress lands here
-  '[CANCELLED]': 'error.qdlCancelled',
+  [CANCELLED_TAG]: 'error.qdlCancelled',
   '[SHA_MISMATCH]': 'error.shaMismatch',
   '[VERIFY_MISMATCH]': 'error.verifyMismatch',
   '[VERIFY_READ_FAILED]': 'error.verifyReadFailed',
@@ -35,7 +44,7 @@ const IMAGE_ERROR_KEYS = {
 
 const QDL_ERROR_KEYS = {
   '[QDL_DISCONNECTED]': 'error.qdlDisconnected',
-  '[QDL_CANCELLED]': 'error.qdlCancelled',
+  [QDL_CANCELLED_TAG]: 'error.qdlCancelled',
   '[QDL_PERMISSION_DENIED]': 'error.qdlPermissionDenied',
   '[QDL_CONNECTION_FAILED]': 'error.qdlConnectionFailed',
   '[QDL_AUTOCONFIG_FAILED]': 'error.qdlAutoconfigFailed',
@@ -57,13 +66,30 @@ export function isDeviceRefusalError(error: string): boolean {
   return DEVICE_TOO_SMALL_PATTERN.test(error) || findTaggedKey(error, DEVICE_ERROR_KEYS) !== undefined;
 }
 
+export function isCancelledError(error: string): boolean {
+  return error.startsWith(CANCELLED_TAG) || error.startsWith(QDL_CANCELLED_TAG);
+}
+
+export function isVerifyCancelledError(error: string): boolean {
+  return error === VERIFY_CANCELLED_ERROR;
+}
+
+export function isGptRelocateFailedError(error: string): boolean {
+  return error.startsWith(GPT_RELOCATE_FAILED_TAG);
+}
+
+export function translateFlashWarning(warning: NonNullable<BlockFlashResult['warning']>, t: TranslateKey): string {
+  return t(FLASH_WARNING_KEYS[warning]);
+}
+
 /** i18n key of a tagged image error, for callers that fall back to their own message instead of the raw string */
 export function imageErrorKey(error: unknown): string | undefined {
   return findTaggedKey(getErrorMessage(error, ''), IMAGE_ERROR_KEYS);
 }
 
-/** Map tagged backend flash errors ([AUTOCONFIG_NOT_ARMBIAN], [DEVICE_*], [FLASH_BUSY], [WRITE_FAILED:offset], image checks, [QDL_*]) to translated messages */
 export function translateFlashError(error: string, t: Translate): string {
+  // A GPT error may quote a lower-level error tag in its detail.
+  if (isGptRelocateFailedError(error)) return t('error.gptRelocateFailed');
   // Block and QDL flashes both refuse a profile this way; the UFS path wraps it in [QDL_AUTOCONFIG_FAILED].
   if (error.includes(AUTOCONFIG_NOT_ARMBIAN_TAG)) return t('error.autoconfigNotArmbian');
   const tooSmall = error.match(DEVICE_TOO_SMALL_PATTERN);
