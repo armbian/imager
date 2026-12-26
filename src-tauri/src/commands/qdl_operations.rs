@@ -23,16 +23,8 @@ use crate::{log_error, log_info, log_warn};
 
 use super::state::AppState;
 
-/// Tag error codes so the frontend can map them to i18n keys.
 fn tag_join_error(e: tokio::task::JoinError) -> String {
-    let msg = e.to_string();
-    if msg.contains("Error sending data") || msg.contains("Error receiving data") {
-        qdl::TAG_QDL_DISCONNECTED.to_string()
-    } else if msg.contains("cancelled") || msg.contains("Interrupted") {
-        qdl::TAG_QDL_CANCELLED.to_string()
-    } else {
-        format!("{} {}", qdl::TAG_QDL_ERROR, msg)
-    }
+    format!("{} {e}", qdl::TAG_QDL_ERROR)
 }
 
 struct ExtractionCleanup(PathBuf);

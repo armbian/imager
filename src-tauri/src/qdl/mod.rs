@@ -8,6 +8,7 @@ pub mod boards;
 pub mod detect;
 pub mod extract;
 pub mod flash;
+pub mod link;
 pub mod loader;
 pub mod provision;
 pub mod registry;
@@ -28,11 +29,12 @@ pub const QDL_PATH_PREFIX: &str = "qdl://";
 
 pub const TAG_QDL_DEVICE_NOT_FOUND: &str = "[QDL_DEVICE_NOT_FOUND]";
 pub const TAG_QDL_MULTIPLE_DEVICES: &str = "[QDL_MULTIPLE_DEVICES]";
+pub const TAG_QDL_PERMISSION_DENIED: &str = "[QDL_PERMISSION_DENIED]";
+pub const TAG_QDL_CONNECTION_FAILED: &str = "[QDL_CONNECTION_FAILED]";
 pub const TAG_QDL_DISCONNECTED: &str = "[QDL_DISCONNECTED]";
-pub const TAG_QDL_CANCELLED: &str = "[QDL_CANCELLED]";
 pub const TAG_QDL_ERROR: &str = "[QDL_ERROR]";
 
-pub const QDL_CANCELLED_ERROR: &str = "QDL flash cancelled by user";
+pub const QDL_CANCELLED_ERROR: &str = "[QDL_CANCELLED] Flash cancelled by user";
 
 /// `FlashState.qdl.stage` values; twin of QDL_STAGE in src/config/constants.ts.
 pub const STAGE_CONNECTING: &str = "connecting";

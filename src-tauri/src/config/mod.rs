@@ -98,6 +98,9 @@ pub mod flash {
     /// Subdirectory of the QDL temp dir a TAR archive is extracted into
     pub const QDL_EXTRACT_DIR: &str = "qdl-extract";
 
+    /// USB read timeouts (10 s each in the qdl crate) before a board that owes an answer counts as lost: 120 s, as in Qualcomm's tools
+    pub const QDL_SILENT_READS: u32 = 12;
+
     /// Detail behind the [CANCELLED] tag a block-device flash returns once the user cancelled it
     pub const CANCELLED_ERROR: &str = "Flash cancelled";
 
