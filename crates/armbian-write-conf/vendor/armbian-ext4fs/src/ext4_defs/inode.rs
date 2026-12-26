@@ -417,7 +417,12 @@ impl Ext4Inode {
         }
     }
     #[allow(unused)]
-    pub fn get_inode_checksum(&mut self, inode_id: u32, super_block: &Ext4Superblock) -> u32 {
+    pub fn get_inode_checksum(
+        &mut self,
+        inode_id: u32,
+        super_block: &Ext4Superblock,
+        on_disk: &[u8],
+    ) -> u32 {
         let inode_size = super_block.inode_size();
 
         let orig_checksum = self.get_checksum(super_block);
@@ -438,7 +443,8 @@ impl Ext4Inode {
         checksum = ext4_crc32c(checksum, &ino_index.to_le_bytes(), 4);
         checksum = ext4_crc32c(checksum, &ino_gen.to_le_bytes(), 4);
 
-        let mut raw_data = [0u8; 0x100];
+        // The bytes past this struct hold in-inode xattrs, so they come from the disk.
+        let mut raw_data = on_disk[..inode_size as usize].to_vec();
         self.copy_to_slice(&mut raw_data);
 
         // inode checksum
@@ -453,9 +459,14 @@ impl Ext4Inode {
         checksum
     }
 
-    pub fn set_inode_checksum(&mut self, super_block: &Ext4Superblock, inode_id: u32) {
+    pub fn set_inode_checksum(
+        &mut self,
+        super_block: &Ext4Superblock,
+        inode_id: u32,
+        on_disk: &[u8],
+    ) {
         let inode_size = super_block.inode_size();
-        let checksum = self.get_inode_checksum(inode_id, super_block);
+        let checksum = self.get_inode_checksum(inode_id, super_block, on_disk);
 
         self.osd2.l_i_checksum_lo = ((checksum << 16) >> 16) as u16;
         if inode_size > 128 {

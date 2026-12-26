@@ -9,7 +9,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use armbian_write_conf::{
-    rootfs_has_regular_file, write_file_into_bare_ext4_image, write_file_into_image, WriteConfError,
+    rootfs_has_regular_file, write_entries_into_bare_ext4_image, write_entries_into_image, Entry,
+    WriteConfError,
 };
 use serde::Deserialize;
 
@@ -20,6 +21,11 @@ use crate::{log_error, log_info, log_warn};
 
 /// A profile was requested for a custom image without Armbian's first-login script (twin in errorUtils.ts).
 pub const TAG_NOT_ARMBIAN: &str = "[AUTOCONFIG_NOT_ARMBIAN]";
+
+fn preset_entry(preset: &str) -> Entry<'_> {
+    use config::autoconfig::{IMAGE_FILE_MODE, PRESET_PATH};
+    Entry::file(PRESET_PATH, preset.as_bytes(), IMAGE_FILE_MODE, 0, 0)
+}
 
 /// Login shell choices offered for the first user.
 #[derive(Debug, Clone, Deserialize)]
@@ -215,19 +221,13 @@ pub fn inject_into_image(
         image_path.display()
     );
 
-    match write_file_into_image(
-        image_path,
-        config::autoconfig::PRESET_PATH,
-        preset.as_bytes(),
-    ) {
+    match write_entries_into_image(image_path, &[preset_entry(&preset)]) {
         Ok(report) => {
             log_info!(
                 "autoconfig",
-                "Preset written to {} ({} scheme, {} bytes, validated: {})",
-                report.dest_path,
-                report.scheme,
-                report.bytes_written,
-                report.validated
+                "Preset written to {} ({} scheme)",
+                config::autoconfig::PRESET_PATH,
+                report.scheme
             );
             Ok(())
         }
@@ -253,19 +253,13 @@ pub fn inject_into_bare_ext4_image(
         image_path.display()
     );
 
-    match write_file_into_bare_ext4_image(
-        image_path,
-        config::autoconfig::PRESET_PATH,
-        preset.as_bytes(),
-    ) {
+    match write_entries_into_bare_ext4_image(image_path, &[preset_entry(&preset)]) {
         Ok(report) => {
             log_info!(
                 "autoconfig",
-                "Preset written to {} ({} scheme, {} bytes, validated: {})",
-                report.dest_path,
-                report.scheme,
-                report.bytes_written,
-                report.validated
+                "Preset written to {} ({} scheme)",
+                config::autoconfig::PRESET_PATH,
+                report.scheme
             );
             Ok(())
         }

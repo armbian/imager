@@ -77,10 +77,7 @@ fn zero_record_length_is_refused_untouched() {
 
     let error = common::bounded_write(&image, PRESET, CONTENT).unwrap_err();
 
-    assert!(
-        error.to_string().contains("Corrupt directory entry"),
-        "{error}"
-    );
+    assert!(error.to_string().contains("invalid checksum"), "{error}");
     assert!(std::fs::read(&image).unwrap() == before);
 }
 

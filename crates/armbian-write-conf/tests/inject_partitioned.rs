@@ -2,7 +2,9 @@ mod common;
 
 use std::path::Path;
 
-use armbian_write_conf::{write_file_into_image, WriteConfError};
+use armbian_write_conf::{
+    verify_image_ext4_layout, write_entries_into_image, Entry, WriteConfError, WriteEntriesReport,
+};
 use mkext4::{Meta, ROOT};
 use tempfile::tempdir;
 
@@ -38,13 +40,17 @@ fn mbr_image(path: &Path) {
     std::fs::write(path, disk).unwrap();
 }
 
+fn write_preset(image: &Path, content: &[u8]) -> Result<WriteEntriesReport, WriteConfError> {
+    write_entries_into_image(image, &[Entry::file(DEST, content, 0o600, 0, 0)])
+}
+
 #[test]
 fn preset_lands_in_a_partitioned_image() {
     let directory = tempdir().unwrap();
     let image = directory.path().join("disk.img");
     mbr_image(&image);
 
-    let report = write_file_into_image(&image, DEST, PRESET).unwrap();
+    let report = write_preset(&image, PRESET).unwrap();
 
     assert_eq!(report.scheme, "MBR");
     assert_eq!(report.partition_offset, PARTITION_OFFSET);
@@ -63,8 +69,8 @@ fn a_second_injection_replaces_the_preset() {
     mbr_image(&image);
     let longer = [PRESET, PRESET].concat();
 
-    write_file_into_image(&image, DEST, &longer).unwrap();
-    write_file_into_image(&image, DEST, PRESET).unwrap();
+    write_preset(&image, &longer).unwrap();
+    write_preset(&image, PRESET).unwrap();
 
     assert_eq!(common::read_back(&image, PARTITION_OFFSET, DEST), PRESET);
     common::assert_e2fsck_clean(&image, PARTITION_OFFSET);
@@ -85,7 +91,26 @@ fn a_broken_directory_away_from_the_preset_fails_validation() {
     disk[at + 2] ^= 0x20;
     std::fs::write(&image, disk).unwrap();
 
-    let err = write_file_into_image(&image, DEST, PRESET).unwrap_err();
+    let err = write_preset(&image, PRESET).unwrap_err();
     assert!(matches!(err, WriteConfError::ValidationFailed(_)), "{err}");
     assert!(!err.to_string().contains("PRESET"), "{err}");
+}
+
+#[test]
+fn a_filesystem_larger_than_its_partition_is_refused_untouched() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    mbr_image(&image);
+    let mut disk = std::fs::read(&image).unwrap();
+    let sectors = (PARTITION_SIZE / SECTOR) as u32 - 8;
+    disk[MBR_ENTRY + 12..MBR_ENTRY + 16].copy_from_slice(&sectors.to_le_bytes());
+    std::fs::write(&image, &disk).unwrap();
+
+    for err in [
+        verify_image_ext4_layout(&image).unwrap_err(),
+        write_preset(&image, PRESET).unwrap_err(),
+    ] {
+        assert!(matches!(err, WriteConfError::UnsupportedImage(_)), "{err}");
+    }
+    assert!(std::fs::read(&image).unwrap() == disk);
 }
