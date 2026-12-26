@@ -89,12 +89,7 @@ export async function deleteDecompressedCustomImage(imagePath: string): Promise<
   return invoke('delete_decompressed_custom_image', { imagePath });
 }
 
-/** Detect board info from an Armbian image filename, or null if no match */
-export async function detectBoardFromFilename(filename: string): Promise<BoardInfo | null> {
-  return invoke('detect_board_from_filename', { filename });
-}
-
-/** Classify a picked custom image in one call: matched board, QDL TAR flag, and UFS build slug */
+/** Classify a picked or cached image in one call: matched board, QDL TAR flag, and UFS build slug */
 export async function classifyCustomImage(path: string): Promise<CustomImageClassification> {
   return invoke('classify_custom_image', { path });
 }

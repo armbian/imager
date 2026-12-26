@@ -91,6 +91,9 @@ jobs:
       - name: TypeScript type check
         run: npx tsc --noEmit -p tsconfig.app.json
 
+      - name: Run frontend tests
+        run: npm test
+
       - name: Check locale parity
         run: node scripts/locales/check-parity.mjs
 

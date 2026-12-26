@@ -26,4 +26,14 @@ pub use macos::get_block_devices;
 pub use linux::get_block_devices;
 
 #[cfg(target_os = "windows")]
+pub(crate) use target::{device_in_use_error, TAG_READ_ONLY};
+#[cfg(target_os = "windows")]
+pub(crate) use types::{
+    clear_read_only_partitions, parse_disk_geometry_ex, DiskExtent, DRIVE_LAYOUT_HEADER_SIZE,
+    PARTITION_ENTRY_SIZE,
+};
+
+#[cfg(target_os = "windows")]
 pub use windows::get_block_devices;
+#[cfg(target_os = "windows")]
+pub(crate) use windows::{disk_number_of, opened_disk_is_write_protected, volume_extents};

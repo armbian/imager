@@ -4,12 +4,41 @@
 import type { BlockDevice, QdlDevice } from '../types';
 import type { DeviceType } from '../config/constants';
 
-/** Check if device lists are different (by comparing paths and sizes). */
 export function devicesChanged(prev: BlockDevice[] | null, next: BlockDevice[]): boolean {
-  if (!prev) return true;
-  if (prev.length !== next.length) return true;
-  const prevKeys = new Set(prev.map((d) => `${d.path}:${d.size}`));
-  return next.some((d) => !prevKeys.has(`${d.path}:${d.size}`));
+  if (!prev || prev.length !== next.length) return true;
+  const prevByPath = new Map(prev.map((device) => [device.path, device]));
+  return next.some((device) => {
+    const previous = prevByPath.get(device.path);
+    return !previous || previous.size !== device.size ||
+      Boolean(previous.is_read_only) !== Boolean(device.is_read_only) ||
+      previous.is_system !== device.is_system;
+  });
+}
+
+export async function getDeviceSelectionError(
+  selected: BlockDevice,
+  current: BlockDevice | undefined,
+  getAllowSystemDevices: () => Promise<boolean>,
+  edl: boolean,
+) {
+  if (!current || current.path !== selected.path) {
+    return edl ? 'error.qdlDeviceNotFound' : 'error.deviceNotFound';
+  }
+  if (current.size !== selected.size) return 'error.deviceChanged';
+  if (current.is_read_only) return 'error.deviceReadOnly';
+  if (current.is_system && !(await getAllowSystemDevices().catch(() => false))) {
+    return 'error.deviceSystemBlocked';
+  }
+  if (current.is_system !== selected.is_system) return 'error.deviceChanged';
+  return null;
+}
+
+export type DeviceSelectionError = NonNullable<Awaited<ReturnType<typeof getDeviceSelectionError>>>;
+
+export function consumeDeviceSelection(selection: { current: BlockDevice | null }, device: BlockDevice): boolean {
+  if (selection.current !== device) return false;
+  selection.current = null;
+  return true;
 }
 
 /** Sort devices: system first, then by size descending. */

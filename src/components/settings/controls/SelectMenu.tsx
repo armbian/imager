@@ -25,11 +25,13 @@ interface SelectMenuProps<T extends string> {
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
   ariaLabel: string;
+  describedBy?: string;
   searchable?: boolean;
   searchPlaceholder?: string;
   /** Trigger width in px; the menu opens at least UI.SELECT_MENU.MIN_WIDTH wide. */
   width?: number;
   disabled?: boolean;
+  invalid?: boolean;
 }
 
 function Lead({ option }: { option: SelectOption<string> }) {
@@ -56,10 +58,12 @@ export function SelectMenu<T extends string>({
   options,
   onChange,
   ariaLabel,
+  describedBy,
   searchable = false,
   searchPlaceholder,
   width,
   disabled = false,
+  invalid = false,
 }: SelectMenuProps<T>) {
   const { t } = useTranslation();
   const listId = useId();
@@ -128,17 +132,19 @@ export function SelectMenu<T extends string>({
       <button
         ref={triggerRef}
         type="button"
-        className={`set-select${open ? ' is-open' : ''}`}
+        className={`set-select${open ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}
         style={width ? ({ '--select-w': `${width}px` } as CSSProperties) : undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onTriggerKey}
       >
         {selected && <Lead option={selected} />}
-        <span className="set-select__value">{selected?.label}</span>
+        <span className="set-select__value">{selected?.label ?? value}</span>
         {selected?.badge && <CodeBadge>{selected.badge}</CodeBadge>}
         <ChevronDown size={16} className="set-select__chevron" aria-hidden="true" />
       </button>

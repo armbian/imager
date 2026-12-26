@@ -260,9 +260,21 @@ armbian-imager/
 │   │   │
 │   │   ├── devices/                 # Platform-specific device detection
 │   │   │   ├── types.rs             # BlockDevice struct, normalize_bus_type, detect_sd
-│   │   │   ├── linux.rs             # lsblk JSON + sysfs read-only check
-│   │   │   ├── macos.rs             # DiskArbitration framework (~50ms, APFS filtering)
-│   │   │   └── windows.rs           # Win32 IOCTL (PhysicalDrive0-31)
+│   │   │   ├── linux/
+│   │   │   │   ├── mod.rs           # Disk scan (lsblk JSON)
+│   │   │   │   ├── disk.rs          # One lsblk entry + sysfs read-only check
+│   │   │   │   └── system.rs        # Disks of the running system
+│   │   │   ├── macos/
+│   │   │   │   ├── mod.rs           # Disk scan (DiskArbitration, ~50ms)
+│   │   │   │   ├── disk.rs          # One disk, APFS and virtual disks filtered
+│   │   │   │   ├── bindings.rs      # FFI bindings
+│   │   │   │   └── system.rs        # Disk of the running system
+│   │   │   └── windows/
+│   │   │       ├── mod.rs           # Disk scan (PhysicalDrive0-31)
+│   │   │       ├── disk.rs          # Model, bus and write protection of one disk
+│   │   │       ├── emmc.rs          # SD card or eMMC
+│   │   │       ├── system.rs        # Disks of the running system
+│   │   │       └── volumes.rs       # Drive letters and volume extents
 │   │   │
 │   │   ├── flash/                   # Platform-specific flash operations
 │   │   │   ├── verify.rs            # Shared byte-by-byte verification
@@ -273,7 +285,10 @@ armbian-imager/
 │   │   │   │   ├── writer.rs        # authopen + /dev/rdisk raw writes
 │   │   │   │   ├── authorization.rs # Security.framework + Touch ID
 │   │   │   │   └── bindings.rs      # FFI bindings
-│   │   │   └── windows.rs           # Win32 volume lock + DeviceIoControl
+│   │   │   └── windows/
+│   │   │       ├── writer.rs        # Raw write + DeviceIoControl
+│   │   │       ├── partitions.rs    # Read-only mark left by bootable ISOs
+│   │   │       └── volumes.rs       # Volume lock and dismount
 │   │   │
 │   │   ├── images/                  # API data parsing
 │   │   │   ├── models.rs            # BoardInfo, ImageInfo structs

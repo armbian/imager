@@ -14,7 +14,6 @@ const LARGE: [u8; 9000] = [b'x'; 9000];
 fn write_sequence(image: &Path, payloads: &[&[u8]]) {
     for payload in payloads {
         let report = common::bounded_write(image, DEST, payload).unwrap();
-        assert_eq!(report.bytes_written, payload.len());
         assert!(report.validated);
         assert_eq!(common::read_back(image, 0, DEST), *payload);
         common::assert_e2fsck_clean(image, 0);

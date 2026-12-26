@@ -231,7 +231,7 @@ export interface CustomImageInfo {
   size: number;
 }
 
-/** One-shot classification of a picked custom image (board + QDL TAR + UFS build slug + profiles) */
+/** One-shot classification of a picked or cached image (board + QDL TAR + UFS build slug + profiles) */
 export interface CustomImageClassification {
   board: BoardInfo | null;
   is_qdl: boolean;
@@ -339,14 +339,6 @@ export interface AutoconfigProfile {
 export interface ProfileBoard {
   slug: string;
   name: string;
-}
-
-export type AutoconfigProfileChangeAction = 'created' | 'updated' | 'deleted';
-
-/** Detail carried by the EVENTS.PROFILES_CHANGED CustomEvent */
-export interface AutoconfigProfilesChangedDetail {
-  id: string;
-  action: AutoconfigProfileChangeAction;
 }
 
 export type SettingsView = 'general' | 'writing' | 'profiles' | 'downloads' | 'about';

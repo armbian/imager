@@ -15,15 +15,19 @@ import {
   Layers,
   FolderOpen,
   FileCog,
+  KeyRound,
 } from 'lucide-react';
 import { UI, FLASH_PREP_STAGE } from '../../config';
+import type { FlashPrepStage } from '../../types';
 
 export type FlashStage =
   | 'authorizing'
   | 'downloading'
   | 'verifying_sha'
   | 'decompressing'
-  | 'extracting'
+  | 'preparing'
+  | typeof FLASH_PREP_STAGE.EXTRACTING
+  | typeof FLASH_PREP_STAGE.FETCHING_KEYS
   | typeof FLASH_PREP_STAGE.APPLYING_PROFILE
   | 'qdl_sahara'
   | 'qdl_firehose'
@@ -48,8 +52,12 @@ export function FlashStageIcon({ stage, size = UI.ICON_SIZE.FLASH_STAGE }: Flash
       return <ShieldCheck size={size} className="stage-icon verifying-sha" />;
     case 'decompressing':
       return <Archive size={size} className="stage-icon decompressing" />;
-    case 'extracting':
+    case 'preparing':
+      return <FileCog size={size} className="stage-icon decompressing" />;
+    case FLASH_PREP_STAGE.EXTRACTING:
       return <FolderOpen size={size} className="stage-icon decompressing" />;
+    case FLASH_PREP_STAGE.FETCHING_KEYS:
+      return <KeyRound size={size} className="stage-icon decompressing" />;
     case FLASH_PREP_STAGE.APPLYING_PROFILE:
       return <FileCog size={size} className="stage-icon decompressing" />;
     case 'qdl_sahara':
@@ -80,8 +88,12 @@ export function getStageKey(stage: FlashStage): string {
       return 'flash.verifyingSha';
     case 'decompressing':
       return 'flash.decompressing';
-    case 'extracting':
+    case 'preparing':
+      return 'flash.preparingImage';
+    case FLASH_PREP_STAGE.EXTRACTING:
       return 'flash.extracting';
+    case FLASH_PREP_STAGE.FETCHING_KEYS:
+      return 'flash.fetchingKeys';
     case FLASH_PREP_STAGE.APPLYING_PROFILE:
       return 'flash.applyingProfile';
     case 'qdl_sahara':
@@ -101,6 +113,11 @@ export function getStageKey(stage: FlashStage): string {
   }
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
+export function prepScreenStage(prep: FlashPrepStage): FlashStage {
+  return prep === FLASH_PREP_STAGE.COPYING ? 'preparing' : prep;
+}
+
 /** Macro phases shown as progress dots: Download · Prepare · Write · Verify. */
 export type FlashPhase = 'download' | 'prepare' | 'write' | 'verify';
 
@@ -116,7 +133,9 @@ export function stagePhase(stage: FlashStage): FlashPhase | null {
     case 'verifying_sha':
       return 'download';
     case 'decompressing':
-    case 'extracting':
+    case 'preparing':
+    case FLASH_PREP_STAGE.EXTRACTING:
+    case FLASH_PREP_STAGE.FETCHING_KEYS:
     case FLASH_PREP_STAGE.APPLYING_PROFILE:
       return 'prepare';
     case 'qdl_sahara':
@@ -135,7 +154,8 @@ export function stagePhase(stage: FlashStage): FlashPhase | null {
 
 /** Stages shown with an indeterminate (breathing) bar instead of a percentage. */
 const INDETERMINATE_STAGES: FlashStage[] = [
-  'decompressing', 'verifying_sha', 'extracting', FLASH_PREP_STAGE.APPLYING_PROFILE, 'qdl_sahara',
+  'decompressing', 'verifying_sha', 'preparing', FLASH_PREP_STAGE.EXTRACTING,
+  FLASH_PREP_STAGE.FETCHING_KEYS, FLASH_PREP_STAGE.APPLYING_PROFILE, 'qdl_sahara',
 ];
 
 /** True when a stage has no meaningful percentage and uses the indeterminate bar. */

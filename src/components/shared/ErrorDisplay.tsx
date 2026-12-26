@@ -90,8 +90,8 @@ export function ErrorDisplay({ error, onRetry, onCancel, compact = false }: Erro
         {(onRetry || onCancel) && (
           <div className="error-screen__buttons">
             {onCancel && (
-              <button className="btn btn-secondary" onClick={onCancel}>
-                {t('flash.cancel')}
+              <button className={`btn ${onRetry ? 'btn-secondary' : 'btn-primary'}`} onClick={onCancel}>
+                {t(onRetry ? 'flash.cancel' : 'common.back')}
               </button>
             )}
             {onRetry && (

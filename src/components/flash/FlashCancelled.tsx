@@ -30,13 +30,15 @@ export function FlashCancelled({ partlyWritten, onRetry, onBack }: FlashCancelle
         </div>
 
         <div className="error-screen__buttons">
-          <button className="btn btn-secondary" onClick={onBack}>
+          <button className={`btn ${partlyWritten ? 'btn-primary' : 'btn-secondary'}`} onClick={onBack}>
             {t('common.back')}
           </button>
-          <button className="btn btn-primary" onClick={onRetry}>
-            <RotateCcw size={16} />
-            {t('flash.retry')}
-          </button>
+          {!partlyWritten && (
+            <button className="btn btn-primary" onClick={onRetry}>
+              <RotateCcw size={16} />
+              {t('flash.retry')}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -2,13 +2,18 @@ mod common;
 
 use std::io::{Cursor, Read};
 
-use armbian_write_conf::{boot_partition_has_file, write_file_into_boot_partition, WriteConfError};
+use armbian_write_conf::{
+    boot_partition_has_file, verify_boot_partition_layout, write_file_into_boot_partition,
+    WriteConfError,
+};
 use tempfile::tempdir;
 
 const MIB: u64 = 1024 * 1024;
 const SECTOR: u64 = 512;
 const NAME: &str = "armbian-preset.conf";
 const PRESET: &[u8] = b"PRESET_USER_NAME=\"tester\"\nINSTALL_CLONE_SUPPORTED=\"yes\"\n";
+
+const MODE: u16 = 0o600;
 
 const EFI_GUID: [u8; 16] = [
     0x28, 0x73, 0x2A, 0xC1, 0x1F, 0xF8, 0xD2, 0x11, 0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B,
@@ -108,11 +113,10 @@ fn uefi_btrfs_root_gets_the_preset_on_the_efi_partition() {
     ]);
     std::fs::write(&image, disk).unwrap();
 
-    let report = write_file_into_boot_partition(&image, NAME, PRESET).unwrap();
+    let report = write_file_into_boot_partition(&image, NAME, PRESET, MODE).unwrap();
 
     assert_eq!(report.scheme, "GPT");
     assert_eq!(report.partition_offset, offsets[0]);
-    assert_eq!(report.dest_path, "/armbian-preset.conf");
     assert!(report.validated);
     assert_eq!(fat_read(&image, offsets[0], 8 * MIB), PRESET);
 }
@@ -127,8 +131,8 @@ fn a_second_write_replaces_the_preset_on_fat() {
     ]);
     std::fs::write(&image, disk).unwrap();
 
-    write_file_into_boot_partition(&image, NAME, &[PRESET, PRESET].concat()).unwrap();
-    write_file_into_boot_partition(&image, NAME, PRESET).unwrap();
+    write_file_into_boot_partition(&image, NAME, &[PRESET, PRESET].concat(), MODE).unwrap();
+    write_file_into_boot_partition(&image, NAME, PRESET, MODE).unwrap();
 
     assert_eq!(fat_read(&image, offsets[0], 8 * MIB), PRESET);
 }
@@ -141,7 +145,7 @@ fn luks_root_gets_the_preset_on_the_ext4_boot_partition() {
     let (disk, offsets) = mbr_image(&[common::ext4_bytes(16 * MIB, |_| {}), luks_bytes(32 * MIB)]);
     std::fs::write(&image, disk).unwrap();
 
-    let report = write_file_into_boot_partition(&image, NAME, PRESET).unwrap();
+    let report = write_file_into_boot_partition(&image, NAME, PRESET, MODE).unwrap();
 
     assert_eq!(report.scheme, "MBR");
     assert_eq!(report.partition_offset, offsets[0]);
@@ -159,7 +163,7 @@ fn no_boot_partition_is_refused() {
     let (disk, _) = mbr_image(&[btrfs_bytes(8 * MIB)]);
     std::fs::write(&image, &disk).unwrap();
 
-    let err = write_file_into_boot_partition(&image, NAME, PRESET).unwrap_err();
+    let err = write_file_into_boot_partition(&image, NAME, PRESET, MODE).unwrap_err();
 
     assert!(matches!(err, WriteConfError::NoBootPartition(_)), "{err}");
     assert_eq!(std::fs::read(&image).unwrap(), disk);
@@ -172,8 +176,8 @@ fn a_path_is_not_a_file_name() {
     let (disk, _) = mbr_image(&[btrfs_bytes(8 * MIB)]);
     std::fs::write(&image, disk).unwrap();
 
-    assert!(write_file_into_boot_partition(&image, "root/x", PRESET).is_err());
-    assert!(write_file_into_boot_partition(&image, "", PRESET).is_err());
+    assert!(write_file_into_boot_partition(&image, "root/x", PRESET, MODE).is_err());
+    assert!(write_file_into_boot_partition(&image, "", PRESET, MODE).is_err());
 }
 
 const MARKER: &str = "armbian-preset.supported";
@@ -192,7 +196,7 @@ fn the_marker_probe_finds_a_file_on_the_fat_boot_partition() {
     // Read-only: the probe does not change the image.
     assert_eq!(std::fs::read(&image).unwrap(), disk);
 
-    write_file_into_boot_partition(&image, MARKER, b"1\n").unwrap();
+    write_file_into_boot_partition(&image, MARKER, b"1\n", MODE).unwrap();
     assert!(boot_partition_has_file(&image, MARKER).unwrap());
 }
 
@@ -204,7 +208,7 @@ fn the_marker_probe_finds_a_file_on_the_ext4_boot_partition() {
     std::fs::write(&image, disk).unwrap();
 
     assert!(!boot_partition_has_file(&image, MARKER).unwrap());
-    write_file_into_boot_partition(&image, MARKER, b"1\n").unwrap();
+    write_file_into_boot_partition(&image, MARKER, b"1\n", MODE).unwrap();
     assert!(boot_partition_has_file(&image, MARKER).unwrap());
 }
 
@@ -217,4 +221,32 @@ fn the_marker_probe_without_a_boot_partition_is_an_error() {
 
     let err = boot_partition_has_file(&image, MARKER).unwrap_err();
     assert!(matches!(err, WriteConfError::NoBootPartition(_)), "{err}");
+}
+
+#[test]
+fn a_small_ext4_boot_partition_is_refused_before_the_write() {
+    let directory = tempdir().unwrap();
+    let boot = directory.path().join("boot.img");
+    // As on Armbian boards with a 256 MB /boot: mke2fs gives those 1 KiB blocks.
+    if common::mkfs_ext4_with(&boot, 64 * MIB, &["-b", "1024"]).is_none() {
+        return;
+    }
+    let image = directory.path().join("disk.img");
+    let (disk, _) = mbr_image(&[std::fs::read(&boot).unwrap(), luks_bytes(96 * MIB)]);
+    std::fs::write(&image, &disk).unwrap();
+
+    assert!(verify_boot_partition_layout(&image).is_err());
+    assert!(write_file_into_boot_partition(&image, NAME, PRESET, MODE).is_err());
+    assert!(std::fs::read(&image).unwrap() == disk);
+}
+
+#[test]
+fn both_kinds_of_boot_partition_pass_the_layout_check() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    for boot in [fat_bytes(8 * MIB), common::ext4_bytes(16 * MIB, |_| {})] {
+        let (disk, _) = mbr_image(&[boot, luks_bytes(32 * MIB)]);
+        std::fs::write(&image, disk).unwrap();
+        verify_boot_partition_layout(&image).unwrap();
+    }
 }

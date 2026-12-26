@@ -47,6 +47,7 @@ export function FlashProgress({
     phases,
     progress,
     error,
+    retryHelps,
     showShaWarning,
     verifyAborted,
     cancelledAfterWrite,
@@ -156,11 +157,8 @@ export function FlashProgress({
               </div>
             </div>
 
-            <div className="flash-progress">
-              <div
-                className={`flash-progress__head${isComplete ? ' is-done' : ''}`}
-                key={stage}
-              >
+            <div className="flash-progress" role="status">
+              <div className={`flash-progress__head${isComplete ? ' is-done' : ''}`} key={stage}>
                 <FlashStageIcon stage={stage} />
                 <span className={`flash-progress__label${isComplete ? ' is-done' : ''}`}>
                   {t(getStageKey(stage))}
@@ -211,7 +209,7 @@ export function FlashProgress({
         // Failure: full-screen two-column error layout (hero + diagnosis + remedy).
         <ErrorDisplay
           error={error || ''}
-          onRetry={handleRetry}
+          onRetry={retryHelps ? handleRetry : undefined}
           onCancel={handleBack}
         />
       ) : isCancelled ? (
