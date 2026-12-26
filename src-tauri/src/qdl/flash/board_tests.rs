@@ -221,7 +221,7 @@ fn program_with(
     let stop = device.rw.stop.clone();
     let progress = state.clone();
     let len = 4 * BLOCK;
-    let mut reader = ImageReader::new(reader, state.clone(), stop, move |sent| {
+    let mut reader = ImageReader::new(reader, len as u64, state.clone(), stop, move |sent| {
         if cancel_at == Some(sent) {
             progress.is_cancelled.store(true, Ordering::SeqCst);
         }
@@ -286,6 +286,51 @@ fn an_unreadable_image_stops_before_its_block_is_sent() {
     assert!(message.contains(TAG_QDL_ERROR) && message.contains("bad sector"));
     assert_eq!(seen.data, vec![7; BLOCK]);
     assert_eq!(seen.commands, ["program"]);
+}
+
+#[test]
+fn an_image_that_became_shorter_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let image = dir.path().join("image.img");
+    fs::write(&image, vec![7; BLOCK]).unwrap();
+    let (mut device, seen) = board(Trouble::None);
+    let state = Arc::new(FlashState::new());
+    let shorter = write_ufs_image(&mut device, &image, 2 * BLOCK as u64, &state).unwrap_err();
+    assert!(shorter.contains(TAG_QDL_ERROR) && shorter.contains("shorter"));
+    assert_eq!(seen.lock().unwrap().data.len(), BLOCK);
+}
+
+#[test]
+fn an_empty_partition_file_is_skipped_and_a_broken_entry_refused() {
+    let read = |len: Option<usize>, sectors: u32, offset: u32| {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("rootfs"), [7]).unwrap();
+        if let Some(len) = len {
+            fs::write(dir.path().join("boot"), vec![7; len]).unwrap();
+        }
+        let xml = format!(
+            r#"<data><program label="boot" filename="boot" num_partition_sectors="{sectors}" file_sector_offset="{offset}"/>
+            <program label="rootfs" filename="rootfs" num_partition_sectors="1"/></data>"#
+        );
+        fs::write(dir.path().join(RAWPROGRAM_XML), xml).unwrap();
+        TarProgram::read(dir.path(), dir.path())
+    };
+    for (len, sectors, offset) in [(None, 4, 0), (Some(1024), 4, 2), (Some(1024), 0, 0)] {
+        let refused = read(len, sectors, offset).err().unwrap();
+        assert!(refused.contains(TAG_IMAGE_INVALID), "{refused}");
+    }
+    assert!(read(Some(0), 4, 0).unwrap().entries[0].file.is_none());
+    assert!(read(Some(1025), 4, 2).unwrap().entries[0].file.is_some());
+}
+
+#[test]
+fn an_archive_with_only_empty_files_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("boot"), []).unwrap();
+    let xml = r#"<data><program filename="boot" num_partition_sectors="4"/></data>"#;
+    fs::write(dir.path().join(RAWPROGRAM_XML), xml).unwrap();
+    let refused = TarProgram::read(dir.path(), dir.path()).err().unwrap();
+    assert!(refused.contains(TAG_IMAGE_INVALID), "{refused}");
 }
 
 #[test]
