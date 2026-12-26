@@ -250,3 +250,61 @@ fn both_kinds_of_boot_partition_pass_the_layout_check() {
         verify_boot_partition_layout(&image).unwrap();
     }
 }
+
+#[test]
+fn a_damaged_ext4_rootfs_does_not_count_as_another_filesystem() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let mut root = common::ext4_bytes(32 * MIB, |_| {});
+    root[0x438..0x43a].fill(0);
+    let (disk, _) = mbr_image(&[fat_bytes(8 * MIB), root]);
+    std::fs::write(&image, &disk).unwrap();
+
+    assert!(boot_partition_has_file(&image, MARKER).is_err());
+    assert!(write_file_into_boot_partition(&image, NAME, PRESET, MODE).is_err());
+    assert!(std::fs::read(&image).unwrap() == disk);
+}
+
+#[test]
+fn a_full_fat_partition_is_refused_before_the_write() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let mut fat = Cursor::new(fat_bytes(8 * MIB));
+    {
+        let fs = fatfs::FileSystem::new(&mut fat, fatfs::FsOptions::new()).unwrap();
+        let stats = fs.stats().unwrap();
+        let free = stats.free_clusters() as usize * stats.cluster_size() as usize;
+        let mut filler = fs.root_dir().create_file("filler").unwrap();
+        std::io::Write::write_all(&mut filler, &vec![1; free]).unwrap();
+    }
+    let (disk, _) = mbr_image(&[fat.into_inner(), luks_bytes(32 * MIB)]);
+    std::fs::write(&image, disk).unwrap();
+
+    assert!(verify_boot_partition_layout(&image).is_err());
+}
+
+#[test]
+fn a_looping_fat_directory_ends_with_an_error() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let mut cur = Cursor::new(vec![0u8; 64 * MIB as usize]);
+    let options = fatfs::FormatVolumeOptions::new()
+        .fat_type(fatfs::FatType::Fat32)
+        .bytes_per_cluster(512);
+    fatfs::format_volume(&mut cur, options).unwrap();
+    let mut fat = cur.into_inner();
+    let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize;
+    let reserved = u16::from_le_bytes([fat[14], fat[15]]) as usize * 512;
+    let (fat_len, root) = (word(&fat, 36) * 512, word(&fat, 44));
+    // Only deleted entries, and the one cluster of the directory points at itself.
+    let data = reserved + fat[16] as usize * fat_len + (root - 2) * 512;
+    fat[data..data + 512].fill(0xe5);
+    for copy in 0..fat[16] as usize {
+        let entry = reserved + copy * fat_len + root * 4;
+        fat[entry..entry + 4].copy_from_slice(&(root as u32).to_le_bytes());
+    }
+    let (disk, _) = mbr_image(&[fat, luks_bytes(96 * MIB)]);
+    std::fs::write(&image, disk).unwrap();
+
+    assert!(boot_partition_has_file(&image, MARKER).is_err());
+}

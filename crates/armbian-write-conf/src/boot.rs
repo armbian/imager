@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
-//! Fallback for images whose rootfs cannot be written (btrfs, LUKS): write the file to the
-//! boot partition instead. Armbian boot partitions are FAT or ext4: /boot, /boot/efi or
-//! /boot/firmware. The image picks the file up from there at first boot.
+//! For a rootfs that cannot be written: the file goes to the FAT or ext4 boot partition, read at first boot.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -11,6 +9,12 @@ use std::path::Path;
 
 use crate::detect::{self, RootfsPartition};
 use crate::{entries, validate, Entry, WriteConfError, WriteEntriesReport};
+
+/// Room a preset needs, with its SSH keys.
+const FAT_FREE_MIN: u64 = 128 * 1024;
+/// Read limit of one mount: both FATs at the smallest cluster size are at most 1/64 of the partition.
+const FAT_READ_SHARE: u64 = 64;
+const FAT_READ_BASE: u64 = 4 * 1024 * 1024;
 
 /// The partition that gets the file: the first FAT or ext4 one that is not the rootfs.
 struct BootPartition {
@@ -20,12 +24,15 @@ struct BootPartition {
 
 fn find(image_path: &Path) -> Result<BootPartition, WriteConfError> {
     let (scheme, parts) = detect::partitions(image_path)?;
-    let root = detect::locate_rootfs(image_path)
-        .ok()
-        .map(|(offset, _)| offset);
+    let (root, _) = detect::locate_rootfs(image_path)?;
+    if !detect::is_foreign_rootfs(image_path, root) {
+        return Err(WriteConfError::NoExt4Rootfs(
+            "the rootfs is neither ext4 nor btrfs, f2fs, LUKS or an ISO".into(),
+        ));
+    }
     parts
         .into_iter()
-        .filter(|(offset, _)| Some(*offset) != root)
+        .filter(|(offset, _)| *offset != root)
         .find_map(|(offset, len)| {
             let fat = detect::is_fat(image_path, offset);
             (fat || detect::verify_ext4(image_path, offset).is_ok()).then_some(BootPartition {
@@ -42,8 +49,7 @@ fn find(image_path: &Path) -> Result<BootPartition, WriteConfError> {
         })
 }
 
-/// Write `content` to `name` at the top of the boot partition, then validate read-only.
-/// `name` is a plain file name, without a directory; on ext4 the file gets `mode` and belongs to root.
+/// Writes the plain file `name` at the top of the partition and validates it; FAT ignores `mode`.
 pub fn write_file_into_boot_partition(
     image_path: &Path,
     name: &str,
@@ -88,13 +94,20 @@ pub fn write_file_into_boot_partition(
 pub fn verify_boot_partition_layout(image_path: &Path) -> Result<(), WriteConfError> {
     let boot = find(image_path)?;
     if boot.fat {
-        return open_fat(File::open(image_path)?, &boot.window).map(drop);
+        let fs = open_fat(File::open(image_path)?, &boot.window)?;
+        let stats = fs.stats().map_err(|e| fat_error("free space", e))?;
+        let free = u64::from(stats.free_clusters()) * u64::from(stats.cluster_size());
+        if free < FAT_FREE_MIN {
+            return Err(WriteConfError::UnsupportedImage(
+                "the boot partition is full".into(),
+            ));
+        }
+        return Ok(());
     }
     detect::verify_partition_ext4_layout(image_path, &boot.window)
 }
 
-/// Whether `name` is a file at the top of the boot partition that
-/// [`write_file_into_boot_partition`] writes to. Read-only.
+/// Looks on the same partition that [`write_file_into_boot_partition`] writes to. Read-only.
 pub fn boot_partition_has_file(image_path: &Path, name: &str) -> Result<bool, WriteConfError> {
     let boot = find(image_path)?;
     if !boot.fat {
@@ -180,6 +193,8 @@ struct Window {
     base: u64,
     len: u64,
     pos: u64,
+    /// fatfs follows a looping cluster chain forever, so the bytes it may read are counted.
+    reads_left: u64,
 }
 
 impl Window {
@@ -189,6 +204,7 @@ impl Window {
             base,
             len,
             pos: 0,
+            reads_left: len / FAT_READ_SHARE + FAT_READ_BASE,
         }
     }
 
@@ -206,6 +222,9 @@ impl Read for Window {
         }
         self.file.seek(SeekFrom::Start(self.base + self.pos))?;
         let n = self.file.read(&mut buf[..n])?;
+        self.reads_left = self.reads_left.checked_sub(n as u64).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "a cluster chain has no end")
+        })?;
         self.pos += n as u64;
         Ok(n)
     }
