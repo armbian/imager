@@ -339,14 +339,6 @@ export interface ProfileBoard {
   name: string;
 }
 
-export type AutoconfigProfileChangeAction = 'created' | 'updated' | 'deleted';
-
-/** Detail carried by the EVENTS.PROFILES_CHANGED CustomEvent */
-export interface AutoconfigProfilesChangedDetail {
-  id: string;
-  action: AutoconfigProfileChangeAction;
-}
-
 export type SettingsView = 'general' | 'writing' | 'profiles' | 'downloads' | 'about';
 
 /** Resolves true when it is OK to leave the current settings view */

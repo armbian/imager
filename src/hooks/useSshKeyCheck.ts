@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { AUTOCONFIG } from '../config';
+import { isValidSshKeyLink, trimProfileValue } from '../config/autoconfig';
 import { getErrorMessage } from '../utils';
 import { useAsyncData } from './useAsyncData';
 import { lookupSshKeys } from './useTauri';
@@ -27,8 +28,9 @@ const CHECKING: SshKeyCheck = { status: 'checking' };
 
 /** Looks up the public keys behind a key source once its input settles; `enabled` only once the format check passes. */
 export function useSshKeyCheck(source: SshKeySource, value: string, enabled: boolean): SshKeyCheck {
-  const trimmed = value.trim();
-  const query: Query | null = enabled && trimmed ? { key: `${source}\x1f${trimmed}`, source, value: trimmed } : null;
+  const trimmed = source === 'url' ? trimProfileValue(value) : value.trim();
+  const valid = enabled && trimmed && (source !== 'url' || isValidSshKeyLink(trimmed));
+  const query: Query | null = valid ? { key: `${source}\x1f${trimmed}`, source, value: trimmed } : null;
   const queryKey = query?.key ?? '';
   const [settled, setSettled] = useState<Query | null>(query);
 

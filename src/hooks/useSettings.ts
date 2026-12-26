@@ -5,7 +5,7 @@
 
 import { load } from '@tauri-apps/plugin-store';
 import { CACHE, EVENTS, SETTINGS } from '../config';
-import type { AutoconfigProfile, AutoconfigProfilesChangedDetail } from '../types';
+import type { AutoconfigProfile } from '../types';
 let storeInstance: Awaited<ReturnType<typeof load>> | null = null;
 let storePromise: Promise<Awaited<ReturnType<typeof load>>> | null = null;
 
@@ -330,10 +330,9 @@ export async function setArmbianBoardDetection(mode: string): Promise<void> {
 
 // Autoconfig profiles: named first-boot presets stored client-side and applied only on explicit selection.
 
-/** Notify open views (settings, flash) which profile changed and how */
-function emitProfilesChanged(detail: AutoconfigProfilesChangedDetail): void {
+function emitProfilesChanged(): void {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(EVENTS.PROFILES_CHANGED, { detail }));
+    window.dispatchEvent(new Event(EVENTS.PROFILES_CHANGED));
   }
 }
 
@@ -369,7 +368,7 @@ export async function upsertAutoconfigProfile(p: AutoconfigProfile): Promise<Aut
     list.push(p);
   }
   await saveAutoconfigProfiles(list);
-  emitProfilesChanged({ id: p.id, action: index >= 0 ? 'updated' : 'created' });
+  emitProfilesChanged();
   return list;
 }
 
@@ -378,12 +377,6 @@ export async function deleteAutoconfigProfile(id: string): Promise<AutoconfigPro
   const list = await getAutoconfigProfiles();
   const next = list.filter(existing => existing.id !== id);
   await saveAutoconfigProfiles(next);
-  emitProfilesChanged({ id, action: 'deleted' });
+  emitProfilesChanged();
   return next;
-}
-
-/** Get a single profile by id, or null when not found */
-export async function getAutoconfigProfile(id: string): Promise<AutoconfigProfile | null> {
-  const list = await getAutoconfigProfiles();
-  return list.find(existing => existing.id === id) ?? null;
 }
