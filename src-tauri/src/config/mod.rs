@@ -101,6 +101,9 @@ pub mod flash {
     /// USB read timeouts (10 s each in the qdl crate) before a board that owes an answer counts as lost: 120 s, as in Qualcomm's tools
     pub const QDL_SILENT_READS: u32 = 12;
 
+    /// Most the USB writer of the qdl crate takes in one write
+    pub const QDL_MAX_BLOCK_BYTES: usize = 1024 * 1024;
+
     /// Detail behind the [CANCELLED] tag a block-device flash returns once the user cancelled it
     pub const CANCELLED_ERROR: &str = "Flash cancelled";
 
