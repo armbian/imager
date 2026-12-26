@@ -42,9 +42,20 @@ pub fn get_system_locale() -> String {
     locale
 }
 
-/// Open a URL in the default browser; on Linux running as root, opens as the original user.
-#[tauri::command]
+/// Some links come from the network: only web pages may leave the app, never a file or another program.
+fn web_address(url: &str) -> Result<String, String> {
+    match url::Url::parse(url) {
+        Ok(parsed) if crate::config::urls::WEB_SCHEMES.contains(&parsed.scheme()) => {
+            Ok(parsed.into())
+        }
+        _ => Err("Refused to open a link that is not a web page".to_string()),
+    }
+}
+
+/// Open a web page in the default browser; on Linux running as root, opens as the original user.
+#[tauri::command(async)]
 pub fn open_url(url: String) -> Result<(), String> {
+    let url = web_address(&url).inspect_err(|e| log_warn!(MODULE, "{}: {:?}", e, url))?;
     log_info!(MODULE, "Opening URL: {}", url);
 
     #[cfg(target_os = "linux")]
@@ -186,16 +197,45 @@ fn open_url_macos(url: &str) -> Result<(), String> {
     Ok(())
 }
 
+// Never through cmd: it does not pass a link on as it is.
 #[cfg(target_os = "windows")]
 fn open_url_windows(url: &str) -> Result<(), String> {
-    use std::process::Command;
+    use windows_sys::Win32::System::Com::{
+        CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
+    };
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-    Command::new("cmd")
-        .args(["/c", "start", "", url])
-        .spawn()
-        .map_err(|e| format!("Failed to open URL: {}", e))?;
+    const LAST_ERROR_CODE: isize = 32;
 
-    Ok(())
+    let file: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+    // ShellExecuteW wants a single-threaded apartment, and a shared worker may already have another kind.
+    let code = std::thread::spawn(move || unsafe {
+        let com = CoInitializeEx(
+            std::ptr::null(),
+            (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32,
+        );
+        let code = ShellExecuteW(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        ) as isize;
+        if com >= 0 {
+            CoUninitialize();
+        }
+        code
+    })
+    .join()
+    .map_err(|_| "Failed to open URL".to_string())?;
+
+    if code > LAST_ERROR_CODE {
+        Ok(())
+    } else {
+        Err(format!("Failed to open URL: ShellExecuteW returned {code}"))
+    }
 }
 
 /// Check reachability of the Armbian API health endpoint (5s timeout)
@@ -303,5 +343,47 @@ pub fn get_armbian_release() -> Option<ArmbianReleaseInfo> {
     {
         log_info!(MODULE, "Armbian detection is Linux-only");
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::web_address;
+
+    #[test]
+    fn web_pages_are_opened() {
+        for url in [
+            "https://www.armbian.com/donate",
+            "http://tomato.cat/",
+            "HTTPS://docs.armbian.com/",
+            "https://github.com/armbian/imager/releases?q=1&expanded=true",
+        ] {
+            assert!(web_address(url).is_ok(), "{url}");
+        }
+    }
+
+    #[test]
+    fn anything_else_is_refused() {
+        for url in [
+            "",
+            "about:blank",
+            "superkali.me",
+            "calc.exe",
+            "C:\\Windows\\System32\\calc.exe",
+            "\\\\server\\share\\setup.exe",
+            "file:///Applications/Calculator.app",
+            "ms-settings:",
+            "javascript:alert(1)",
+            "-a Calculator",
+            "https://",
+        ] {
+            assert!(web_address(url).is_err(), "{url}");
+        }
+    }
+
+    #[test]
+    fn quotes_and_line_breaks_do_not_reach_the_system() {
+        let opened = web_address("https://armbian.com/\"\n x").unwrap();
+        assert_eq!(opened, "https://armbian.com/%22%20x");
     }
 }
