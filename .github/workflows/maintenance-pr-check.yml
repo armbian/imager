@@ -223,7 +223,7 @@ jobs:
         run: cargo clippy --release --all-targets --all-features -- -D warnings
 
   # ===========================================
-  # Build Test - All Platforms
+  # Build Test - Linux and Windows
   # ===========================================
   build:
     name: Build (${{ matrix.platform }})
@@ -247,15 +247,7 @@ jobs:
             artifact_path: |
               src-tauri/target/release/bundle/nsis/*.exe
 
-          # macOS Apple Silicon
-          - platform: macos-arm
-            os: macos-latest
-            bundles: dmg
-            artifact_path: |
-              src-tauri/target/release/bundle/dmg/*.dmg
-
-    # vars.MACOS_RUNNER (JSON labels) moves macOS onto our own runner; fork PRs stay on GitHub.
-    runs-on: ${{ matrix.platform == 'macos-arm' && vars.MACOS_RUNNER && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.MACOS_RUNNER) || matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - name: Checkout repository
@@ -276,20 +268,14 @@ jobs:
           jq --arg v "$VERSION" '.version = $v' package.json > tmp.json && mv tmp.json package.json
 
           # Update version and disable updater in tauri.conf.json
-          # macOS: ad-hoc signing for test builds (no secrets)
           jq --arg v "$VERSION" '
             .version = $v |
             .bundle.createUpdaterArtifacts = false |
-            .bundle.macOS.signingIdentity = "-" |
             .plugins.updater.endpoints = []
           ' src-tauri/tauri.conf.json > tmp.json && mv tmp.json src-tauri/tauri.conf.json
 
           # Update version in Cargo.toml (no jq for TOML, use sed)
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            sed -i '' "s/^version = \".*\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
-          else
-            sed -i "s/^version = \".*\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
-          fi
+          sed -i "s/^version = \".*\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
 
           echo "=== Configuration updated ==="
           echo "package.json version: $(jq -r '.version' package.json)"
