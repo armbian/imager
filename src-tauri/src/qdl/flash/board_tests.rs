@@ -405,9 +405,15 @@ fn a_denied_permission_is_not_a_failed_connection() {
         "permission denied (errno 1)",
         "failed to open device (errno 13)",
     ] {
-        assert!(open_failed(denied).starts_with(TAG_QDL_PERMISSION_DENIED));
+        assert!(open_failed(denied, None).starts_with(TAG_QDL_PERMISSION_DENIED));
     }
-    assert!(open_failed("interface not found").starts_with(TAG_QDL_CONNECTION_FAILED));
+    assert!(open_failed("interface not found", None).starts_with(TAG_QDL_CONNECTION_FAILED));
+}
+
+#[test]
+fn an_error_on_opening_never_names_the_serial_number() {
+    let gone = "Found no devices in EDL mode with serial number ABCD1234";
+    assert!(!open_failed(gone, Some("ABCD1234")).contains("ABCD1234"));
 }
 
 #[test]
