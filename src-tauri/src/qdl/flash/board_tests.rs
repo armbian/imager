@@ -38,6 +38,8 @@ enum Trouble {
     Refuses(&'static str),
     /// Answers without saying yes or no.
     NoValue,
+    /// Uses blocks of the first size and could take the second.
+    Blocks(usize, usize),
     /// Ends its welcome only when it is asked to configure.
     LateWelcome,
 }
@@ -58,9 +60,13 @@ impl FakeUsb {
     }
 
     fn configured(&mut self) {
+        let (used, largest) = match self.trouble {
+            Trouble::Blocks(used, largest) => (used, largest),
+            _ => (BLOCK, BLOCK),
+        };
         let answer = format!(
             r#"<data><response value="ACK" Version="1" MinVersionSupported="1" MaxXMLSizeInBytes="4096"
-            MaxPayloadSizeToTargetInBytes="{BLOCK}" MaxPayloadSizeToTargetInBytesSupported="{BLOCK}"/></data>"#
+            MaxPayloadSizeToTargetInBytes="{used}" MaxPayloadSizeToTargetInBytesSupported="{largest}"/></data>"#
         );
         self.reply.extend(answer.bytes());
     }
@@ -68,6 +74,8 @@ impl FakeUsb {
 
 impl Write for FakeUsb {
     fn write(&mut self, buf: &[u8]) -> Result<usize> {
+        // The real one takes no more in one write either.
+        let buf = &buf[..buf.len().min(BLOCK)];
         let seen = self.seen.clone();
         let mut seen = seen.lock().unwrap();
         seen.writes += 1;
@@ -394,6 +402,35 @@ fn a_refused_configuration_does_not_read_as_a_lost_connection() {
     assert!(!refused.contains(TAG_QDL_DISCONNECTED));
     drop(device);
     assert_eq!(seen.lock().unwrap().commands, ["configure", "power"]);
+}
+
+#[test]
+fn a_board_with_unusual_blocks_gets_whole_sectors_of_one_megabyte_at_most() {
+    let whole = |bytes: usize| bytes / SECTOR * SECTOR;
+    for (used, largest, expected) in [
+        (BLOCK, 4 * BLOCK, BLOCK),
+        (4 * BLOCK, 4 * BLOCK, BLOCK),
+        (5000, 1_000_000, whole(1_000_000)),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("image.img");
+        fs::write(&image, vec![7; 3 * BLOCK]).unwrap();
+        let (mut device, seen) = board(Trouble::Blocks(used, largest));
+        device.rw.phase = Phase::Listening;
+        configure(&mut device).unwrap();
+        assert_eq!(device.fh_cfg.send_buffer_size, expected);
+        let state = Arc::new(FlashState::new());
+        write_ufs_image(&mut device, &image, 3 * BLOCK as u64, &state).unwrap();
+        assert_eq!(seen.lock().unwrap().data, vec![7; 3 * BLOCK]);
+    }
+}
+
+#[test]
+fn a_board_that_takes_less_than_a_sector_is_refused() {
+    let (mut device, _) = board(Trouble::Blocks(1000, 1000));
+    device.rw.phase = Phase::Listening;
+    let refused = configure(&mut device).unwrap_err();
+    assert!(refused.starts_with(TAG_QDL_ERROR) && refused.contains("block size"));
 }
 
 #[test]

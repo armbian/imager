@@ -30,6 +30,7 @@ use super::{
     STAGE_SAHARA, TAG_QDL_AUTOCONFIG_FAILED, TAG_QDL_CONNECTION_FAILED, TAG_QDL_ERROR,
     TAG_QDL_PERMISSION_DENIED, UFS_PARTITION_LABEL,
 };
+use crate::config::flash::QDL_MAX_BLOCK_BYTES;
 use crate::flash::FlashState;
 use crate::utils::tagged;
 use crate::{log_error, log_info, log_warn};
@@ -375,12 +376,32 @@ fn configure(device: &mut Board) -> Result<(), String> {
     firehose_configure(device, false).map_err(refused)?;
     // The crate can take a late welcome line for the answer. Only the real one sets this again.
     device.fh_cfg.send_buffer_size = 0;
-    firehose_read(device, firehose_parser_configure_response).map_err(refused)?;
+    firehose_read(device, |device, attrs| {
+        let attrs = usable_blocks(attrs, device.fh_cfg.storage_sector_size);
+        firehose_parser_configure_response(device, &attrs)
+    })
+    .map_err(refused)?;
     if device.fh_cfg.send_buffer_size == 0 {
         let reason = "The board did not give a usable block size";
         return Err(tagged(TAG_QDL_ERROR, reason));
     }
     Ok(())
+}
+
+/// The crate would send blocks as large as the board takes: too much for one USB write, or a panic on part of a sector.
+fn usable_blocks(attrs: &IndexMap<String, String>, sector: usize) -> IndexMap<String, String> {
+    let mut attrs = attrs.clone();
+    for name in [
+        "MaxPayloadSizeToTargetInBytes",
+        "MaxPayloadSizeToTargetInBytesSupported",
+    ] {
+        if let Some(size) = attrs.get_mut(name) {
+            if let Ok(bytes) = size.parse::<usize>() {
+                *size = (bytes.min(QDL_MAX_BLOCK_BYTES) / sector * sector).to_string();
+            }
+        }
+    }
+    attrs
 }
 
 pub struct InjectableRootfs {
