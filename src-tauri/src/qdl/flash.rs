@@ -11,26 +11,25 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
-use qdl::parsers::{firehose_parser_ack_nak, firehose_parser_configure_response};
+use qdl::parsers::firehose_negotiate;
 use qdl::sahara::{sahara_run, SaharaMode};
 use qdl::types::{
     FirehoseConfiguration, FirehoseResetMode, QdlBackend, QdlChan, QdlDevice, QdlReadWrite,
 };
 use qdl::{
-    firehose_configure, firehose_patch, firehose_program_storage, firehose_read, firehose_reset,
-    firehose_write_getack, setup_target_device,
+    firehose_patch, firehose_program_storage, firehose_read_welcome, firehose_reset, NakStage,
 };
 use xmltree::{Element, XMLNode};
 
 use super::extract::{resolve_flash_file, FIREHOSE_ELF, PATCH_XML, RAWPROGRAM_XML};
-use super::provision::ProvisionSource;
+use super::outcome::{CancelledRead, WriteFailure};
 use super::{
     QdlStorage, QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING,
-    STAGE_FIREHOSE, STAGE_PARTITION_PREFIX, STAGE_PATCHING, STAGE_PROVISIONING, STAGE_RESETTING,
-    STAGE_SAHARA, TAG_QDL_AUTOCONFIG_FAILED, UFS_PARTITION_LABEL,
+    STAGE_FIREHOSE, STAGE_PARTITION_PREFIX, STAGE_PATCHING, STAGE_RESETTING, STAGE_SAHARA,
+    TAG_QDL_AUTOCONFIG_FAILED, UFS_PARTITION_LABEL,
 };
 use crate::flash::FlashState;
-use crate::{log_error, log_info, log_warn};
+use crate::{log_info, log_warn};
 
 /// Full QDL flash of `flash_dir` (inside the extraction `extract_root`) to the EDL device at `device_path`.
 pub fn qdl_flash(
@@ -48,208 +47,140 @@ pub fn qdl_flash(
 
     state.qdl.is_active.store(true, Ordering::SeqCst);
 
-    // Connect, upload the firehose programmer, and configure Firehose (eMMC defaults).
     let elf_path = flash_dir.join(FIREHOSE_ELF);
-    let mut device = connect_and_configure(device_path, &elf_path, QdlStorage::Emmc, &state)?;
-
-    // --- Autoconfig injection (still within the "configuring" stage) ---
-    // Inject first-boot preset into the extracted ext4 rootfs blob IN PLACE before Firehose reads it.
-    // Skipped silently when no profile selected or rootfs is not an injectable bare-ext4 image.
-    if let Some(cfg) = autoconfig.as_ref() {
-        check_cancelled(&state)?;
-        inject_autoconfig(flash_dir, extract_root, cfg)?;
-    }
-
-    // --- Stage 4: Program partitions from rawprogram0.xml ---
-    check_cancelled(&state)?;
-    update_qdl_stage(&state, STAGE_FIREHOSE);
-
-    program_from_xml(
-        &mut device,
-        &rawprogram_path,
-        flash_dir,
-        extract_root,
-        &state,
-    )?;
-
-    // --- Stage 5: Apply patches from patch0.xml ---
-    let patch_path = flash_dir.join(PATCH_XML);
-    if patch_path.exists() {
-        check_cancelled(&state)?;
-        update_qdl_stage(&state, STAGE_PATCHING);
-        log_info!("qdl::flash", "Applying patches from patch0.xml...");
-        patch_from_xml(&mut device, &patch_path)?;
-    }
-
-    // --- Stage 6: Reset device ---
-    update_qdl_stage(&state, STAGE_RESETTING);
-    log_info!("qdl::flash", "Resetting device...");
-
-    device.reset_on_drop = false;
-    firehose_reset(&mut device, &FirehoseResetMode::Reset, 0)
-        .map_err(|e| {
-            log_warn!("qdl::flash", "Device reset failed (non-fatal): {}", e);
-        })
-        .ok();
-
-    update_qdl_stage(&state, STAGE_COMPLETE);
-    log_info!("qdl::flash", "QDL flash completed successfully");
-
-    Ok(())
+    let device = connect_and_configure(device_path, &elf_path, QdlStorage::Emmc, &state)?;
+    run_tar_session(device, flash_dir, extract_root, autoconfig.as_ref(), &state)
 }
 
-/// Flash a whole `.img` to UFS via one raw Firehose write to LUN 0 sector 0
-/// (`edl-ng --memory ufs write-sector 0 <img>` equivalent).
+fn run_tar_session<T: QdlReadWrite + ?Sized>(
+    mut device: QdlDevice<T>,
+    flash_dir: &Path,
+    extract_root: &Path,
+    autoconfig: Option<&crate::autoconfig::AutoconfigConfig>,
+    state: &Arc<FlashState>,
+) -> Result<(), String> {
+    let result = (|| {
+        if let Some(cfg) = autoconfig {
+            check_cancelled(state)?;
+            inject_autoconfig(flash_dir, extract_root, cfg)?;
+        }
+
+        check_cancelled(state)?;
+        update_qdl_stage(state, STAGE_FIREHOSE);
+        program_from_xml(
+            &mut device,
+            &flash_dir.join(RAWPROGRAM_XML),
+            flash_dir,
+            extract_root,
+            state,
+        )?;
+
+        let patch_path = flash_dir.join(PATCH_XML);
+        if patch_path.exists() {
+            check_cancelled(state)?;
+            update_qdl_stage(state, STAGE_PATCHING);
+            patch_from_xml(&mut device, &patch_path, state)?;
+        }
+        check_cancelled(state)?;
+        Ok(())
+    })();
+    finish_qdl_session(&mut device, state, result)
+}
+
 pub fn qdl_flash_ufs(
     image_path: &Path,
     elf_path: &Path,
     device_path: &str,
-    provision: ProvisionSource,
+    has_provisioning_docs: bool,
     state: Arc<FlashState>,
 ) -> Result<(), String> {
-    // Refused before connecting, so an empty image can never reach the NAK-means-provision path.
-    let img_len = crate::utils::ensure_regular_nonempty(image_path)?;
-
+    crate::utils::ensure_regular_nonempty(image_path)?;
+    let (image, img_len) = crate::flash::open_image(image_path)?;
     state.qdl.is_active.store(true, Ordering::SeqCst);
 
-    let mut device = connect_and_configure(device_path, elf_path, QdlStorage::Ufs, &state)?;
-
-    check_cancelled(&state)?;
-    update_qdl_stage(&state, STAGE_FIREHOSE);
-
-    let sector_size = QdlStorage::Ufs.sector_size();
-    let num_sectors = raw_num_sectors(img_len, sector_size);
-    let total_bytes = num_sectors as u64 * sector_size as u64;
-    state.qdl.partitions_total.store(1, Ordering::SeqCst);
-    state.total_bytes.store(total_bytes, Ordering::SeqCst);
-    update_qdl_stage(
-        &state,
-        &format!("{STAGE_PARTITION_PREFIX}{UFS_PARTITION_LABEL}"),
-    );
-
-    log_info!(
-        "qdl::flash",
-        "Writing {} bytes ({} sectors) to UFS...",
-        img_len,
-        num_sectors
-    );
-
-    if let Err(e) = write_ufs_image(&mut device, image_path, num_sectors, &state) {
-        // A program NAK on UFS means the module has no LUN 0 (a brand-new, unprovisioned module):
-        // provision it in-session, then retry the write once.
-        if e.contains("NAKed") {
-            match provision {
-                ProvisionSource::Ready(prov) => {
-                    check_cancelled(&state)?;
-                    update_qdl_stage(&state, STAGE_PROVISIONING);
-                    provision_ufs(&mut device, &prov)?;
-                    check_cancelled(&state)?;
-                    update_qdl_stage(&state, STAGE_FIREHOSE);
-                    state.written_bytes.store(0, Ordering::SeqCst);
-                    write_ufs_image(&mut device, image_path, num_sectors, &state).map_err(|e| {
-                        format!("Failed to write UFS image after provisioning: {e}")
-                    })?;
-                }
-                ProvisionSource::Absent => {
-                    return Err(format!("Failed to write UFS image: {e} The UFS module is likely unprovisioned (no LUN 0); provision it before flashing."));
-                }
-                ProvisionSource::Unavailable(reason) => {
-                    return Err(format!("Failed to write UFS image: {e} The module looks unprovisioned and auto-provisioning could not run: {reason}"));
-                }
-            }
-        } else {
-            return Err(format!("Failed to write UFS image: {e}"));
-        }
-    }
-
-    state.qdl.partitions_written.store(1, Ordering::SeqCst);
-    state.written_bytes.store(total_bytes, Ordering::SeqCst);
-
-    update_qdl_stage(&state, STAGE_RESETTING);
-    log_info!("qdl::flash", "Resetting device...");
-    device.reset_on_drop = false;
-    firehose_reset(&mut device, &FirehoseResetMode::Reset, 0)
-        .map_err(|e| {
-            log_warn!("qdl::flash", "Device reset failed (non-fatal): {}", e);
-        })
-        .ok();
-
-    update_qdl_stage(&state, STAGE_COMPLETE);
-    log_info!("qdl::flash", "QDL UFS flash completed successfully");
-    Ok(())
+    let device = connect_and_configure(device_path, elf_path, QdlStorage::Ufs, &state)?;
+    run_ufs_session(device, image, img_len, has_provisioning_docs, &state)
 }
 
-/// Sectors needed to hold `len` bytes, rounding the final partial sector up.
-fn raw_num_sectors(len: u64, sector: usize) -> usize {
-    len.div_ceil(sector as u64) as usize
-}
-
-/// Stream `image_path` to UFS LUN 0 sector 0. Returns the raw qdlrs error string on failure
-/// so the caller can branch on a `<program>` NAK (unprovisioned module).
-fn write_ufs_image(
-    device: &mut QdlDevice<dyn QdlReadWrite>,
-    image_path: &Path,
-    num_sectors: usize,
+fn run_ufs_session<T: QdlReadWrite + ?Sized>(
+    mut device: QdlDevice<T>,
+    image: fs::File,
+    img_len: u64,
+    has_provisioning_docs: bool,
     state: &Arc<FlashState>,
 ) -> Result<(), String> {
-    let file = fs::File::open(image_path).map_err(|e| format!("Failed to open image: {}", e))?;
-    let progress_state = state.clone();
-    let mut reader = ProgressReader::new(file, state.clone(), move |bytes_transferred| {
-        progress_state
-            .written_bytes
-            .store(bytes_transferred, Ordering::SeqCst);
-    });
-    firehose_program_storage(device, &mut reader, "system", num_sectors, 0, 0, "0")
-        .map_err(|e| e.to_string())
+    let result = (|| {
+        check_cancelled(state)?;
+        let sector_size = device.fh_cfg.storage_sector_size;
+        let (num_sectors, total_bytes) = raw_geometry(img_len, sector_size)?;
+        state.qdl.partitions_total.store(1, Ordering::SeqCst);
+        state.total_bytes.store(total_bytes, Ordering::SeqCst);
+        update_qdl_stage(
+            state,
+            &format!("{STAGE_PARTITION_PREFIX}{UFS_PARTITION_LABEL}"),
+        );
+
+        let progress_state = state.clone();
+        let mut reader = ProgressReader::new(image, img_len, state.clone(), move |bytes| {
+            progress_state.written_bytes.store(bytes, Ordering::SeqCst);
+        });
+        firehose_program_storage(&mut device, &mut reader, UFS_PARTITION_LABEL, num_sectors, 0, 0, "0")
+            .map_err(|error| {
+                let mut failure = WriteFailure::protocol("Failed to write UFS image", error.as_ref());
+                if failure.nak == Some(NakStage::Program) {
+                    failure.message.push_str(". The loader did not confirm why the request was refused. No provisioning was attempted.");
+                    if has_provisioning_docs {
+                        failure.message.push_str(" If this is a new UFS module, follow the board's manual provisioning instructions.");
+                    }
+                }
+                failure
+            })?;
+        state.qdl.partitions_written.store(1, Ordering::SeqCst);
+        state.written_bytes.store(total_bytes, Ordering::SeqCst);
+        check_cancelled(state)?;
+        Ok(())
+    })();
+    finish_qdl_session(&mut device, state, result)
 }
 
-/// Provision a blank UFS module in the current session from the qcombin `<ufs>` descriptor.
-/// Configures with SkipStorageInit (a blank module has no LUN to init), sends each `<ufs>`
-/// command, then re-initialises storage so the new LUN 0 is writable.
-fn provision_ufs(device: &mut QdlDevice<dyn QdlReadWrite>, xml_path: &Path) -> Result<(), String> {
-    let commands = super::provision::parse_ufs_commands(xml_path)?;
-    log_info!(
-        "qdl::flash",
-        "Provisioning UFS ({} commands) from {}",
-        commands.len(),
-        xml_path.display()
-    );
-
-    firehose_configure(device, true).map_err(|e| format!("Provision configure failed: {e}"))?;
-    firehose_read(device, firehose_parser_ack_nak)
-        .map_err(|e| format!("Provision configure handshake failed: {e}"))?;
-
-    for cmd in &commands {
-        let mut packet = build_ufs_packet(cmd);
-        firehose_write_getack(
-            device,
-            &mut packet,
-            "send UFS provisioning command".to_string(),
-        )
-        .map_err(|e| format!("UFS provisioning command failed: {e}"))?;
+fn finish_qdl_session(
+    device: &mut impl QdlChan,
+    state: &FlashState,
+    result: Result<(), WriteFailure>,
+) -> Result<(), String> {
+    let mode = match &result {
+        Ok(()) => Some(FirehoseResetMode::Reset),
+        Err(failure) if failure.idle => Some(FirehoseResetMode::ResetToEdl),
+        Err(_) => None,
+    };
+    if let Some(mode) = mode {
+        update_qdl_stage(state, STAGE_RESETTING);
+        log_info!("qdl::flash", "Resetting device to {mode}");
+        if let Err(e) = firehose_reset(device, &mode, 0) {
+            log_warn!("qdl::flash", "Device reset not confirmed: {e:#}");
+        }
     }
-
-    firehose_configure(device, false)
-        .map_err(|e| format!("Post-provision configure failed: {e}"))?;
-    firehose_read(device, firehose_parser_ack_nak)
-        .map_err(|e| format!("Post-provision configure handshake failed: {e}"))?;
-
-    log_info!("qdl::flash", "UFS provisioning complete");
-    Ok(())
+    match result {
+        Ok(()) => {
+            update_qdl_stage(state, STAGE_COMPLETE);
+            Ok(())
+        }
+        Err(failure) => Err(failure.message),
+    }
 }
 
-/// Serialise one `<ufs>` command into a Firehose `<data>` packet.
-fn build_ufs_packet(attrs: &[(String, String)]) -> Vec<u8> {
-    let mut s = String::from("<?xml version=\"1.0\" ?>\n<data>\n  <ufs");
-    for (k, v) in attrs {
-        s.push(' ');
-        s.push_str(k);
-        s.push_str("=\"");
-        s.push_str(v);
-        s.push('"');
+fn raw_geometry(len: u64, sector: usize) -> Result<(usize, u64), String> {
+    if len == 0 || sector == 0 {
+        return Err("Invalid UFS image geometry".into());
     }
-    s.push_str(" />\n</data>");
-    s.into_bytes()
+    let sectors = len.div_ceil(sector as u64);
+    let padded = sectors
+        .checked_mul(sector as u64)
+        .ok_or("UFS image size overflow")?;
+    Ok((
+        usize::try_from(sectors).map_err(|e| format!("UFS image too large: {e}"))?,
+        padded,
+    ))
 }
 
 /// Connect, upload the firehose programmer from `elf_path`, and configure Firehose for `storage`.
@@ -266,31 +197,34 @@ fn connect_and_configure(
         device_path
     );
 
-    let serial = super::detect::resolve_edl_serial(device_path).map_err(|e| {
-        log_error!("qdl::flash", "Refusing EDL target {:?}: {}", device_path, e);
-        e
-    })?;
-    log_info!(
-        "qdl::flash",
-        "EDL target {:?} resolved to serial {:?}",
-        device_path,
-        serial
-    );
-
-    let rw_channel = setup_target_device(QdlBackend::Usb, serial, None).map_err(|e| {
-        let msg = e.to_string();
-        if msg.contains("errno 13")
-            || msg.contains("Permission denied")
-            || msg.contains("Access denied")
-        {
+    let info = super::detect::resolve_edl_device(device_path)?;
+    let rw_channel = qdl::usb::setup_usb_device_info(&info).map_err(|error| {
+        let err = error.as_ref();
+        let usb = qdl::find_error::<nusb::Error>(err);
+        let permission_denied = usb.is_some_and(|error| {
+            error.kind() == nusb::ErrorKind::PermissionDenied
+                || error
+                    .os_error()
+                    .and_then(|code| i32::try_from(code).ok())
+                    .is_some_and(|code| {
+                        std::io::Error::from_raw_os_error(code).kind()
+                            == std::io::ErrorKind::PermissionDenied
+                    })
+        });
+        if permission_denied {
             "[QDL_PERMISSION_DENIED]".to_string()
+        } else if usb.is_some_and(|error| error.kind() == nusb::ErrorKind::Disconnected) {
+            format!(
+                "{} EDL device disappeared before opening",
+                super::TAG_QDL_DISCONNECTED
+            )
         } else {
-            format!("[QDL_CONNECTION_FAILED] {}", msg)
+            format!("[QDL_CONNECTION_FAILED] {error:#}")
         }
     })?;
 
-    let mut device = QdlDevice {
-        rw: rw_channel,
+    let mut device: QdlDevice<dyn QdlReadWrite> = QdlDevice {
+        rw: Box::new(rw_channel),
         fh_cfg: FirehoseConfiguration {
             storage_type: storage.firehose_type(),
             storage_sector_size: storage.sector_size(),
@@ -300,7 +234,6 @@ fn connect_and_configure(
             verbose_firehose: false,
             ..Default::default()
         },
-        reset_on_drop: false,
     };
     log_info!("qdl::flash", "Connected to EDL device");
 
@@ -317,30 +250,12 @@ fn connect_and_configure(
         vec![],
         false,
     )
-    .map_err(|e| {
-        format!(
-            "Sahara handshake failed: {}. Ensure the device is in EDL mode.",
-            e
-        )
-    })?;
-    if sn.len() >= 4 {
-        log_info!(
-            "qdl::flash",
-            "Chip serial number: {:#x}",
-            u32::from_le_bytes([sn[0], sn[1], sn[2], sn[3]])
-        );
+    .map_err(|e| WriteFailure::protocol("Sahara handshake failed", e.as_ref()).message)?;
+    if sn.len() < size_of::<u32>() {
+        return Err("Sahara returned an incomplete device identity".into());
     }
 
-    // OEM key hash (best effort, result unused).
-    let _ = sahara_run(
-        &mut device,
-        SaharaMode::Command,
-        Some(qdl::sahara::SaharaCmdModeCmd::ReadOemKeyHash),
-        &mut [],
-        vec![],
-        false,
-    );
-
+    check_cancelled(state)?;
     log_info!("qdl::flash", "Uploading firehose programmer...");
     let elf_data =
         fs::read(elf_path).map_err(|e| format!("Failed to read firehose programmer: {}", e))?;
@@ -352,26 +267,17 @@ fn connect_and_configure(
         vec![],
         false,
     )
-    .map_err(|e| {
-        format!(
-            "Sahara upload failed: {}. The firehose programmer may be incompatible.",
-            e
-        )
-    })?;
+    .map_err(|e| WriteFailure::protocol("Sahara programmer upload failed", e.as_ref()).message)?;
     log_info!("qdl::flash", "Firehose programmer uploaded successfully");
-
-    // Once the programmer is up, dropping the device should reset it.
-    device.reset_on_drop = true;
 
     check_cancelled(state)?;
     update_qdl_stage(state, STAGE_CONFIGURING);
-    log_info!("qdl::flash", "Configuring Firehose protocol...");
-    firehose_read(&mut device, firehose_parser_ack_nak)
-        .map_err(|e| format!("Failed to read firehose welcome: {}", e))?;
-    firehose_configure(&mut device, false)
-        .map_err(|e| format!("Firehose configuration failed: {}", e))?;
-    firehose_read(&mut device, firehose_parser_configure_response)
-        .map_err(|e| format!("Firehose configure handshake failed: {}", e))?;
+    firehose_read_welcome(&mut device).map_err(|e| {
+        WriteFailure::protocol("Failed to read Firehose welcome", e.as_ref()).message
+    })?;
+    check_cancelled(state)?;
+    firehose_negotiate(&mut device)
+        .map_err(|e| WriteFailure::protocol("Firehose configuration failed", e.as_ref()).message)?;
     log_info!("qdl::flash", "Firehose configured successfully");
 
     Ok(device)
@@ -565,7 +471,7 @@ fn program_from_xml<T: QdlChan>(
     flash_dir: &Path,
     extract_root: &Path,
     state: &Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), WriteFailure> {
     let xml = parse_xml(xml_path)?;
 
     // Pre-count real program entries to size the progress total.
@@ -595,17 +501,17 @@ fn program_from_xml<T: QdlChan>(
 
     // Progress total in bytes, derived from each entry's sector count.
     let sector_size = channel.fh_config().storage_sector_size;
-    let total_bytes: u64 = program_entries
-        .iter()
-        .map(|e| {
-            let num_sectors: usize = e
-                .attributes
-                .get("num_partition_sectors")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0);
-            num_sectors as u64 * sector_size as u64
-        })
-        .sum();
+    let total_bytes: u64 = program_entries.iter().try_fold(0u64, |total, e| {
+        let num_sectors: usize = e
+            .attributes
+            .get("num_partition_sectors")
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0);
+        (num_sectors as u64)
+            .checked_mul(sector_size as u64)
+            .and_then(|bytes| total.checked_add(bytes))
+            .ok_or_else(|| "QDL archive program length overflow".to_string())
+    })?;
     state.total_bytes.store(total_bytes, Ordering::SeqCst);
 
     let mut bytes_written: u64 = 0;
@@ -651,7 +557,7 @@ fn program_single_partition<T: QdlChan>(
     state: &Arc<FlashState>,
     bytes_written: &mut u64,
     partition_idx: &mut u64,
-) -> Result<(), String> {
+) -> Result<(), WriteFailure> {
     let filename = attrs.get("filename").map(|s| s.as_str()).unwrap_or("");
     let label = attrs.get("label").map(|s| s.as_str()).unwrap_or("");
     let num_sectors: usize = attrs
@@ -705,21 +611,19 @@ fn program_single_partition<T: QdlChan>(
         num_sectors,
     );
 
-    let mut file =
-        fs::File::open(&file_path).map_err(|e| format!("Failed to open {}: {}", filename, e))?;
-
-    if file_sector_offset > 0 {
-        file.seek(SeekFrom::Current(
-            sector_size as i64 * file_sector_offset as i64,
-        ))
-        .map_err(|e| format!("Failed to seek in {}: {}", filename, e))?;
+    let (mut file, file_len) = crate::flash::open_image(&file_path)?;
+    let offset = sector_size as u64 * u64::from(file_sector_offset);
+    let remaining = file_len
+        .checked_sub(offset)
+        .ok_or_else(|| "QDL partition file offset is past EOF".to_string())?;
+    if offset != 0 {
+        file.seek(SeekFrom::Start(offset))
+            .map_err(|e| format!("Failed to seek in partition file: {e}"))?;
     }
-
-    // Wrap file in ProgressReader for real-time progress and mid-partition cancellation
     let base_bytes = *bytes_written;
     let progress_state = state.clone();
     let cancel_state = state.clone();
-    let mut reader = ProgressReader::new(file, cancel_state, move |bytes_transferred| {
+    let mut reader = ProgressReader::new(file, remaining, cancel_state, move |bytes_transferred| {
         progress_state
             .written_bytes
             .store(base_bytes + bytes_transferred, Ordering::SeqCst);
@@ -734,7 +638,7 @@ fn program_single_partition<T: QdlChan>(
         phys_part_idx,
         start_sector,
     )
-    .map_err(|e| format!("Failed to program partition {}: {}", display_label, e))?;
+    .map_err(|e| WriteFailure::protocol("Failed to program partition", e.as_ref()))?;
 
     // Settle progress on the sector-count figure, matching the total_bytes math.
     *bytes_written += num_sectors as u64 * sector_size as u64;
@@ -751,7 +655,11 @@ fn program_single_partition<T: QdlChan>(
 }
 
 /// Parse patch0.xml and apply patches via Firehose
-fn patch_from_xml<T: QdlChan>(channel: &mut T, patch_path: &Path) -> Result<(), String> {
+fn patch_from_xml<T: QdlChan>(
+    channel: &mut T,
+    patch_path: &Path,
+    state: &FlashState,
+) -> Result<(), WriteFailure> {
     let xml = parse_xml(patch_path)?;
 
     let mut patch_count = 0;
@@ -795,6 +703,7 @@ fn patch_from_xml<T: QdlChan>(channel: &mut T, patch_path: &Path) -> Result<(), 
                     .unwrap_or("0");
                 let value = e.attributes.get("value").map(|s| s.as_str()).unwrap_or("");
 
+                check_cancelled(state)?;
                 firehose_patch(
                     channel,
                     byte_off,
@@ -804,7 +713,7 @@ fn patch_from_xml<T: QdlChan>(channel: &mut T, patch_path: &Path) -> Result<(), 
                     start_sector,
                     value,
                 )
-                .map_err(|e| format!("Patch command failed: {}", e))?;
+                .map_err(|e| WriteFailure::protocol("Patch command failed", e.as_ref()))?;
 
                 patch_count += 1;
             }
@@ -831,20 +740,20 @@ pub(crate) fn check_cancelled(state: &FlashState) -> Result<(), String> {
     }
 }
 
-/// Read wrapper reporting progress and aborting on cancellation; counts requested
-/// buffer size (not bytes returned) so progress matches the sector-based totals.
 struct ProgressReader<R: Read, F: FnMut(u64)> {
     inner: R,
     bytes_transferred: u64,
+    remaining: u64,
     on_progress: F,
     state: Arc<FlashState>,
 }
 
 impl<R: Read, F: FnMut(u64)> ProgressReader<R, F> {
-    fn new(inner: R, state: Arc<FlashState>, on_progress: F) -> Self {
+    fn new(inner: R, remaining: u64, state: Arc<FlashState>, on_progress: F) -> Self {
         Self {
             inner,
             bytes_transferred: 0,
+            remaining,
             on_progress,
             state,
         }
@@ -853,17 +762,31 @@ impl<R: Read, F: FnMut(u64)> ProgressReader<R, F> {
 
 impl<R: Read, F: FnMut(u64)> Read for ProgressReader<R, F> {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        // Per-chunk cancellation check keeps cancel responsive mid-partition.
-        if self.state.is_cancelled.load(Ordering::SeqCst) {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::Interrupted,
-                "Operation cancelled by user",
-            ));
+        let len = self.remaining.min(buf.len() as u64) as usize;
+        let mut filled = 0;
+        loop {
+            if self.state.is_cancelled.load(Ordering::SeqCst) {
+                return Err(std::io::Error::other(CancelledRead));
+            }
+            if filled == len {
+                break;
+            }
+            match self.inner.read(&mut buf[filled..len]) {
+                Ok(0) => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "QDL image was truncated",
+                    ))
+                }
+                Ok(n) => filled += n,
+                Err(e) => return Err(e),
+            }
         }
-        let n = self.inner.read(buf)?;
+        self.remaining -= len as u64;
+        buf[len..].fill(0);
         self.bytes_transferred += buf.len() as u64;
         (self.on_progress)(self.bytes_transferred);
-        Ok(n)
+        Ok(buf.len())
     }
 }
 
@@ -989,7 +912,7 @@ mod tests {
             &image,
             &tmp.path().join("missing-loader.elf"),
             "qdl://missing",
-            ProvisionSource::Absent,
+            false,
             state.clone(),
         )
         .unwrap_err();
@@ -999,44 +922,27 @@ mod tests {
     }
 
     #[test]
-    fn ufs_provisioning_packets_keep_document_attribute_order() {
-        let tmp = tempfile::tempdir().unwrap();
-        let xml = tmp.path().join("provision.xml");
-        fs::write(
-            &xml,
-            r#"<?xml version="1.0" ?>
-<data>
-  <ufs bNumberLU="1" bBootEnable="1" bDescrAccessEn="0" LUNum="0" bLUEnable="1" commit="false"/>
-  <ufs LUNum="0" bLUEnable="1" size_in_kb="0" commit="true"/>
-</data>"#,
-        )
-        .unwrap();
-
-        let commands = super::super::provision::parse_ufs_commands(&xml).unwrap();
-        let keys: Vec<&str> = commands[0].iter().map(|(k, _)| k.as_str()).collect();
-        assert_eq!(
-            keys,
-            [
-                "bNumberLU",
-                "bBootEnable",
-                "bDescrAccessEn",
-                "LUNum",
-                "bLUEnable",
-                "commit"
-            ]
-        );
-        assert_eq!(
-            String::from_utf8(build_ufs_packet(&commands[1])).unwrap(),
-            "<?xml version=\"1.0\" ?>\n<data>\n  <ufs LUNum=\"0\" bLUEnable=\"1\" size_in_kb=\"0\" commit=\"true\" />\n</data>"
-        );
+    fn raw_geometry_is_checked() {
+        assert_eq!(raw_geometry(4097, 4096), Ok((2, 8192)));
+        assert!(raw_geometry(1, 0).is_err());
+        assert!(raw_geometry(0, 4096).is_err());
+        assert!(raw_geometry(u64::MAX, 4096).is_err());
     }
 
     #[test]
-    fn raw_num_sectors_rounds_up() {
-        assert_eq!(raw_num_sectors(0, 4096), 0);
-        assert_eq!(raw_num_sectors(4096, 4096), 1);
-        assert_eq!(raw_num_sectors(4097, 4096), 2);
-        assert_eq!(raw_num_sectors(8192, 4096), 2);
-        assert_eq!(raw_num_sectors(512, 512), 1);
+    fn reader_pads_only_the_known_extent_and_rejects_truncation() {
+        let state = Arc::new(FlashState::new());
+        let mut buf = [0xff; 4];
+        ProgressReader::new(&[1, 2][..], 2, state.clone(), |_| {})
+            .read_exact(&mut buf)
+            .unwrap();
+        assert_eq!(buf, [1, 2, 0, 0]);
+        let mut truncated = ProgressReader::new(&[1, 2][..], 3, state, |_| {});
+        assert_eq!(
+            truncated.read(&mut buf).unwrap_err().kind(),
+            std::io::ErrorKind::UnexpectedEof
+        );
     }
+
+    mod wire;
 }

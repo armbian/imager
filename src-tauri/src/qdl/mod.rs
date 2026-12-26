@@ -9,7 +9,7 @@ pub mod detect;
 pub mod extract;
 pub mod flash;
 pub mod loader;
-pub mod provision;
+pub mod outcome;
 pub mod registry;
 
 use serde::{Deserialize, Serialize};
@@ -29,16 +29,16 @@ pub const QDL_PATH_PREFIX: &str = "qdl://";
 pub const TAG_QDL_DEVICE_NOT_FOUND: &str = "[QDL_DEVICE_NOT_FOUND]";
 pub const TAG_QDL_MULTIPLE_DEVICES: &str = "[QDL_MULTIPLE_DEVICES]";
 pub const TAG_QDL_DISCONNECTED: &str = "[QDL_DISCONNECTED]";
-pub const TAG_QDL_CANCELLED: &str = "[QDL_CANCELLED]";
 pub const TAG_QDL_ERROR: &str = "[QDL_ERROR]";
 
 pub const QDL_CANCELLED_ERROR: &str = "QDL flash cancelled by user";
+
+// Mirror error text of the pinned qdl crate; the flash.rs mock-device tests fail if it drifts.
 
 /// `FlashState.qdl.stage` values; twin of QDL_STAGE in src/config/constants.ts.
 pub const STAGE_CONNECTING: &str = "connecting";
 pub const STAGE_SAHARA: &str = "sahara";
 pub const STAGE_CONFIGURING: &str = "configuring";
-pub const STAGE_PROVISIONING: &str = "provisioning";
 pub const STAGE_FIREHOSE: &str = "firehose";
 pub const STAGE_PATCHING: &str = "patching";
 pub const STAGE_RESETTING: &str = "resetting";
