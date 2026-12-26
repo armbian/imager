@@ -118,6 +118,9 @@ pub mod autoconfig {
     /// Where the preset lands in the rootfs; Armbian's first login sources it
     pub const PRESET_PATH: &str = "/root/.not_logged_in_yet";
 
+    /// Only root reads the preset: it holds passwords
+    pub const IMAGE_FILE_MODE: u16 = 0o600;
+
     /// Script that consumes the preset on first boot; a custom image without it cannot take a profile
     pub const FIRSTLOGIN_MARKER: &str = "/usr/lib/armbian/armbian-firstlogin";
 

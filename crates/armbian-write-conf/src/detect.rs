@@ -21,6 +21,8 @@ const EXT4_MAGIC: [u8; 2] = [0x53, 0xEF];
 /// Superblock start and the fields the write path depends on.
 const EXT4_SB_START: u64 = 0x400;
 const EXT4_SB_LEN: usize = 0x400;
+const SB_BLOCKS_COUNT_LO: usize = 0x4;
+const SB_BLOCKS_COUNT_HI: usize = 0x150;
 const SB_LOG_BLOCK_SIZE: usize = 0x18;
 const SB_FEATURE_INCOMPAT: usize = 0x60;
 const SB_FEATURE_RO_COMPAT: usize = 0x64;
@@ -212,14 +214,59 @@ pub(crate) fn verify_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfE
     ))
 }
 
+/// The checks of `verify_bare_ext4_layout` for the rootfs partition `detect_rootfs` found.
+pub(crate) fn verify_partition_ext4_layout(
+    image_path: &Path,
+    part: &RootfsPartition,
+) -> Result<(), WriteConfError> {
+    let mut file = File::open(image_path)?;
+    let in_file = file.metadata()?.len().saturating_sub(part.offset);
+    file.seek(SeekFrom::Start(part.offset + EXT4_SB_START))?;
+    let mut sb = [0u8; EXT4_SB_LEN];
+    file.read_exact(&mut sb)?;
+    check_supported_ext4(&sb)?;
+    check_block_count(&sb, part.len.min(in_file))
+}
+
+pub(crate) fn verify_bare_ext4_layout(image_path: &Path) -> Result<(), WriteConfError> {
+    let mut file = File::open(image_path)?;
+    let len = file.metadata()?.len();
+    if len < EXT4_SB_START + EXT4_SB_LEN as u64 {
+        return Err(WriteConfError::NoExt4Rootfs(
+            "No complete ext4 superblock".into(),
+        ));
+    }
+    file.seek(SeekFrom::Start(EXT4_SB_START))?;
+    let mut sb = [0u8; EXT4_SB_LEN];
+    file.read_exact(&mut sb)?;
+    let magic = (EXT4_SB_OFFSET - EXT4_SB_START) as usize;
+    if sb[magic..magic + EXT4_MAGIC.len()] != EXT4_MAGIC {
+        return Err(WriteConfError::NoExt4Rootfs(
+            "Not a bare ext4 filesystem".into(),
+        ));
+    }
+    check_supported_ext4(&sb)?;
+    check_block_count(&sb, len)
+}
+
+/// Refuse a filesystem that claims more blocks than the `len` bytes it lives in.
+fn check_block_count(sb: &[u8; EXT4_SB_LEN], len: u64) -> Result<(), WriteConfError> {
+    let field = |at: usize| u32::from_le_bytes(sb[at..at + 4].try_into().unwrap());
+    let mut blocks = u64::from(field(SB_BLOCKS_COUNT_LO));
+    if field(SB_FEATURE_INCOMPAT) & INCOMPAT_64BIT != 0 {
+        blocks |= u64::from(field(SB_BLOCKS_COUNT_HI)) << u32::BITS;
+    }
+    if blocks == 0 || blocks > len / armbian_ext4fs::BLOCK_SIZE as u64 {
+        return Err(WriteConfError::UnsupportedImage(
+            "Ext4 block count exceeds the available image data".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Refuse filesystems armbian-ext4fs would damage or panic on: block size other than 4 KiB, no metadata_csum,
 /// a journal waiting for replay, an unusable group descriptor size, bigalloc or inline_data.
-/// Read-only, so a refusal leaves the image untouched.
-pub(crate) fn verify_supported_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfError> {
-    let mut f = File::open(image_path)?;
-    f.seek(SeekFrom::Start(base + EXT4_SB_START))?;
-    let mut sb = [0u8; EXT4_SB_LEN];
-    f.read_exact(&mut sb)?;
+fn check_supported_ext4(sb: &[u8; EXT4_SB_LEN]) -> Result<(), WriteConfError> {
     let field = |at: usize| u32::from_le_bytes(sb[at..at + 4].try_into().unwrap());
 
     let log_block_size = field(SB_LOG_BLOCK_SIZE);
@@ -311,12 +358,11 @@ mod tests {
         tf
     }
 
-    /// A bare superblock with 4K blocks and metadata_csum plus the given 64bit flag and s_desc_size.
-    fn superblock_image(sixty_four_bit: bool, desc_size: u16) -> tempfile::NamedTempFile {
-        let mut bytes = vec![0u8; (EXT4_SB_START as usize) + EXT4_SB_LEN];
-        let sb = EXT4_SB_START as usize;
-        let put = |bytes: &mut Vec<u8>, at: usize, v: &[u8]| {
-            bytes[sb + at..sb + at + v.len()].copy_from_slice(v)
+    /// A superblock with 4K blocks and metadata_csum plus the given 64bit flag and s_desc_size.
+    fn superblock(sixty_four_bit: bool, desc_size: u16) -> [u8; EXT4_SB_LEN] {
+        let mut bytes = [0u8; EXT4_SB_LEN];
+        let put = |bytes: &mut [u8; EXT4_SB_LEN], at: usize, v: &[u8]| {
+            bytes[at..at + v.len()].copy_from_slice(v)
         };
         put(
             &mut bytes,
@@ -331,13 +377,13 @@ mod tests {
         let incompat = if sixty_four_bit { INCOMPAT_64BIT } else { 0 };
         put(&mut bytes, SB_FEATURE_INCOMPAT, &incompat.to_le_bytes());
         put(&mut bytes, SB_DESC_SIZE, &desc_size.to_le_bytes());
-        write_temp(&bytes)
+        bytes
     }
 
     #[test]
     fn descriptor_size_must_match_the_64bit_flag() {
         let accepted = |sixty_four_bit, desc_size| {
-            verify_supported_ext4(superblock_image(sixty_four_bit, desc_size).path(), 0).is_ok()
+            check_supported_ext4(&superblock(sixty_four_bit, desc_size)).is_ok()
         };
         assert!(accepted(true, DESC_SIZE_64BIT));
         assert!(accepted(false, DESC_SIZE_32BIT));

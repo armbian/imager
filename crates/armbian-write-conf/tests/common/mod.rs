@@ -8,7 +8,9 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use armbian_write_conf::{write_file_into_bare_ext4_image, WriteConfError, WriteConfReport};
+use armbian_write_conf::{
+    write_entries_into_bare_ext4_image, Entry, WriteConfError, WriteEntriesReport,
+};
 
 use ext4_view::{Ext4, Ext4Read};
 use mkext4::sink::VecSink;
@@ -227,11 +229,12 @@ pub fn bounded_write(
     image: &Path,
     dest: &str,
     content: &[u8],
-) -> Result<WriteConfReport, WriteConfError> {
+) -> Result<WriteEntriesReport, WriteConfError> {
     let (image, dest, content) = (image.to_path_buf(), dest.to_string(), content.to_vec());
     let (done, outcome) = mpsc::channel();
     thread::spawn(move || {
-        let _ = done.send(write_file_into_bare_ext4_image(&image, &dest, &content));
+        let entry = Entry::file(&dest, &content, 0o600, 0, 0);
+        let _ = done.send(write_entries_into_bare_ext4_image(&image, &[entry]));
     });
     outcome
         .recv_timeout(WRITE_TIMEOUT)
