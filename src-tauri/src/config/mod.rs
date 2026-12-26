@@ -31,6 +31,9 @@ pub mod urls {
         std::env::var("ARMBIAN_API_BASE").unwrap_or_else(|_| API_BASE_DEFAULT.to_string())
     }
 
+    /// The only links the app hands to the system browser
+    pub const WEB_SCHEMES: [&str; 2] = ["http", "https"];
+
     /// Health check endpoint (no auth required)
     pub fn health() -> String {
         format!("{}/health", api_base())
