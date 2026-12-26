@@ -9,7 +9,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use armbian_write_conf::{
-    rootfs_has_regular_file, write_file_into_bare_ext4_image, write_file_into_image, WriteConfError,
+    boot_partition_has_file, rootfs_has_regular_file, write_file_into_bare_ext4_image,
+    write_file_into_boot_partition, write_file_into_image, WriteConfError,
 };
 use serde::Deserialize;
 
@@ -70,6 +71,9 @@ pub struct AutoconfigConfig {
     pub user_real_name: Option<String>,
 
     pub remote_config_url: Option<String>,
+
+    /// Offer the first-boot installer: copy the system to an internal drive (INSTALL_CLONE_SUPPORTED).
+    pub install_clone: Option<bool>,
 }
 
 // Passwords, the Wi-Fi key and key/config URLs must never reach a log: only show which fields are set.
@@ -193,6 +197,12 @@ pub fn render_preset(config: &AutoconfigConfig) -> String {
 
     push_trimmed(&mut out, "PRESET_CONFIGURATION", &config.remote_config_url);
 
+    // Overrides the image's default from /etc/armbian-release.
+    if let Some(v) = config.install_clone {
+        out.push_str("INSTALL_CLONE_SUPPORTED");
+        out.push_str(if v { "=\"yes\"\n" } else { "=\"no\"\n" });
+    }
+
     // Decline "Connect via wireless? [Y/n]": unattended first login would hang on it offline (#193).
     if !out.is_empty() {
         out.push_str("PRESET_CONNECT_WIRELESS=\"n\"\n");
@@ -202,7 +212,8 @@ pub fn render_preset(config: &AutoconfigConfig) -> String {
 }
 
 /// Render the preset and write it into the image's ext4 rootfs; `image_path` must be a raw (decompressed) image
-/// that will be mutated. Never logs secret values (password/wifi key).
+/// that will be mutated. A rootfs that is not ext4 (btrfs, LUKS) gets it on the boot partition (FAT or ext4).
+/// Never logs secret values (password/wifi key).
 pub fn inject_into_image(
     image_path: &Path,
     config: &AutoconfigConfig,
@@ -215,11 +226,26 @@ pub fn inject_into_image(
         image_path.display()
     );
 
-    match write_file_into_image(
+    let written = match write_file_into_image(
         image_path,
         config::autoconfig::PRESET_PATH,
         preset.as_bytes(),
     ) {
+        Err(WriteConfError::NoExt4Rootfs(reason)) => {
+            log_info!(
+                "autoconfig",
+                "Rootfs not writable ({}): preset goes to the boot partition",
+                reason
+            );
+            write_file_into_boot_partition(
+                image_path,
+                config::autoconfig::BOOT_PRESET_NAME,
+                preset.as_bytes(),
+            )
+        }
+        other => other,
+    };
+    match written {
         Ok(report) => {
             log_info!(
                 "autoconfig",
@@ -343,9 +369,55 @@ fn marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
     }
 }
 
-/// Refuse a profile for a custom image whose rootfs has no first-login script, before any copy or write.
+/// Whether the boot partition carries the marker of images that read the preset from there.
+pub fn has_boot_preset_marker(image_path: &Path) -> Result<bool, WriteConfError> {
+    boot_partition_has_file(image_path, config::autoconfig::BOOT_PRESET_SUPPORTED)
+}
+
+/// A rootfs that Imager cannot read (btrfs, LUKS, ISO) gets the preset on the boot partition.
+/// The image must read it from there at boot: images before armbian/build#11678 ignore it.
+fn boot_marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
+    match probe {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(format!(
+            "{TAG_NOT_ARMBIAN} This image does not read a first-boot preset from its boot partition, so the selected autoconfig profile cannot be applied"
+        )),
+        Err(e @ (WriteConfError::UnsupportedImage(_) | WriteConfError::NoBootPartition(_))) => {
+            Err(no_ext4_rootfs(&e))
+        }
+        Err(e) => Err(format!("Failed to read the image for autoconfig: {}", e)),
+    }
+}
+
+/// Refuse a profile before any copy or write: an ext4 rootfs must hold the first-login script,
+/// any other image must carry the boot preset marker on its boot partition.
 pub fn require_firstlogin_marker(image_path: &Path) -> Result<(), String> {
     let probe = has_firstlogin_marker(image_path);
+    if let Err(e @ (WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_))) = &probe
+    {
+        log_info!(
+            "autoconfig",
+            "No readable ext4 rootfs in {} ({}): checking the boot partition",
+            image_path.display(),
+            e
+        );
+        let boot = has_boot_preset_marker(image_path);
+        match &boot {
+            Ok(found) => log_info!(
+                "autoconfig",
+                "Boot preset marker in {}: {}",
+                image_path.display(),
+                found
+            ),
+            Err(e) => log_warn!(
+                "autoconfig",
+                "Boot preset marker check failed for {}: {}",
+                image_path.display(),
+                e
+            ),
+        }
+        return boot_marker_verdict(boot);
+    }
     match &probe {
         Ok(found) => log_info!(
             "autoconfig",
@@ -397,7 +469,9 @@ fn create_private_copy(source: &Path, temp_dir: &Path) -> Result<WorkingCopy, St
 
 fn inject_into_copy(copy: &WorkingCopy, config: &AutoconfigConfig) -> Result<(), String> {
     inject_into_image(&copy.path, config).map_err(|e| match e {
-        WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_) => no_ext4_rootfs(&e),
+        WriteConfError::UnsupportedImage(_)
+        | WriteConfError::NoExt4Rootfs(_)
+        | WriteConfError::NoBootPartition(_) => no_ext4_rootfs(&e),
         other => format!("Failed to apply autoconfig profile: {}", other),
     })
 }
@@ -535,6 +609,7 @@ mod tests {
             user_shell: None,
             user_real_name: None,
             remote_config_url: None,
+            install_clone: None,
         }
     }
 
@@ -565,6 +640,16 @@ mod tests {
         assert!(render_preset(&c).contains("SET_LANG_BASED_ON_LOCATION=\"y\"\n"));
         c.lang_based_on_location = Some(false);
         assert!(render_preset(&c).contains("SET_LANG_BASED_ON_LOCATION=\"n\"\n"));
+    }
+
+    #[test]
+    fn install_clone_is_written_only_when_set() {
+        let mut c = empty();
+        assert!(!render_preset(&c).contains("INSTALL_CLONE_SUPPORTED"));
+        c.install_clone = Some(true);
+        assert!(render_preset(&c).contains("INSTALL_CLONE_SUPPORTED=\"yes\"\n"));
+        c.install_clone = Some(false);
+        assert!(render_preset(&c).contains("INSTALL_CLONE_SUPPORTED=\"no\"\n"));
     }
 
     #[test]
@@ -862,6 +947,19 @@ mod tests {
         let io =
             marker_verdict(Err(WriteConfError::Io(std::io::Error::other("boom")))).unwrap_err();
         assert!(!io.contains(TAG_NOT_ARMBIAN), "{io}");
+        assert!(io.contains("Failed to read"), "{io}");
+    }
+
+    #[test]
+    fn boot_marker_verdicts_refuse_old_images_and_read_errors() {
+        assert!(boot_marker_verdict(Ok(true)).is_ok());
+        let old = boot_marker_verdict(Ok(false)).unwrap_err();
+        assert!(old.starts_with(TAG_NOT_ARMBIAN), "{old}");
+        let no_boot =
+            boot_marker_verdict(Err(WriteConfError::NoBootPartition("x".into()))).unwrap_err();
+        assert!(!no_boot.contains(TAG_NOT_ARMBIAN), "{no_boot}");
+        let io = boot_marker_verdict(Err(WriteConfError::Io(std::io::Error::other("boom"))))
+            .unwrap_err();
         assert!(io.contains("Failed to read"), "{io}");
     }
 
