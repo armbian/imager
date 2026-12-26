@@ -14,6 +14,8 @@ import { AboutSection } from './AboutSection';
 
 interface SettingsPageProps {
   view: SettingsView;
+  /** Profile the confirmation sent here to be fixed: its editor opens at once, and saving goes back */
+  profileToFix: string | null;
   exiting: boolean;
   /** Guarded by the registered LeaveGuard */
   onViewChange: (view: SettingsView) => void;
@@ -27,6 +29,7 @@ const OVERLAY_SELECTOR = '.modal-overlay, [aria-modal="true"]';
 
 export function SettingsPage({
   view,
+  profileToFix,
   exiting,
   onViewChange,
   onClose,
@@ -66,7 +69,14 @@ export function SettingsPage({
       case 'writing':
         return <WritingSection />;
       case 'profiles':
-        return <ProfilesSection registerLeaveGuard={registerLeaveGuard} onEditorChange={setEditorOpen} />;
+        return (
+          <ProfilesSection
+            profileToFix={profileToFix}
+            onFixed={onClose}
+            registerLeaveGuard={registerLeaveGuard}
+            onEditorChange={setEditorOpen}
+          />
+        );
       case 'downloads':
         return <DownloadsSection />;
       case 'about':

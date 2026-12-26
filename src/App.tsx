@@ -14,10 +14,9 @@ import { ToastProvider, useToasts } from './hooks/useToasts';
 import { useModalExitAnimation } from './hooks/useModalExitAnimation';
 import { UpdateProvider, useUpdate } from './contexts/UpdateContext';
 import { useMotion } from './contexts/MotionContext';
-import { getArmbianBoardDetection, getShowWelcome, getAutoconfigProfile } from './hooks/useSettings';
+import { getArmbianBoardDetection, getShowWelcome } from './hooks/useSettings';
 import { EVENTS, SLUGS, VENDOR, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, UI, SETTINGS, SETTINGS_VIEW, PLATFORM } from './config';
 import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
-import { presetIsEmpty } from './config/autoconfig';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
 import { imageErrorKey } from './utils/errorUtils';
 import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
@@ -77,9 +76,7 @@ function AppContent() {
   const [selectedImage, setSelectedImage] = useState<ImageInfo | null>(null);
   const [selectedDevice, setSelectedDevice] = useState<BlockDevice | null>(null);
   const pendingDeviceRef = useRef<BlockDevice | null>(null);
-  // Opt-in autoconfig profile id picked at flash time; null means unchanged behaviour.
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
-  const [autoconfig, setAutoconfig] = useState<AutoconfigConfig | null>(null);
+  const [confirmedAutoconfig, setConfirmedAutoconfig] = useState<AutoconfigConfig | null>(null);
 
   const { showSuccess, showError } = useToasts();
 
@@ -102,6 +99,7 @@ function AppContent() {
 
   const { reduced } = useMotion();
   const [settings, setSettings] = useState<SettingsView | null>(null);
+  const [profileToFix, setProfileToFix] = useState<string | null>(null);
   const leaveGuardRef = useRef<LeaveGuard | null>(null);
   const gearRef = useRef<HTMLButtonElement>(null);
   const focusReturnRef = useRef<HTMLElement | null>(null);
@@ -113,6 +111,7 @@ function AppContent() {
   const dropSettings = useCallback(() => {
     leaveGuardRef.current = null;
     setSettings(null);
+    setProfileToFix(null);
   }, []);
   const startHomeReturn = useCallback(() => setHomeReturning(!reduced), [reduced]);
   const { isExiting: settingsExiting, handleClose: closeSettingsNow } = useModalExitAnimation({
@@ -149,6 +148,14 @@ function AppContent() {
     [settings, guardedLeave]
   );
 
+  const editProfile = useCallback(
+    (id: string) => {
+      setProfileToFix(id);
+      openSettings(SETTINGS_VIEW.PROFILES);
+    },
+    [openSettings]
+  );
+
   const requestCloseSettings = useCallback(() => {
     guardedLeave(closeSettingsNow);
   }, [guardedLeave, closeSettingsNow]);
@@ -157,6 +164,7 @@ function AppContent() {
     (view: SettingsView) => {
       guardedLeave(() => {
         leaveGuardRef.current = null;
+        setProfileToFix(null);
         setSettings((current) => (current ? view : current));
       });
     },
@@ -226,7 +234,6 @@ function AppContent() {
   const handleClearDevice = useCallback(() => {
     pendingDeviceRef.current = null;
     setSelectedDevice(null);
-    setSelectedProfileId(null);
   }, []);
 
   const resetSelectionsFrom = useCallback((step: SelectionStep) => {
@@ -252,38 +259,6 @@ function AppContent() {
     handleDeviceInvalidated,
     !isFlashing
   );
-
-  // Receive the opt-in autoconfig profile id chosen in the DevicePanel confirm view
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const id = (e as CustomEvent<{ id: string | null }>).detail?.id ?? null;
-      setSelectedProfileId(id);
-    };
-    window.addEventListener(EVENTS.AUTOCONFIG_PROFILE_SELECTED, handler);
-    return () => window.removeEventListener(EVENTS.AUTOCONFIG_PROFILE_SELECTED, handler);
-  }, []);
-
-  // Resolve the picked profile id to its config; null when no profile is selected
-  useEffect(() => {
-    if (!selectedProfileId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a deselected profile must stop autoconfig injection at once
-      setAutoconfig(null);
-      return;
-    }
-    let cancelled = false;
-    getAutoconfigProfile(selectedProfileId)
-      .then((profile) => {
-        // An all-defaults profile renders an empty preset: nothing to prepare or inject
-        const config = profile?.config;
-        if (!cancelled) setAutoconfig(config && !presetIsEmpty(config) ? config : null);
-      })
-      .catch(() => {
-        if (!cancelled) setAutoconfig(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedProfileId]);
 
   useEffect(() => {
     // Toast on reconnect, but not on initial mount
@@ -505,9 +480,11 @@ function AppContent() {
     setSelectedDevice(selection);
   }
 
-  function handleConfirmFlash() {
+  function handleConfirmFlash(autoconfig: AutoconfigConfig | null) {
+    if (!selectedBoard || !selectedImage || !selectedDevice || isFlashing) return;
     // A poll can invalidate this pick before React renders the cleared summary.
-    if (!selectedDevice || !consumeDeviceSelection(pendingDeviceRef, selectedDevice)) return;
+    if (!consumeDeviceSelection(pendingDeviceRef, selectedDevice)) return;
+    setConfirmedAutoconfig(autoconfig);
     setIsFlashing(true);
   }
 
@@ -552,11 +529,13 @@ function AppContent() {
 
   function handleComplete() {
     setIsFlashing(false);
+    setConfirmedAutoconfig(null);
     resetSelectionsFrom('manufacturer');
   }
 
   function handleBackFromFlash() {
     setIsFlashing(false);
+    setConfirmedAutoconfig(null);
     handleClearDevice();
   }
 
@@ -639,7 +618,7 @@ function AppContent() {
               board={selectedBoard}
               image={selectedImage}
               device={selectedDevice}
-              autoconfig={autoconfig}
+              autoconfig={confirmedAutoconfig}
               onComplete={handleComplete}
               onBack={handleBackFromFlash}
               onSettledChange={DevScenarios ? handleFlashSettled : undefined}
@@ -677,6 +656,7 @@ function AppContent() {
             onSelectImage={handleImageSelect}
             onSelectDevice={handleDeviceSelect}
             onConfirmDevice={handleConfirmFlash}
+            onEditProfile={editProfile}
             onClearDevice={handleClearDevice}
             onOpenUpdate={() => openSettings(SETTINGS_VIEW.ABOUT)}
             isOnline={isOnline}
@@ -686,6 +666,7 @@ function AppContent() {
           {settings && (
             <SettingsPage
               view={settings}
+              profileToFix={profileToFix}
               exiting={settingsExiting}
               onViewChange={requestSettingsView}
               onClose={requestCloseSettings}
