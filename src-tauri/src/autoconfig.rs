@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use armbian_write_conf::{
-    rootfs_has_regular_file, write_file_into_bare_ext4_image, write_file_into_boot_partition,
-    write_file_into_image, WriteConfError,
+    boot_partition_has_file, rootfs_has_regular_file, write_file_into_bare_ext4_image,
+    write_file_into_boot_partition, write_file_into_image, WriteConfError,
 };
 use serde::Deserialize;
 
@@ -369,9 +369,55 @@ fn marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
     }
 }
 
-/// Refuse a profile for a custom image whose rootfs has no first-login script, before any copy or write.
+/// Whether the boot partition carries the marker of images that read the preset from there.
+pub fn has_boot_preset_marker(image_path: &Path) -> Result<bool, WriteConfError> {
+    boot_partition_has_file(image_path, config::autoconfig::BOOT_PRESET_SUPPORTED)
+}
+
+/// A rootfs that Imager cannot read (btrfs, LUKS, ISO) gets the preset on the boot partition.
+/// The image must read it from there at boot: images before armbian/build#11678 ignore it.
+fn boot_marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
+    match probe {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(format!(
+            "{TAG_NOT_ARMBIAN} This image does not read a first-boot preset from its boot partition, so the selected autoconfig profile cannot be applied"
+        )),
+        Err(e @ (WriteConfError::UnsupportedImage(_) | WriteConfError::NoBootPartition(_))) => {
+            Err(no_ext4_rootfs(&e))
+        }
+        Err(e) => Err(format!("Failed to read the image for autoconfig: {}", e)),
+    }
+}
+
+/// Refuse a profile before any copy or write: an ext4 rootfs must hold the first-login script,
+/// any other image must carry the boot preset marker on its boot partition.
 pub fn require_firstlogin_marker(image_path: &Path) -> Result<(), String> {
     let probe = has_firstlogin_marker(image_path);
+    if let Err(e @ (WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_))) = &probe
+    {
+        log_info!(
+            "autoconfig",
+            "No readable ext4 rootfs in {} ({}): checking the boot partition",
+            image_path.display(),
+            e
+        );
+        let boot = has_boot_preset_marker(image_path);
+        match &boot {
+            Ok(found) => log_info!(
+                "autoconfig",
+                "Boot preset marker in {}: {}",
+                image_path.display(),
+                found
+            ),
+            Err(e) => log_warn!(
+                "autoconfig",
+                "Boot preset marker check failed for {}: {}",
+                image_path.display(),
+                e
+            ),
+        }
+        return boot_marker_verdict(boot);
+    }
     match &probe {
         Ok(found) => log_info!(
             "autoconfig",
@@ -901,6 +947,19 @@ mod tests {
         let io =
             marker_verdict(Err(WriteConfError::Io(std::io::Error::other("boom")))).unwrap_err();
         assert!(!io.contains(TAG_NOT_ARMBIAN), "{io}");
+        assert!(io.contains("Failed to read"), "{io}");
+    }
+
+    #[test]
+    fn boot_marker_verdicts_refuse_old_images_and_read_errors() {
+        assert!(boot_marker_verdict(Ok(true)).is_ok());
+        let old = boot_marker_verdict(Ok(false)).unwrap_err();
+        assert!(old.starts_with(TAG_NOT_ARMBIAN), "{old}");
+        let no_boot =
+            boot_marker_verdict(Err(WriteConfError::NoBootPartition("x".into()))).unwrap_err();
+        assert!(!no_boot.contains(TAG_NOT_ARMBIAN), "{no_boot}");
+        let io = boot_marker_verdict(Err(WriteConfError::Io(std::io::Error::other("boom"))))
+            .unwrap_err();
         assert!(io.contains("Failed to read"), "{io}");
     }
 

@@ -59,6 +59,34 @@ pub fn write_file_into_boot_partition(
     ))
 }
 
+/// Whether `name` is a file at the top of the boot partition that
+/// [`write_file_into_boot_partition`] writes to. Read-only.
+pub fn boot_partition_has_file(image_path: &Path, name: &str) -> Result<bool, WriteConfError> {
+    let (_, parts) = detect::partitions(image_path)?;
+    let root = detect::locate_rootfs(image_path)
+        .ok()
+        .map(|(offset, _)| offset);
+
+    for (offset, len) in parts {
+        if Some(offset) == root {
+            continue;
+        }
+        if detect::is_fat(image_path, offset) {
+            let file = File::open(image_path)?;
+            let fs =
+                fatfs::FileSystem::new(Window::new(file, offset, len), fatfs::FsOptions::new())
+                    .map_err(|e| fat_error("open", e))?;
+            return Ok(fs.root_dir().open_file(name).is_ok());
+        }
+        if detect::verify_ext4(image_path, offset).is_ok() {
+            return validate::has_regular_file(image_path, offset, &format!("/{name}"));
+        }
+    }
+    Err(WriteConfError::NoBootPartition(
+        "no FAT or ext4 partition besides the rootfs".into(),
+    ))
+}
+
 fn fat_error(what: &str, e: io::Error) -> WriteConfError {
     WriteConfError::Io(io::Error::new(e.kind(), format!("FAT {what}: {e}")))
 }

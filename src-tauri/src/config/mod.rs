@@ -116,6 +116,9 @@ pub mod autoconfig {
     /// The preset on the boot partition, for a rootfs that cannot be written (btrfs, LUKS).
     /// armbian-boot-preset.service moves it into PRESET_PATH at boot.
     pub const BOOT_PRESET_NAME: &str = "armbian-preset.conf";
+    /// On the boot partition of images that read BOOT_PRESET_NAME at boot (armbian/build#11678).
+    /// Imager checks it when it cannot read the rootfs (btrfs, LUKS, ISO).
+    pub const BOOT_PRESET_SUPPORTED: &str = "armbian-preset.supported";
 
     /// Script that consumes the preset on first boot; a custom image without it cannot take a profile
     pub const FIRSTLOGIN_MARKER: &str = "/usr/lib/armbian/armbian-firstlogin";

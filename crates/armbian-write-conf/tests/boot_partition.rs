@@ -2,7 +2,7 @@ mod common;
 
 use std::io::{Cursor, Read};
 
-use armbian_write_conf::{write_file_into_boot_partition, WriteConfError};
+use armbian_write_conf::{boot_partition_has_file, write_file_into_boot_partition, WriteConfError};
 use tempfile::tempdir;
 
 const MIB: u64 = 1024 * 1024;
@@ -174,4 +174,47 @@ fn a_path_is_not_a_file_name() {
 
     assert!(write_file_into_boot_partition(&image, "root/x", PRESET).is_err());
     assert!(write_file_into_boot_partition(&image, "", PRESET).is_err());
+}
+
+const MARKER: &str = "armbian-preset.supported";
+
+#[test]
+fn the_marker_probe_finds_a_file_on_the_fat_boot_partition() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let (disk, _) = gpt_image(&[
+        ("efi", EFI_GUID, fat_bytes(8 * MIB)),
+        ("rootfs", LINUX_FS_GUID, btrfs_bytes(8 * MIB)),
+    ]);
+    std::fs::write(&image, &disk).unwrap();
+
+    assert!(!boot_partition_has_file(&image, MARKER).unwrap());
+    // Read-only: the probe does not change the image.
+    assert_eq!(std::fs::read(&image).unwrap(), disk);
+
+    write_file_into_boot_partition(&image, MARKER, b"1\n").unwrap();
+    assert!(boot_partition_has_file(&image, MARKER).unwrap());
+}
+
+#[test]
+fn the_marker_probe_finds_a_file_on_the_ext4_boot_partition() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let (disk, _) = mbr_image(&[common::ext4_bytes(16 * MIB, |_| {}), luks_bytes(32 * MIB)]);
+    std::fs::write(&image, disk).unwrap();
+
+    assert!(!boot_partition_has_file(&image, MARKER).unwrap());
+    write_file_into_boot_partition(&image, MARKER, b"1\n").unwrap();
+    assert!(boot_partition_has_file(&image, MARKER).unwrap());
+}
+
+#[test]
+fn the_marker_probe_without_a_boot_partition_is_an_error() {
+    let directory = tempdir().unwrap();
+    let image = directory.path().join("disk.img");
+    let (disk, _) = mbr_image(&[btrfs_bytes(8 * MIB)]);
+    std::fs::write(&image, disk).unwrap();
+
+    let err = boot_partition_has_file(&image, MARKER).unwrap_err();
+    assert!(matches!(err, WriteConfError::NoBootPartition(_)), "{err}");
 }

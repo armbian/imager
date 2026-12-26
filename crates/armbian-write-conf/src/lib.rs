@@ -16,7 +16,7 @@ mod boot;
 mod detect;
 mod validate;
 
-pub use boot::write_file_into_boot_partition;
+pub use boot::{boot_partition_has_file, write_file_into_boot_partition};
 pub use detect::Scheme;
 
 /// Outcome of a successful write-and-validate operation.
