@@ -326,7 +326,7 @@ fn connect_and_configure(
         &mut device,
         SaharaMode::WaitingForImage,
         None,
-        &mut [elf_data],
+        &mut [Some(elf_data)],
         vec![],
         false,
     )
