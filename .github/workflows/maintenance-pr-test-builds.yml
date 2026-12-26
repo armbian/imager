@@ -149,8 +149,7 @@ jobs:
                 '| Platform | Status |',
                 '|----------|--------|',
                 '| Linux x64 | ⏳ Building |',
-                '| Windows x64 | ⏳ Building |',
-                '| macOS ARM64 | ⏳ Building |'
+                '| Windows x64 | ⏳ Building |'
               ].join('\n');
 
               const commentParams = {
@@ -193,8 +192,7 @@ jobs:
             const artifactNames = new Set(artifacts.map(a => a.name));
             const platforms = [
               { name: 'linux-x64', label: 'Linux x64', files: '.deb / .AppImage' },
-              { name: 'windows-x64', label: 'Windows x64', files: '.exe' },
-              { name: 'macos-arm', label: 'macOS ARM64', files: '.dmg' }
+              { name: 'windows-x64', label: 'Windows x64', files: '.exe' }
             ];
 
             const allBuildsSucceeded = platforms.every(p => artifactNames.has(p.name));
@@ -237,12 +235,6 @@ jobs:
                 '',
                 '<details>',
                 '<summary>How to run these test builds</summary>',
-                '',
-                '**macOS (Apple Silicon):**',
-                'The app is ad-hoc signed; you may see a quarantine warning. Go to System Settings > Privacy & Security, scroll to the Security section at the bottom, find Armbian Imager, and click "Open Anyway". Or use:',
-                '```bash',
-                'xattr -dr com.apple.quarantine /Applications/Armbian\\ Imager.app',
-                '```',
                 '',
                 '**Windows:**',
                 'Windows Defender SmartScreen may warn. Click "More info" then "Run anyway", and grant Administrator when prompted.',
