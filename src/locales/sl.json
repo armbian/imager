@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "Če oddaljena konfiguracija določa iste nastavitve računov, veljajo njene vrednosti.",
         "remoteNeedsCable": "Plošča prenese oddaljeno konfiguracijo, še preden deluje Wi-Fi. Pod Omrežje izberite »Oboje« ali odstranite povezavo.",
         "remoteHint": "Uporabljeno ob prvem zagonu",
-        "installClone": "Namestitveni program ob prvem zagonu",
-        "installCloneHint": "Ob prvem zagonu nastavitev ponudi kopiranje sistema na notranji pogon",
         "atFirstBoot": "Ob prvem zagonu",
         "factCableWifi": "Kabel + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kabel samodejno",

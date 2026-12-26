@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "Si la configuración remota define los mismos ajustes de cuenta, prevalecen sus valores.",
         "remoteNeedsCable": "La placa descarga la configuración remota antes de que el Wi-Fi esté activo. Elige «Ambos» en Red o quita el enlace.",
         "remoteHint": "Se aplica en el primer arranque",
-        "installClone": "Instalador en el primer arranque",
-        "installCloneHint": "En el primer arranque, la configuración ofrece copiar el sistema a una unidad interna",
         "atFirstBoot": "En el primer arranque",
         "factCableWifi": "Cable + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, cable automático",

@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "원격 구성이 같은 계정 설정을 지정하면 원격 구성의 값이 우선합니다.",
         "remoteNeedsCable": "보드는 Wi-Fi가 연결되기 전에 원격 구성을 가져옵니다. ‘네트워크’에서 ‘둘 다’를 선택하거나 링크를 제거하세요.",
         "remoteHint": "첫 부팅 시 적용됩니다",
-        "installClone": "첫 부팅 설치 프로그램",
-        "installCloneHint": "첫 부팅 시 시스템을 내장 드라이브로 복사하도록 제안합니다",
         "atFirstBoot": "첫 부팅 시",
         "factCableWifi": "케이블 + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, 케이블 자동",

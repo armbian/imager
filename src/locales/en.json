@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "If the remote config sets the same account settings, its values win.",
         "remoteNeedsCable": "The board fetches the remote config before Wi-Fi is up. Choose Both under Network or remove the link.",
         "remoteHint": "Applied at first boot",
-        "installClone": "First-boot installer",
-        "installCloneHint": "At first boot, the setup offers to copy the system to an internal drive",
         "atFirstBoot": "At first boot",
         "factCableWifi": "Cable + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, cable automatic",

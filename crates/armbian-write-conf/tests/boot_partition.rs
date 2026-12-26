@@ -11,7 +11,7 @@ use tempfile::tempdir;
 const MIB: u64 = 1024 * 1024;
 const SECTOR: u64 = 512;
 const NAME: &str = "armbian-preset.conf";
-const PRESET: &[u8] = b"PRESET_USER_NAME=\"tester\"\nINSTALL_CLONE_SUPPORTED=\"yes\"\n";
+const PRESET: &[u8] = b"PRESET_USER_NAME=\"tester\"\n";
 
 const MODE: u16 = 0o600;
 

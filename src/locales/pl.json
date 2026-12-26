@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "Jeśli zdalna konfiguracja ustawia te same opcje kont, obowiązują jej wartości.",
         "remoteNeedsCable": "Płytka pobiera zdalną konfigurację, zanim ruszy Wi-Fi. Wybierz „Oba” w sekcji Sieć albo usuń link.",
         "remoteHint": "Stosowane przy pierwszym uruchomieniu",
-        "installClone": "Instalator przy pierwszym uruchomieniu",
-        "installCloneHint": "Przy pierwszym uruchomieniu konfiguracja proponuje skopiowanie systemu na dysk wewnętrzny",
         "atFirstBoot": "Przy pierwszym uruchomieniu",
         "factCableWifi": "Kabel + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kabel automatycznie",

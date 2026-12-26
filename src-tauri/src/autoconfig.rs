@@ -99,9 +99,6 @@ pub struct AutoconfigConfig {
     pub user_real_name: Option<String>,
 
     pub remote_config_url: Option<String>,
-
-    /// Offer the first-boot installer: copy the system to an internal drive (INSTALL_CLONE_SUPPORTED).
-    pub install_clone: Option<bool>,
 }
 
 fn is_set(value: &Option<String>) -> bool {
@@ -278,7 +275,6 @@ fn has_content(c: &AutoconfigConfig) -> bool {
         || c.user_shell.is_some()
         || trimmed(&c.user_real_name).is_some()
         || trimmed(&c.remote_config_url).is_some()
-        || c.install_clone.is_some()
 }
 
 /// Only addresses, comma separated: 26.8.x turns "8.8.8.8, 1.1.1.1" into an empty netplan entry and stops.
@@ -462,12 +458,6 @@ pub fn render_preset(
     }
 
     push_trimmed(&mut out, "PRESET_CONFIGURATION", &config.remote_config_url);
-
-    // Overrides the image's default from /etc/armbian-release.
-    if let Some(v) = config.install_clone {
-        let value = if v { "yes" } else { "no" };
-        push_value(&mut out, "INSTALL_CLONE_SUPPORTED", Some(value));
-    }
 
     // Decline "Connect via wireless? [Y/n]": unattended first login would hang on it offline (#193).
     out.push_str("PRESET_CONNECT_WIRELESS=\"n\"\n");
@@ -1303,7 +1293,6 @@ pub(crate) mod tests {
             user_shell: None,
             user_real_name: None,
             remote_config_url: None,
-            install_clone: None,
         }
     }
 
@@ -1345,7 +1334,7 @@ pub(crate) mod tests {
     #[test]
     fn every_field_presetisempty_counts_makes_the_preset_non_empty() {
         type Set = fn(&mut AutoconfigConfig);
-        let setters: [(&str, Set); 13] = [
+        let setters: [(&str, Set); 12] = [
             ("applyNetwork", |c| c.apply_network = Some(true)),
             ("locale", |c| c.locale = s("de_DE.UTF-8")),
             ("timezone", |c| c.timezone = s("Europe/Berlin")),
@@ -1366,7 +1355,6 @@ pub(crate) mod tests {
             ("remoteConfigUrl", |c| {
                 c.remote_config_url = s("https://e.com/c")
             }),
-            ("installClone", |c| c.install_clone = Some(true)),
         ];
         for (field, set) in setters {
             let mut c = empty();
@@ -1667,17 +1655,6 @@ pub(crate) mod tests {
         let mut c = empty();
         c.user_password = s("a\"b$c`d\\e");
         assert!(render(&c).contains("PRESET_USER_PASSWORD=\"a\\\"b\\$c\\`d\\\\e\"\n"));
-    }
-
-    #[test]
-    fn install_clone_is_written_only_when_set() {
-        let mut c = empty();
-        c.user_name = s("pi");
-        assert!(!render(&c).contains("INSTALL_CLONE_SUPPORTED"));
-        for (set, written) in [(true, "yes"), (false, "no")] {
-            c.install_clone = Some(set);
-            assert!(render(&c).contains(&format!("INSTALL_CLONE_SUPPORTED=\"{written}\"\n")));
-        }
     }
 
     #[test]

@@ -105,8 +105,6 @@ export interface EditorModel {
   access: { mode: AccessMode; source: SshKeySource; keyUser: string; keyLink: string; rootPassword: string; extraRootKeyUrl: string };
   region: { apply: boolean; mode: RegionMode; locale: string; timezone: string };
   remote: string;
-  /** Offer the first-boot installer; false writes nothing, so the image default applies */
-  installClone: boolean;
 }
 
 export const hasWifi = (mode: NetMode) => mode !== 'cable';
@@ -174,7 +172,6 @@ export function toEditorModel(profile: AutoconfigProfile | null, defaults: { tim
       timezone: c.timezone ?? (chooses ? '' : defaults.timezone),
     },
     remote: c.remoteConfigUrl ?? '',
-    installClone: c.installClone === true,
   };
 }
 
@@ -226,7 +223,6 @@ function editorConfig(m: EditorModel): AutoconfigConfig {
   config.rootKeyUrl = editorRootKeyUrl(m.access) ?? (!config.userName ? keyUrl : undefined);
   config.rootPassword = asTyped(m.access.rootPassword);
   config.remoteConfigUrl = trimProfileValue(m.remote) || undefined;
-  config.installClone = m.installClone || undefined;
   return Object.fromEntries(Object.entries(config).filter(([, v]) => v !== undefined)) as AutoconfigConfig;
 }
 
@@ -339,7 +335,7 @@ export function profileProgress(m: EditorModel, keyProblem = false): ProfileProg
     user: m.user.mode === 'later' ? 'none' : userBlocked(m.user) ? 'attn' : 'set',
     access: m.access.mode === 'password' ? 'none' : keySourceError(m.access) || extraRootKeyError(m) || keyProblem ? 'attn' : 'set',
     region: !m.region.apply ? 'none' : regionIssue(m.region) ? 'attn' : 'set',
-    advanced: remoteConfigIssue(m) ? 'attn' : trimProfileValue(m.remote) || m.installClone ? 'set' : 'none',
+    advanced: !trimProfileValue(m.remote) ? 'none' : remoteConfigIssue(m) ? 'attn' : 'set',
   };
   const done = EDITOR_GROUPS.filter((g) => status[g] === 'set').length;
   return { status, done, total: EDITOR_GROUPS.length };

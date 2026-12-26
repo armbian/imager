@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "Setzt die Remote-Konfiguration dieselben Kontoeinstellungen, gelten ihre Werte.",
         "remoteNeedsCable": "Das Board holt die Remote-Konfiguration, bevor das WLAN steht. Wähle unter Netzwerk „Beides“ oder entferne den Link.",
         "remoteHint": "Wird beim ersten Start angewendet",
-        "installClone": "Installer beim ersten Start",
-        "installCloneHint": "Beim ersten Start bietet die Einrichtung an, das System auf ein internes Laufwerk zu kopieren",
         "atFirstBoot": "Beim ersten Start",
         "factCableWifi": "Kabel + WLAN",
         "factBothFixed": "WLAN {{address}}, Kabel automatisch",

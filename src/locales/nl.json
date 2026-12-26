@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "Als de externe configuratie dezelfde accountinstellingen bevat, gelden die waarden.",
         "remoteNeedsCable": "Het board haalt de externe configuratie op voordat Wi-Fi actief is. Kies ‘Beide’ onder Netwerk of verwijder de link.",
         "remoteHint": "Toegepast bij de eerste start",
-        "installClone": "Installatieprogramma bij eerste start",
-        "installCloneHint": "Bij de eerste start biedt de installatie aan het systeem naar een interne schijf te kopiëren",
         "atFirstBoot": "Bij de eerste start",
         "factCableWifi": "Kabel + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kabel automatisch",

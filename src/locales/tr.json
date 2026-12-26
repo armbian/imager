@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "Uzak yapılandırma aynı hesap ayarlarını belirliyorsa onun değerleri geçerli olur.",
         "remoteNeedsCable": "Kart, uzak yapılandırmayı Wi-Fi bağlanmadan önce alır. Ağ bölümünde “İkisi de” seçeneğini seçin veya bağlantıyı kaldırın.",
         "remoteHint": "İlk açılışta uygulanır",
-        "installClone": "İlk açılış yükleyicisi",
-        "installCloneHint": "İlk açılışta kurulum, sistemi dahili bir sürücüye kopyalamayı önerir",
         "atFirstBoot": "İlk açılışta",
         "factCableWifi": "Kablo + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, kablo otomatik",

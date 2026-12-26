@@ -561,8 +561,6 @@
         "remoteReplacesAccount": "Si la configuration distante définit les mêmes paramètres de compte, ses valeurs l'emportent.",
         "remoteNeedsCable": "La carte récupère la configuration distante avant que le Wi-Fi soit actif. Choisissez « Les deux » sous Réseau ou retirez le lien.",
         "remoteHint": "Appliqué au premier démarrage",
-        "installClone": "Installateur au premier démarrage",
-        "installCloneHint": "Au premier démarrage, la configuration propose de copier le système sur un disque interne",
         "atFirstBoot": "Au premier démarrage",
         "factCableWifi": "Câble + Wi-Fi",
         "factBothFixed": "Wi-Fi {{address}}, câble automatique",
