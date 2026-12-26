@@ -30,7 +30,7 @@ import {
 import { getCacheEnabled, getSkipVerify } from './useSettings';
 import { POLLING, CACHE, STORAGE_KEYS, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
 import { getErrorMessage, armbianIdentityKey, isCompressedImage } from '../utils';
-import { canRetryFlash, isDeviceRefusalError, isProfileRefusalError, isShaUnavailableError, translateFlashError } from '../utils/errorUtils';
+import { canRetryFlash, isDeviceRefusalError, isProfileRefusalError, isShaUnavailableError, qdlErrorKey, translateFlashError } from '../utils/errorUtils';
 
 interface UseFlashOperationProps {
   image: ImageInfo;
@@ -215,7 +215,8 @@ export function useFlashOperation({
     setShowShaWarning(false);
     clearIntervals();
     // Error state first, synchronously: the UI must never wait on backend cleanup.
-    failFlash(t('error.deviceDisconnected'), false);
+    failFlash(t(isEdlFlash ? 'error.qdlDeviceNotFound' : 'error.deviceDisconnected'), false);
+    if (isEdlFlash) setRetryHelps(false);
     pendingCleanupRef.current = (async () => {
       try {
         await cancelOperation();
@@ -229,7 +230,7 @@ export function useFlashOperation({
       }
     })();
     await pendingCleanupRef.current;
-  }, [t, clearIntervals, failFlash]);
+  }, [t, isEdlFlash, clearIntervals, failFlash]);
 
   // Monitor device connection during active operations.
   // QDL flash stages are excluded: the USB device is busy/resets during Sahara/Firehose (expected).
@@ -481,8 +482,8 @@ export function useFlashOperation({
       }
 
       let fileGone = false;
-      // A disconnect, a refused device or a refused profile says nothing about the cached image.
-      if (!image.is_custom && !isQdlMode && !deviceDisconnectedRef.current && !isDeviceRefusalError(rawError) && !isProfileRefusalError(rawError)) {
+      // A disconnect, a board that cannot be reached, a refused device or a refused profile says nothing about the cached image.
+      if (!image.is_custom && !isQdlMode && !deviceDisconnectedRef.current && !isDeviceRefusalError(rawError) && !isProfileRefusalError(rawError) && !qdlErrorKey(rawError)) {
         const currentCount = getFlashFailureCount() + 1;
         setFlashFailureCount(currentCount);
 
