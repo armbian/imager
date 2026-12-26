@@ -32,7 +32,7 @@ use super::{
 };
 use crate::config::flash::QDL_MAX_BLOCK_BYTES;
 use crate::flash::FlashState;
-use crate::utils::tagged;
+use crate::utils::{tagged, TAG_IMAGE_INVALID};
 use crate::{log_error, log_info, log_warn};
 
 pub fn qdl_flash(
@@ -175,7 +175,7 @@ fn write_ufs_image(
     let file = fs::File::open(image_path).map_err(|e| format!("Failed to open image: {}", e))?;
     let progress_state = state.clone();
     let stop = device.rw.stop.clone();
-    let mut reader = ImageReader::new(file, state.clone(), stop, move |sent| {
+    let mut reader = ImageReader::new(file, image_len, state.clone(), stop, move |sent| {
         progress_state.written_bytes.store(sent, Ordering::SeqCst);
     });
     let sectors = raw_num_sectors(image_len, device.fh_cfg.storage_sector_size);
@@ -445,7 +445,7 @@ fn program_elements(xml: &Element) -> impl Iterator<Item = &Element> {
     })
 }
 
-// None for an entry with no file or a missing one; an error when the name leaves the extraction.
+// None for an entry with no file; an error when the name leaves the extraction.
 fn program_file(
     extract_root: &Path,
     flash_dir: &Path,
@@ -455,8 +455,7 @@ fn program_file(
     if filename.is_empty() {
         return Ok(None);
     }
-    let path = resolve_flash_file(extract_root, flash_dir, filename)?;
-    Ok(path.exists().then_some(path))
+    resolve_flash_file(extract_root, flash_dir, filename).map(Some)
 }
 
 // The rootfs is written in place, so it must be a plain file owned by the extraction alone.
@@ -519,6 +518,18 @@ impl ProgramGeometry {
                 && flag_off("read_back_verify"),
         })
     }
+
+    /// Bytes `path` has for this partition. With none, the whole partition would be written as zeros.
+    fn data_len(&self, path: &Path) -> Result<u64, String> {
+        let len = crate::utils::ensure_regular_nonempty(path)?;
+        match len.saturating_sub(self.offset_bytes) {
+            0 => {
+                let reason = format!("{} ends before its partition starts", path.display());
+                Err(tagged(TAG_IMAGE_INVALID, reason))
+            }
+            left => Ok(left),
+        }
+    }
 }
 
 struct ProgramEntry {
@@ -545,19 +556,34 @@ impl TarProgram {
         for element in program_elements(&xml) {
             let attrs = &element.attributes;
             let value = |key: &str| attrs.get(key).map(String::as_str).unwrap_or_default();
-            let file = program_file(extract_root, flash_dir, attrs)?;
+            let mut file = program_file(extract_root, flash_dir, attrs)?;
             let geometry = ProgramGeometry::parse(attrs, sector_size)?;
             let label = value("label");
             let filename = value("filename");
-            if file.is_some() {
-                total_bytes = total_bytes
-                    .checked_add(geometry.window_bytes)
-                    .ok_or_else(|| "TAR program total write size overflows".to_string())?;
-            } else if geometry.sectors > 0 && !filename.is_empty() {
-                log_warn!(
-                    "qdl::flash",
-                    "Skipping missing file: {filename} (partition: {label})"
-                );
+            if let Some(path) = &file {
+                match fs::metadata(path) {
+                    Err(e) if geometry.sectors > 0 => {
+                        let reason = format!("{filename} is missing from the archive: {e}");
+                        return Err(tagged(TAG_IMAGE_INVALID, reason));
+                    }
+                    Ok(meta) if geometry.sectors == 0 && meta.len() > 0 => {
+                        let reason = format!("{filename} has data but no sector count");
+                        return Err(tagged(TAG_IMAGE_INVALID, reason));
+                    }
+                    Ok(meta) if meta.len() > 0 => {
+                        geometry.data_len(path)?;
+                        total_bytes = total_bytes
+                            .checked_add(geometry.window_bytes)
+                            .ok_or_else(|| "TAR program total write size overflows".to_string())?;
+                    }
+                    _ => {
+                        log_warn!(
+                            "qdl::flash",
+                            "Skipping {filename}, nothing to write (partition: {label})"
+                        );
+                        file = None;
+                    }
+                }
             }
             entries.push(ProgramEntry {
                 file,
@@ -571,6 +597,10 @@ impl TarProgram {
                     .map_or("0", String::as_str)
                     .to_string(),
             });
+        }
+        if total_bytes == 0 {
+            let reason = "The archive has nothing to write";
+            return Err(tagged(TAG_IMAGE_INVALID, reason));
         }
         Ok(Self {
             entries,
@@ -660,7 +690,8 @@ fn program_partitions(
         let progress_state = state.clone();
         let base_bytes = bytes_written;
         let stop = device.rw.stop.clone();
-        let mut reader = ImageReader::new(file, state.clone(), stop, move |sent| {
+        let len = entry.geometry.data_len(path)?;
+        let mut reader = ImageReader::new(file, len, state.clone(), stop, move |sent| {
             progress_state
                 .written_bytes
                 .store(base_bytes + sent, Ordering::SeqCst);
@@ -771,6 +802,8 @@ pub(crate) fn check_cancelled(state: &FlashState) -> Result<(), String> {
 /// Image source for the qdl crate, which unwraps a read error and reads each block once, ignoring the count.
 struct ImageReader<R: Read, F: FnMut(u64)> {
     inner: R,
+    /// Image bytes still to come. After them the rest of the partition is zeros.
+    left: u64,
     bytes_transferred: u64,
     on_progress: F,
     state: Arc<FlashState>,
@@ -778,9 +811,10 @@ struct ImageReader<R: Read, F: FnMut(u64)> {
 }
 
 impl<R: Read, F: FnMut(u64)> ImageReader<R, F> {
-    fn new(inner: R, state: Arc<FlashState>, stop: StopReason, on_progress: F) -> Self {
+    fn new(inner: R, len: u64, state: Arc<FlashState>, stop: StopReason, on_progress: F) -> Self {
         Self {
             inner,
+            left: len,
             bytes_transferred: 0,
             on_progress,
             state,
@@ -795,19 +829,23 @@ impl<R: Read, F: FnMut(u64)> Read for ImageReader<R, F> {
             self.stop.set(QDL_CANCELLED_ERROR);
             return Ok(0);
         }
+        let wanted = buf.len().min(self.left.try_into().unwrap_or(usize::MAX));
         let mut filled = 0;
-        while filled < buf.len() {
-            match self.inner.read(&mut buf[filled..]) {
-                Ok(0) => break,
-                Ok(n) => filled += n,
-                Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                Err(e) => {
-                    let reason = format!("Could not read the image: {e}");
-                    self.stop.set(tagged(TAG_QDL_ERROR, reason));
-                    return Ok(0);
+        while filled < wanted {
+            let problem = match self.inner.read(&mut buf[filled..wanted]) {
+                Ok(0) => "it became shorter during the flash".to_string(),
+                Ok(n) => {
+                    filled += n;
+                    continue;
                 }
-            }
+                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                Err(e) => e.to_string(),
+            };
+            let reason = format!("Could not read the image: {problem}");
+            self.stop.set(tagged(TAG_QDL_ERROR, reason));
+            return Ok(0);
         }
+        self.left -= filled as u64;
         self.bytes_transferred += buf.len() as u64;
         (self.on_progress)(self.bytes_transferred);
         Ok(filled)
@@ -881,19 +919,14 @@ mod tests {
     }
 
     #[test]
-    fn a_rootfs_outside_the_extraction_is_an_error_not_a_skip() {
-        for escape in ["../../../user.img", "/etc/hosts"] {
-            let layout = arduino_layout("escape", escape);
+    fn a_rootfs_missing_or_outside_the_extraction_is_an_error_not_a_skip() {
+        for name in ["../../../user.img", "/etc/hosts", "../absent.root"] {
+            let layout = arduino_layout("escape", name);
             assert!(
                 TarProgram::read(&layout.flash_dir, &layout.root).is_err(),
-                "{escape}"
+                "{name}"
             );
         }
-        let missing = arduino_layout("missing", "../absent.root");
-        assert!(TarProgram::read(&missing.flash_dir, &missing.root)
-            .unwrap()
-            .injectable_rootfs()
-            .is_err());
     }
 
     #[cfg(unix)]
