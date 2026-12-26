@@ -109,17 +109,19 @@ pub mod flash {
     pub const BUSY_POLL_MS: u64 = 100;
 
     /// `prep_stage` values; twin of `FLASH_PREP_STAGE` in src/config/constants.ts
+    pub const PREP_STAGE_EXTRACTING: &str = "extracting";
     pub const PREP_STAGE_COPYING: &str = "copying";
     pub const PREP_STAGE_APPLYING_PROFILE: &str = "applying_profile";
+    pub const PREP_STAGE_FETCHING_KEYS: &str = "fetching_keys";
+
+    /// How often a cancel is looked for while the SSH keys download
+    pub const CANCEL_POLL_MS: u64 = 100;
 }
 
 /// First-boot autoconfig preset injection
 pub mod autoconfig {
     /// Where the preset lands in the rootfs; Armbian's first login sources it
     pub const PRESET_PATH: &str = "/root/.not_logged_in_yet";
-
-    /// Only root reads the preset: it holds passwords
-    pub const IMAGE_FILE_MODE: u16 = 0o600;
 
     /// Script that consumes the preset on first boot; a custom image without it cannot take a profile
     pub const FIRSTLOGIN_MARKER: &str = "/usr/lib/armbian/armbian-firstlogin";
@@ -133,6 +135,60 @@ pub mod autoconfig {
 
     /// Working copy name when the source path has no file name
     pub const COPY_FALLBACK_NAME: &str = "image.img";
+
+    /// Root's SSH directory and key file, written at flash time instead of a PRESET_ROOT_KEY fetch at first boot
+    pub const ROOT_SSH_DIR: &str = "/root/.ssh";
+    pub const ROOT_AUTHORIZED_KEYS: &str = "/root/.ssh/authorized_keys";
+
+    /// Root-only file holding the first user's keys; first login copies it through PRESET_USER_KEY
+    pub const USER_KEYS_FILE: &str = "/root/.imager-user-authorized-keys";
+    pub const USER_KEYS_URL_SCHEME: &str = "file://";
+
+    /// Account names in the key-fetch log lines and error messages
+    pub const KEYS_ACCOUNT_ROOT: &str = "root";
+    pub const KEYS_ACCOUNT_USER: &str = "user";
+
+    /// In-image modes and owner (root) of the SSH directory, the key files and the preset
+    pub const IMAGE_DIR_MODE: u16 = 0o700;
+    pub const IMAGE_FILE_MODE: u16 = 0o600;
+    pub const IMAGE_ROOT_ID: u32 = 0;
+
+    /// Account databases a preset user name must not collide with
+    pub const PASSWD_PATH: &str = "/etc/passwd";
+    pub const GROUP_PATH: &str = "/etc/group";
+
+    /// Largest file read from an image to check it: the account databases and the first-login script
+    pub const IMAGE_FILE_MAX_BYTES: u64 = 1024 * 1024;
+
+    /// UID_MIN and UID_MAX of login.defs, the accounts first login reuses
+    pub const FIRSTLOGIN_UID_MIN: u32 = 1000;
+    pub const FIRSTLOGIN_UID_MAX: u32 = 60000;
+
+    /// Found in the first-login script from 26.11 on, not in 26.08: what it does with a name, a Wi-Fi key and a UID
+    pub const FIRSTLOGIN_NAME_RULE: &str = "[a-zA-Z0-9_-]*$";
+    pub const FIRSTLOGIN_KEY_BLOCK: &str = r"password: |-\n";
+    pub const FIRSTLOGIN_UID_CAP: &str = "UID_MAX";
+
+    /// The one account above UID_MIN that a script without UID_MAX does not reuse
+    pub const FIRSTLOGIN_IGNORED_USER: &str = "nobody";
+
+    pub const WIFI_NAME_MAX: usize = 32;
+    pub const WIFI_KEY_MIN: usize = 8;
+    pub const WIFI_KEY_MAX: usize = 63;
+    pub const WIFI_PSK_HEX_LENGTH: usize = 64;
+
+    /// Longest user name accepted; twin of AUTOCONFIG.USER_NAME_MAX in src/config/constants.ts
+    pub const USER_NAME_MAX_CHARS: usize = 32;
+
+    /// Written when neither the profile nor the host gives a usable locale (Armbian build default)
+    pub const DEFAULT_LOCALE: &str = "en_US.UTF-8";
+    pub const LOCALE_SUFFIX: &str = ".UTF-8";
+
+    /// The one glibc variant that is not UTF-8
+    pub const LOCALE_EURO_VARIANT: &str = "euro";
+
+    /// UTF-8 names in localedata/SUPPORTED of glibc 2.36 (Debian 12); the first of a language is its main locale
+    pub const GLIBC_UTF8_LOCALES: &str = include_str!("glibc_utf8_locales.txt");
 }
 
 /// Log file management settings
@@ -221,6 +277,12 @@ pub mod ssh_keys {
         ("sk-ssh-ed25519@openssh.com", "ED25519-SK"),
         ("sk-ecdsa-sha2-nistp256@openssh.com", "ECDSA-SK"),
     ];
+
+    pub const ED25519_PUBLIC_KEY_BYTES: usize = 32;
+    pub const ECDSA_UNCOMPRESSED_POINT: u8 = 4;
+    pub const ECDSA_P256_POINT_BYTES: usize = 65;
+    pub const ECDSA_P384_POINT_BYTES: usize = 97;
+    pub const ECDSA_P521_POINT_BYTES: usize = 133;
 
     /// Prefix of the fingerprint string, as ssh-keygen prints it
     pub const FINGERPRINT_PREFIX: &str = "SHA256:";
