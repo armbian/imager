@@ -167,6 +167,63 @@ pub fn parse_disk_extents(buffer: &[u8], bytes_returned: u32) -> Vec<DiskExtent>
         .collect()
 }
 
+// DRIVE_LAYOUT_INFORMATION_EX layout, pinned to windows-sys in windows/mod.rs
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const DRIVE_LAYOUT_COUNT_OFFSET: usize = 4;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const DRIVE_LAYOUT_HEADER_SIZE: usize = 48;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const PARTITION_ENTRY_SIZE: usize = 144;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const PARTITION_START_OFFSET: usize = 8;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const PARTITION_REWRITE_OFFSET: usize = 28;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const PARTITION_GPT_TYPE_OFFSET: usize = 32;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const PARTITION_GPT_ATTRIBUTES_OFFSET: usize = 64;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const PARTITION_STYLE_GPT: u32 = 1;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub const GPT_READ_ONLY: u64 = 1 << 60;
+
+// Bit 60 means read-only only for this type: ebd0a0a2-b9e5-4433-87c0-68b6b72699c7.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const GPT_BASIC_DATA_TYPE: [u8; 16] = [
+    0xa2, 0xa0, 0xd0, 0xeb, 0xe5, 0xb9, 0x33, 0x44, 0x87, 0xc0, 0x68, 0xb6, 0xb7, 0x26, 0x99, 0xc7,
+];
+
+/// Clear the read-only mark of the partitions the write reaches; returns how many had it.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn clear_read_only_partitions(layout: &mut [u8], write_len: u64) -> usize {
+    if layout.len() < DRIVE_LAYOUT_HEADER_SIZE || read_u32_le(layout, 0) != PARTITION_STYLE_GPT {
+        return 0;
+    }
+    let count = read_u32_le(layout, DRIVE_LAYOUT_COUNT_OFFSET) as usize;
+
+    let (entries, _) = layout[DRIVE_LAYOUT_HEADER_SIZE..].as_chunks_mut::<PARTITION_ENTRY_SIZE>();
+
+    // Sent back to Windows whole, so a reply cut short must stay untouched.
+    let Some(entries) = entries.get_mut(..count) else {
+        return 0;
+    };
+
+    let mut cleared = 0;
+    for entry in entries {
+        let attributes = read_u64_le(entry, PARTITION_GPT_ATTRIBUTES_OFFSET);
+        let is_basic_data = entry[PARTITION_GPT_TYPE_OFFSET..].starts_with(&GPT_BASIC_DATA_TYPE);
+        let is_reached = read_u64_le(entry, PARTITION_START_OFFSET) < write_len;
+        if !is_basic_data || !is_reached || attributes & GPT_READ_ONLY == 0 {
+            continue;
+        }
+        entry[PARTITION_GPT_ATTRIBUTES_OFFSET..][..mem::size_of::<u64>()]
+            .copy_from_slice(&(attributes & !GPT_READ_ONLY).to_le_bytes());
+        entry[PARTITION_REWRITE_OFFSET] = 1;
+        cleared += 1;
+    }
+    cleared
+}
+
 // Callers bound-check the offset first.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn read_u32_le(buffer: &[u8], offset: usize) -> u32 {
@@ -542,6 +599,63 @@ mod tests {
         assert!(parsed(&[1, 0, 0, 0], 4).is_empty());
         let header_only = extents_buffer(3, &[]);
         assert!(parsed(&header_only, header_only.len() as u32).is_empty());
+    }
+
+    const GIB: u64 = 1 << 30;
+    const OTHER_ATTRIBUTES: u64 = 1;
+
+    fn layout_buffer(style: u32, partitions: &[([u8; 16], u64, u64)]) -> Vec<u8> {
+        let mut layout =
+            vec![0u8; DRIVE_LAYOUT_HEADER_SIZE + partitions.len() * PARTITION_ENTRY_SIZE];
+        layout[..4].copy_from_slice(&style.to_le_bytes());
+        layout[DRIVE_LAYOUT_COUNT_OFFSET..][..4]
+            .copy_from_slice(&(partitions.len() as u32).to_le_bytes());
+        for (i, (kind, start, attributes)) in partitions.iter().enumerate() {
+            let entry = &mut layout[DRIVE_LAYOUT_HEADER_SIZE + i * PARTITION_ENTRY_SIZE..];
+            entry[PARTITION_START_OFFSET..][..8].copy_from_slice(&start.to_le_bytes());
+            entry[PARTITION_GPT_TYPE_OFFSET..][..16].copy_from_slice(kind);
+            entry[PARTITION_GPT_ATTRIBUTES_OFFSET..][..8]
+                .copy_from_slice(&attributes.to_le_bytes());
+        }
+        layout
+    }
+
+    #[test]
+    fn read_only_mark_is_cleared_only_where_the_write_goes() {
+        let locked = GPT_READ_ONLY | OTHER_ATTRIBUTES;
+        let mut layout = layout_buffer(
+            PARTITION_STYLE_GPT,
+            &[
+                (GPT_BASIC_DATA_TYPE, 32_768, locked),
+                (GPT_BASIC_DATA_TYPE, 65_536, OTHER_ATTRIBUTES),
+                ([7; 16], 131_072, locked),
+                (GPT_BASIC_DATA_TYPE, GIB, locked),
+            ],
+        );
+        let before = layout.clone();
+        assert_eq!(clear_read_only_partitions(&mut layout, GIB), 1);
+
+        let first = &layout[DRIVE_LAYOUT_HEADER_SIZE..][..PARTITION_ENTRY_SIZE];
+        assert_eq!(
+            read_u64_le(first, PARTITION_GPT_ATTRIBUTES_OFFSET),
+            OTHER_ATTRIBUTES
+        );
+        assert_eq!(first[PARTITION_REWRITE_OFFSET], 1);
+        let rest = DRIVE_LAYOUT_HEADER_SIZE + PARTITION_ENTRY_SIZE;
+        assert_eq!(layout[rest..], before[rest..]);
+        assert_eq!(clear_read_only_partitions(&mut layout, GIB), 0);
+    }
+
+    #[test]
+    fn layouts_without_gpt_or_cut_short_are_left_alone() {
+        let entry = (GPT_BASIC_DATA_TYPE, 0, GPT_READ_ONLY);
+        let mbr = layout_buffer(0, &[entry]);
+        let full = layout_buffer(PARTITION_STYLE_GPT, &[entry, entry]);
+        for source in [&mbr[..], &full[..full.len() - 1], &full[..20], &[]] {
+            let mut layout = source.to_vec();
+            assert_eq!(clear_read_only_partitions(&mut layout, GIB), 0);
+            assert_eq!(layout, source);
+        }
     }
 
     #[test]

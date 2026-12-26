@@ -45,13 +45,38 @@ const EMMC_BUS: &str = "MMC";
 const _: () = {
     use std::mem::offset_of;
     use windows_sys::Win32::Foundation::ERROR_WRITE_PROTECT;
+    use windows_sys::Win32::System::Ioctl::{
+        DRIVE_LAYOUT_INFORMATION_EX, GPT_BASIC_DATA_ATTRIBUTE_READ_ONLY, PARTITION_INFORMATION_EX,
+        PARTITION_INFORMATION_GPT, PARTITION_STYLE_GPT,
+    };
+
+    use crate::devices::types;
 
     assert!(offset_of!(DISK_GEOMETRY_EX, Geometry) == 0);
     assert!(offset_of!(DISK_GEOMETRY, MediaType) == DISK_GEOMETRY_MEDIA_TYPE_OFFSET);
     assert!(offset_of!(DISK_GEOMETRY, BytesPerSector) == DISK_GEOMETRY_BYTES_PER_SECTOR_OFFSET);
     assert!(offset_of!(DISK_GEOMETRY_EX, DiskSize) == DISK_GEOMETRY_EX_SIZE_OFFSET);
     assert!(offset_of!(DISK_GEOMETRY_EX, Data) == DISK_GEOMETRY_EX_MIN_SIZE);
-    assert!(crate::devices::types::ERROR_WRITE_PROTECT == ERROR_WRITE_PROTECT);
+    assert!(types::ERROR_WRITE_PROTECT == ERROR_WRITE_PROTECT);
+
+    type Layout = DRIVE_LAYOUT_INFORMATION_EX;
+    type Partition = PARTITION_INFORMATION_EX;
+    const GPT: usize = offset_of!(Partition, Anonymous);
+    assert!(offset_of!(Layout, PartitionCount) == types::DRIVE_LAYOUT_COUNT_OFFSET);
+    assert!(offset_of!(Layout, PartitionEntry) == types::DRIVE_LAYOUT_HEADER_SIZE);
+    assert!(size_of::<Partition>() == types::PARTITION_ENTRY_SIZE);
+    assert!(offset_of!(Partition, StartingOffset) == types::PARTITION_START_OFFSET);
+    assert!(offset_of!(Partition, RewritePartition) == types::PARTITION_REWRITE_OFFSET);
+    assert!(
+        GPT + offset_of!(PARTITION_INFORMATION_GPT, PartitionType)
+            == types::PARTITION_GPT_TYPE_OFFSET
+    );
+    assert!(
+        GPT + offset_of!(PARTITION_INFORMATION_GPT, Attributes)
+            == types::PARTITION_GPT_ATTRIBUTES_OFFSET
+    );
+    assert!(types::PARTITION_STYLE_GPT == PARTITION_STYLE_GPT as u32);
+    assert!(types::GPT_READ_ONLY == GPT_BASIC_DATA_ATTRIBUTE_READ_ONLY);
 };
 
 static LAST_CLASSIFICATION_LOG: Mutex<Option<String>> = Mutex::new(None);

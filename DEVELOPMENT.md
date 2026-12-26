@@ -287,6 +287,7 @@ armbian-imager/
 │   │   │   │   └── bindings.rs      # FFI bindings
 │   │   │   └── windows/
 │   │   │       ├── writer.rs        # Raw write + DeviceIoControl
+│   │   │       ├── partitions.rs    # Read-only mark left by bootable ISOs
 │   │   │       └── volumes.rs       # Volume lock and dismount
 │   │   │
 │   │   ├── images/                  # API data parsing

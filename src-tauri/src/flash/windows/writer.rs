@@ -3,6 +3,7 @@
 
 //! Windows-specific flash implementation. Requires Administrator for raw disk access.
 
+use super::partitions::clear_read_only;
 use super::volumes::VolumeLocks;
 use crate::config;
 use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
@@ -85,6 +86,8 @@ pub async fn flash_image(
 
     // Again: a volume may have appeared, or the card been swapped, during the wait.
     check_opened_device(&device, target)?;
+    state.ensure_not_cancelled()?;
+    clear_read_only(&device, disk_number, image_size)?;
     volume_locks.acquire(disk_number, image_size, &state)?;
     let (opened_size, sector_size) = check_opened_device(&device, target)?;
     log_info!(MODULE, "Device sector size: {} bytes", sector_size);
