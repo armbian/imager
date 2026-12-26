@@ -3,14 +3,22 @@
 
 //! Tauri command handlers for QDL (Qualcomm EDL) device detection and flashing.
 
-use std::path::PathBuf;
+use std::future::Future;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
 use tauri::State;
 
-use crate::autoconfig::{prepare_flash_copy, PrepError};
+use crate::autoconfig::{
+    prepare_flash_copy, resolve_profile, AutoconfigConfig, PrepError, PrepStageGuard,
+    ResolvedProfile,
+};
+use crate::config::flash as cfg;
 use crate::flash::{reject_simulated, FlashSession, FlashState, SessionRefusal};
 use crate::qdl;
+use crate::qdl::flash::{InjectableRootfs, TarProgram};
 use crate::qdl::QdlDevice;
-use crate::utils::{autoconfig_temp_dir, ensure_regular_nonempty, qdl_temp_dir};
+use crate::utils::{autoconfig_temp_dir, ensure_regular_nonempty, qdl_temp_dir, tagged};
 use crate::{log_error, log_info, log_warn};
 
 use super::state::AppState;
@@ -57,6 +65,13 @@ pub async fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
     qdl::detect::get_qdl_devices()
 }
 
+fn qdl_prep_error(e: PrepError) -> String {
+    match e {
+        PrepError::Cancelled => qdl::QDL_CANCELLED_ERROR.to_string(),
+        PrepError::Failed(message) => tagged(qdl::TAG_QDL_AUTOCONFIG_FAILED, message),
+    }
+}
+
 /// Fail fast before extraction or downloads; the flash re-resolves right before connecting.
 fn check_edl_target(device_path: &str) -> Result<(), String> {
     reject_simulated(device_path)
@@ -73,29 +88,135 @@ fn check_edl_target(device_path: &str) -> Result<(), String> {
         })
 }
 
-/// Flash a QDL image (TAR archive) to the EDL device at `device_path` (`qdl://...` from
-/// `get_qdl_devices`). Pipeline: Extract TAR -> Connect USB -> Sahara -> Firehose -> Reset.
+struct ExtractedTar {
+    _extraction: ExtractionCleanup,
+    _session: FlashSession,
+    flash_dir: PathBuf,
+    program: TarProgram,
+}
+
+impl ExtractedTar {
+    fn open(
+        tar_path: &Path,
+        extract_dir: &Path,
+        session: FlashSession,
+        flash_state: &FlashState,
+    ) -> Result<Self, String> {
+        qdl::flash::check_cancelled(flash_state)?;
+        let extract_root = qdl::extract::extraction_dir(extract_dir);
+        qdl::extract::validate_extraction_paths(extract_dir, &extract_root)?;
+        let source = tar_path
+            .canonicalize()
+            .map_err(|e| format!("Could not resolve the TAR source: {e}"))?;
+        if extract_root
+            .canonicalize()
+            .is_ok_and(|root| source.starts_with(root))
+        {
+            return Err("Refusing to use a TAR source inside the QDL extraction directory".into());
+        }
+        // Keep the cleanup ahead of the session release on early return or unwind.
+        let cleanup = ExtractionCleanup(extract_root.clone());
+        let flash_dir = {
+            let _stage = PrepStageGuard::start(flash_state, cfg::PREP_STAGE_EXTRACTING);
+            qdl::extract::extract_qdl_archive(tar_path, extract_dir)?
+        };
+        qdl::flash::check_cancelled(flash_state)?;
+        let program = TarProgram::read(&flash_dir, &extract_root)?;
+        Ok(Self {
+            _extraction: cleanup,
+            _session: session,
+            flash_dir,
+            program,
+        })
+    }
+
+    fn flash(
+        self,
+        profile: Option<TarProfile>,
+        device_path: &str,
+        state: Arc<FlashState>,
+    ) -> Result<(), String> {
+        inject_then_write(profile, &state, || {
+            qdl::flash::qdl_flash(&self.flash_dir, &self.program, device_path, state.clone())
+        })
+    }
+}
+
+type TarProfile = (InjectableRootfs, ResolvedProfile);
+
+/// An archive that cannot take the profile is refused here, before USB is touched.
+fn preflight_tar_profile(
+    program: &TarProgram,
+    config: &AutoconfigConfig,
+) -> Result<InjectableRootfs, String> {
+    let rootfs = program
+        .injectable_rootfs()
+        .map_err(|e| tagged(qdl::TAG_QDL_AUTOCONFIG_FAILED, e))?;
+    rootfs.preflight(config)?;
+    Ok(rootfs)
+}
+
+async fn resolve_tar_profile<F: Future<Output = Result<ResolvedProfile, PrepError>>>(
+    preflight: Option<(AutoconfigConfig, InjectableRootfs)>,
+    flash_state: Arc<FlashState>,
+    resolve: impl FnOnce(AutoconfigConfig, Arc<FlashState>) -> F,
+) -> Result<Option<TarProfile>, String> {
+    qdl::flash::check_cancelled(&flash_state)?;
+    let Some((config, rootfs)) = preflight else {
+        return Ok(None);
+    };
+    let profile = resolve(config, flash_state).await.map_err(qdl_prep_error)?;
+    Ok(Some((rootfs, profile)))
+}
+
+fn inject_then_write(
+    profile: Option<TarProfile>,
+    flash_state: &FlashState,
+    write: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    qdl::flash::check_cancelled(flash_state)?;
+    if let Some((rootfs, profile)) = profile {
+        let _stage = PrepStageGuard::start(flash_state, cfg::PREP_STAGE_APPLYING_PROFILE);
+        rootfs.inject(&profile)?;
+    }
+    qdl::flash::check_cancelled(flash_state)?;
+    write()
+}
+
 #[tauri::command]
 pub async fn flash_qdl_image(
     tar_path: String,
     device_path: String,
-    autoconfig: Option<crate::autoconfig::AutoconfigConfig>,
+    autoconfig: Option<AutoconfigConfig>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     log_info!(
         "qdl_operations",
-        "Starting QDL flash: {} -> {}",
-        tar_path,
-        device_path
+        "Starting QDL flash: {tar_path} -> {device_path}"
     );
 
     let flash_state = state.flash_state.clone();
     let session = begin_qdl_session(&flash_state).await?;
 
+    let result = flash_tar(tar_path, device_path, autoconfig, flash_state, session).await;
+    match &result {
+        Ok(()) => log_info!("qdl_operations", "QDL flash completed"),
+        Err(e) => log_error!("qdl_operations", "QDL flash failed: {e}"),
+    }
+    result
+}
+
+async fn flash_tar(
+    tar_path: String,
+    device_path: String,
+    autoconfig: Option<AutoconfigConfig>,
+    flash_state: Arc<FlashState>,
+    session: FlashSession,
+) -> Result<(), String> {
     #[cfg(debug_assertions)]
     if let Some(result) = super::dev_scenarios::intercept_qdl_flash(
         crate::dev_scenarios::flash_sim::QdlKind::Tar,
-        std::path::Path::new(&tar_path),
+        Path::new(&tar_path),
         &device_path,
         flash_state.clone(),
     )
@@ -105,50 +226,25 @@ pub async fn flash_qdl_image(
     }
 
     check_edl_target(&device_path)?;
-
-    let tar_path = PathBuf::from(&tar_path);
+    let tar_path = PathBuf::from(tar_path);
     ensure_regular_nonempty(&tar_path)?;
-    let extract_dir = qdl_temp_dir();
-
-    let flash_dir = qdl::extract::extract_qdl_archive(&tar_path, &extract_dir).map_err(|e| {
-        log_error!("qdl_operations", "TAR extraction failed: {}", e);
-        e
-    })?;
-
-    log_info!(
-        "qdl_operations",
-        "Extracted flash files to: {}",
-        flash_dir.display()
-    );
-
-    // qdlrs is synchronous, so run the flash off the async runtime.
-    let flash_dir_clone = flash_dir.clone();
-    let extract_root = qdl::extract::extraction_dir(&extract_dir);
-    let result = tokio::task::spawn_blocking(move || {
-        let _session = session;
-        // Dropped before the session, panics included: the next flash extracts into the same directory.
-        let _extraction = ExtractionCleanup(extract_dir);
-        qdl::flash::qdl_flash(
-            &flash_dir_clone,
-            &extract_root,
-            &device_path,
-            autoconfig,
-            flash_state,
-        )
+    let preflight_state = flash_state.clone();
+    let (tar, preflight) = tokio::task::spawn_blocking(move || {
+        let tar = ExtractedTar::open(&tar_path, &qdl_temp_dir(), session, &preflight_state)?;
+        let preflight = autoconfig
+            .map(|config| {
+                preflight_tar_profile(&tar.program, &config).map(|rootfs| (config, rootfs))
+            })
+            .transpose()?;
+        Ok::<_, String>((tar, preflight))
     })
     .await
-    .map_err(tag_join_error)?;
+    .map_err(tag_join_error)??;
 
-    match &result {
-        Ok(()) => {
-            log_info!("qdl_operations", "QDL flash completed successfully");
-        }
-        Err(e) => {
-            log_error!("qdl_operations", "QDL flash failed: {}", e);
-        }
-    }
-
-    result
+    let profile = resolve_tar_profile(preflight, flash_state.clone(), resolve_profile).await?;
+    tokio::task::spawn_blocking(move || tar.flash(profile, &device_path, flash_state))
+        .await
+        .map_err(tag_join_error)?
 }
 
 /// Flash a UFS image (a downloaded + decompressed `.img`) to the EDL device at `device_path`
@@ -160,7 +256,7 @@ pub async fn flash_qdl_ufs_image(
     soc: String,
     board_slug: String,
     device_path: String,
-    autoconfig: Option<crate::autoconfig::AutoconfigConfig>,
+    autoconfig: Option<AutoconfigConfig>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     log_info!(
@@ -190,6 +286,23 @@ pub async fn flash_qdl_ufs_image(
     check_edl_target(&device_path)?;
     ensure_regular_nonempty(&image_path)?;
 
+    // Inject into a per-flash copy before connecting, so the cached image stays pristine.
+    let working_copy = match autoconfig {
+        Some(cfg) => Some(
+            // Catalog images always carry the script, so the marker probe only refuses custom images built without it.
+            prepare_flash_copy(
+                image_path.clone(),
+                autoconfig_temp_dir(),
+                cfg,
+                true,
+                flash_state.clone(),
+            )
+            .await
+            .map_err(qdl_prep_error)?,
+        ),
+        None => None,
+    };
+    qdl::flash::check_cancelled(&flash_state)?;
     // Resolve the board's QDL facts from the API (bundled fallback), then fetch the
     // loader and provisioning descriptor from the API blob proxy with digest checks.
     let resolved = qdl::registry::resolve(&board_slug).await.ok_or_else(|| {
@@ -215,38 +328,16 @@ pub async fn flash_qdl_ufs_image(
     if let qdl::provision::ProvisionSource::Unavailable(reason) = &provision {
         log_warn!("qdl_operations", "Provision XML unavailable: {}", reason);
     }
-
-    // Inject into a per-flash copy before connecting, so the cached image stays pristine.
-    let working_copy = match autoconfig {
-        Some(cfg) => Some(
-            // Catalog images always carry the script, so the marker probe only refuses custom images built without it.
-            prepare_flash_copy(
-                image_path.clone(),
-                autoconfig_temp_dir(),
-                cfg,
-                true,
-                flash_state.clone(),
-            )
-            .await
-            .map_err(|e| match e {
-                PrepError::Cancelled => qdl::QDL_CANCELLED_ERROR.to_string(),
-                PrepError::Failed(message) => {
-                    format!("{} {message}", qdl::TAG_QDL_AUTOCONFIG_FAILED)
-                }
-            })?,
-        ),
-        None => None,
-    };
     qdl::flash::check_cancelled(&flash_state)?;
-    let write_path = working_copy
-        .as_ref()
-        .map_or(image_path, |copy| copy.path().to_path_buf());
 
-    // qdlrs is synchronous, so run the flash off the async runtime.
     let result = tokio::task::spawn_blocking(move || {
         let _session = session;
+        let copy = working_copy;
+        let write_path = copy
+            .as_ref()
+            .map_or(image_path.as_path(), |copy| copy.path());
         qdl::flash::qdl_flash_ufs(
-            &write_path,
+            write_path,
             &loader_path,
             &device_path,
             provision,
@@ -255,8 +346,6 @@ pub async fn flash_qdl_ufs_image(
     })
     .await
     .map_err(tag_join_error)?;
-
-    drop(working_copy);
 
     match &result {
         Ok(()) => log_info!("qdl_operations", "QDL UFS flash completed successfully"),
@@ -268,8 +357,212 @@ pub async fn flash_qdl_ufs_image(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
     use std::time::Duration;
+
+    fn tar_fixture(path: &Path, rootfs: &[u8], window: u64, attrs: &str) {
+        let xml = format!(
+            r#"<data><program label="rootfs" live="1" filename="../root.img" num_partition_sectors="{window}" {attrs}/></data>"#
+        );
+        let mut tar = tar::Builder::new(std::fs::File::create(path).unwrap());
+        for (name, body) in [
+            ("flash/rawprogram0.xml", xml.as_bytes()),
+            ("flash/prog_firehose_ddr.elf", b"fixture ELF"),
+            ("root.img", rootfs),
+        ] {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(body.len() as u64);
+            header.set_mode(0o600);
+            tar.append_data(&mut header, name, body).unwrap();
+        }
+        tar.finish().unwrap();
+    }
+
+    fn profile() -> AutoconfigConfig {
+        serde_json::from_value(serde_json::json!({
+            "userName": "imager", "userPassword": "test only", "userKeyUrl": "https://example.test/public.keys"
+        })).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_tar_that_cannot_take_the_profile_is_refused_and_left_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let tar_path = dir.path().join("source.tar");
+        let output = dir.path().join("extraction");
+        tar_fixture(&tar_path, b"not ext4", 8, "");
+        let original = std::fs::read(&tar_path).unwrap();
+        let state = Arc::new(FlashState::new());
+        let session = state.begin_session().await.unwrap();
+        let tar = ExtractedTar::open(&tar_path, &output, session, &state).unwrap();
+
+        let refusal = preflight_tar_profile(&tar.program, &profile())
+            .err()
+            .unwrap();
+        assert!(refusal.starts_with("[QDL_AUTOCONFIG_FAILED] "), "{refusal}");
+
+        let none = resolve_tar_profile(None, state.clone(), |_, _| async {
+            panic!("no profile, no keys")
+        })
+        .await
+        .unwrap();
+        let failed = inject_then_write(none, &state, || Err("fixture write failed".into()));
+        assert_eq!(failed.unwrap_err(), "fixture write failed");
+        inject_then_write(None, &state, || Ok(())).unwrap();
+
+        assert_eq!(std::fs::read(&tar_path).unwrap(), original);
+        drop(tar);
+        assert!(!qdl::extract::extraction_dir(&output).exists());
+        assert_eq!(state.prep_stage(), None);
+    }
+
+    #[tokio::test]
+    async fn tar_account_preflight_refuses_before_resolution_and_rechecks_before_the_writer() {
+        use crate::autoconfig::{
+            self,
+            tests::{fixture_rootfs, NEW_FIRSTLOGIN},
+        };
+        use armbian_write_conf::read_bare_ext4_file_capped;
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = "root:x:0:0:root:/root:/bin/bash\n";
+        let root_group = "root:x:0:\n";
+        let nobody = "nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n";
+        let occupied = format!("{root}other:x:1000:1000::/home/other:/bin/bash\n");
+        let clean = format!("{root}{nobody}");
+        let Some(image) = fixture_rootfs(dir.path(), &occupied, root_group, Some(NEW_FIRSTLOGIN))
+        else {
+            return;
+        };
+        let occupied_bytes = std::fs::read(image).unwrap();
+        let tar_path = dir.path().join("source.tar");
+        let output = dir.path().join("extraction");
+        let sector_size = qdl::QdlStorage::Emmc.sector_size() as u64;
+        let state = Arc::new(FlashState::new());
+        let config = profile();
+        for (passwd, group, marker, tag) in [
+            (
+                occupied.as_str(),
+                root_group,
+                Some(NEW_FIRSTLOGIN),
+                autoconfig::TAG_EXISTING_USER,
+            ),
+            (
+                clean.as_str(),
+                "root:x:0:\nimager:x:115:\n",
+                Some(NEW_FIRSTLOGIN),
+                autoconfig::TAG_USER_NAME_TAKEN,
+            ),
+            (
+                root,
+                "malformed group",
+                Some(NEW_FIRSTLOGIN),
+                autoconfig::TAG_USERS_UNREADABLE,
+            ),
+            (root, root_group, None, autoconfig::TAG_NOT_ARMBIAN),
+        ] {
+            let image = fixture_rootfs(dir.path(), passwd, group, marker).unwrap();
+            let bytes = std::fs::read(image).unwrap();
+            tar_fixture(
+                &tar_path,
+                &bytes,
+                (bytes.len() as u64).div_ceil(sector_size),
+                "",
+            );
+            let session = state.begin_session().await.unwrap();
+            let tar = ExtractedTar::open(&tar_path, &output, session, &state).unwrap();
+            let refusal = preflight_tar_profile(&tar.program, &config)
+                .err()
+                .expect("preflight must refuse");
+            assert!(
+                refusal.starts_with(qdl::TAG_QDL_AUTOCONFIG_FAILED) && refusal.contains(tag),
+                "{refusal}"
+            );
+            assert!(std::fs::read(tar.flash_dir.join("../root.img")).unwrap() == bytes);
+        }
+
+        let image = fixture_rootfs(dir.path(), &clean, root_group, Some(NEW_FIRSTLOGIN)).unwrap();
+        let bytes = std::fs::read(image).unwrap();
+        let window = (bytes.len() as u64).div_ceil(sector_size);
+        for (attrs, window) in [
+            ("SECTOR_SIZE_IN_BYTES=\"4096\"", window),
+            ("file_sector_offset=\"1\"", window),
+            ("file_sector_offset=\"4294967296\"", window),
+            ("sparse=\"true\"", window),
+            ("read_back_verify=\"1\"", window),
+            ("", window - 1),
+        ] {
+            tar_fixture(&tar_path, &bytes, window, attrs);
+            let session = state.begin_session().await.unwrap();
+            let tar = ExtractedTar::open(&tar_path, &output, session, &state).unwrap();
+            let refusal = preflight_tar_profile(&tar.program, &config).err().unwrap();
+            assert!(
+                refusal.starts_with(qdl::TAG_QDL_AUTOCONFIG_FAILED),
+                "{attrs}, {window}: {refusal}"
+            );
+        }
+
+        tar_fixture(&tar_path, &bytes, window, "");
+        let original = std::fs::read(&tar_path).unwrap();
+        let session = state.begin_session().await.unwrap();
+        let tar = ExtractedTar::open(&tar_path, &output, session, &state).unwrap();
+        let rootfs = tar.flash_dir.join("../root.img");
+        let ready = preflight_tar_profile(&tar.program, &config).unwrap();
+        let profile =
+            resolve_tar_profile(Some((config.clone(), ready)), state.clone(), fake_resolve)
+                .await
+                .unwrap();
+        inject_then_write(profile, &state, || {
+            let preset =
+                read_bare_ext4_file_capped(&rootfs, crate::config::autoconfig::PRESET_PATH, 4096)
+                    .unwrap();
+            assert!(std::str::from_utf8(&preset)
+                .unwrap()
+                .contains("PRESET_USER_NAME=\"imager\"\n"));
+            assert_eq!(state.prep_stage(), None);
+            Ok(())
+        })
+        .unwrap();
+
+        let ready = preflight_tar_profile(&tar.program, &config).unwrap();
+        let profile = resolve_tar_profile(
+            Some((config, ready)),
+            state.clone(),
+            |config, state| async {
+                std::fs::write(&rootfs, &occupied_bytes).unwrap();
+                fake_resolve(config, state).await
+            },
+        )
+        .await
+        .unwrap();
+        let err = inject_then_write(profile, &state, || {
+            panic!("refusal must precede the writer")
+        })
+        .unwrap_err();
+        assert!(err.contains(autoconfig::TAG_EXISTING_USER), "{err}");
+        assert!(std::fs::read(rootfs).unwrap() == occupied_bytes);
+        assert!(std::fs::read(tar_path).unwrap() == original);
+    }
+
+    async fn fake_resolve(
+        config: AutoconfigConfig,
+        _: Arc<FlashState>,
+    ) -> Result<ResolvedProfile, PrepError> {
+        ResolvedProfile::new(config, None, None, crate::autoconfig::HostRegion::detect())
+            .map_err(PrepError::Failed)
+    }
+
+    #[tokio::test]
+    async fn a_tar_source_in_the_disposable_extraction_is_refused_without_deletion() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = dir.path();
+        let root = qdl::extract::extraction_dir(output);
+        std::fs::create_dir(&root).unwrap();
+        let source = root.join("keep.tar");
+        std::fs::write(&source, b"existing input").unwrap();
+        let state = Arc::new(FlashState::new());
+        let session = state.begin_session().await.unwrap();
+        assert!(ExtractedTar::open(&source, output, session, &state).is_err());
+        assert_eq!(std::fs::read(&source).unwrap(), b"existing input");
+    }
 
     #[tokio::test]
     async fn the_extraction_is_gone_before_the_next_flash_starts() {
