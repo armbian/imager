@@ -232,7 +232,9 @@ fn build_ufs_packet(attrs: &[(String, String)]) -> Vec<u8> {
     s.into_bytes()
 }
 
-fn open_failed(error: &str) -> String {
+/// The crate names the serial number in its errors, and logs get published with bug reports.
+fn open_failed(error: &str, serial: Option<&str>) -> String {
+    let error = serial.map_or_else(|| error.to_string(), |sn| error.replace(sn, "(hidden)"));
     let lowercase = error.to_lowercase();
     let denied = ["errno 13", "permission denied", "access denied"];
     let tag = if denied.iter().any(|text| lowercase.contains(text)) {
@@ -263,13 +265,13 @@ fn connect_and_configure(
     })?;
     log_info!(
         "qdl::flash",
-        "EDL target {:?} resolved to serial {:?}",
+        "EDL target {:?} found, serial readable: {}",
         device_path,
-        serial
+        serial.is_some()
     );
 
-    let rw_channel = setup_target_device(QdlBackend::Usb, serial, None)
-        .map_err(|e| open_failed(&format!("{e:#}")))?;
+    let rw_channel = setup_target_device(QdlBackend::Usb, serial.clone(), None)
+        .map_err(|e| open_failed(&format!("{e:#}"), serial.as_deref()))?;
 
     let mut device = QdlDevice {
         rw: Box::new(BoardLink::new(rw_channel, state.clone())),
@@ -291,7 +293,7 @@ fn connect_and_configure(
     log_info!("qdl::flash", "Starting Sahara handshake...");
 
     // Reading the chip serial number initiates the Sahara HELLO exchange.
-    let sn = sahara_run(
+    sahara_run(
         &mut device,
         SaharaMode::Command,
         Some(qdl::sahara::SaharaCmdModeCmd::ReadSerialNum),
@@ -305,13 +307,6 @@ fn connect_and_configure(
             format!("Sahara handshake failed: {e:#}"),
         )
     })?;
-    if sn.len() >= 4 {
-        log_info!(
-            "qdl::flash",
-            "Chip serial number: {:#x}",
-            u32::from_le_bytes([sn[0], sn[1], sn[2], sn[3]])
-        );
-    }
 
     // OEM key hash (best effort, result unused).
     let _ = sahara_run(
