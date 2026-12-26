@@ -80,7 +80,7 @@ updates:
       - dependency-name: "zbus"
       - dependency-name: "udisks2"
         update-types: ["version-update:semver-major"]
-      # qdlrs is pinned to a reviewed git rev (UFS provisioning path)
+      # src-tauri/src/qdl/link.rs depends on how this version reacts to errors: read the source before updating
       - dependency-name: "qdl"
     versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 10
