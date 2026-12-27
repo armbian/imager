@@ -5,8 +5,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ImageInfo, BlockDevice, AutoconfigConfig } from '../types';
-import { FLASH_METHOD, deriveFlashMethod, isEdlMethod, isIdleFlashProgress, isQdlWriteStage } from '../types';
+import type { ImageInfo, BlockDevice, AutoconfigConfig, FlashProgress } from '../types';
+import { FLASH_METHOD, deriveFlashMethod, isEdlMethod, isIdleFlashProgress, isQdlWriteDone, isQdlWriteStage } from '../types';
 import { PHASE_ORDER, prepScreenStage, type FlashStage, type FlashPhase } from '../components/flash/FlashStageIcon';
 import {
   downloadImage,
@@ -127,6 +127,10 @@ export function useFlashOperation({
   // True once this flash's write phase is observed; guards against a stale is_verifying from a
   // previous run latching the UI onto "verifying" with a full bar before this run writes.
   const flashWriteSeenRef = useRef<boolean>(false);
+  const flashSentRef = useRef<boolean>(false);
+  const flashSucceededRef = useRef<boolean>(false);
+  // Never cleared: a Retry does not undo what an earlier attempt wrote.
+  const boardTouchedRef = useRef<boolean>(false);
   const hasStartedRef = useRef<boolean>(false);
   const deviceDisconnectedRef = useRef<boolean>(false);
   const userCancelledRef = useRef<boolean>(false);
@@ -369,6 +373,7 @@ export function useFlashOperation({
     setProgress(0);
     maxProgressRef.current = 0;
     flashWriteSeenRef.current = false;
+    flashSucceededRef.current = false;
 
     let pollingInFlight = false;
     const polling = window.setInterval(async () => {
@@ -379,7 +384,7 @@ export function useFlashOperation({
         if (intervalRef.current !== polling || prog.is_waiting || isAborted()) return;
 
         if (prepTracking !== 'none') {
-          const qdlStarted = prog.is_qdl_mode && prog.qdl_stage && prog.qdl_stage !== QDL_STAGE.COMPLETE && prog.qdl_stage !== QDL_STAGE.RESETTING;
+          const qdlStarted = prog.is_qdl_mode && prog.qdl_stage && !isQdlWriteDone(prog.qdl_stage);
           if (prog.prep_stage) {
             prepTracking = 'active';
             setStage(prepScreenStage(prog.prep_stage));
@@ -396,13 +401,13 @@ export function useFlashOperation({
         if (!preparing && prog.is_qdl_mode && prog.qdl_stage) {
           const qdlStage = prog.qdl_stage;
           if (isQdlWriteStage(qdlStage)) {
-            flashWriteSeenRef.current = true;
+            boardTouchedRef.current = true;
           }
           if (qdlStage === QDL_STAGE.SAHARA || qdlStage === QDL_STAGE.CONNECTING || qdlStage === QDL_STAGE.CONFIGURING || qdlStage === QDL_STAGE.PROVISIONING) {
             setStage('qdl_sahara');
           } else if (qdlStage.startsWith(QDL_STAGE.PARTITION_PREFIX) || qdlStage === QDL_STAGE.FIREHOSE || qdlStage === QDL_STAGE.PATCHING) {
             setStage('qdl_firehose');
-          } else if (qdlStage === QDL_STAGE.COMPLETE || qdlStage === QDL_STAGE.RESETTING) {
+          } else if (isQdlWriteDone(qdlStage)) {
             // Done/resetting: don't trigger a device-disconnect error
             return;
           }
@@ -450,6 +455,7 @@ export function useFlashOperation({
     intervalRef.current = polling;
 
     try {
+      flashSentRef.current = true;
       if (isUfsMode) {
         await flashQdlUfsImage(path, soc ?? '', boardSlug ?? '', device.path, autoconfig ?? undefined);
       } else if (isQdlMode) {
@@ -458,7 +464,9 @@ export function useFlashOperation({
         await flashImage(path, device.path, device.size, !skipVerifyRef.current, autoconfig ?? undefined);
       }
       stopProgressPolling(polling);
-      if (!isAborted()) {
+      flashSucceededRef.current = true;
+      // A board can take the last data before the cancel reaches it: then it is written, not cancelled.
+      if (isEdlFlash ? mountedRef.current : !isAborted()) {
         setStage('complete');
         setProgress(100);
       }
@@ -589,15 +597,14 @@ export function useFlashOperation({
 
   // === Public action handlers ===
 
-  // The last poll can predate the step past the handshake, so ask once more.
-  const boardWriteStarted = async (): Promise<boolean> => {
-    if (flashWriteSeenRef.current) return true;
-    if (!isEdlFlash) return false;
+  // The last poll can predate the current step, so ask once more. Null while the backend still describes the run before.
+  const boardProgress = async (): Promise<FlashProgress | null> => {
+    if (!flashSentRef.current) return null;
     try {
       const prog = await getFlashProgress();
-      return prog.is_qdl_mode && isQdlWriteStage(prog.qdl_stage);
+      return prog.is_qdl_mode && !prog.is_waiting ? prog : null;
     } catch {
-      return false;
+      return null;
     }
   };
 
@@ -618,7 +625,13 @@ export function useFlashOperation({
       }
       // EDL: stay put so the blocking flash command can detect cancel and clean up
       if (isEdlFlash) {
-        setCancelledAfterWrite(await boardWriteStarted());
+        const prog = await boardProgress();
+        // Everything was sent: only the board's answer says whether it is written.
+        if (prog && (isQdlWriteDone(prog.qdl_stage) || (prog.total_bytes > 0 && prog.written_bytes >= prog.total_bytes))) {
+          await runRef.current;
+        }
+        if (flashSucceededRef.current || !mountedRef.current) return;
+        setCancelledAfterWrite(boardTouchedRef.current || isQdlWriteStage(prog?.qdl_stage ?? null));
         setProgress(0);
         setStage('cancelled');
       } else {
