@@ -16,6 +16,7 @@ pub mod app {
 
     /// Settings store shared with the frontend (tauri-plugin-store)
     pub const SETTINGS_STORE: &str = "settings.json";
+    pub const SETTINGS_OPENER: &str = "armbian-settings-opener";
 
     /// Settings key unlocking internal/system disks as flash targets
     pub const SETTING_ALLOW_SYSTEM_DEVICES: &str = "allow_system_devices";

@@ -9,6 +9,10 @@
     "shell:allow-open",
     "updater:default",
     "process:allow-restart",
-    "store:default"
+    "store:allow-get-store",
+    "store:allow-get",
+    "store:allow-set",
+    "store:allow-delete",
+    "store:allow-save"
   ]
 }

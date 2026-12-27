@@ -3,21 +3,22 @@
 
 // Persistent settings access via the Tauri Store plugin (no backend commands)
 
-import { load } from '@tauri-apps/plugin-store';
+import { getStore as getOpenStore, type Store } from '@tauri-apps/plugin-store';
 import { CACHE, EVENTS, SETTINGS } from '../config';
 import type { AutoconfigProfile } from '../types';
-let storeInstance: Awaited<ReturnType<typeof load>> | null = null;
-let storePromise: Promise<Awaited<ReturnType<typeof load>>> | null = null;
+let storeInstance: Store | null = null;
+let storePromise: Promise<Store> | null = null;
 
-// Lazily load the store, caching the in-flight promise to avoid concurrent re-init
-async function getStore() {
+// `load` is refused by capabilities/default.json: it opens any JSON file. The backend opens this one at startup.
+async function getStore(): Promise<Store> {
   if (storeInstance) {
     return storeInstance;
   }
 
   if (!storePromise) {
-    storePromise = load(SETTINGS.FILE, { autoSave: true, defaults: {} })
+    storePromise = getOpenStore(SETTINGS.FILE)
       .then(store => {
+        if (!store) throw new Error(`${SETTINGS.FILE} is not open`);
         storeInstance = store;
         storePromise = null;
         return store;
