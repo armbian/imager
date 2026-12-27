@@ -32,6 +32,18 @@ use tauri_plugin_store::StoreExt;
 
 use crate::utils::custom_decompress_dir;
 
+/// The page may use the settings but open no file itself. Windows are created before `setup` runs, plugins start earlier.
+fn settings_opener<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new(config::app::SETTINGS_OPENER)
+        .setup(|app, _| {
+            if let Err(e) = app.store(config::app::SETTINGS_STORE) {
+                log_error!("main", "Failed to open the settings: {}", e);
+            }
+            Ok(())
+        })
+        .build()
+}
+
 /// Apply cache settings: clear all images when disabled, else evict to the size limit.
 fn manage_download_cache(app: &tauri::App) {
     let (cache_enabled, cache_max_size) = match app.store(config::app::SETTINGS_STORE) {
@@ -139,7 +151,8 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_store::Builder::new().build());
+        .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(settings_opener());
 
     // Enable updater only for AppImage on Linux (other formats like .deb don't support it)
     #[cfg(target_os = "linux")]
