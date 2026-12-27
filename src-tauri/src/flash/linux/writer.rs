@@ -62,7 +62,7 @@ async fn open_device_udisks2(device_path: &str) -> Result<File, UdisksFailure> {
         .await
         .map_err(|e| NotAsked(format!("Failed to get block interface: {}", e)))?;
 
-    let options: HashMap<&str, udisks2::zbus::zvariant::Value<'_>> = HashMap::new();
+    let options: HashMap<&str, udisks2::zbus::Variant<'_>> = HashMap::new();
 
     let fd = block
         .open_device("rw", options)

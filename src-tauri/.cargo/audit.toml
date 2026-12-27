@@ -1,10 +1,7 @@
 # cargo-audit config. Only advisories blocked upstream belong here; recheck on every Tauri bump.
 
 [advisories]
-ignore = [
-    # gettext-rs 0.7 unsound (Linux): udisks2 0.3 pins gettext-rs 0.7, udisks2 0.4 has the fix and needs zbus 6
-    "RUSTSEC-2026-0244",
-]
+ignore = []
 
 [output]
 # Unmaintained stays informational: all hits are transitive (tauri, qdlrs, mbrman) with no release to move to.

@@ -58,9 +58,7 @@ tempfile = "3"
 # Linux-specific dependencies for block device access
 libc = "0.2"
 # UDisks2 for privilege escalation via polkit
-udisks2 = "0.3"
-# Pin zbus to 5.12 to avoid breaking changes in 5.13+ (Rust 2024 edition)
-zbus = "=5.12.0"
+udisks2 = "0.4"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # macOS-specific dependencies
