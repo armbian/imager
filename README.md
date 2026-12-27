@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: dark) and (min-width: 601px)" srcset=".github/images/hero-dark.webp"><source media="(prefers-color-scheme: dark)" srcset=".github/images/phone-dark.webp"><source media="(max-width: 600px)" srcset=".github/images/phone-light.webp"><img src=".github/images/hero-light.webp" width="820" alt="Armbian Imager. Your board, running Armbian. Imager finds the right image, writes it, and checks it for you."></picture>
 
-<a href="https://github.com/armbian/imager/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/win-dark.webp"><img src=".github/images/win-light.webp" width="246" alt="Download for Windows"></picture></a> <a href="https://github.com/armbian/imager/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/mac-dark.webp"><img src=".github/images/mac-light.webp" width="246" alt="Download for macOS"></picture></a> <a href="https://github.com/armbian/imager/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/lin-dark.webp"><img src=".github/images/lin-light.webp" width="246" alt="Download for Linux"></picture></a>
+<a href="https://github.com/armbian/imager/releases/latest"><picture><source media="(prefers-color-scheme: dark) and (min-width: 601px)" srcset=".github/images/download-dark.webp"><source media="(prefers-color-scheme: dark)" srcset=".github/images/downphone-dark.webp"><source media="(max-width: 600px)" srcset=".github/images/downphone-light.webp"><img src=".github/images/download-light.webp" width="794" alt="Download Armbian Imager. Windows: Intel, AMD, ARM. macOS: Apple Silicon, Intel. Linux: Intel, AMD, ARM."></picture></a>
 
 </div>
 
