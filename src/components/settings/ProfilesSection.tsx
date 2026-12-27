@@ -17,6 +17,8 @@ import { ProfileEditor } from './ProfileEditor';
 import { SettingsHero } from './SettingsHero';
 
 interface ProfilesSectionProps {
+  profileToFix: string | null;
+  onFixed: () => void;
   registerLeaveGuard: (guard: LeaveGuard | null) => void;
   onEditorChange: (open: boolean) => void;
 }
@@ -29,9 +31,10 @@ interface EditorState {
   profile: AutoconfigProfile | null;
 }
 
-export function ProfilesSection({ registerLeaveGuard, onEditorChange }: ProfilesSectionProps) {
+export function ProfilesSection({ profileToFix, onFixed, registerLeaveGuard, onEditorChange }: ProfilesSectionProps) {
   const { t } = useTranslation();
-  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [picked, setPicked] = useState<EditorState | null>(null);
+  const [fixId, setFixId] = useState(profileToFix);
   const [wizardOpen, setWizardOpen] = useState(false);
   const newButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -57,6 +60,8 @@ export function ProfilesSection({ registerLeaveGuard, onEditorChange }: Profiles
     return () => window.removeEventListener(EVENTS.PROFILES_CHANGED, onChanged);
   }, [reload]);
 
+  const toFix = fixId ? profiles.find((p) => p.id === fixId) : undefined;
+  const editor = picked ?? (toFix ? { profile: toFix } : null);
   const editorOpen = editor !== null;
   useEffect(() => {
     onEditorChange(editorOpen);
@@ -65,10 +70,15 @@ export function ProfilesSection({ registerLeaveGuard, onEditorChange }: Profiles
 
   const closeEditor = useCallback(() => {
     registerLeaveGuard(null);
-    setEditor(null);
+    setPicked(null);
+    setFixId(null);
   }, [registerLeaveGuard]);
 
   const handleSaved = () => {
+    if (toFix) {
+      onFixed();
+      return;
+    }
     closeEditor();
     setPage(1);
   };
@@ -86,7 +96,7 @@ export function ProfilesSection({ registerLeaveGuard, onEditorChange }: Profiles
   }
 
   const newButton = (
-    <NewProfileMenu triggerRef={newButtonRef} onForm={() => setEditor({ profile: null })} onGuided={() => setWizardOpen(true)} />
+    <NewProfileMenu triggerRef={newButtonRef} onForm={() => setPicked({ profile: null })} onGuided={() => setWizardOpen(true)} />
   );
   const wizard = wizardOpen && (
     <ProfileWizard
@@ -155,7 +165,7 @@ export function ProfilesSection({ registerLeaveGuard, onEditorChange }: Profiles
                   key={profile.id}
                   index={index}
                   profile={profile}
-                  onEdit={(p) => setEditor({ profile: p })}
+                  onEdit={(p) => setPicked({ profile: p })}
                 />
               ))}
         </div>

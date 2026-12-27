@@ -7,21 +7,43 @@ import { Header, HomePage, WelcomePage } from './components/layout';
 import { ArmbianBoardModal } from './components/modals';
 import { FlashProgress } from './components/flash';
 import { CacheManagerModal, SettingsPage } from './components/settings';
-import { selectCustomImage, detectBoardFromFilename, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage, checkNeedsDecompression, decompressCustomImage } from './hooks/useTauri';
+import { selectCustomImage, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage, checkNeedsDecompression, decompressCustomImage } from './hooks/useTauri';
 import { useDeviceMonitor } from './hooks/useDeviceMonitor';
 import { useConnectivity } from './hooks/useConnectivity';
 import { ToastProvider, useToasts } from './hooks/useToasts';
 import { useModalExitAnimation } from './hooks/useModalExitAnimation';
 import { UpdateProvider, useUpdate } from './contexts/UpdateContext';
 import { useMotion } from './contexts/MotionContext';
-import { getArmbianBoardDetection, getShowWelcome, getAutoconfigProfile } from './hooks/useSettings';
+import { getArmbianBoardDetection, getShowWelcome } from './hooks/useSettings';
 import { EVENTS, SLUGS, VENDOR, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, UI, SETTINGS, SETTINGS_VIEW, PLATFORM } from './config';
 import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
-import { presetIsEmpty } from './config/autoconfig';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
 import { imageErrorKey } from './utils/errorUtils';
+import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, LeaveGuard, SettingsView } from './types';
 import './styles/index.css';
+
+/** Board and write path of a local file, the same for a picked and a cached one. */
+async function classifyLocalImage(path: string, name: string) {
+  const { board, is_qdl: isQdl, ufs_board_slug: ufsBoardSlug, supports_autoconfig: supportsAutoconfig } =
+    await classifyCustomImage(path).catch(() => ({
+      board: null,
+      is_qdl: false,
+      ufs_board_slug: null,
+      supports_autoconfig: false,
+    }));
+  const kind = isQdl ? 'QDL archive' : ufsBoardSlug ? 'UFS image' : 'disk image';
+  logInfo('app', `Local image ${name}: ${kind}, board ${board?.slug ?? ufsBoardSlug ?? 'unknown'}`);
+  return {
+    board,
+    ufsBoardSlug,
+    target: {
+      format: isQdl ? IMAGE_FORMAT.QDL : IMAGE_FORMAT.BLOCK,
+      storage: ufsBoardSlug ? IMAGE_STORAGE.UFS : null,
+      supportsAutoconfig,
+    },
+  };
+}
 
 // Debug-only panel; the define folds to false in release builds, which drops the chunk.
 const DevScenarios = __DEV_SCENARIOS__ ? lazy(() => import('./components/dev/DevScenarios')) : null;
@@ -53,14 +75,14 @@ function AppContent() {
   const [selectedBoard, setSelectedBoard] = useState<BoardInfo | null>(null);
   const [selectedImage, setSelectedImage] = useState<ImageInfo | null>(null);
   const [selectedDevice, setSelectedDevice] = useState<BlockDevice | null>(null);
-  // Opt-in autoconfig profile id picked at flash time; null means unchanged behaviour.
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
-  const [autoconfig, setAutoconfig] = useState<AutoconfigConfig | null>(null);
+  const pendingDeviceRef = useRef<BlockDevice | null>(null);
+  const [confirmedAutoconfig, setConfirmedAutoconfig] = useState<AutoconfigConfig | null>(null);
 
   const { showSuccess, showError } = useToasts();
 
   const { isOnline } = useConnectivity();
   const prevOnlineRef = useRef<boolean | null>(null);
+  const prevFlashingRef = useRef(isFlashing);
 
   // Installing or relaunching for an update would kill a write in progress
   const { setRestartBlocked } = useUpdate();
@@ -78,6 +100,7 @@ function AppContent() {
 
   const { reduced } = useMotion();
   const [settings, setSettings] = useState<SettingsView | null>(null);
+  const [profileToFix, setProfileToFix] = useState<string | null>(null);
   const leaveGuardRef = useRef<LeaveGuard | null>(null);
   const gearRef = useRef<HTMLButtonElement>(null);
   const focusReturnRef = useRef<HTMLElement | null>(null);
@@ -89,6 +112,7 @@ function AppContent() {
   const dropSettings = useCallback(() => {
     leaveGuardRef.current = null;
     setSettings(null);
+    setProfileToFix(null);
   }, []);
   const startHomeReturn = useCallback(() => setHomeReturning(!reduced), [reduced]);
   const { isExiting: settingsExiting, handleClose: closeSettingsNow } = useModalExitAnimation({
@@ -125,6 +149,14 @@ function AppContent() {
     [settings, guardedLeave]
   );
 
+  const editProfile = useCallback(
+    (id: string) => {
+      setProfileToFix(id);
+      openSettings(SETTINGS_VIEW.PROFILES);
+    },
+    [openSettings]
+  );
+
   const requestCloseSettings = useCallback(() => {
     guardedLeave(closeSettingsNow);
   }, [guardedLeave, closeSettingsNow]);
@@ -133,6 +165,7 @@ function AppContent() {
     (view: SettingsView) => {
       guardedLeave(() => {
         leaveGuardRef.current = null;
+        setProfileToFix(null);
         setSettings((current) => (current ? view : current));
       });
     },
@@ -199,45 +232,34 @@ function AppContent() {
     return () => clearTimeout(timeoutId);
   }, [showWelcome]);
 
-  // Clear selected device if disconnected, only when not flashing
+  const handleClearDevice = useCallback(() => {
+    pendingDeviceRef.current = null;
+    setSelectedDevice(null);
+  }, []);
+
+  const resetSelectionsFrom = useCallback((step: SelectionStep) => {
+    const steps: SelectionStep[] = ['manufacturer', 'board', 'image', 'device'];
+    const stepIndex = steps.indexOf(step);
+
+    if (stepIndex <= 0) setSelectedManufacturer(null);
+    if (stepIndex <= 1) setSelectedBoard(null);
+    if (stepIndex <= 2) setSelectedImage(null);
+    if (stepIndex <= 3) handleClearDevice();
+  }, [handleClearDevice]);
+
+  const handleDeviceInvalidated = useCallback((device: BlockDevice, error: DeviceSelectionError) => {
+    if (!consumeDeviceSelection(pendingDeviceRef, device)) return;
+    handleClearDevice();
+    setSelectionEpoch((epoch) => epoch + 1);
+    showError(t(error));
+  }, [handleClearDevice, showError, t]);
+
   useDeviceMonitor(
     selectedDevice,
     !!selectedImage && isEdlImage(selectedImage),
-    useCallback(() => setSelectedDevice(null), []),
+    handleDeviceInvalidated,
     !isFlashing
   );
-
-  // Receive the opt-in autoconfig profile id chosen in the DevicePanel confirm view
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const id = (e as CustomEvent<{ id: string | null }>).detail?.id ?? null;
-      setSelectedProfileId(id);
-    };
-    window.addEventListener(EVENTS.AUTOCONFIG_PROFILE_SELECTED, handler);
-    return () => window.removeEventListener(EVENTS.AUTOCONFIG_PROFILE_SELECTED, handler);
-  }, []);
-
-  // Resolve the picked profile id to its config; null when no profile is selected
-  useEffect(() => {
-    if (!selectedProfileId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a deselected profile must stop autoconfig injection at once
-      setAutoconfig(null);
-      return;
-    }
-    let cancelled = false;
-    getAutoconfigProfile(selectedProfileId)
-      .then((profile) => {
-        // An all-defaults profile renders an empty preset: nothing to prepare or inject
-        const config = profile?.config;
-        if (!cancelled) setAutoconfig(config && !presetIsEmpty(config) ? config : null);
-      })
-      .catch(() => {
-        if (!cancelled) setAutoconfig(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedProfileId]);
 
   useEffect(() => {
     // Toast on reconnect, but not on initial mount
@@ -245,11 +267,11 @@ function AppContent() {
       showSuccess(t('home.connectionRestored'));
     }
 
-    // Going offline drops any API-driven selection (manufacturer/board/API image) back to the offline
-    // layout, but preserves local custom/cached images (is_custom), which work offline.
+    // Offline, catalog picks go, but the flash screen needs them until it closes. Local images stay.
     if (
-      prevOnlineRef.current === true &&
       !isOnline &&
+      !isFlashing &&
+      (prevOnlineRef.current === true || prevFlashingRef.current) &&
       selectedManufacturer &&
       !selectedImage?.is_custom
     ) {
@@ -257,8 +279,8 @@ function AppContent() {
     }
 
     prevOnlineRef.current = isOnline;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOnline, showSuccess, t]);
+    prevFlashingRef.current = isFlashing;
+  }, [isOnline, isFlashing, selectedManufacturer, selectedImage?.is_custom, showSuccess, t, resetSelectionsFrom]);
 
   // Auto-select manufacturer and board from a detected Armbian board
   const autoSelectBoard = useCallback(async (board: BoardInfo) => {
@@ -275,13 +297,13 @@ function AppContent() {
       setSelectedBoard(board);
 
       setSelectedImage(null);
-      setSelectedDevice(null);
+      handleClearDevice();
 
       logInfo('app', `Auto-selected: ${manufacturer.name} → ${boardDisplayName(board)} (${board.slug})`);
     } catch (err) {
       logWarn('app', `Failed to auto-select board: ${err}`);
     }
-  }, []);
+  }, [handleClearDevice]);
 
   // Apply a silent ('auto') detection only once past the welcome screen, so it auto-completes
   // the flow instead of skipping the landing.
@@ -394,20 +416,12 @@ function AppContent() {
 
       logInfo('app', `Reusing cached image: ${filename}`);
 
-      let matchedBoard: BoardInfo | null = null;
-      try {
-        matchedBoard = await detectBoardFromFilename(filename);
-        if (matchedBoard) {
-          logInfo('app', `Detected board from cached filename: ${boardDisplayName(matchedBoard)}`);
-        }
-      } catch {
-        // Ignore detection errors
-      }
+      const { board: matchedBoard, ufsBoardSlug, target } = await classifyLocalImage(path, filename);
 
       let imagePath = path;
       try {
-        const needsDecompress = await checkNeedsDecompression(path);
-        if (needsDecompress) {
+        // A QDL archive is unpacked by the flash itself.
+        if (target.format !== IMAGE_FORMAT.QDL && await checkNeedsDecompression(path)) {
           logInfo('app', `Cached image needs decompression: ${filename}`);
           imagePath = await decompressCustomImage(path);
         }
@@ -422,7 +436,7 @@ function AppContent() {
         name: filename,
         size,
         path: imagePath,
-        format: IMAGE_FORMAT.SD,
+        ...target,
       });
 
       resetSelectionsFrom('board');
@@ -431,7 +445,7 @@ function AppContent() {
       // parsed from the filename) since the API match fails when offline.
       const hasCacheMetadata = boardSlug && boardSlug !== SLUGS.CACHED;
       const displayBoard = matchedBoard || buildLocalBoard({
-        slug: boardSlug || SLUGS.CACHED,
+        slug: ufsBoardSlug ?? (boardSlug || SLUGS.CACHED),
         name: boardName || t('custom.customImage'),
         vendor: hasCacheMetadata ? SLUGS.DETECTED : SLUGS.CACHED,
         vendorName: hasCacheMetadata ? (boardName || VENDOR.UNKNOWN_NAME) : LOCAL_SOURCE_LABEL[IMAGE_VARIANT.CACHED],
@@ -444,22 +458,7 @@ function AppContent() {
 
     window.addEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
     return () => window.removeEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
-  }, [t, showError]);
-
-  // Reset a step and all downstream selections, which become invalid when it changes
-  function resetSelectionsFrom(step: SelectionStep) {
-    const steps: SelectionStep[] = ['manufacturer', 'board', 'image', 'device'];
-    const stepIndex = steps.indexOf(step);
-
-    if (stepIndex <= 0) setSelectedManufacturer(null);
-    if (stepIndex <= 1) setSelectedBoard(null);
-    if (stepIndex <= 2) setSelectedImage(null);
-    if (stepIndex <= 3) {
-      setSelectedDevice(null);
-      // The profile picker belongs to the device step; drop the opt-in selection.
-      setSelectedProfileId(null);
-    }
-  }
+  }, [t, showError, resetSelectionsFrom]);
 
   function handleManufacturerSelect(manufacturer: Manufacturer) {
     setSelectedManufacturer(manufacturer);
@@ -476,20 +475,18 @@ function AppContent() {
     resetSelectionsFrom('device');
   }
 
-  // Reveals the inline confirm summary; does not start flashing yet
   function handleDeviceSelect(device: BlockDevice) {
-    setSelectedDevice(device);
+    const selection = { ...device };
+    pendingDeviceRef.current = selection;
+    setSelectedDevice(selection);
   }
 
-  // Confirm the inline summary: begin flashing the picked device
-  function handleConfirmFlash() {
+  function handleConfirmFlash(autoconfig: AutoconfigConfig | null) {
+    if (!selectedBoard || !selectedImage || !selectedDevice || isFlashing) return;
+    // A poll can invalidate this pick before React renders the cleared summary.
+    if (!consumeDeviceSelection(pendingDeviceRef, selectedDevice)) return;
+    setConfirmedAutoconfig(autoconfig);
     setIsFlashing(true);
-  }
-
-  // Cancel the inline confirm: drop back to the device list
-  function handleClearDevice() {
-    setSelectedDevice(null);
-    setSelectedProfileId(null);
   }
 
   async function handleCustomImage() {
@@ -505,37 +502,14 @@ function AppContent() {
   }
 
   async function applyCustomImage(result: CustomImageInfo) {
-    // One backend call classifies the picked file: matched board, QDL TAR, UFS build slug and profile support.
-    const {
-      board: detectedBoard,
-      is_qdl: isQdl,
-      ufs_board_slug: ufsBoardSlug,
-      supports_autoconfig: supportsAutoconfig,
-    } = await classifyCustomImage(result.path).catch(() => ({
-      board: null,
-      is_qdl: false,
-      ufs_board_slug: null,
-      supports_autoconfig: false,
-    }));
-    if (detectedBoard) {
-      logInfo('app', `Detected board from filename: ${boardDisplayName(detectedBoard)} (${detectedBoard.slug})`);
-    }
-    if (isQdl) {
-      logInfo('app', `Custom image detected as QDL archive: ${result.name}`);
-    }
-    if (ufsBoardSlug) {
-      logInfo('app', `Custom image detected as UFS: ${result.name} (board ${ufsBoardSlug})`);
-    }
-    const format = isQdl ? IMAGE_FORMAT.QDL : IMAGE_FORMAT.BLOCK;
+    const { board: detectedBoard, ufsBoardSlug, target } = await classifyLocalImage(result.path, result.name);
 
     const customImage = buildLocalImage({
       variant: IMAGE_VARIANT.CUSTOM,
       name: result.name,
       size: result.size,
       path: result.path,
-      format,
-      storage: ufsBoardSlug ? IMAGE_STORAGE.UFS : null,
-      supportsAutoconfig,
+      ...target,
     });
 
     resetSelectionsFrom('manufacturer');
@@ -556,13 +530,14 @@ function AppContent() {
 
   function handleComplete() {
     setIsFlashing(false);
+    setConfirmedAutoconfig(null);
     resetSelectionsFrom('manufacturer');
   }
 
   function handleBackFromFlash() {
     setIsFlashing(false);
-    setSelectedDevice(null); // Allow re-selection
-    setSelectedProfileId(null);
+    setConfirmedAutoconfig(null);
+    handleClearDevice();
   }
 
   function handleReset() {
@@ -644,7 +619,7 @@ function AppContent() {
               board={selectedBoard}
               image={selectedImage}
               device={selectedDevice}
-              autoconfig={autoconfig}
+              autoconfig={confirmedAutoconfig}
               onComplete={handleComplete}
               onBack={handleBackFromFlash}
               onSettledChange={DevScenarios ? handleFlashSettled : undefined}
@@ -682,6 +657,7 @@ function AppContent() {
             onSelectImage={handleImageSelect}
             onSelectDevice={handleDeviceSelect}
             onConfirmDevice={handleConfirmFlash}
+            onEditProfile={editProfile}
             onClearDevice={handleClearDevice}
             onOpenUpdate={() => openSettings(SETTINGS_VIEW.ABOUT)}
             isOnline={isOnline}
@@ -691,6 +667,7 @@ function AppContent() {
           {settings && (
             <SettingsPage
               view={settings}
+              profileToFix={profileToFix}
               exiting={settingsExiting}
               onViewChange={requestSettingsView}
               onClose={requestCloseSettings}

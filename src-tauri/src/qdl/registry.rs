@@ -53,6 +53,16 @@ pub async fn resolve(board_slug: &str) -> Option<ResolvedQdl> {
     bundled(board_slug)
 }
 
+pub async fn ufs_board_slug(filename: &str) -> Option<String> {
+    let slug = boards::ufs_build_slug(filename)?;
+    let resolved = resolve(&slug).await;
+    takes_ufs(resolved.as_ref()).then_some(slug)
+}
+
+fn takes_ufs(board: Option<&ResolvedQdl>) -> bool {
+    board.is_some_and(|b| b.storage == QdlStorage::Ufs)
+}
+
 /// Verify `bytes` against an expected hex SHA-256 when the API provided one; a
 /// missing digest (bundled/offline path) is accepted.
 pub fn verify_digest(bytes: &[u8], expected: Option<&str>) -> Result<(), String> {
@@ -77,6 +87,26 @@ mod tests {
         assert_eq!(QdlStorage::from_storage_str("ufs"), Some(QdlStorage::Ufs));
         assert_eq!(QdlStorage::from_storage_str("emmc"), Some(QdlStorage::Emmc));
         assert_eq!(QdlStorage::from_storage_str("nvme"), None);
+    }
+
+    #[test]
+    fn known_boards_resolve_offline() {
+        for (slug, family, storage) in [
+            ("radxa-dragon-q6a", "Kodiak", QdlStorage::Ufs),
+            ("radxa-dragon-q8b", "Makena", QdlStorage::Ufs),
+            ("arduino-uno-q", "Agatti", QdlStorage::Emmc),
+        ] {
+            let board = bundled(slug).expect(slug);
+            assert_eq!((board.family.as_str(), board.storage), (family, storage));
+        }
+        assert!(bundled("nanopi-m5").is_none());
+    }
+
+    #[test]
+    fn only_ufs_boards_take_a_ufs_build() {
+        assert!(takes_ufs(bundled("radxa-dragon-q6a").as_ref()));
+        assert!(!takes_ufs(bundled("arduino-uno-q").as_ref()));
+        assert!(!takes_ufs(None));
     }
 
     // Integration check against a local API: `ARMBIAN_API_BASE=http://localhost/api/v1

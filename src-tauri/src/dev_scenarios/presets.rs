@@ -131,11 +131,7 @@ pub fn presets() -> Vec<Preset> {
             description: "An 8 GB SD card with the lock switch on.",
             scenario: devices(vec![FakeDevice {
                 is_read_only: true,
-                ..sd(
-                    "sd-locked",
-                    PRESET_SD_8G_BYTES,
-                    "Simulated SD card (locked)",
-                )
+                ..sd("sd-locked", PRESET_SD_8G_BYTES, "Simulated SD card")
             }]),
         },
         Preset {

@@ -46,10 +46,11 @@ impl Ext4 {
     pub fn write_back_inode(&self, inode_ref: &mut Ext4InodeRef) {
         let inode_pos = self.inode_disk_pos(inode_ref.inode_num);
 
+        let on_disk = self.block_device.read_offset(inode_pos);
         // make sure self.super_block is up-to-date
         inode_ref
             .inode
-            .set_inode_checksum(&self.super_block, inode_ref.inode_num);
+            .set_inode_checksum(&self.super_block, inode_ref.inode_num, &on_disk);
         inode_ref
             .inode
             .sync_inode_to_disk(&self.block_device, inode_pos);

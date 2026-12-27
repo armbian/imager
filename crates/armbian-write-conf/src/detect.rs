@@ -18,9 +18,19 @@ const GPT_SIG: &[u8; 8] = b"EFI PART";
 /// Offset of the ext4 superblock within a partition, and its magic value.
 const EXT4_SB_OFFSET: u64 = 0x438;
 const EXT4_MAGIC: [u8; 2] = [0x53, 0xEF];
+const BTRFS_MAGIC_OFFSET: u64 = 0x10040;
+const BTRFS_MAGIC: &[u8; 8] = b"_BHRfS_M";
+const F2FS_MAGIC_OFFSET: u64 = 0x400;
+const F2FS_MAGIC: [u8; 4] = [0x10, 0x20, 0xF5, 0xF2];
+const LUKS_MAGIC: &[u8; 6] = b"LUKS\xba\xbe";
+/// From the start of the disk, not of a partition.
+const ISO9660_MAGIC_OFFSET: u64 = 0x8001;
+const ISO9660_MAGIC: &[u8; 5] = b"CD001";
 /// Superblock start and the fields the write path depends on.
 const EXT4_SB_START: u64 = 0x400;
 const EXT4_SB_LEN: usize = 0x400;
+const SB_BLOCKS_COUNT_LO: usize = 0x4;
+const SB_BLOCKS_COUNT_HI: usize = 0x150;
 const SB_LOG_BLOCK_SIZE: usize = 0x18;
 const SB_FEATURE_INCOMPAT: usize = 0x60;
 const SB_FEATURE_RO_COMPAT: usize = 0x64;
@@ -175,6 +185,75 @@ fn locate_mbr_rootfs(image_path: &Path, sector_size: u64) -> Result<(u64, u64), 
         .ok_or_else(|| WriteConfError::NoExt4Rootfs("no usable MBR partition found".into()))
 }
 
+/// The rootfs partition window, without the ext4 check.
+pub(crate) fn locate_rootfs(image_path: &Path) -> Result<(u64, u64), WriteConfError> {
+    let (scheme, sector_size) = detect_scheme(image_path)?;
+    match scheme {
+        Scheme::Gpt => locate_gpt_rootfs(image_path, sector_size),
+        Scheme::Mbr => locate_mbr_rootfs(image_path, sector_size),
+    }
+}
+
+/// All used partitions as (offset, len), in partition table order.
+pub(crate) fn partitions(image_path: &Path) -> Result<(Scheme, Vec<(u64, u64)>), WriteConfError> {
+    let (scheme, sector_size) = detect_scheme(image_path)?;
+    let mut f = File::open(image_path)?;
+    let parts = match scheme {
+        Scheme::Gpt => gptman::GPT::read_from(&mut f, sector_size)
+            .map_err(|e| WriteConfError::UnsupportedImage(format!("GPT parse failed: {e}")))?
+            .iter()
+            .filter(|(_, p)| p.is_used())
+            .map(|(_, p)| {
+                (
+                    p.starting_lba * sector_size,
+                    (p.ending_lba - p.starting_lba + 1) * sector_size,
+                )
+            })
+            .collect(),
+        Scheme::Mbr => mbrman::MBR::read_from(&mut f, sector_size as u32)
+            .map_err(|e| WriteConfError::UnsupportedImage(format!("MBR parse failed: {e}")))?
+            .iter()
+            .filter(|(_, p)| p.is_used())
+            .map(|(_, p)| {
+                (
+                    p.starting_lba as u64 * sector_size,
+                    p.sectors as u64 * sector_size,
+                )
+            })
+            .collect(),
+    };
+    Ok((scheme, parts))
+}
+
+/// A positive match only, so a damaged ext4 rootfs is not taken for another filesystem.
+pub(crate) fn is_foreign_rootfs(image_path: &Path, base: u64) -> bool {
+    let holds = |at: u64, magic: &[u8]| {
+        let mut found = vec![0u8; magic.len()];
+        File::open(image_path)
+            .and_then(|mut f| {
+                f.seek(SeekFrom::Start(at))?;
+                f.read_exact(&mut found)
+            })
+            .is_ok_and(|()| found == magic)
+    };
+    holds(base + BTRFS_MAGIC_OFFSET, BTRFS_MAGIC)
+        || holds(base + F2FS_MAGIC_OFFSET, &F2FS_MAGIC)
+        || holds(base, LUKS_MAGIC)
+        || holds(ISO9660_MAGIC_OFFSET, ISO9660_MAGIC)
+}
+
+/// A FAT12/16/32 boot sector at the partition base: 0x55AA and "FAT" in the type field.
+pub(crate) fn is_fat(image_path: &Path, base: u64) -> bool {
+    let mut sector = [0u8; 512];
+    let read = File::open(image_path).and_then(|mut f| {
+        f.seek(SeekFrom::Start(base))?;
+        f.read_exact(&mut sector)
+    });
+    read.is_ok()
+        && sector[510..512] == [0x55, 0xAA]
+        && (&sector[0x36..0x39] == b"FAT" || &sector[0x52..0x55] == b"FAT")
+}
+
 /// Confirm the ext4 superblock magic at the partition base, giving a clearer
 /// message for known non-ext4 filesystems (btrfs, f2fs).
 pub(crate) fn verify_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfError> {
@@ -186,21 +265,19 @@ pub(crate) fn verify_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfE
         return Ok(());
     }
 
-    // btrfs magic "_BHRfS_M" at partition offset 0x10040.
     let mut btrfs = [0u8; 8];
-    if f.seek(SeekFrom::Start(base + 0x10040)).is_ok()
+    if f.seek(SeekFrom::Start(base + BTRFS_MAGIC_OFFSET)).is_ok()
         && f.read_exact(&mut btrfs).is_ok()
-        && &btrfs == b"_BHRfS_M"
+        && &btrfs == BTRFS_MAGIC
     {
         return Err(WriteConfError::NoExt4Rootfs(
             "rootfs is btrfs, not ext4".into(),
         ));
     }
-    // f2fs magic 0xF2F52010 (LE) at partition offset 0x400.
     let mut f2fs = [0u8; 4];
-    if f.seek(SeekFrom::Start(base + 0x400)).is_ok()
+    if f.seek(SeekFrom::Start(base + F2FS_MAGIC_OFFSET)).is_ok()
         && f.read_exact(&mut f2fs).is_ok()
-        && f2fs == [0x10, 0x20, 0xF5, 0xF2]
+        && f2fs == F2FS_MAGIC
     {
         return Err(WriteConfError::NoExt4Rootfs(
             "rootfs is f2fs, not ext4".into(),
@@ -212,14 +289,59 @@ pub(crate) fn verify_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfE
     ))
 }
 
+/// The checks of `verify_bare_ext4_layout` for the rootfs partition `detect_rootfs` found.
+pub(crate) fn verify_partition_ext4_layout(
+    image_path: &Path,
+    part: &RootfsPartition,
+) -> Result<(), WriteConfError> {
+    let mut file = File::open(image_path)?;
+    let in_file = file.metadata()?.len().saturating_sub(part.offset);
+    file.seek(SeekFrom::Start(part.offset + EXT4_SB_START))?;
+    let mut sb = [0u8; EXT4_SB_LEN];
+    file.read_exact(&mut sb)?;
+    check_supported_ext4(&sb)?;
+    check_block_count(&sb, part.len.min(in_file))
+}
+
+pub(crate) fn verify_bare_ext4_layout(image_path: &Path) -> Result<(), WriteConfError> {
+    let mut file = File::open(image_path)?;
+    let len = file.metadata()?.len();
+    if len < EXT4_SB_START + EXT4_SB_LEN as u64 {
+        return Err(WriteConfError::NoExt4Rootfs(
+            "No complete ext4 superblock".into(),
+        ));
+    }
+    file.seek(SeekFrom::Start(EXT4_SB_START))?;
+    let mut sb = [0u8; EXT4_SB_LEN];
+    file.read_exact(&mut sb)?;
+    let magic = (EXT4_SB_OFFSET - EXT4_SB_START) as usize;
+    if sb[magic..magic + EXT4_MAGIC.len()] != EXT4_MAGIC {
+        return Err(WriteConfError::NoExt4Rootfs(
+            "Not a bare ext4 filesystem".into(),
+        ));
+    }
+    check_supported_ext4(&sb)?;
+    check_block_count(&sb, len)
+}
+
+/// Refuse a filesystem that claims more blocks than the `len` bytes it lives in.
+fn check_block_count(sb: &[u8; EXT4_SB_LEN], len: u64) -> Result<(), WriteConfError> {
+    let field = |at: usize| u32::from_le_bytes(sb[at..at + 4].try_into().unwrap());
+    let mut blocks = u64::from(field(SB_BLOCKS_COUNT_LO));
+    if field(SB_FEATURE_INCOMPAT) & INCOMPAT_64BIT != 0 {
+        blocks |= u64::from(field(SB_BLOCKS_COUNT_HI)) << u32::BITS;
+    }
+    if blocks == 0 || blocks > len / armbian_ext4fs::BLOCK_SIZE as u64 {
+        return Err(WriteConfError::UnsupportedImage(
+            "Ext4 block count exceeds the available image data".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Refuse filesystems armbian-ext4fs would damage or panic on: block size other than 4 KiB, no metadata_csum,
 /// a journal waiting for replay, an unusable group descriptor size, bigalloc or inline_data.
-/// Read-only, so a refusal leaves the image untouched.
-pub(crate) fn verify_supported_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfError> {
-    let mut f = File::open(image_path)?;
-    f.seek(SeekFrom::Start(base + EXT4_SB_START))?;
-    let mut sb = [0u8; EXT4_SB_LEN];
-    f.read_exact(&mut sb)?;
+fn check_supported_ext4(sb: &[u8; EXT4_SB_LEN]) -> Result<(), WriteConfError> {
     let field = |at: usize| u32::from_le_bytes(sb[at..at + 4].try_into().unwrap());
 
     let log_block_size = field(SB_LOG_BLOCK_SIZE);
@@ -311,12 +433,11 @@ mod tests {
         tf
     }
 
-    /// A bare superblock with 4K blocks and metadata_csum plus the given 64bit flag and s_desc_size.
-    fn superblock_image(sixty_four_bit: bool, desc_size: u16) -> tempfile::NamedTempFile {
-        let mut bytes = vec![0u8; (EXT4_SB_START as usize) + EXT4_SB_LEN];
-        let sb = EXT4_SB_START as usize;
-        let put = |bytes: &mut Vec<u8>, at: usize, v: &[u8]| {
-            bytes[sb + at..sb + at + v.len()].copy_from_slice(v)
+    /// A superblock with 4K blocks and metadata_csum plus the given 64bit flag and s_desc_size.
+    fn superblock(sixty_four_bit: bool, desc_size: u16) -> [u8; EXT4_SB_LEN] {
+        let mut bytes = [0u8; EXT4_SB_LEN];
+        let put = |bytes: &mut [u8; EXT4_SB_LEN], at: usize, v: &[u8]| {
+            bytes[at..at + v.len()].copy_from_slice(v)
         };
         put(
             &mut bytes,
@@ -331,13 +452,13 @@ mod tests {
         let incompat = if sixty_four_bit { INCOMPAT_64BIT } else { 0 };
         put(&mut bytes, SB_FEATURE_INCOMPAT, &incompat.to_le_bytes());
         put(&mut bytes, SB_DESC_SIZE, &desc_size.to_le_bytes());
-        write_temp(&bytes)
+        bytes
     }
 
     #[test]
     fn descriptor_size_must_match_the_64bit_flag() {
         let accepted = |sixty_four_bit, desc_size| {
-            verify_supported_ext4(superblock_image(sixty_four_bit, desc_size).path(), 0).is_ok()
+            check_supported_ext4(&superblock(sixty_four_bit, desc_size)).is_ok()
         };
         assert!(accepted(true, DESC_SIZE_64BIT));
         assert!(accepted(false, DESC_SIZE_32BIT));

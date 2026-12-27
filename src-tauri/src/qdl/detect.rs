@@ -121,7 +121,7 @@ pub(crate) fn select_edl_serial(
     };
     let sn = sn.ok_or_else(ambiguous)?;
 
-    // qdlrs unwraps `_SN:` on every product string it walks and opens the first serial match.
+    // qdlrs opens the first serial match, so a board that cannot be told apart is refused.
     for other in candidates.iter().filter(|c| !std::ptr::eq(*c, selected)) {
         if let Some(product) = other.product.as_deref() {
             match product_sn(product) {

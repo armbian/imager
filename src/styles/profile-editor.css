@@ -185,6 +185,11 @@
 }
 
 /* Groups: eyebrow and one-line purpose above the card */
+/* Reached from a message, the section keeps its air under the island's edge */
+.pe-group {
+  scroll-margin-top: 24px;
+}
+
 .pe-group + .pe-group {
   margin-top: 24px;
 }
@@ -267,7 +272,8 @@
   box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px rgba(var(--accent-rgb), 0.16);
 }
 
-.pe-input.is-invalid {
+.pe-input.is-invalid,
+.pe .ac-input.is-invalid {
   box-shadow: inset 0 0 0 1px var(--attention);
 }
 
@@ -323,10 +329,14 @@
   outline: 2px solid var(--accent);
 }
 
+.pe .set-row--tall {
+  padding-block: 12px;
+}
+
 /* Field hints in the row description: neutral, ok, needs attention */
 .pe-hint {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
   color: var(--text-muted);
@@ -336,6 +346,7 @@
 
 .pe-hint svg {
   flex: none;
+  margin-top: 2px;
 }
 
 .pe-hint__text {

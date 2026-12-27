@@ -20,7 +20,7 @@ export interface UseAsyncDataOptions {
   resetOnReload?: boolean;
 }
 
-/** Core async fetching logic shared by useAsyncData and useAsyncDataWhen */
+/** Core async fetching logic behind useAsyncData */
 function useAsyncDataCore<T>(
   fetcher: () => Promise<T>,
   options: { resetOnReload?: boolean; initialLoading?: boolean } = {}

@@ -23,7 +23,7 @@ export function WizardField({ label, children, hint, htmlFor }: {
   );
 }
 
-export function WizardTextField({ id, value, onChange, icon, mono, placeholder, invalid, autoFocus, onEnter }: {
+export function WizardTextField({ id, value, onChange, icon, mono, placeholder, invalid, describedBy, autoFocus, onEnter }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -31,6 +31,7 @@ export function WizardTextField({ id, value, onChange, icon, mono, placeholder, 
   mono?: boolean;
   placeholder?: string;
   invalid?: boolean;
+  describedBy?: string;
   autoFocus?: boolean;
   onEnter?: () => void;
 }) {
@@ -48,6 +49,7 @@ export function WizardTextField({ id, value, onChange, icon, mono, placeholder, 
         autoCapitalize="off"
         autoCorrect="off"
         aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && onEnter) {

@@ -14,6 +14,7 @@ import {
   profileProgress,
   sameModel,
   toEditorModel,
+  type BlockingGroup,
   type EditorGroup,
   type EditorModel,
   type MoreKey,
@@ -24,7 +25,7 @@ import { useSshKeyCheck } from '../../hooks/useSshKeyCheck';
 import { logWarn } from '../../hooks/useTauri';
 import { useToasts } from '../../hooks/useToasts';
 import type { AutoconfigProfile, LeaveGuard } from '../../types';
-import { focusAfterInput } from '../../utils';
+import { firstInvalidField, focusAfterInput } from '../../utils';
 import { isSshKeysSourceError } from '../../utils/errorUtils';
 import { ConfirmationDialog } from '../shared/ConfirmationDialog';
 import { AccessGroup } from './editor/AccessGroup';
@@ -51,7 +52,7 @@ const NO_MORE: Record<MoreKey, boolean> = { network: false, user: false, access:
 function revealGroup(root: HTMLElement | null, group: EditorGroup, behavior: ScrollBehavior) {
   const section = root?.querySelector<HTMLElement>(`[data-group="${group}"]`);
   section?.scrollIntoView({ block: 'start', behavior });
-  section?.querySelector<HTMLElement>('[aria-invalid="true"], input')?.focus({ preventScroll: true });
+  firstInvalidField(section)?.focus({ preventScroll: true });
 }
 
 export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerLeaveGuard }: ProfileEditorProps) {
@@ -69,9 +70,17 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
       locale: localeForLanguage(i18n.language),
     })
   );
+  const [openOn] = useState(() => {
+    const target = isNew ? null : firstBlockingGroup(initial);
+    return target && !target.empty ? target : null;
+  });
   const [saved, setSaved] = useState(initial);
   const [model, setModel] = useState(initial);
-  const [more, setMore] = useState(NO_MORE);
+  const [more, setMore] = useState(() => ({
+    ...NO_MORE,
+    access: !!initial.access.extraRootKeyUrl,
+    ...(openOn?.more ? { [openOn.more]: true } : {}),
+  }));
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'discard' | null>(null);
   const [leaving, setLeaving] = useState<((ok: boolean) => void) | null>(null);
@@ -122,12 +131,21 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
   };
   const toggleMore = (key: MoreKey) => setMore((m) => ({ ...m, [key]: !m[key] }));
 
+  // A saved profile that stopped passing the rules opens on the field to fix
+  useEffect(() => {
+    if (openOn) requestAnimationFrame(() => revealGroup(rootRef.current, openOn.group, 'auto'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on open
+  }, []);
+
+  const showBlocking = ({ group, more: fold }: BlockingGroup) => {
+    if (fold) setMore((m) => ({ ...m, [fold]: true }));
+    requestAnimationFrame(() => revealGroup(rootRef.current, group, scrollBehavior));
+  };
+
   const save = async () => {
     if (saving || (!isNew && !dirty)) return;
     if (blocking) {
-      const { group, more: fold } = blocking;
-      if (fold) setMore((m) => ({ ...m, [fold]: true }));
-      requestAnimationFrame(() => revealGroup(rootRef.current, group, scrollBehavior));
+      showBlocking(blocking);
       return;
     }
     setSaving(true);

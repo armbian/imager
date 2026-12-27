@@ -107,6 +107,9 @@ impl Ext4 {
 
         // set extra size
         let inode_size = self.super_block.inode_size();
+        // A reused inode still holds the xattrs of the deleted file past the fields written below.
+        self.block_device
+            .write_offset(self.inode_disk_pos(inode_num), &vec![0u8; inode_size as usize]);
         let extra_size = self.super_block.extra_size();
         if inode_size > EXT4_GOOD_OLD_INODE_SIZE {
             inode.set_i_extra_isize(extra_size);
