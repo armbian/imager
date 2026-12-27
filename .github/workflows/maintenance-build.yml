@@ -33,7 +33,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  TAURI_CLI_VERSION: '^2'
   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
@@ -72,27 +71,14 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Cache cargo bin (tauri-cli)
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin
-          key: cargo-bin-${{ runner.os }}-${{ runner.arch }}-stable-${{ hashFiles('**/Cargo.lock') }}
-
       - name: Install npm dependencies
         run: npm ci
 
       - name: Build frontend
         run: npm run build
 
-      - name: Install Tauri CLI (if missing)
-        shell: bash
-        run: |
-          if ! command -v cargo-tauri >/dev/null 2>&1; then
-            cargo install tauri-cli --version "${TAURI_CLI_VERSION}" --locked
-          fi
-
       - name: Build Tauri app
-        run: cargo tauri build --bundles deb,appimage
+        run: npx tauri build --bundles deb,appimage
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -150,27 +136,14 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Cache cargo bin (tauri-cli)
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin
-          key: cargo-bin-${{ runner.os }}-${{ runner.arch }}-stable-${{ hashFiles('**/Cargo.lock') }}
-
       - name: Install npm dependencies
         run: npm ci
 
       - name: Build frontend
         run: npm run build
 
-      - name: Install Tauri CLI (if missing)
-        shell: bash
-        run: |
-          if ! command -v cargo-tauri >/dev/null 2>&1; then
-            cargo install tauri-cli --version "${TAURI_CLI_VERSION}" --locked
-          fi
-
       - name: Build Tauri app
-        run: cargo tauri build --bundles deb,appimage
+        run: npx tauri build --bundles deb,appimage
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -259,29 +232,16 @@ jobs:
           workspaces: src-tauri
           key: macos-${{ matrix.target }}
 
-      - name: Cache cargo bin (tauri-cli)
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin
-          key: cargo-bin-${{ runner.os }}-${{ runner.arch }}-stable-${{ hashFiles('**/Cargo.lock') }}
-
       - name: Install npm dependencies
         run: npm ci
 
       - name: Build frontend
         run: npm run build
 
-      - name: Install Tauri CLI (if missing)
-        shell: bash
-        run: |
-          if ! command -v cargo-tauri >/dev/null 2>&1; then
-            cargo install tauri-cli --version "${TAURI_CLI_VERSION}" --locked
-          fi
-
       - name: Build Tauri app
         shell: bash
         run: |
-          cargo tauri build --target "${{ matrix.target }}" --bundles dmg,app
+          npx tauri build --target "${{ matrix.target }}" --bundles dmg,app
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -373,29 +333,14 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Cache cargo bin (tauri-cli)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/bin
-            ~\.cargo\bin
-          key: cargo-bin-${{ runner.os }}-${{ runner.arch }}-stable-${{ hashFiles('**/Cargo.lock') }}
-
       - name: Install npm dependencies
         run: npm ci
 
       - name: Build frontend
         run: npm run build
 
-      - name: Install Tauri CLI (if missing)
-        shell: bash
-        run: |
-          if ! command -v cargo-tauri >/dev/null 2>&1; then
-            cargo install tauri-cli --version "${TAURI_CLI_VERSION}" --locked
-          fi
-
       - name: Build Tauri app
-        run: cargo tauri build --target x86_64-pc-windows-msvc --bundles msi,nsis
+        run: npx tauri build --target x86_64-pc-windows-msvc --bundles msi,nsis
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -437,29 +382,14 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Cache cargo bin (tauri-cli)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/bin
-            ~\.cargo\bin
-          key: cargo-bin-${{ runner.os }}-${{ runner.arch }}-stable-${{ hashFiles('**/Cargo.lock') }}
-
       - name: Install npm dependencies
         run: npm ci
 
       - name: Build frontend
         run: npm run build
 
-      - name: Install Tauri CLI (if missing)
-        shell: bash
-        run: |
-          if ! command -v cargo-tauri >/dev/null 2>&1; then
-            cargo install tauri-cli --version "${TAURI_CLI_VERSION}" --locked
-          fi
-
       - name: Build Tauri app
-        run: cargo tauri build --target aarch64-pc-windows-msvc --bundles msi,nsis
+        run: npx tauri build --target aarch64-pc-windows-msvc --bundles msi,nsis
 
       - name: Check release binary has no dev scenarios
         shell: bash
