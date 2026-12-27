@@ -4,7 +4,7 @@
 import { useState, useMemo } from 'react';
 import {
   Package, Layers, Star, RefreshCw,
-  Download, ArrowRight, Calendar, CircleCheck,
+  Download, ArrowRight, Calendar,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getImagesForBoard, listCachedImages } from '../../hooks/useTauri';
@@ -19,7 +19,7 @@ import {
 import { getMonoLogo } from '../../config/mono-logos';
 import { formatFileSize, hexToRgba, staggerDelay, splitArmbianVersion, formatDate, armbianIdentityKey, formatKernelLabel } from '../../utils';
 import { distroGradient, distroBlock, distroVars } from '../../utils/distroTheme';
-import { PanelError, ConfirmationDialog, EmptyState } from '../shared';
+import { PanelError, ConfirmationDialog, EmptyState, IconTip } from '../shared';
 import { isUfsImage, IMAGE_STORAGE, type BoardInfo, type ImageInfo, type ImageFilterType, type CachedImageInfo } from '../../types';
 
 const UFS_BADGE = STORAGE_BADGES[IMAGE_STORAGE.UFS];
@@ -36,17 +36,6 @@ function SoftBadge({ color, label, dot = true }: { color: string; label: string;
     <span className="os-tag" style={{ color, background: hexToRgba(color, 0.14), borderColor: hexToRgba(color, 0.36) }}>
       {dot && <span className="os-tag__dot" style={{ background: color }} />}
       {label}
-    </span>
-  );
-}
-
-/** Discreet check marking an image already present in the local cache; a tooltip explains it on hover.
- * Use `light` over coloured gradient cards. */
-function CachedBadge({ label, light = false }: { label: string; light?: boolean }) {
-  return (
-    <span className={`os-cached${light ? ' os-cached--light' : ''}`} aria-label={label}>
-      <CircleCheck size={light ? 16 : 14} />
-      <span className="os-cached__tip" role="tooltip">{label}</span>
     </span>
   );
 }
@@ -222,7 +211,7 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
               </span>
             )}
             <span className="dl-card__footright">
-              {isCached(image) && <CachedBadge label={t('modal.cachedTooltip')} light />}
+              {isCached(image) && <IconTip tone="done" size={16} label={t('modal.cachedTooltip')} light />}
               {!!image.file_size && (
                 <span className="dl-card__size">
                   <Download size={15} />
@@ -276,7 +265,7 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
               {isUfsImage(image) && <SoftBadge color={UFS_BADGE.color} label={UFS_BADGE.label} />}
             </div>
             <div className="os-card__footright">
-              {isCached(image) && <CachedBadge label={t('modal.cachedTooltip')} />}
+              {isCached(image) && <IconTip tone="done" label={t('modal.cachedTooltip')} />}
               {!!image.file_size && (
                 <span className="os-card__size">
                   <Download size={12} />

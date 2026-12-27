@@ -2,13 +2,14 @@
 
 import { strictEqual, deepStrictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
-import { isValidProfileLocale, isValidSshKeyLink, isValidWifiKey, isWifiRawPsk, remoteOverridesLocal } from '../src/config/autoconfig';
+import { hasSecrets, isValidProfileLocale, isValidSshKeyLink, isValidWifiKey, isWifiRawPsk, remoteOverridesLocal } from '../src/config/autoconfig';
 import {
-  extraRootKeyError, firstBlockingGroup, fromEditorModel, profileFacts, profileNeedsFix, profileProgress,
+  extraRootKeyError, firstBlockingGroup, fromEditorModel, profileFacts, profileNeedsFix, profileProgress, profileValues, profileWarning,
   remoteConfigIssue, remoteNeedsCable, remoteReplacesAccount, rootPasswordCopy, toEditorModel, userNameIssue, wifiIssues,
 } from '../src/config/profileEditorModel';
+import { keepsProfileOnDrive } from '../src/config/imageFilters';
 import { wizardStepError } from '../src/config/profileWizard';
-import type { AutoconfigConfig, AutoconfigProfile } from '../src/types';
+import type { AutoconfigConfig, AutoconfigProfile, ImageInfo } from '../src/types';
 import type { Translate } from '../src/types/i18n';
 import { canRetryFlash, isProfileRefusalError, translateFlashError } from '../src/utils/errorUtils';
 
@@ -253,4 +254,40 @@ test('a profile that could not be added never counts against the image', () => {
   for (const error of ['[WRITE_FAILED:1024] x', '[VERIFY_MISMATCH] x', '[QDL_ERROR] x']) {
     strictEqual(isProfileRefusalError(error), false, error);
   }
+});
+
+test('the password warning needs a live image and a profile with something to hide', () => {
+  const image = (custom_path?: string) => ({ custom_path }) as ImageInfo;
+  strictEqual(keepsProfileOnDrive(image('/images/Armbian_27.02.0_Uefi-x86.ISO')), true);
+  for (const name of ['live.iso.xz', 'live.iso.gz', 'live.iso.zst', 'live.iso-1766840000000']) {
+    strictEqual(keepsProfileOnDrive(image(`/images/${name}`)), true, name);
+  }
+  strictEqual(keepsProfileOnDrive(image('/images/Armbian_27.02.0_Uefi-x86.img.xz')), false);
+  strictEqual(keepsProfileOnDrive(image('/images.iso/disk.img')), false);
+  strictEqual(keepsProfileOnDrive(image()), false);
+
+  strictEqual(hasSecrets({ userPassword: 'secret' }), true);
+  strictEqual(hasSecrets({ rootPassword: 'secret' }), true);
+  strictEqual(hasSecrets({ applyNetwork: true, wifiEnabled: true, wifiKey: 'secret-key' }), true);
+  strictEqual(hasSecrets({ applyNetwork: false, wifiEnabled: true, wifiKey: 'secret-key' }), false);
+  strictEqual(hasSecrets({ userName: 'mario', timezone: 'Europe/Rome' }), false);
+});
+
+test('a profile that is not ready says so before anything about its passwords', () => {
+  const broken = profile({ applyNetwork: true, wifiEnabled: true, wifiSsid: '', wifiKey: 'secret-key' });
+  strictEqual(profileWarning(broken, true), 'notReady');
+  strictEqual(profileWarning(profile({ rootPassword: 'secret' }), true), 'passwordsStay');
+  strictEqual(profileWarning(profile({ rootPassword: 'secret' }), false), null);
+});
+
+test('the values of a profile name everything it sets, and the network without its kind', () => {
+  const texts = (config: AutoconfigConfig) => profileValues(profile(config), translate).map((value) => value.text);
+  const icons = (config: AutoconfigConfig) => profileValues(profile(config), translate).map((value) => value.icon);
+  deepStrictEqual(texts({ applyNetwork: true, wifiEnabled: true, wifiSsid: 'Lab · 5', timezone: 'Europe/Rome' }), ['Lab · 5', 'Europe/Rome']);
+  deepStrictEqual(texts({ applyNetwork: true, wifiEnabled: true, wifiSsid: '' }), ['settings.autoconfig.wizard.network.wifi']);
+  deepStrictEqual(icons({ locale: 'it_IT.UTF-8' }), ['globe']);
+  deepStrictEqual(icons({ rootPassword: 'secret' }), ['lock']);
+  deepStrictEqual(icons({ userName: 'mario', userPassword: 'secret', rootPassword: 'secret' }), ['user']);
+  deepStrictEqual(texts({ remoteConfigUrl: 'https://example.com/preset' }), ['settings.autoconfig.remoteConfigUrl']);
+  deepStrictEqual(texts({}), []);
 });

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import type { HeroId, SettingsView } from '../types';
+import type { FactIcon } from './profileEditorModel';
 import generalMoon from '../assets/settings/general/general-moon.webp';
 import generalSun from '../assets/settings/general/general-sun.webp';
 import generalIslandDay from '../assets/settings/general/general-island-day.webp';
@@ -44,6 +45,8 @@ import profilesWifi from '../assets/settings/profiles/profiles-wifi.webp';
 import profilesKey from '../assets/settings/profiles/profiles-key.webp';
 import profilesGlobe from '../assets/settings/profiles/profiles-globe.webp';
 import profilesLock from '../assets/settings/profiles/profiles-lock.webp';
+import profilesPerson from '../assets/settings/profiles/profiles-person.webp';
+import profilesPort from '../assets/settings/profiles/profiles-port.webp';
 import profilesCard from '../assets/settings/profiles/profiles-card.webp';
 import profilesEmptyCard from '../assets/settings/profiles/profiles-empty-card.webp';
 import profilesEmptyWifi from '../assets/settings/profiles/profiles-empty-wifi.webp';
@@ -164,6 +167,15 @@ export const NAV_ICONS: Record<SettingsView, string> = {
 };
 
 export const ALL_BOARDS_ART = allBoards;
+
+export const PROFILE_VALUE_ART: Record<FactIcon, string> = {
+  wifi: profilesWifi,
+  cable: profilesPort,
+  user: profilesPerson,
+  keys: profilesKey,
+  lock: profilesLock,
+  globe: profilesGlobe,
+};
 
 // Hand-over from entrance to idle loops for a hero without its own settleMs.
 export const HERO_SETTLE_MS = 1600;

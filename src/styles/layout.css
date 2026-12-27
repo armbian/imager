@@ -2198,7 +2198,8 @@
   box-shadow: 0 14px 28px -8px rgba(var(--color-error-rgb), 0.7);
 }
 
-.device-confirm__go:disabled {
+/* While a profile is being picked its row is already dimmed */
+.device-confirm__main:not(.is-picking) .device-confirm__go:disabled {
   box-shadow: none;
   opacity: 0.5;
   cursor: not-allowed;
@@ -2226,8 +2227,7 @@
   transition: background 0.18s ease;
 }
 
-.device-summary__profilerow:not(:disabled):hover,
-.device-summary__profilerow.is-open {
+.device-summary__profilerow:not(:disabled):hover {
   background: var(--bg-hover);
 }
 
@@ -2255,13 +2255,6 @@
   color: var(--text-secondary);
 }
 
-.device-summary__profile-note.is-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
 .device-summary__profile-note > .error-display-compact {
   padding: 0;
   align-items: flex-start;
@@ -2286,11 +2279,49 @@
 .device-summary__profilechevron {
   flex-shrink: 0;
   color: var(--text-muted);
-  transition: transform 0.18s ease;
+  transition: transform var(--dur-medium) var(--ease-pager);
+}
+
+.device-summary__profilenew {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.device-summary__profilenew svg {
+  color: var(--accent);
+}
+
+/* While a profile is being picked the rest steps back; a press outside only closes the drawer */
+.device-confirm__main > *,
+.device-summary > li {
+  transition: opacity var(--dur-medium) var(--ease-standard), transform var(--dur-medium) var(--ease-pager);
+}
+
+.device-confirm__main.is-picking > :not(.device-summary) {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.device-confirm__main.is-picking > .device-confirm__subtitle {
+  opacity: 0;
+  transition-duration: var(--pager-fade-out);
+}
+
+.device-confirm__main.is-picking > .device-summary > li:not(.device-summary__profile) {
+  opacity: 0.35;
 }
 
 .device-summary__profilerow.is-open .device-summary__profilechevron {
   transform: rotate(180deg);
+}
+
+/* Room for the drawer, which reaches the title with three profiles */
+.device-confirm__main.is-picking > .device-confirm__title {
+  transform: translateY(-26px);
 }
 
 /* Narrow panels: stack the board photo above the summary and center it. */
@@ -2979,45 +3010,6 @@
   font-weight: 700;
   color: #fff;
   white-space: nowrap;
-}
-
-/* "Already cached" marker with a hover tooltip. The tip floats above the icon so it stays
-   inside the card's overflow-hidden box; it anchors right to avoid clipping at the card edge. */
-.os-cached {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  color: var(--success, #10b981);
-}
-
-/* Brighter green so the check stays legible over the saturated recommended gradient. */
-.os-cached--light {
-  color: #34d399;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-}
-
-.os-cached__tip {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  padding: 5px 9px;
-  border-radius: var(--radius-md, 8px);
-  background: var(--surface-inverse, rgba(20, 22, 28, 0.96));
-  color: var(--text-inverse, #fff);
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-  z-index: 6;
-}
-
-.os-cached:hover .os-cached__tip {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .dl-dot {

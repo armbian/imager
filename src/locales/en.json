@@ -64,20 +64,14 @@
       "none": "None",
       "rowLabel": "Autoconfig profile",
       "newProfile": "New profile",
+      "newHint": "Network, user and language set on first boot",
       "loadFailed": "Couldn't load saved profiles.",
       "unavailable": "Profile unavailable",
-      "needsRepair": "This profile can't be used yet. Fix it or choose another one.",
+      "notReady": "Not ready yet, edit it first",
       "edit": "Edit profile",
       "chooseAnother": "Choose another profile.",
-      "glyphsLabel": "Sets {{list}}",
-      "noChanges": "No changes",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "User",
-        "timezone": "Time zone",
-        "keys": "SSH keys"
-      }
+      "passwordsStay": "Passwords stay readable on this drive",
+      "noChanges": "No changes"
     }
   },
   "modal": {

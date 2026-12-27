@@ -64,20 +64,14 @@
       "none": "Geen",
       "rowLabel": "Autoconfig-profiel",
       "newProfile": "Nieuw profiel",
+      "newHint": "Netwerk, gebruiker en taal bij de eerste start",
       "loadFailed": "Opgeslagen profielen konden niet worden geladen.",
       "unavailable": "Profiel niet beschikbaar",
-      "needsRepair": "Dit profiel is nog niet bruikbaar. Corrigeer het of kies een ander.",
+      "notReady": "Nog niet klaar, bewerk het eerst",
       "edit": "Profiel bewerken",
       "chooseAnother": "Kies een ander profiel.",
-      "glyphsLabel": "Stelt in: {{list}}",
-      "noChanges": "Geen wijzigingen",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "Gebruiker",
-        "timezone": "Tijdzone",
-        "keys": "SSH-sleutels"
-      }
+      "passwordsStay": "Wachtwoorden blijven leesbaar op de schijf",
+      "noChanges": "Geen wijzigingen"
     }
   },
   "modal": {

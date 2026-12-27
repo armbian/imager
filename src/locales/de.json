@@ -64,20 +64,14 @@
       "none": "Keines",
       "rowLabel": "Autoconfig-Profil",
       "newProfile": "Neues Profil",
+      "newHint": "Netzwerk, Benutzer und Sprache beim ersten Start",
       "loadFailed": "Gespeicherte Profile konnten nicht geladen werden.",
       "unavailable": "Profil nicht verfügbar",
-      "needsRepair": "Dieses Profil ist noch nicht nutzbar. Korrigiere es oder wähle ein anderes.",
+      "notReady": "Noch nicht bereit, erst bearbeiten",
       "edit": "Profil bearbeiten",
       "chooseAnother": "Wähle ein anderes Profil.",
-      "glyphsLabel": "Legt fest: {{list}}",
-      "noChanges": "Keine Änderungen",
-      "glyph": {
-        "wifi": "WLAN",
-        "cable": "Ethernet",
-        "user": "Benutzer",
-        "timezone": "Zeitzone",
-        "keys": "SSH-Schlüssel"
-      }
+      "passwordsStay": "Passwörter bleiben auf dem Laufwerk lesbar",
+      "noChanges": "Keine Änderungen"
     }
   },
   "modal": {

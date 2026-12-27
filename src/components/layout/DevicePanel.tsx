@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react';
 import {
-  RefreshCw, TriangleAlert, Shield, Usb, Lock, Cpu, ArrowRight, ChevronDown,
+  RefreshCw, TriangleAlert, Shield, Usb, Lock, Cpu, ArrowRight, ChevronUp, Plus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PanelError, DeviceIcon, getDeviceBadge, BoardImage, ErrorDisplay, MarqueeText, EmptyState } from '../shared';
+import { PanelError, DeviceIcon, getDeviceBadge, BoardImage, ErrorDisplay, IconTip, MarqueeText, EmptyState } from '../shared';
 import type { BlockDevice, AutoconfigConfig, FlashMethod } from '../../types';
 import { isEdlMethod } from '../../types';
 import { getTargetDevices } from '../../hooks/useTauri';
@@ -16,9 +16,8 @@ import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { useSkeletonLoading } from '../../hooks/useSkeletonLoading';
 import { POLLING, UI, EVENTS, qdlInstructionsKey } from '../../config';
 import { isProfileOfferedFor } from '../../config/autoconfig';
-import { profileNeedsFix } from '../../config/profileEditorModel';
-import { ProfileMenu, ProfileWizard } from '../autoconfig';
-import { FieldHint } from '../settings/editor/EditorParts';
+import { profileWarning } from '../../config/profileEditorModel';
+import { ProfilePicker, ProfileWizard } from '../autoconfig';
 import { getDeviceColors } from '../../config/deviceColors';
 import { getDeviceType, devicesChanged, sortDevices } from '../../utils/deviceUtils';
 
@@ -42,10 +41,12 @@ interface DevicePanelProps {
   /** Selected board slug; profiles scoped to other boards are not offered */
   boardSlug?: string | null;
   boardName?: string | null;
-  /** Open the editor on a saved profile that cannot be used yet */
+  /** Open the editor on a saved profile */
   onEditProfile: (id: string) => void;
   /** Whether autoconfig profiles apply (Armbian images only; hidden for generic custom images). */
   supportsAutoconfig?: boolean;
+  /** The image never removes the profile from the drive */
+  keepsProfile?: boolean;
 }
 
 /** Inline storage browser: device list while picking, confirm summary once `selectedDevice` is set. */
@@ -62,6 +63,7 @@ export function DevicePanel({
   boardSlug = null,
   boardName = null,
   supportsAutoconfig = true,
+  keepsProfile = false,
 }: DevicePanelProps) {
   const { t } = useTranslation();
   const [showSystemDevices, setShowSystemDevices] = useState(false);
@@ -108,14 +110,21 @@ export function DevicePanel({
     [profilesData, profilesError, boardSlug]
   );
   const selectedProfile = selectedProfileId ? profiles.find((p) => p.id === selectedProfileId) : undefined;
-  const profileNeedsRepair = !!selectedProfile && profileNeedsFix(selectedProfile) !== null;
-  const profileBlocked = !!selectedProfileId && (showProfileLoading || !!profilesError || !selectedProfile || profileNeedsRepair);
+  const warning = selectedProfile ? profileWarning(selectedProfile, keepsProfile) : null;
+  const profileBlocked = !!selectedProfileId && (showProfileLoading || !!profilesError || !selectedProfile || warning === 'notReady');
+  const offersOnlyNew = !showProfileLoading && !profilesError && !selectedProfileId && profiles.length === 0;
   const missingProfile = !!selectedProfileId && !selectedProfile && !showProfileLoading && !profilesError;
 
+  const blockedReason = missingProfile ? 'flash.profile.chooseAnother' : warning === 'notReady' ? 'flash.profile.notReady' : null;
+  const confirmBlocked = wizardOpen || (showAutoconfig && (menuOpen || profileBlocked));
+
+  const closePicker = () => {
+    setMenuOpen(false);
+    profileRowRef.current?.focus({ preventScroll: true });
+  };
   const handleProfileChange = (id: string) => {
     setSelectedProfileId(id);
-    setMenuOpen(false);
-    profileRowRef.current?.focus();
+    closePicker();
   };
 
   useEffect(() => {
@@ -188,8 +197,9 @@ export function DevicePanel({
     onSelect(device);
   }
 
-  function handleConfirm() {
-    if (wizardOpen || (showAutoconfig && profileBlocked)) return;
+  function handleConfirm(event: MouseEvent) {
+    // A double click whose first press closed the profile picker must not start the write.
+    if (confirmBlocked || event.detail > 1) return;
     onConfirm(showAutoconfig ? selectedProfile?.config ?? null : null);
   }
 
@@ -213,7 +223,7 @@ export function DevicePanel({
               </div>
             )}
 
-            <div className="device-confirm__main">
+            <div className={`device-confirm__main${showAutoconfig && menuOpen ? ' is-picking' : ''}`}>
               <h2 className="device-confirm__title">{t('flash.confirmTitle')}</h2>
               <p className="device-confirm__subtitle">{t('flash.confirmText')}</p>
 
@@ -239,7 +249,7 @@ export function DevicePanel({
                     />
                     <span className="device-summary__targetsub">
                       {selectedDevice.name}
-                      {selectedDevice.size_formatted ? ` • ${selectedDevice.size_formatted}` : ''}
+                      {selectedDevice.size_formatted ? `${UI.SUMMARY_SEPARATOR}${selectedDevice.size_formatted}` : ''}
                     </span>
                   </span>
                 </li>
@@ -256,9 +266,9 @@ export function DevicePanel({
                     <button
                       ref={profileRowRef}
                       type="button"
-                      className={`device-summary__profilerow ${menuOpen ? 'is-open' : ''}`}
-                      onClick={() => setMenuOpen((v) => !v)}
-                      aria-haspopup="listbox"
+                      className={`device-summary__profilerow${menuOpen ? ' is-open' : ''}`}
+                      onClick={offersOnlyNew ? openWizard : () => setMenuOpen((v) => !v)}
+                      aria-haspopup={offersOnlyNew ? 'dialog' : 'listbox'}
                       aria-expanded={menuOpen}
                       aria-busy={showProfileLoading || undefined}
                       disabled={showProfileLoading && !profilesData && !selectedProfileId}
@@ -271,13 +281,24 @@ export function DevicePanel({
                             <span className="visually-hidden">{t('modal.loading')}</span>
                           </>
                         ) : selectedProfile ? (
-                          <span className="device-summary__profilename">{selectedProfile.name}</span>
-                        ) : (
-                          <span className="device-summary__profilenone">
-                            {t(selectedProfileId ? 'flash.profile.unavailable' : 'flash.profile.none')}
+                          <>
+                            {warning && <IconTip tone="warn" size={15} label={t(`flash.profile.${warning}`)} />}
+                            <span className="device-summary__profilename">{selectedProfile.name}</span>
+                          </>
+                        ) : offersOnlyNew ? (
+                          <span className="device-summary__profilenew">
+                            <Plus size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
+                            {t('flash.profile.newProfile')}
                           </span>
+                        ) : (
+                          <>
+                            {missingProfile && <IconTip tone="warn" size={15} label={t('flash.profile.chooseAnother')} />}
+                            <span className="device-summary__profilenone">
+                              {t(selectedProfileId ? 'flash.profile.unavailable' : 'flash.profile.none')}
+                            </span>
+                          </>
                         )}
-                        <ChevronDown size={15} className="device-summary__profilechevron" aria-hidden="true" />
+                        {!offersOnlyNew && <ChevronUp size={15} className="device-summary__profilechevron" aria-hidden="true" />}
                       </span>
                     </button>
 
@@ -285,41 +306,7 @@ export function DevicePanel({
                       <div className="device-summary__profile-note" role="alert">
                         <ErrorDisplay error={t('flash.profile.loadFailed')} onRetry={reloadProfiles} compact />
                       </div>
-                    ) : !showProfileLoading && (missingProfile || profileNeedsRepair) ? (
-                      <div className="device-summary__profile-note is-row" role="alert">
-                        <FieldHint tone="warn">
-                          {t(selectedProfile ? 'flash.profile.needsRepair' : 'flash.profile.chooseAnother')}
-                        </FieldHint>
-                        {selectedProfile && (
-                          <button type="button" className="btn btn-secondary btn-pill" onClick={() => onEditProfile(selectedProfile.id)}>
-                            {t('flash.profile.edit')}
-                          </button>
-                        )}
-                      </div>
                     ) : null}
-
-                    {menuOpen && (
-                      <ProfileMenu
-                        anchorRef={profileRowRef}
-                        profiles={profiles}
-                        selectedId={selectedProfileId}
-                        onSelect={handleProfileChange}
-                        onNewProfile={openWizard}
-                        onClose={() => setMenuOpen(false)}
-                      />
-                    )}
-                    {wizardOpen && (
-                      <ProfileWizard
-                        board={wizardBoard}
-                        boardImage={boardImage ?? null}
-                        fromFlash
-                        returnFocusRef={profileRowRef}
-                        onClose={() => setWizardOpen(false)}
-                        onCreated={(profile) => {
-                          if (isProfileOfferedFor(profile, boardSlug)) setSelectedProfileId(profile.id);
-                        }}
-                      />
-                    )}
                   </li>
                 )}
               </ul>
@@ -337,11 +324,38 @@ export function DevicePanel({
                   type="button"
                   className="device-confirm__go"
                   onClick={handleConfirm}
-                  disabled={wizardOpen || (showAutoconfig && profileBlocked)}
+                  disabled={confirmBlocked}
+                  title={blockedReason ? t(blockedReason) : undefined}
                 >
                   {t('flash.eraseAndFlash')}
                 </button>
               </div>
+
+              {showAutoconfig && (
+                <ProfilePicker
+                  open={menuOpen}
+                  profiles={profiles}
+                  selectedId={selectedProfileId}
+                  keepsProfile={keepsProfile}
+                  anchorRef={profileRowRef}
+                  onSelect={handleProfileChange}
+                  onNewProfile={openWizard}
+                  onEdit={onEditProfile}
+                  onClose={closePicker}
+                />
+              )}
+              {wizardOpen && (
+                <ProfileWizard
+                  board={wizardBoard}
+                  boardImage={boardImage ?? null}
+                  fromFlash
+                  returnFocusRef={profileRowRef}
+                  onClose={() => setWizardOpen(false)}
+                  onCreated={(profile) => {
+                    if (isProfileOfferedFor(profile, boardSlug)) setSelectedProfileId(profile.id);
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>

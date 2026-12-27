@@ -12,6 +12,7 @@ export { EmptyState } from './EmptyState';
 export { ErrorDisplay } from './ErrorDisplay';
 export { GridPager } from './GridPager';
 export { HighlightText } from './HighlightText';
+export { IconTip } from './IconTip';
 export { MarqueeText } from './MarqueeText';
 export { MotdTip } from './MotdTip';
 export { PageSwap } from './PageSwap';

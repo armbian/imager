@@ -166,11 +166,15 @@ export function isValidSshKeyLink(raw: string): boolean {
   }
 }
 
-const isSetProfileValue = (value?: string | null): boolean => !!value && !!trimProfileValue(value);
+export const isSetProfileValue = (value?: string | null): boolean => !!value && !!trimProfileValue(value);
 
 export function hasLocalUserSettings(c: AutoconfigConfig): boolean {
   return isSetProfileValue(c.userName) || isSetProfileValue(c.userRealName) || isSetProfileValue(c.userKeyUrl) ||
     !!c.userPassword || !!c.userShell;
+}
+
+export function hasSecrets(c: AutoconfigConfig): boolean {
+  return !!c.userPassword || !!c.rootPassword || (!!c.applyNetwork && !!c.wifiEnabled && !!c.wifiKey);
 }
 
 export function remoteOverridesLocal(c: AutoconfigConfig): boolean {
@@ -189,20 +193,6 @@ export const RESERVED_USER_NAMES: ReadonlySet<string> = new Set([
   'adm', 'tty', 'disk', 'kmem', 'dialout', 'cdrom', 'floppy', 'sudo', 'audio', 'dip', 'video', 'plugdev', 'users',
   'staff', 'input', 'render', 'kvm', 'netdev', 'lpadmin', 'sgx',
 ]);
-
-export type ProfileGlyph = 'wifi' | 'cable' | 'user' | 'timezone' | 'keys';
-
-export function profileGlyphs(c: AutoconfigConfig): ProfileGlyph[] {
-  const glyphs: ProfileGlyph[] = [];
-  if (c.applyNetwork) {
-    if (c.wifiEnabled) glyphs.push('wifi');
-    else if (c.ethernetEnabled) glyphs.push('cable');
-  }
-  if (c.userName?.trim()) glyphs.push('user');
-  if (c.timezone || c.langBasedOnLocation) glyphs.push('timezone');
-  if (c.userKeyUrl || c.rootKeyUrl) glyphs.push('keys');
-  return glyphs;
-}
 
 // Twin of has_content in src-tauri/src/autoconfig.rs; render_preset appends its defaults only after that check.
 export function presetIsEmpty(c: AutoconfigConfig): boolean {

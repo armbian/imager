@@ -6,10 +6,13 @@
 import { Star, Shield, RefreshCw, AppWindow, Box, Monitor } from 'lucide-react';
 import { IMAGE_STABILITY, type ImageInfo } from '../types';
 import { DESKTOP_ENVIRONMENTS } from './badges';
-import { PALETTE } from './constants';
+import { LIVE_IMAGE_NAME, PALETTE } from './constants';
 
 /** Trunk / rolling-release builds carry "trunk" in their release version */
 export const isTrunkImage = (image: ImageInfo): boolean => image.release.toLowerCase().includes('trunk');
+
+/** A live ISO reads the profile at every start, so the profile is never removed from the drive */
+export const keepsProfileOnDrive = (image: ImageInfo): boolean => LIVE_IMAGE_NAME.test(image.custom_path ?? '');
 
 /** Predicates shared by availability checks and filtering. Consumers pick the subset they need. */
 export const IMAGE_FILTER_PREDICATES: Record<string, (img: ImageInfo) => boolean> = {

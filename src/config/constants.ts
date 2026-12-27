@@ -233,7 +233,7 @@ export const UI = {
   BOARDS_ROW: { MIN_CARD_WIDTH: 170, GAP: 12, MIN_SLOTS: 2, DEFAULT_SLOTS: 4, REMOVE_MS: 100 },
   /** Joins the parts of a one-line summary (nav sub-lines, profile facts) */
   SUMMARY_SEPARATOR: ' · ',
-  /** Joins list items where the WebView has no Intl.ListFormat */
+  /** Joins the values of a profile */
   LIST_SEPARATOR: ', ',
   /** Staggered animation timing for list/grid items */
   STAGGER: {
@@ -294,7 +294,6 @@ export const UI = {
     FLASH_STAGE: 32,
     EMPTY_STATE: 30,
     EMPTY_STATE_ACTION: 15,
-    PROFILE_GLYPH: 11,
     WIZARD_ITEM: 14,
     WIZARD_TILE: 22,
     BUTTON: 16,
@@ -305,12 +304,13 @@ export const UI = {
   },
   /** Minimum margin between an anchored popover and the window edge */
   POPOVER_EDGE: 12,
-  PROFILE_MENU: {
-    WIDTH: 320,
-    GAP: 8,
+  PROFILE_PICKER: {
+    /** Longer lists scroll; the height is in profile-picker.css */
+    VISIBLE_ROWS: 3,
   },
   NEW_PROFILE_MENU: {
     WIDTH: 300,
+    GAP: 8,
   },
   SELECT_MENU: {
     MIN_WIDTH: 320,
@@ -418,6 +418,9 @@ export const AUTOCONFIG = {
   USER_NAME_MAX: 32,
   KEY_LOOKUP_DEBOUNCE_MS: 600,
 } as const;
+
+/** Images that run from the drive they are written to: compressed too, or unpacked as `name.iso-<time>` by decompress.rs */
+export const LIVE_IMAGE_NAME = /\.iso(\.(xz|gz|bz2|zst))?(-\d+)?$/i;
 
 /** Vendor/manufacturer constants */
 export const VENDOR = {
