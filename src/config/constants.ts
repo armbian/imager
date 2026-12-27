@@ -419,9 +419,6 @@ export const AUTOCONFIG = {
   KEY_LOOKUP_DEBOUNCE_MS: 600,
 } as const;
 
-/** Images that run from the drive they are written to: compressed too, or unpacked as `name.iso-<time>` by decompress.rs */
-export const LIVE_IMAGE_NAME = /\.iso(\.(xz|gz|bz2|zst))?(-\d+)?$/i;
-
 /** Vendor/manufacturer constants */
 export const VENDOR = {
   /** Fallback vendor ID for boards with invalid/missing vendor */

@@ -20,7 +20,7 @@ mod validate;
 pub use boot::{
     boot_partition_has_file, verify_boot_partition_layout, write_file_into_boot_partition,
 };
-pub use detect::Scheme;
+pub use detect::{is_iso9660, Scheme, ISO9660_HEAD_LEN};
 pub use entries::{Entry, EntryKind, WriteEntriesReport};
 
 /// Errors that can occur while writing into an image.

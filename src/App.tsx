@@ -25,13 +25,19 @@ import './styles/index.css';
 
 /** Board and write path of a local file, the same for a picked and a cached one. */
 async function classifyLocalImage(path: string, name: string) {
-  const { board, is_qdl: isQdl, ufs_board_slug: ufsBoardSlug, supports_autoconfig: supportsAutoconfig } =
-    await classifyCustomImage(path).catch(() => ({
-      board: null,
-      is_qdl: false,
-      ufs_board_slug: null,
-      supports_autoconfig: false,
-    }));
+  const {
+    board,
+    is_qdl: isQdl,
+    ufs_board_slug: ufsBoardSlug,
+    supports_autoconfig: supportsAutoconfig,
+    keeps_profile: keepsProfile,
+  } = await classifyCustomImage(path).catch(() => ({
+    board: null,
+    is_qdl: false,
+    ufs_board_slug: null,
+    supports_autoconfig: false,
+    keeps_profile: false,
+  }));
   const kind = isQdl ? 'QDL archive' : ufsBoardSlug ? 'UFS image' : 'disk image';
   logInfo('app', `Local image ${name}: ${kind}, board ${board?.slug ?? ufsBoardSlug ?? 'unknown'}`);
   return {
@@ -41,6 +47,7 @@ async function classifyLocalImage(path: string, name: string) {
       format: isQdl ? IMAGE_FORMAT.QDL : IMAGE_FORMAT.BLOCK,
       storage: ufsBoardSlug ? IMAGE_STORAGE.UFS : null,
       supportsAutoconfig,
+      keepsProfile,
     },
   };
 }
