@@ -78,7 +78,7 @@ function NewProfileList({ anchorRef, onForm, onGuided, onClose }: NewProfileList
     width: UI.NEW_PROFILE_MENU.WIDTH,
     prefer: 'down',
     align: 'start',
-    gap: UI.PROFILE_MENU.GAP,
+    gap: UI.NEW_PROFILE_MENU.GAP,
     onClose,
   });
 

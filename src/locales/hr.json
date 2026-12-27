@@ -64,20 +64,14 @@
       "none": "Nijedan",
       "rowLabel": "Profil automatske konfiguracije",
       "newProfile": "Novi profil",
+      "newHint": "Mreža, korisnik i jezik pri prvom pokretanju",
       "loadFailed": "Nije moguće učitati spremljene profile.",
       "unavailable": "Profil nije dostupan",
-      "needsRepair": "Ovaj profil još se ne može koristiti. Ispravite ga ili odaberite drugi.",
+      "notReady": "Još nije spreman, najprije ga uredite",
       "edit": "Uredi profil",
       "chooseAnother": "Odaberite drugi profil.",
-      "glyphsLabel": "Postavlja: {{list}}",
-      "noChanges": "Bez promjena",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "Korisnik",
-        "timezone": "Vremenska zona",
-        "keys": "SSH ključevi"
-      }
+      "passwordsStay": "Lozinke ostaju čitljive na disku",
+      "noChanges": "Bez promjena"
     }
   },
   "modal": {

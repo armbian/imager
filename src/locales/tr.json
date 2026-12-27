@@ -64,20 +64,14 @@
       "none": "Yok",
       "rowLabel": "Otomatik yapılandırma profili",
       "newProfile": "Yeni profil",
+      "newHint": "İlk açılışta ağ, kullanıcı ve dil ayarlanır",
       "loadFailed": "Kayıtlı profiller yüklenemedi.",
       "unavailable": "Profil kullanılamıyor",
-      "needsRepair": "Bu profil henüz kullanılamıyor. Düzeltin veya başka birini seçin.",
+      "notReady": "Henüz hazır değil, önce düzenleyin",
       "edit": "Profili düzenle",
       "chooseAnother": "Başka bir profil seçin.",
-      "glyphsLabel": "Şunları ayarlar: {{list}}",
-      "noChanges": "Değişiklik yok",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "Kullanıcı",
-        "timezone": "Saat dilimi",
-        "keys": "SSH anahtarları"
-      }
+      "passwordsStay": "Parolalar sürücüde okunabilir kalır",
+      "noChanges": "Değişiklik yok"
     }
   },
   "modal": {

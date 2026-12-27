@@ -1,0 +1,352 @@
+/* The saved profiles in a drawer that rises out of the profile row: as wide as the summary card, and joined to the row */
+
+@keyframes pickerRise {
+  from {
+    transform: translateY(var(--drawer-from));
+  }
+}
+
+@keyframes pickerSink {
+  to {
+    transform: translateY(var(--drawer-from));
+  }
+}
+
+/* Cut along the row, so the drawer seems to come out of it. The shadow stays free on the other sides */
+.profile-picker {
+  --drawer-from: 102%;
+  position: fixed;
+  z-index: 1200;
+  clip-path: inset(-80px -80px 0 -80px);
+}
+
+.profile-picker.is-down {
+  --drawer-from: -102%;
+  clip-path: inset(0 -80px -80px -80px);
+}
+
+.profile-picker__drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -1px;
+  padding: 5px 6px 2px;
+  border: 1px solid var(--border-light);
+  border-bottom: none;
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  background: var(--bg-card);
+  box-shadow: 0 -4px 16px -10px rgba(15, 23, 42, 0.14);
+  color: var(--text-primary);
+  outline: none;
+  animation: pickerRise 0.34s var(--ease-pager) backwards;
+}
+
+.is-down > .profile-picker__drawer {
+  border-top: none;
+  border-bottom: 1px solid var(--border-light);
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+}
+
+.is-closing > .profile-picker__drawer {
+  pointer-events: none;
+  animation: pickerSink 0.26s var(--ease-pager) forwards;
+}
+
+.profile-picker__row {
+  position: relative;
+}
+
+.profile-picker__glide {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  left: 6px;
+  border-radius: 14px;
+  background: var(--bg-hover);
+  will-change: transform;
+  transition: transform var(--dur-base) var(--ease-pager), opacity var(--dur-fast) var(--ease-standard);
+}
+
+.profile-picker__drawer:focus-visible .profile-picker__glide {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.profile-picker__scroll.is-long {
+  max-height: 128px;
+  margin: 0 -6px 6px;
+  padding: 0 6px;
+  overflow-y: auto;
+  scroll-padding-block: 26px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent);
+}
+
+.profile-picker__scroll.is-long::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-picker__scroll.has-above {
+  --fade-top: 26px;
+}
+
+.profile-picker__scroll.has-below {
+  --fade-bottom: 26px;
+}
+
+.profile-picker__option {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 14px 0 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.is-none .profile-picker__option {
+  height: 38px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+/* What the profile sets, as a pile of the app's own objects that opens under the pointer */
+.profile-picker__art {
+  --of: 1;
+  --pitch: min(20px, 30px / max(var(--of) - 1, 1));
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 76px;
+  height: 34px;
+  margin-right: 10px;
+}
+
+.is-active .profile-picker__art {
+  --pitch: min(24px, 39px / max(var(--of) - 1, 1));
+}
+
+/* Always its own layer, with a plain shadow: WebKit flickers around a filtered one while things move */
+.profile-picker__piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  transform: translateX(calc(var(--at) * var(--pitch)));
+  will-change: transform;
+  transition: transform var(--dur-slow) var(--ease-pager) calc(var(--at) * 14ms);
+}
+
+.profile-picker__piece::before {
+  content: '';
+  position: absolute;
+  inset: 8px 5px 4px 4px;
+  border-radius: 9px;
+  box-shadow: 0 3px 5px 1px rgba(15, 23, 42, 0.26);
+  transform: skewY(9deg);
+}
+
+.profile-picker__piece img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.profile-picker__slot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 3px;
+  border: 1.5px dashed var(--text-muted);
+  border-radius: 9px;
+  opacity: 0.6;
+}
+
+.profile-picker__check {
+  position: absolute;
+  bottom: -2px;
+  left: 22px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-card);
+  color: var(--text-on-accent);
+  transform: translateX(calc((max(var(--of), 1) - 1) * var(--pitch)));
+  transition: transform var(--dur-slow) var(--ease-pager);
+}
+
+.is-active .profile-picker__check {
+  box-shadow: 0 0 0 2px var(--bg-hover);
+}
+
+.profile-picker__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: 30px;
+}
+
+.profile-picker__name {
+  line-height: 19px;
+}
+
+.profile-picker__row:not(.is-active) .marquee-container.overflow {
+  text-overflow: ellipsis;
+}
+
+.profile-picker__row:not(.is-active) .overflow .marquee-content {
+  display: inline;
+  animation: none;
+}
+
+.profile-picker__values {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-picker__values.is-warn {
+  color: var(--color-warning-ink);
+}
+
+.is-active .profile-picker__values.is-warn {
+  color: var(--text-primary);
+}
+
+.profile-picker__scroll:not(.is-long) {
+  margin-bottom: 6px;
+}
+
+/* Making a profile is not choosing one: it has its own ground, away from the list */
+.profile-picker__row.is-new {
+  margin: auto 0 5px;
+  border-radius: 14px;
+  background: rgba(var(--accent-rgb), 0.08);
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+.profile-picker__row.is-new.is-active {
+  background: rgba(var(--accent-rgb), 0.15);
+}
+
+.is-new .profile-picker__option {
+  gap: 12px;
+  height: 50px;
+  padding: 0 14px 0 13px;
+}
+
+.is-new .profile-picker__text {
+  margin-right: 0;
+}
+
+.profile-picker__newname {
+  line-height: 19px;
+}
+
+.profile-picker__plus {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.profile-picker__go {
+  flex: none;
+  color: var(--accent);
+  transition: transform var(--dur-base) var(--ease-standard);
+}
+
+.is-active .profile-picker__go {
+  transform: translateX(3px);
+}
+
+.profile-picker__drawer:focus-visible .is-new.is-active {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.profile-picker__glide.is-off {
+  visibility: hidden;
+}
+
+/* The sign and the pencil share one place: the first leaves to the left as the second comes from the right */
+.profile-picker__sign,
+.profile-picker__edit {
+  position: absolute;
+  top: calc(50% - 14px);
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.profile-picker__sign {
+  color: var(--color-warning-ink);
+  pointer-events: none;
+  transition: transform var(--dur-medium) var(--ease-pager), opacity var(--dur-base) var(--ease-standard);
+}
+
+.is-active .profile-picker__sign {
+  opacity: 0;
+  transform: translateX(-14px);
+  transition-duration: var(--dur-medium), 0.08s;
+}
+
+.profile-picker__edit {
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--accent);
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+  cursor: pointer;
+  transition: transform var(--dur-medium) var(--ease-pager), opacity var(--dur-fast) var(--ease-standard);
+}
+
+/* The icon travels further than its disc, so it settles inside a moment later */
+.profile-picker__edit svg {
+  transform: translateX(14px);
+  transition: transform var(--dur-slow) var(--ease-pager);
+}
+
+.is-active .profile-picker__edit {
+  transition-delay: 0.07s;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.is-active .profile-picker__edit svg {
+  transform: none;
+}
+
+.profile-picker__edit:hover {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.profile-picker__edit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -199,15 +199,6 @@ export function formatDate(
   return parsed.toLocaleDateString(locale, { year: 'numeric', month, day: 'numeric' });
 }
 
-/** Items as a short list in the UI language; a plain comma list where the WebView has no Intl.ListFormat (macOS 10.15). */
-export function formatList(items: readonly string[], locale: string): string {
-  try {
-    return new Intl.ListFormat(locale, { type: 'unit' }).format(items);
-  } catch {
-    return items.join(UI.LIST_SEPARATOR);
-  }
-}
-
 /** Strip ANSI escape sequences (terminal colour codes) from `text` so it copies/exports as plain text. */
 export function stripAnsiCodes(text: string): string {
   // eslint-disable-next-line no-control-regex -- matching control chars is intentional

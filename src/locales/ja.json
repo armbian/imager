@@ -64,20 +64,14 @@
       "none": "なし",
       "rowLabel": "自動構成プロファイル",
       "newProfile": "新しいプロファイル",
+      "newHint": "初回起動時のネットワーク・ユーザー・言語を設定",
       "loadFailed": "保存済みのプロファイルを読み込めませんでした。",
       "unavailable": "プロファイルを使用できません",
-      "needsRepair": "このプロファイルはまだ使えません。修正するか、別のプロファイルを選んでください。",
+      "notReady": "未完成です。先に編集してください",
       "edit": "プロファイルを編集",
       "chooseAnother": "別のプロファイルを選んでください。",
-      "glyphsLabel": "設定内容: {{list}}",
-      "noChanges": "変更なし",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "イーサネット",
-        "user": "ユーザー",
-        "timezone": "タイムゾーン",
-        "keys": "SSHキー"
-      }
+      "passwordsStay": "パスワードはドライブ上で読める状態のままです",
+      "noChanges": "変更なし"
     }
   },
   "modal": {

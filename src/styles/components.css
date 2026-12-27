@@ -1949,3 +1949,55 @@ button.list-item:disabled:hover {
     opacity: 0;
   }
 }
+
+/* Status icon with a hover tooltip. The tip floats above the icon so it stays
+   inside the card's overflow-hidden box; it anchors right to avoid clipping at the card edge. */
+.icon-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.icon-tip.is-done {
+  color: var(--color-success);
+}
+
+.icon-tip.is-warn {
+  color: var(--color-warning-ink);
+}
+
+/* Brighter green so the check stays legible over the saturated recommended gradient. */
+.icon-tip.is-light {
+  color: #34d399;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.icon-tip__text {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  padding: 5px 9px;
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-inverse, rgba(20, 22, 28, 0.96));
+  color: var(--text-inverse, #fff);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  z-index: 6;
+}
+
+.icon-tip:hover .icon-tip__text {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* On its own: a WebKit without :focus-visible drops the whole rule */
+button:focus-visible .icon-tip__text {
+  opacity: 1;
+  transform: translateY(0);
+}

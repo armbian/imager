@@ -64,20 +64,14 @@
       "none": "无",
       "rowLabel": "自动配置文件",
       "newProfile": "新建配置文件",
+      "newHint": "首次启动时设置网络、用户和语言",
       "loadFailed": "无法加载已保存的配置文件。",
       "unavailable": "配置文件不可用",
-      "needsRepair": "此配置文件暂时无法使用。请修正它，或选择其他配置文件。",
+      "notReady": "尚未就绪，请先编辑",
       "edit": "编辑配置文件",
       "chooseAnother": "请选择其他配置文件。",
-      "glyphsLabel": "包含设置：{{list}}",
-      "noChanges": "无更改",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "以太网",
-        "user": "用户",
-        "timezone": "时区",
-        "keys": "SSH 密钥"
-      }
+      "passwordsStay": "密码在此磁盘上仍可读取",
+      "noChanges": "无更改"
     }
   },
   "modal": {

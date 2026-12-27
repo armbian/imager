@@ -64,20 +64,14 @@
       "none": "Ninguno",
       "rowLabel": "Perfil de autoconfiguración",
       "newProfile": "Nuevo perfil",
+      "newHint": "Red, usuario e idioma en el primer arranque",
       "loadFailed": "No se pudieron cargar los perfiles guardados.",
       "unavailable": "Perfil no disponible",
-      "needsRepair": "Este perfil aún no se puede usar. Corrígelo o elige otro.",
+      "notReady": "Aún no está listo, edítalo primero",
       "edit": "Editar perfil",
       "chooseAnother": "Elige otro perfil.",
-      "glyphsLabel": "Establece {{list}}",
-      "noChanges": "Sin cambios",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "Usuario",
-        "timezone": "Zona horaria",
-        "keys": "Claves SSH"
-      }
+      "passwordsStay": "Las contraseñas quedan legibles en la unidad",
+      "noChanges": "Sin cambios"
     }
   },
   "modal": {

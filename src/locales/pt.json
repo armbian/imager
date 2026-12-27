@@ -64,20 +64,14 @@
       "none": "Nenhum",
       "rowLabel": "Perfil de configuração automática",
       "newProfile": "Novo perfil",
+      "newHint": "Rede, utilizador e idioma no primeiro arranque",
       "loadFailed": "Não foi possível carregar os perfis guardados.",
       "unavailable": "Perfil indisponível",
-      "needsRepair": "Este perfil ainda não pode ser usado. Corrija-o ou escolha outro.",
+      "notReady": "Ainda não está pronto, edite-o primeiro",
       "edit": "Editar perfil",
       "chooseAnother": "Escolha outro perfil.",
-      "glyphsLabel": "Define {{list}}",
-      "noChanges": "Sem alterações",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "Utilizador",
-        "timezone": "Fuso horário",
-        "keys": "Chaves SSH"
-      }
+      "passwordsStay": "As palavras-passe ficam legíveis na unidade",
+      "noChanges": "Sem alterações"
     }
   },
   "modal": {

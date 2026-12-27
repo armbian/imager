@@ -6,6 +6,7 @@ import { Factory, Cpu, Database, HardDrive, Usb, FolderOpen, Archive, Check, Arr
 import { useTranslation } from 'react-i18next';
 import { getCachedBoardImage } from '../../hooks/useTauri';
 import { IMAGE_VARIANT } from '../../config';
+import { keepsProfileOnDrive } from '../../config/imageFilters';
 import { boardDisplayName, isDetectedBoard, formatImageIdentity, formatKernelLabel } from '../../utils';
 import type { AutoconfigConfig, BoardInfo, ImageInfo, BlockDevice, Manufacturer } from '../../types';
 import { deriveFlashMethod, isEdlImage } from '../../types';
@@ -288,6 +289,7 @@ export function HomePage({
       onConfirm={onConfirmDevice}
       onEditProfile={onEditProfile}
       onCancel={onClearDevice}
+      keepsProfile={!!selectedImage && keepsProfileOnDrive(selectedImage)}
       supportsAutoconfig={selectedImage?.supports_autoconfig ?? !isGenericCustom}
     />
   );

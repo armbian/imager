@@ -20,6 +20,8 @@ import {
   isValidWifiKey,
   isWifiNameTooLong,
   parseForgeKeysUrl,
+  hasSecrets,
+  isSetProfileValue,
   presetIsEmpty,
   profileBoards,
   remoteOverridesLocal,
@@ -476,6 +478,33 @@ export function profileSpec(profile: AutoconfigProfile, t: Translate): ProfileSp
     { ...region, label: 'settings.autoconfig.wizard.steps.locale' },
     { ...access, label: 'settings.autoconfig.wizard.steps.access' },
   ];
+}
+
+export interface ProfileValue {
+  icon: FactIcon;
+  text: string;
+}
+
+/** What a saved profile sets. The network name stands without "Wi-Fi", which its icon already says */
+export function profileValues(profile: AutoconfigProfile, t: Translate): ProfileValue[] {
+  const { config } = profile;
+  const wifi = `${t('settings.autoconfig.wizard.network.wifi')}${PROFILE_EDITOR.SEPARATOR}`;
+  const values: ProfileValue[] = profileSpec(profile, t)
+    .filter((fact) => fact.tone === 'ok')
+    .map(({ icon, text }) => ({ icon, text: icon === 'wifi' && text.startsWith(wifi) ? text.slice(wifi.length) : text }));
+  if (config.rootPassword && !values.some((value) => value.icon === 'user')) {
+    values.push({ icon: 'lock', text: t('settings.autoconfig.rootPassword') });
+  }
+  if (isSetProfileValue(config.remoteConfigUrl)) values.push({ icon: 'globe', text: t('settings.autoconfig.remoteConfigUrl') });
+  return values;
+}
+
+export type ProfileWarning = 'notReady' | 'passwordsStay';
+
+/** The one thing to know before writing this profile; `keepsProfile`: the image never removes it from the drive */
+export function profileWarning(profile: AutoconfigProfile, keepsProfile: boolean): ProfileWarning | null {
+  if (profileNeedsFix(profile) !== null) return 'notReady';
+  return keepsProfile && hasSecrets(profile.config) ? 'passwordsStay' : null;
 }
 
 export function profileScopeLabel(boards: readonly ProfileBoard[], t: Translate): string {

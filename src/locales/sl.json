@@ -64,20 +64,14 @@
       "none": "Brez",
       "rowLabel": "Profil samodejne nastavitve",
       "newProfile": "Nov profil",
+      "newHint": "Omrežje, uporabnik in jezik ob prvem zagonu",
       "loadFailed": "Shranjeni profili se niso naložili.",
       "unavailable": "Profil ni na voljo",
-      "needsRepair": "Tega profila še ni mogoče uporabiti. Popravite ga ali izberite drugega.",
+      "notReady": "Še ni pripravljen, najprej ga uredite",
       "edit": "Uredi profil",
       "chooseAnother": "Izberite drug profil.",
-      "glyphsLabel": "Nastavi: {{list}}",
-      "noChanges": "Brez sprememb",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "Uporabnik",
-        "timezone": "Časovni pas",
-        "keys": "Ključi SSH"
-      }
+      "passwordsStay": "Gesla ostanejo berljiva na pogonu",
+      "noChanges": "Brez sprememb"
     }
   },
   "modal": {

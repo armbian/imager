@@ -64,20 +64,14 @@
       "none": "Ingen",
       "rowLabel": "Autokonfigurationsprofil",
       "newProfile": "Ny profil",
+      "newHint": "Nätverk, användare och språk vid första uppstarten",
       "loadFailed": "Det gick inte att läsa in sparade profiler.",
       "unavailable": "Profilen är inte tillgänglig",
-      "needsRepair": "Profilen kan inte användas än. Rätta till den eller välj en annan.",
+      "notReady": "Inte klar än, redigera den först",
       "edit": "Redigera profil",
       "chooseAnother": "Välj en annan profil.",
-      "glyphsLabel": "Ställer in {{list}}",
-      "noChanges": "Inga ändringar",
-      "glyph": {
-        "wifi": "Wi-Fi",
-        "cable": "Ethernet",
-        "user": "Användare",
-        "timezone": "Tidszon",
-        "keys": "SSH-nycklar"
-      }
+      "passwordsStay": "Lösenorden går att läsa på enheten",
+      "noChanges": "Inga ändringar"
     }
   },
   "modal": {
