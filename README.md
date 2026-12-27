@@ -1,95 +1,65 @@
-<h2 align="center">
-  <a href=#><img src="https://raw.githubusercontent.com/armbian/.github/master/profile/logosmall.png" alt="Armbian logo"></a>
-  <br><br>
-</h2>
+<div align="center">
 
-### About
+<picture><source media="(prefers-color-scheme: dark) and (min-width: 601px)" srcset=".github/images/hero-dark.webp"><source media="(prefers-color-scheme: dark)" srcset=".github/images/phone-dark.webp"><source media="(max-width: 600px)" srcset=".github/images/phone-light.webp"><img src=".github/images/hero-light.webp" width="820" alt="Armbian Imager. Your board, running Armbian. Imager finds the right image, writes it, and checks it for you."></picture>
 
-Armbian Imager is the official tool for downloading and flashing Armbian OS images to single-board computers. It checks the target disk before writing, validates the checksum, and verifies the image after the write, so a bad download or the wrong disk doesn't turn into a broken card.
+<a href="https://github.com/armbian/imager/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/win-dark.webp"><img src=".github/images/win-light.webp" width="246" alt="Download for Windows"></picture></a> <a href="https://github.com/armbian/imager/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/mac-dark.webp"><img src=".github/images/mac-light.webp" width="246" alt="Download for macOS"></picture></a> <a href="https://github.com/armbian/imager/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/lin-dark.webp"><img src=".github/images/lin-light.webp" width="246" alt="Download for Linux"></picture></a>
 
-### Features
+</div>
 
-- Works with 300+ boards, with filtering and board metadata from armbian.com
-- Disk safety checks, checksum validation, and post-write verification
-- Native builds for Linux, Windows, and macOS, on x64 and ARM64
-- Multi-language interface that follows your system language by default
-- Built-in application updates
-- Small binary with few runtime dependencies
+<p align="center">
+<a href="https://www.armbian.com">Armbian</a> is Linux built for single-board computers.<br>
+Imager is the free, official app that writes it to an SD card, a USB drive, or the board itself.
+</p>
 
-### Testimonials
+## How it works
 
-> "What a fantastic tool for getting people started with a non Raspberry PI"
-> *Interfacing Linux*, hardware and software guides for Linux creatives ([source](https://www.youtube.com/watch?v=RAxQebKsnuc))
+<div align="center">
 
-> "A proper multi-platform desktop app that actually works, which is rarer than you'd think."
-> *Bruno Verachten*, Senior Developer Relations Engineer ([source](https://www.linkedin.com/pulse/adding-risc-v-support-armbian-imager-tale-qemu-tauri-deja-verachten-86fxe))
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/step12-dark.webp"><img src=".github/images/step12-light.webp" width="406" alt="1. Your board. Pick the maker, then find your board by its photo. 2. Your image. Desktop or minimal, one with an app inside, or your own file. Shown: Debian, Ubuntu, Home Assistant, Kali."></picture> <picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/step34-dark.webp"><img src=".github/images/step34-light.webp" width="406" alt="3. Your storage. An SD card, a USB drive, or a board over USB. What is on it gets erased. 4. Flash. The app writes the image, reads it back, and says when it is done."></picture>
 
-> "The Upcoming Armbian Imager Tool is a Godsend for Non-Raspberry Pi SBC Owners"
-> *Sourav Rudra*, It's FOSS ([source](https://itsfoss.com/news/armbian-imager-quietly-debuts/))
+</div>
 
-> "According to Armbian, this results in less RAM and storage usage and a faster experience."
-> *Jordan Gloor*, HowtoGeek.com ([source](https://www.howtogeek.com/armbians-raspberry-pi-imager-alternative-is-here/))
+## What you get
 
-> "It's super easy to write an operating system... I'm always happy when an Armbian version comes out because you've got more stability and much more compatibility."
-> *leepspvideo*, Simple Linux install for 300+ Arm devices ([source](https://www.youtube.com/watch?v=vUvGD2GSALI))
+<div align="center">
 
-## Download
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/boards-dark.webp"><img src=".github/images/boards-light.webp" width="395" alt="More than 400 boards. Each with its photo and support level. You see only the images made for yours."></picture> <picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/boot-dark.webp"><img src=".github/images/boot-light.webp" width="395" alt="Set up before it starts. Save the user, Wi-Fi, and SSH keys in a profile. No screen or keyboard needed."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/safe-dark.webp"><img src=".github/images/safe-light.webp" width="395" alt="Your disks are safe. The ones in your computer are hidden. You confirm name and size before writing."></picture> <picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/usb-dark.webp"><img src=".github/images/usb-light.webp" width="395" alt="Qualcomm over USB. Dragon Q6A, UNO Q, and others are written straight to their own storage."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/cache-dark.webp"><img src=".github/images/cache-light.webp" width="395" alt="No second download. Images stay on your computer, so writing one again starts sooner."></picture> <picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/lang-dark.webp"><img src=".github/images/lang-light.webp" width="395" alt="Speaks your language. 20 languages, chosen from your system, in a light and a dark theme."></picture>
 
-Prebuilt binaries are available for every supported platform.
+</div>
 
-| <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/apple.svg" width="24"><br><strong>macOS</strong></a> | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/windows11.svg" width="24"><br><strong>Windows</strong></a> | <a href="https://github.com/armbian/imager/releases"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/linux.svg" width="24"><br><strong>Linux</strong></a> |
-|:---:|:---:|:---:|
-| Intel & Apple Silicon | x64 & ARM64 (code-signed) | x64 & ARM64 |
-| <code>.dmg</code> / <code>.app.zip</code> | <code>.exe</code> / <code>.msi</code> | <code>.deb</code> / <code>.AppImage</code> |
+## What people say
 
-## How It Works
+> "It's super easy to write an operating system... I'm always happy when an Armbian version comes out because you've got more stability and much more compatibility."<br>[leepspvideo](https://www.youtube.com/watch?v=vUvGD2GSALI)
 
-1. **Pick a manufacturer.** Choose one of the supported SBC vendors, or load your own image file.
-2. **Pick a board.** Boards show real photos and metadata from armbian.com.
-3. **Pick an image.** Desktop or server, a kernel branch, and a stable, nightly, or rolling release build.
-4. **Flash.** The app downloads, decompresses, writes, and verifies for you.
+> "A proper multi-platform desktop app that actually works, which is rarer than you'd think."<br>[Bruno Verachten](https://www.linkedin.com/pulse/adding-risc-v-support-armbian-imager-tale-qemu-tauri-deja-verachten-86fxe), Senior Developer Relations Engineer
 
-## Customization
+> "The Upcoming Armbian Imager Tool is a Godsend for Non-Raspberry Pi SBC Owners"<br>[Sourav Rudra](https://itsfoss.com/news/armbian-imager-quietly-debuts/), It's FOSS
 
-- Theme: light, dark, or follow the system setting
-- Developer mode: turn on detailed logging and open the log viewer
-- Language: 20 languages, auto-detected from your system
+> "What a fantastic tool for getting people started with a non Raspberry PI"<br>[Interfacing Linux](https://www.youtube.com/watch?v=RAxQebKsnuc)
 
-## Platform Support
+> "According to Armbian, this results in less RAM and storage usage and a faster experience."<br>[Jordan Gloor](https://www.howtogeek.com/armbians-raspberry-pi-imager-alternative-is-here/), How-To Geek
 
-| Platform | Architecture | Notes |
-|----------|-------------|-------|
-| macOS | Intel x64 | Full support |
-| macOS | Apple Silicon | Native ARM64 build, Touch ID support |
-| Windows | x64 | Requires Administrator privileges |
-| Windows | ARM64 | Native ARM64 build, requires Administrator privileges |
-| Linux | x64 | Uses lsblk for detection and UDisks2/polkit for elevated device access |
-| Linux | ARM64 | Native ARM64 build |
+## Get help
 
-### Supported Languages
+- **Not sure which file to download:** `x64` and `amd64` are for Intel and AMD computers, `arm64` and `aarch64` for ARM ones, Apple Silicon Macs included.
+- **Writing a Qualcomm board over USB:** the app doesn't read these back after writing. On Windows, install the WinUSB driver with [Zadig](https://zadig.akeo.ie/) first.
+- **A question about your board or Armbian:** ask on the [forum](https://forum.armbian.com/).
+- **Something wrong in the app:** [open an issue](https://github.com/armbian/imager/issues/new/choose) and attach the log link from Settings > About and support.
+- **You want to help:** [CONTRIBUTING.md](CONTRIBUTING.md) says where to start, and [DEVELOPMENT.md](DEVELOPMENT.md) how to build the app.
 
-English, Italian, German, French, Spanish, Portuguese, Portuguese (Brazil), Dutch, Polish, Russian, Chinese, Japanese, Korean, Ukrainian, Turkish, Slovenian, Swedish, Croatian, Greek, Serbian
+## Privacy
 
-## Why We Sign Our Code
+Armbian Imager has no accounts and no analytics. It contacts Armbian's servers for boards, images, and tips, GitHub for updates, and Google Fonts for its typeface. If a profile uses your SSH keys, it gets them from GitHub, GitLab, or the link you give. Your logs are uploaded only when you ask for it.
 
-Downloading software shouldn't take a leap of faith. Every Windows release is cryptographically signed, so you can confirm the binary is exactly what we built and hasn't been tampered with on the way to you.
+## Code signing policy
 
-This is possible thanks to [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager), which gives free code signing certificates to open source projects, and [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager) for the signing infrastructure.
+Free code signing provided by [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager), certificate by [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=armbian-imager). It covers the Windows files. The macOS app is signed and notarized with Apple.
 
-## Development
-
-Setup, build instructions, and project layout live in [DEVELOPMENT.md](DEVELOPMENT.md).
+- Committers and reviewers: [Armbian members](https://github.com/orgs/armbian/people)
+- Approvers: [Armbian owners](https://github.com/orgs/armbian/people?query=role%3Aowner)
 
 ## License
 
-Armbian Imager is distributed under the GNU General Public License, either version 2 or (at your option) any later version. Version 2 is the floor, so the terms stay compatible with the [Armbian build framework](https://github.com/armbian/build).
-
-SPDX-License-Identifier: `GPL-2.0-or-later`
-
-The full text is in [LICENSE](LICENSE). A few bundled components keep their own terms: the `armbian-write-conf` crate and its vendored `armbian-ext4fs` fork are `MIT`, and the language flag graphics from [Twemoji](https://github.com/jdecked/twemoji) are `CC-BY-4.0`. Per-file details are in [`src-tauri/packaging/copyright`](src-tauri/packaging/copyright).
-
----
-
-<p align="center">
-  <sub>Made with ❤️ by the Armbian community</sub>
-</p>
+[GPL-2.0-or-later](LICENSE). The `armbian-write-conf` crate and its `armbian-ext4fs` fork are MIT, and the [Twemoji](https://github.com/jdecked/twemoji) flags are CC-BY-4.0. [Details for each file](src-tauri/packaging/copyright).
