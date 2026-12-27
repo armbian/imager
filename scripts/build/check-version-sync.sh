@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails when the app version differs across the four files that carry it.
+# Fails when the app version differs across the four files that carry it, or a build brings its own Tauri CLI.
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -15,6 +15,7 @@ Usage: $(basename "$0") [-h|--help]
 
 Checks that package.json, package-lock.json (root and packages[""]),
 src-tauri/Cargo.toml and src-tauri/tauri.conf.json carry the same version.
+Checks that every build runs the Tauri CLI of package-lock.json, with npx tauri.
 Set VERSION_SYNC_ROOT to check another checkout.
 USAGE
 }
@@ -49,6 +50,13 @@ for i in "${!labels[@]}"; do
     status=1
   fi
 done
+
+other_cli="$(cd "$ROOT" && grep -rnsE 'cargo (\+[^ ]+ )?(b?install (.* )?tauri-cli|tauri )|@tauri-apps/cli@|TAURI_CLI_VERSION' .github/workflows scripts --exclude="$(basename "$0")" || true)"
+if [[ -n "$other_cli" ]]; then
+  log_error "Use npx tauri, which takes the version from package-lock.json, in:"
+  printf '%s\n' "$other_cli" >&2
+  status=1
+fi
 
 if [[ $status -eq 0 ]]; then
   log_info "Version sync OK: $expected"

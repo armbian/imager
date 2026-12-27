@@ -38,10 +38,6 @@ for tool in cargo npm; do
         exit 1
     fi
 done
-if ! cargo tauri --version >/dev/null 2>&1; then
-    log_error "tauri-cli not found. Install it with: cargo install tauri-cli --version '^2' --locked"
-    exit 1
-fi
 
 cd "$REPO_ROOT"
 
@@ -91,9 +87,9 @@ log_info ""
 log_info "========================================="
 log_info "Building macOS ARM64 (Apple Silicon)..."
 log_info "========================================="
-cargo tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --bundles dmg 2>&1 || {
+npx tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --bundles dmg 2>&1 || {
     log_info "DMG failed, trying app bundle only..."
-    cargo tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --bundles app
+    npx tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --bundles app
 }
 copy_artifacts "src-tauri/target/${PROFILE}/bundle" "arm64"
 
@@ -102,9 +98,9 @@ log_info "========================================="
 log_info "Building macOS x86_64 (Intel)..."
 log_info "========================================="
 rustup target add "$X64_TARGET" 2>/dev/null || true
-cargo tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --target "$X64_TARGET" --bundles dmg 2>&1 || {
+npx tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --target "$X64_TARGET" --bundles dmg 2>&1 || {
     log_info "DMG failed, trying app bundle only..."
-    cargo tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --target "$X64_TARGET" --bundles app
+    npx tauri build ${TAURI_FLAGS[@]+"${TAURI_FLAGS[@]}"} --target "$X64_TARGET" --bundles app
 }
 copy_artifacts "src-tauri/target/${X64_TARGET}/${PROFILE}/bundle" "x64"
 

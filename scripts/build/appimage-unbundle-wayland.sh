@@ -85,16 +85,14 @@ for APP in "${APPIMAGES[@]}"; do
             exit 1
         fi
         echo "    re-signing $(basename "$APP")"
-        # `cargo tauri build` accepts the key inline or as a path to a key file, so
-        # accept both here too. Note the `signer` subcommand reads TAURI_PRIVATE_KEY*,
-        # not the TAURI_SIGNING_* names the bundler uses.
+        # `tauri build` takes the key inline or as a file path, `signer sign` only inline from this variable.
         KEY="$TAURI_SIGNING_PRIVATE_KEY"
         if [[ -f "$KEY" ]]; then
             KEY="$(<"$KEY")"
         fi
-        TAURI_PRIVATE_KEY="$KEY" \
-        TAURI_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" \
-            cargo tauri signer sign "$APP" >/dev/null
+        TAURI_SIGNING_PRIVATE_KEY="$KEY" \
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" \
+            npx tauri signer sign "$APP" >/dev/null
     fi
 
     echo "    done — $(basename "$APP") now defers libwayland to the host"

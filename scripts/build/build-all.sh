@@ -65,7 +65,7 @@ build_macos() {
     fi
 
     log_info "\n${YELLOW}Building macOS $native_name (native)...${NC}"
-    cargo tauri build ${TAURI_BUILD_FLAGS[@]+"${TAURI_BUILD_FLAGS[@]}"} --bundles dmg 2>&1 | tee "$BUILD_LOG"
+    npx tauri build ${TAURI_BUILD_FLAGS[@]+"${TAURI_BUILD_FLAGS[@]}"} --bundles dmg 2>&1 | tee "$BUILD_LOG"
 
     log_info "\n${YELLOW}Copying $native_name artifacts to releases...${NC}"
     for f in src-tauri/target/"$PROFILE"/bundle/dmg/*.dmg; do
@@ -77,7 +77,7 @@ build_macos() {
 
     log_info "\n${YELLOW}Building macOS $other_name (cross-compile)...${NC}"
     rustup target add "$other_target" 2>/dev/null || true
-    cargo tauri build ${TAURI_BUILD_FLAGS[@]+"${TAURI_BUILD_FLAGS[@]}"} --target "$other_target" --bundles dmg 2>&1 | tee "$BUILD_LOG"
+    npx tauri build ${TAURI_BUILD_FLAGS[@]+"${TAURI_BUILD_FLAGS[@]}"} --target "$other_target" --bundles dmg 2>&1 | tee "$BUILD_LOG"
 
     log_info "\n${YELLOW}Copying $other_name artifacts to releases...${NC}"
     for f in src-tauri/target/"$other_target"/"$PROFILE"/bundle/dmg/*.dmg; do
@@ -114,8 +114,7 @@ run_linux_docker() {
             curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
             . "$HOME/.cargo/env" && \
             npm ci && npm run build -- --mode "$VITE_MODE" && \
-            cargo install tauri-cli --version "^2" --locked && \
-            cargo tauri build $TAURI_ARGS --bundles deb || true
+            npx tauri build $TAURI_ARGS --bundles deb || true
         '
 }
 
@@ -182,7 +181,7 @@ build_windows() {
     log_info ""
     log_info "  ${GREEN}2. Build on Windows directly${NC}"
     log_info "     Run on a Windows machine or VM:"
-    log_info "     cargo tauri build --bundles msi,nsis"
+    log_info "     npx tauri build --bundles msi,nsis"
     log_info ""
 }
 
@@ -263,11 +262,6 @@ fi
 if ! command -v npm >/dev/null 2>&1; then
     log_error "npm not found. Install Node.js first."
     exit 1
-fi
-
-if ! cargo tauri --version >/dev/null 2>&1; then
-    log_info "${YELLOW}Installing tauri-cli...${NC}"
-    cargo install tauri-cli --version "^2"
 fi
 
 log_info "\n${YELLOW}Building frontend (mode: $VITE_MODE)...${NC}"

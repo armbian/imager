@@ -99,8 +99,7 @@ build_in_docker() {
             . "$HOME/.cargo/env" && \
             npm ci && \
             npm run build -- --mode "$VITE_MODE" && \
-            cargo install tauri-cli --version "^2" --locked && \
-            cargo tauri build $TAURI_ARGS --bundles deb || true
+            npx tauri build $TAURI_ARGS --bundles deb || true
         '
 
     for f in "$BUNDLE_DIR"/deb/*.deb; do
