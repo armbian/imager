@@ -355,7 +355,7 @@ pub mod images {
     pub const RAW_IMAGE_EXTENSION: &str = ".img";
 
     /// Custom image names that can take a profile without a board match (lowercase suffixes)
-    pub const AUTOCONFIG_CUSTOM_EXTENSIONS: &[&str] = &[".img", ".img.xz"];
+    pub const AUTOCONFIG_CUSTOM_EXTENSIONS: &[&str] = &[".img", ".img.xz", ".iso"];
 }
 
 /// Cache management settings

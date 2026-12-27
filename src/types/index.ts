@@ -237,7 +237,7 @@ export interface CustomImageClassification {
   is_qdl: boolean;
   /** Board slug when the file is a UFS build of a UFS-capable QDL board, else null */
   ufs_board_slug: string | null;
-  /** Matched board, Armbian file name (.img/.img.xz), or a raw .img with the first-login script */
+  /** Matched board, Armbian file name (.img, .img.xz, .iso), or a raw .img with the first-login script */
   supports_autoconfig: boolean;
 }
 
