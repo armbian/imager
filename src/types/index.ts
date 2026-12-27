@@ -202,6 +202,11 @@ export function isQdlWriteStage(stage: string | null): boolean {
   return !!stage && !QDL_PRE_WRITE_STAGES.includes(stage);
 }
 
+/** True once the board has the whole image: only its restart is left, which a cancel cannot stop. */
+export function isQdlWriteDone(stage: string | null): boolean {
+  return stage === QDL_STAGE.RESETTING || stage === QDL_STAGE.COMPLETE;
+}
+
 /** Represents a Qualcomm device in EDL mode detected via USB */
 export interface QdlDevice {
   /** Device path (`qdl://<bus_id>/<address>`) passed back to target this device */
