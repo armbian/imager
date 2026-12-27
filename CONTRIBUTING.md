@@ -1,65 +1,87 @@
 # Contributing to Armbian Imager
 
-Contributions are welcome. A few ways to help:
+Thanks for wanting to help. You don't need to write code: a clear bug report or a better translation is just as useful.
 
-- Report bugs by [opening an issue](https://github.com/armbian/imager/issues)
-- Suggest features, and open a discussion first if it's a big one
-- Send pull requests for fixes and improvements
-- Add or improve translations in `src/locales/`
-- Improve the docs so the next person has an easier start
+| You want to | Start here |
+|:--|:--|
+| Report a bug or suggest a feature | [Open an issue](https://github.com/armbian/imager/issues/new/choose) |
+| Report a security problem | [Security policy](https://github.com/armbian/imager/security/policy). Please don't open a public issue |
+| Fix or add a translation | [Translations](#translations) |
+| Change the code | [Your first pull request](#your-first-pull-request) |
+| Help Armbian in other ways | [Beyond this app](#beyond-this-app) |
 
-For environment setup, build instructions, and project structure, see [DEVELOPMENT.md](DEVELOPMENT.md).
+## Reporting a bug
 
-## Development Workflow
+Tell us what you did, what you expected, and what happened, along with your system, the app version, and the board. If a flash failed, upload the log from the error screen or from Settings > About and support, and paste the link in the issue. It often holds the answer.
 
-1. Fork the repository.
-2. Create a branch (`git checkout -b feature/amazing-feature`).
-3. Make your changes and run the quality checks below.
-4. Commit with a conventional commit message.
-5. Push the branch (`git push origin feature/amazing-feature`).
-6. Open a pull request.
+## Your first pull request
 
-### Branch naming
+For anything bigger than a small fix, open an issue first. It saves you from writing something we can't merge.
 
-Prefix the branch with the kind of change: `feature/` for new functionality, `fix/` for bug fixes, `docs/` for documentation, `refactor/` for restructuring.
+1. Fork the repository and set it up with [DEVELOPMENT.md](DEVELOPMENT.md).
+2. Create a branch named after the change: `feature/...`, `fix/...`, `docs/...`, or `refactor/...`.
+3. Make the change and try it in the app. The [simulator](DEVELOPMENT.md#try-it-without-a-board) covers most cases without a card or a board.
+4. Run the [checks](#checks).
+5. Open the pull request and fill in the template. Say what was wrong and what you changed, and list only the tests you ran.
 
-### Commit messages
+If you changed code, GitHub runs the same checks and builds the app for Linux and Windows on x64. A comment on your pull request links the builds, so anyone can try them.
 
-Use [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <subject>`.
+### Commits
 
-Types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `build`, `ci`. Common scopes are `frontend`, `backend`, `flash`, `device`, `i18n`, `build`, `ci`, `docs`. Keep each commit to one logical change, and write the subject in the imperative ("add dark mode", not "added dark mode").
+One logical change per commit, with a [Conventional Commits](https://www.conventionalcommits.org/) title in the imperative:
 
-## Quality Checks
-
-CI runs these on every pull request, so run them locally first.
-
-Frontend, after touching anything under `src/`:
-
-```bash
-npm run lint        # ESLint
-npx tsc --noEmit    # TypeScript type check
+```
+fix(flash): stop before writing when Windows is using the disk
 ```
 
-Backend, after touching anything under `src-tauri/`:
+Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `build`, `ci`.
+
+### Checks
+
+After changing the frontend:
+
+```bash
+npm run lint
+npx tsc --noEmit -p tsconfig.app.json
+npm test
+node scripts/locales/check-parity.mjs   # if you changed the texts
+```
+
+After changing the backend:
 
 ```bash
 cd src-tauri
-cargo fmt           # must produce no diff
+mkdir -p ../dist   # clippy and the tests need this folder, even empty
+cargo fmt
 cargo clippy --all-targets --all-features -- -D warnings
+cargo test
+cargo test --manifest-path ../crates/armbian-write-conf/Cargo.toml   # if you changed the profiles
 ```
 
-A PR needs zero lint errors and zero warnings to merge.
+### Code that writes to disks
+
+A mistake here can wipe someone's data, so these changes get a closer review. Keep these rules:
+
+- Never write without the user confirming the device and its size.
+- Never go around the check that protects system disks.
+- Check every device path that comes from the frontend against the devices the backend found.
+- Report success only after the device has been flushed.
+
+Say in the pull request which system, board, and card you tested on.
 
 ## Translations
 
-The app ships 20 languages: `de`, `el`, `en`, `es`, `fr`, `hr`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `pt-BR`, `ru`, `sl`, `sr`, `sv`, `tr`, `uk`, `zh`. Note that `pt` and `pt-BR` are separate locales.
+The texts are in [`src/locales/`](src/locales/), one file for each of the 20 languages. To fix a translation, edit the file of your language and open a pull request.
 
-When you add or remove a translation key, change all 20 files in `src/locales/` so they keep the same set of keys. PRs that leave keys missing in some files won't pass review.
+If you add or remove a text, do it in all 20 files. `node scripts/locales/check-parity.mjs` tells you what is missing. Portuguese has two files, `pt` and `pt-BR`.
 
-## Other ways to contribute
+For a new language, copy `en.json` to a file named after its code, translate it, and add its name and flag to [`src/config/i18n.ts`](src/config/i18n.ts).
 
-* [Become a new board maintainer](https://docs.armbian.com/Board_Maintainers_Procedures_and_Guidelines/)
-* [Apply for an open position](https://forum.armbian.com/staffapplications/)
-* [Help cover running costs](https://forum.armbian.com/subscriptions/)
-* [Help community members in the forum](https://forum.armbian.com/)
-* [Check the forum announcements for requests for help](https://forum.armbian.com/forum/37-announcements/)
+## Beyond this app
+
+- [Maintain a board](https://docs.armbian.com/Board_Maintainers_Procedures_and_Guidelines/)
+- [Help people on the forum](https://forum.armbian.com/)
+- [Answer a call for help](https://forum.armbian.com/forum/37-announcements/)
+- [Support Armbian](https://forum.armbian.com/subscriptions/)
+
+By taking part you agree to our [Code of Conduct](CODE_OF_CONDUCT.md).
