@@ -40,6 +40,22 @@ pub fn needs_decompression(path: &Path) -> bool {
     matches!(ext.to_lowercase().as_str(), "xz" | "gz" | "bz2" | "zst")
 }
 
+/// The first `len` bytes of an image, unpacked when the file is compressed; fewer when it is shorter.
+pub fn read_image_head(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
+    let file = BufReader::new(File::open(path)?);
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    let reader: Box<dyn Read> = match ext.to_lowercase().as_str() {
+        "xz" => Box::new(XzDecoder::new_multi_decoder(file)),
+        "gz" => Box::new(GzDecoder::new(file)),
+        "bz2" => Box::new(BzDecoder::new(file)),
+        "zst" => Box::new(ZstdDecoder::with_buffer(file)?),
+        _ => Box::new(file),
+    };
+    let mut head = Vec::with_capacity(len);
+    reader.take(len as u64).read_to_end(&mut head)?;
+    Ok(head)
+}
+
 /// Decompress XZ files. Uses multi-threaded lzma-rust2 for single-stream files,
 /// falls back to xz2 (liblzma) for multi-stream files (e.g., Khadas OOWOW).
 pub fn decompress_with_rust_xz(

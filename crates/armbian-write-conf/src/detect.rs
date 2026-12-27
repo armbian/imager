@@ -26,6 +26,8 @@ const LUKS_MAGIC: &[u8; 6] = b"LUKS\xba\xbe";
 /// From the start of the disk, not of a partition.
 const ISO9660_MAGIC_OFFSET: u64 = 0x8001;
 const ISO9660_MAGIC: &[u8; 5] = b"CD001";
+/// Bytes [`is_iso9660`] needs from the start of an image.
+pub const ISO9660_HEAD_LEN: usize = ISO9660_MAGIC_OFFSET as usize + ISO9660_MAGIC.len();
 /// Superblock start and the fields the write path depends on.
 const EXT4_SB_START: u64 = 0x400;
 const EXT4_SB_LEN: usize = 0x400;
@@ -240,6 +242,11 @@ pub(crate) fn is_foreign_rootfs(image_path: &Path, base: u64) -> bool {
         || holds(base + F2FS_MAGIC_OFFSET, &F2FS_MAGIC)
         || holds(base, LUKS_MAGIC)
         || holds(ISO9660_MAGIC_OFFSET, ISO9660_MAGIC)
+}
+
+/// Whether an image with this first [`ISO9660_HEAD_LEN`] bytes is an ISO; a shorter head is not.
+pub fn is_iso9660(head: &[u8]) -> bool {
+    head.get(ISO9660_MAGIC_OFFSET as usize..ISO9660_HEAD_LEN) == Some(ISO9660_MAGIC.as_slice())
 }
 
 /// A FAT12/16/32 boot sector at the partition base: 0x55AA and "FAT" in the type field.

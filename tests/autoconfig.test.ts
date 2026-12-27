@@ -7,10 +7,11 @@ import {
   extraRootKeyError, firstBlockingGroup, fromEditorModel, profileFacts, profileNeedsFix, profileProgress, profileValues, profileWarning,
   remoteConfigIssue, remoteNeedsCable, remoteReplacesAccount, rootPasswordCopy, toEditorModel, userNameIssue, wifiIssues,
 } from '../src/config/profileEditorModel';
-import { keepsProfileOnDrive } from '../src/config/imageFilters';
+import { IMAGE_VARIANT } from '../src/config/constants';
 import { wizardStepError } from '../src/config/profileWizard';
-import type { AutoconfigConfig, AutoconfigProfile, ImageInfo } from '../src/types';
+import { IMAGE_FORMAT, type AutoconfigConfig, type AutoconfigProfile } from '../src/types';
 import type { Translate } from '../src/types/i18n';
+import { buildLocalImage } from '../src/utils';
 import { canRetryFlash, isProfileRefusalError, translateFlashError } from '../src/utils/errorUtils';
 
 const profile = (config: AutoconfigConfig): AutoconfigProfile => ({ id: 'test', updatedAt: 0, name: 'Test profile', config });
@@ -257,14 +258,10 @@ test('a profile that could not be added never counts against the image', () => {
 });
 
 test('the password warning needs a live image and a profile with something to hide', () => {
-  const image = (custom_path?: string) => ({ custom_path }) as ImageInfo;
-  strictEqual(keepsProfileOnDrive(image('/images/Armbian_27.02.0_Uefi-x86.ISO')), true);
-  for (const name of ['live.iso.xz', 'live.iso.gz', 'live.iso.zst', 'live.iso-1766840000000']) {
-    strictEqual(keepsProfileOnDrive(image(`/images/${name}`)), true, name);
-  }
-  strictEqual(keepsProfileOnDrive(image('/images/Armbian_27.02.0_Uefi-x86.img.xz')), false);
-  strictEqual(keepsProfileOnDrive(image('/images.iso/disk.img')), false);
-  strictEqual(keepsProfileOnDrive(image()), false);
+  const image = (name: string, keepsProfile: boolean) =>
+    buildLocalImage({ variant: IMAGE_VARIANT.CUSTOM, name, size: 1, path: `/images/${name}`, format: IMAGE_FORMAT.BLOCK, keepsProfile });
+  strictEqual(image('renamed.img', true).keeps_profile, true);
+  strictEqual(image('disk.iso', false).keeps_profile, false);
 
   strictEqual(hasSecrets({ userPassword: 'secret' }), true);
   strictEqual(hasSecrets({ rootPassword: 'secret' }), true);

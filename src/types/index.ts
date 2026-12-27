@@ -67,6 +67,8 @@ export interface ImageInfo {
   custom_path?: string;
   /** Custom files only: classify_custom_image found an Armbian first-boot setup a profile can use */
   supports_autoconfig?: boolean;
+  /** Custom files only: a live image, which never removes the profile from the drive */
+  keeps_profile?: boolean;
 }
 
 /** API image formats the app writes; mirrors the allowlist in src-tauri/src/images/filters.rs */
@@ -239,6 +241,8 @@ export interface CustomImageClassification {
   ufs_board_slug: string | null;
   /** Matched board, Armbian file name (.img, .img.xz, .iso), or a raw .img with the first-login script */
   supports_autoconfig: boolean;
+  /** A live image by its content: the profile, passwords included, stays on the drive */
+  keeps_profile: boolean;
 }
 
 /** Cached image metadata from the backend cache directory */

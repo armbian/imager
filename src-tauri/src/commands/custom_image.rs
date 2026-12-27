@@ -3,12 +3,13 @@
 
 //! Selection and processing of user-provided custom images.
 
+use armbian_write_conf::{is_iso9660, ISO9660_HEAD_LEN};
 use serde::{Deserialize, Serialize};
 use std::path::{Component, Path, PathBuf};
 use tauri::State;
 
 use crate::config;
-use crate::decompress::{decompress_local_file, needs_decompression};
+use crate::decompress::{decompress_local_file, needs_decompression, read_image_head};
 use crate::images::{fetch_boards, map_board, BoardInfo};
 use crate::qdl::extract::open_tar_reader;
 use crate::utils::{
@@ -222,6 +223,8 @@ pub struct CustomImageClassification {
     pub is_qdl: bool,
     pub ufs_board_slug: Option<String>,
     pub supports_autoconfig: bool,
+    /// A live image reads the profile at every start, so the profile never leaves the drive.
+    pub keeps_profile: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -280,11 +283,18 @@ pub async fn classify_custom_image(
             .unwrap_or(false)
         }
     };
+    let keeps_profile = supports_autoconfig && !is_qdl && {
+        let image = PathBuf::from(&path);
+        tokio::task::spawn_blocking(move || is_live_image(&image))
+            .await
+            .unwrap_or(false)
+    };
     log_info!(
         "custom_image",
-        "Autoconfig profiles for {}: {}",
+        "Autoconfig profiles for {}: {}, kept on the drive: {}",
         filename,
-        supports_autoconfig
+        supports_autoconfig,
+        keeps_profile
     );
 
     // Never both: a UFS slug would make the frontend write the archive itself to the module.
@@ -299,7 +309,25 @@ pub async fn classify_custom_image(
         is_qdl,
         ufs_board_slug,
         supports_autoconfig,
+        keeps_profile,
     })
+}
+
+// By content: a renamed ISO keeps the profile too.
+fn is_live_image(path: &Path) -> bool {
+    match read_image_head(path, ISO9660_HEAD_LEN) {
+        Ok(head) => is_iso9660(&head),
+        Err(e) => {
+            log_warn!(
+                "custom_image",
+                "Cannot read the start of {}: {}",
+                path.display(),
+                e
+            );
+            // It may be readable at flash time: better a warning too many.
+            true
+        }
+    }
 }
 
 /// Scan a TAR archive reader for QDL-required files
@@ -430,9 +458,57 @@ async fn match_board_from_filename(
 #[cfg(test)]
 mod tests {
     use super::{
-        autoconfig_rule, check_tar_for_qdl, remove_decompressed_image, AutoconfigRule,
-        OUTSIDE_DECOMPRESS_DIR,
+        autoconfig_rule, check_tar_for_qdl, is_live_image, remove_decompressed_image,
+        AutoconfigRule, ISO9660_HEAD_LEN, OUTSIDE_DECOMPRESS_DIR,
     };
+    use std::io::Write;
+
+    #[test]
+    fn a_live_image_is_known_by_its_content_not_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut iso = vec![0u8; 2 * ISO9660_HEAD_LEN];
+        iso[ISO9660_HEAD_LEN - 5..ISO9660_HEAD_LEN].copy_from_slice(b"CD001");
+        let disk = vec![0u8; iso.len()];
+        let xz = |data: &[u8]| {
+            let mut out = xz2::write::XzEncoder::new(Vec::new(), 1);
+            out.write_all(data).unwrap();
+            out.finish().unwrap()
+        };
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&iso).unwrap();
+        let mut bz2 = bzip2::write::BzEncoder::new(Vec::new(), bzip2::Compression::fast());
+        bz2.write_all(&iso).unwrap();
+        let zst = zstd::encode_all(&iso[..], 1).unwrap();
+        let packed = xz(&iso);
+
+        let warned = [
+            ("live.iso", iso.clone()),
+            ("renamed.img", iso.clone()),
+            ("live.iso-1766840000000", iso.clone()),
+            ("renamed.img.xz", packed.clone()),
+            ("RENAMED.IMG.XZ", packed.clone()),
+            ("renamed.img.gz", gz.finish().unwrap()),
+            ("renamed.img.bz2", bz2.finish().unwrap()),
+            ("renamed.img.zst", zst),
+            ("cut.img.xz", packed[..packed.len() / 2].to_vec()),
+        ];
+        let quiet = [
+            ("disk.img", disk.clone()),
+            ("disk.iso", disk.clone()),
+            ("disk.img.xz", xz(&disk)),
+            ("short.iso", iso[..ISO9660_HEAD_LEN - 1].to_vec()),
+            ("empty.img", Vec::new()),
+        ];
+        let path = dir.path().join("missing.img");
+        assert!(is_live_image(&path));
+        for (expected, cases) in [(true, &warned[..]), (false, &quiet[..])] {
+            for (name, content) in cases {
+                let path = dir.path().join(name);
+                std::fs::write(&path, content).unwrap();
+                assert_eq!(is_live_image(&path), expected, "{name}");
+            }
+        }
+    }
 
     fn decompress_fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
         let root = tempfile::tempdir().unwrap();
