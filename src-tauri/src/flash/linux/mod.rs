@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 //! Linux-specific flash implementation. Uses UDisks2 (polkit) for device
-//! access, falling back to a direct root open.
+//! access, opening it directly only when UDisks2 could not be asked.
 
 mod privileges;
 mod writer;

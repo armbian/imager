@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 //! Linux device writer. Uses UDisks2 (polkit auth) so the app can run as a
-//! normal user, falling back to a direct open when UDisks2 is unavailable.
+//! normal user, falling back to a direct open only when UDisks2 could not be asked.
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -15,25 +15,39 @@ use std::sync::Arc;
 use crate::config;
 use crate::devices::{device_changed_error, FlashTarget, TAG_INVALID_PATH};
 use crate::flash::{open_image, reject_simulated, sync_device, unmount_device, FlashState};
-use crate::utils::{bytes_to_gb, ProgressTracker};
+use crate::utils::{bytes_to_gb, tagged, ProgressTracker};
 use crate::{log_debug, log_error, log_info};
 
 const MODULE: &str = "flash::linux::writer";
 
+// Twins of DEVICE_ERROR_KEYS in src/utils/errorUtils.ts
+const TAG_AUTH_CANCELLED: &str = "[AUTH_CANCELLED]";
+const TAG_AUTH_FAILED: &str = "[AUTH_FAILED]";
+const TAG_OPEN_FAILED: &str = "[DEVICE_OPEN_FAILED]";
+
+#[derive(Debug)]
+enum UdisksFailure {
+    /// No request left, so nobody can have refused it.
+    NotAsked(String),
+    /// Maybe refused: UDisks2 also answers `Failed` when polkit breaks. Nothing else may open the device.
+    Asked(String),
+}
+
 /// Open a block device for writing via UDisks2, which prompts polkit auth as needed.
-async fn open_device_udisks2(device_path: &str) -> Result<File, String> {
+async fn open_device_udisks2(device_path: &str) -> Result<File, UdisksFailure> {
     use std::collections::HashMap;
+    use UdisksFailure::{Asked, NotAsked};
 
     log_debug!(MODULE, "Opening device via UDisks2: {}", device_path);
 
     let client = udisks2::Client::new()
         .await
-        .map_err(|e| format!("Failed to connect to UDisks2: {}", e))?;
+        .map_err(|e| NotAsked(format!("Failed to connect to UDisks2: {}", e)))?;
 
     // /dev/sdX maps to /org/freedesktop/UDisks2/block_devices/sdX.
     let dev_name = device_path
         .strip_prefix("/dev/")
-        .ok_or_else(|| format!("Invalid device path: {}", device_path))?;
+        .ok_or_else(|| NotAsked(format!("Invalid device path: {}", device_path)))?;
 
     let object_path = format!("/org/freedesktop/UDisks2/block_devices/{}", dev_name);
 
@@ -41,21 +55,21 @@ async fn open_device_udisks2(device_path: &str) -> Result<File, String> {
 
     let object = client
         .object(object_path.as_str())
-        .map_err(|e| format!("Device not found in UDisks2: {} ({})", device_path, e))?;
+        .map_err(|e| NotAsked(format!("Not found in UDisks2: {} ({})", device_path, e)))?;
 
     let block = object
         .block()
         .await
-        .map_err(|e| format!("Failed to get block interface: {}", e))?;
+        .map_err(|e| NotAsked(format!("Failed to get block interface: {}", e)))?;
 
     let options: HashMap<&str, udisks2::zbus::zvariant::Value<'_>> = HashMap::new();
 
     let fd = block
         .open_device("rw", options)
         .await
-        .map_err(|e| format!("Failed to open device (polkit auth may have failed): {}", e))?;
+        .map_err(|e| Asked(open_error(&e)))?;
 
-    log_debug!(MODULE, "Device opened successfully via UDisks2");
+    log_info!(MODULE, "Device opened via UDisks2");
 
     // Take ownership of the fd as a File, then forget the OwnedFd so it isn't closed twice.
     let raw_fd = fd.as_raw_fd();
@@ -65,7 +79,27 @@ async fn open_device_udisks2(device_path: &str) -> Result<File, String> {
     Ok(file)
 }
 
-/// Fallback open requiring root, used when UDisks2 is unavailable.
+fn open_error(error: &udisks2::Error) -> String {
+    use udisks2::Error::{NotAuthorized, NotAuthorizedCanObtain, NotAuthorizedDismissed};
+    let tag = match error {
+        NotAuthorizedDismissed => TAG_AUTH_CANCELLED,
+        NotAuthorized | NotAuthorizedCanObtain => TAG_AUTH_FAILED,
+        _ => TAG_OPEN_FAILED,
+    };
+    tagged(tag, format!("UDisks2 did not open the device: {error}"))
+}
+
+/// The kernel decides here: only root and the `disk` group get through.
+fn open_after_udisks(failure: UdisksFailure, device_path: &str) -> Result<File, String> {
+    match failure {
+        UdisksFailure::Asked(reason) => Err(reason),
+        UdisksFailure::NotAsked(reason) => {
+            log_info!(MODULE, "{}. Opening the device directly", reason);
+            open_device_direct(device_path)
+        }
+    }
+}
+
 fn open_device_direct(device_path: &str) -> Result<File, String> {
     use std::fs::OpenOptions;
 
@@ -82,7 +116,13 @@ fn open_device_direct(device_path: &str) -> Result<File, String> {
         .write(true)
         .custom_flags(libc::O_NOFOLLOW)
         .open(device_path)
-        .map_err(|e| format!("Failed to open device {}: {}", device_path, e))
+        .map_err(|e| {
+            let tag = match e.kind() {
+                std::io::ErrorKind::PermissionDenied => TAG_AUTH_FAILED,
+                _ => TAG_OPEN_FAILED,
+            };
+            tagged(tag, format!("Failed to open device {device_path}: {e}"))
+        })
 }
 
 fn check_opened_device(device: &mut File, target: &FlashTarget) -> Result<(), String> {
@@ -147,14 +187,12 @@ pub async fn flash_image(
         bytes_to_gb(image_size)
     );
 
-    // UDisks2 first (handles polkit auth), direct open as a root fallback.
     log_debug!(MODULE, "Opening device for writing...");
     let mut device = match open_device_udisks2(device_path).await {
         Ok(file) => file,
-        Err(e) => {
-            log_debug!(MODULE, "UDisks2 open failed ({}), trying direct open...", e);
-            open_device_direct(device_path)?
-        }
+        Err(failure) => open_after_udisks(failure, device_path).inspect_err(|e| {
+            log_error!(MODULE, "Not writing {}: {}", device_path, e);
+        })?,
     };
 
     if let Err(e) = check_opened_device(&mut device, target) {
@@ -290,4 +328,50 @@ fn verify_written_data(
 ) -> Result<(), String> {
     crate::flash::verify::rewind_image(image_file)?;
     crate::flash::verify::verify_data(image_file, device, state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use udisks2::Error;
+
+    // Every user can open it, like a `disk` group user can open a card.
+    const OPEN_TO_ALL: &str = "/dev/null";
+
+    #[test]
+    fn a_device_that_was_asked_for_is_never_opened_another_way() {
+        for error in [
+            Error::NotAuthorizedDismissed,
+            Error::NotAuthorized,
+            Error::NotAuthorizedCanObtain,
+            Error::Failed,
+            Error::Zbus(udisks2::zbus::Error::InterfaceNotFound),
+        ] {
+            let failure = UdisksFailure::Asked(open_error(&error));
+            assert!(
+                open_after_udisks(failure, OPEN_TO_ALL).is_err(),
+                "{error:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn without_udisks_the_kernel_decides() {
+        let absent = || UdisksFailure::NotAsked("no UDisks2".into());
+        assert!(open_after_udisks(absent(), OPEN_TO_ALL).is_ok());
+        let gone = open_after_udisks(absent(), "/dev/no-such-disk").unwrap_err();
+        assert!(gone.starts_with(TAG_OPEN_FAILED), "{gone}");
+    }
+
+    #[test]
+    fn a_refusal_says_how_it_went() {
+        for (error, tag) in [
+            (Error::NotAuthorizedDismissed, TAG_AUTH_CANCELLED),
+            (Error::NotAuthorized, TAG_AUTH_FAILED),
+            (Error::NotAuthorizedCanObtain, TAG_AUTH_FAILED),
+            (Error::Failed, TAG_OPEN_FAILED),
+        ] {
+            assert!(open_error(&error).starts_with(tag), "{error:?}");
+        }
+    }
 }

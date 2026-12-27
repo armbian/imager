@@ -22,6 +22,10 @@ const DEVICE_ERROR_KEYS = {
   '[DEVICE_SYSTEM_BLOCKED]': 'error.deviceSystemBlocked',
   // Twin of TAG_FLASH_BUSY in src-tauri/src/utils/errors.rs: the previous flash still holds the device
   '[FLASH_BUSY]': 'error.flashBusy',
+  // Twins of the TAG_* consts in src-tauri/src/flash/linux/writer.rs: the password is asked when the device is opened
+  '[AUTH_CANCELLED]': 'error.authCancelled',
+  '[AUTH_FAILED]': 'error.authFailed',
+  '[DEVICE_OPEN_FAILED]': 'error.flashFailed',
 } as const;
 
 /** Twins of TAG_SHA_MISMATCH (download.rs), TAG_VERIFY_* (flash/verify.rs), TAG_DECOMPRESS_FAILED (decompress.rs), TAG_CANCELLED and TAG_IMAGE_INVALID (utils/errors.rs) */
@@ -77,7 +81,7 @@ export function isShaUnavailableError(error: string): boolean {
   return error.includes('[SHA_UNAVAILABLE]');
 }
 
-/** True when the backend refused the target device before writing ([DEVICE_*] tags, [FLASH_BUSY]) */
+/** True when nothing was written because of the device or its permission, so the image is not at fault */
 export function isDeviceRefusalError(error: string): boolean {
   return DEVICE_TOO_SMALL_PATTERN.test(error) || findTaggedKey(error, DEVICE_ERROR_KEYS) !== undefined;
 }
