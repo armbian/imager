@@ -61,13 +61,14 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
-    # flate2 (gzip images) and nusb (QDL transport) sit on write paths: single PRs, tested on hardware
+    # flate2 (gzip images), nusb (QDL transport) and udisks2 (Linux) sit on write paths: single PRs, tested first
     groups:
       rust-minor-patch:
         patterns: ["*"]
         exclude-patterns:
           - "flate2"
           - "nusb"
+          - "udisks2"
         update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "tauri"
@@ -76,8 +77,6 @@ updates:
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "tauri-plugin-*"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      # zbus is pinned and moves only together with a udisks2 major
-      - dependency-name: "zbus"
       - dependency-name: "udisks2"
         update-types: ["version-update:semver-major"]
       # src-tauri/src/qdl/link.rs depends on how this version reacts to errors: read the source before updating
