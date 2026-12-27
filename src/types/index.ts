@@ -346,6 +346,15 @@ export type LeaveGuard = () => Promise<boolean>;
 
 export type HeroId = 'general' | 'writing' | 'downloads' | 'profiles' | 'profilesEmpty';
 
+/** What one write works on, fixed when the user confirms it */
+export interface FlashJob {
+  board: BoardInfo;
+  image: ImageInfo;
+  device: BlockDevice;
+  /** Opt-in first-boot profile; null when none is selected */
+  autoconfig: AutoconfigConfig | null;
+}
+
 /** How a settled flash screen leaves: Back on error, Flash another on done */
 export type FlashExit = () => void | Promise<void>;
 

@@ -4,7 +4,7 @@
 import { useState, useEffect, useEffectEvent } from 'react';
 import { Usb, Disc, FileImage, ShieldOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { BoardInfo, ImageInfo, BlockDevice, AutoconfigConfig, FlashExit } from '../../types';
+import type { FlashExit, FlashJob } from '../../types';
 import { isEdlImage } from '../../types';
 import { getMonoLogo } from '../../config/mono-logos';
 import { distroBlock } from '../../utils/distroTheme';
@@ -19,12 +19,7 @@ import { FlashPhaseDots } from './FlashPhaseDots';
 import { FlashCancelled } from './FlashCancelled';
 import { ErrorDisplay, MarqueeText, ConfirmationDialog, BoardImage, DeviceIcon } from '../shared';
 
-interface FlashProgressProps {
-  board: BoardInfo;
-  image: ImageInfo;
-  device: BlockDevice;
-  /** Opt-in autoconfig profile config to write on first boot; null when none selected. */
-  autoconfig?: AutoconfigConfig | null;
+interface FlashProgressProps extends FlashJob {
   onComplete: () => void;
   onBack: () => void;
   onSettledChange?: (exit: FlashExit | null) => void;

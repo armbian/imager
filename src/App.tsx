@@ -7,7 +7,7 @@ import { Header, HomePage, WelcomePage } from './components/layout';
 import { ArmbianBoardModal } from './components/modals';
 import { FlashProgress } from './components/flash';
 import { CacheManagerModal, SettingsPage } from './components/settings';
-import { selectCustomImage, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage, checkNeedsDecompression, decompressCustomImage } from './hooks/useTauri';
+import { selectCustomImage, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage, checkNeedsDecompression, decompressCustomImage, deleteDecompressedCustomImage } from './hooks/useTauri';
 import { useDeviceMonitor } from './hooks/useDeviceMonitor';
 import { useConnectivity } from './hooks/useConnectivity';
 import { ToastProvider, useToasts } from './hooks/useToasts';
@@ -20,7 +20,7 @@ import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
 import { imageErrorKey } from './utils/errorUtils';
 import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
-import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, LeaveGuard, SettingsView } from './types';
+import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, FlashJob, LeaveGuard, SettingsView } from './types';
 import './styles/index.css';
 
 /** Board and write path of a local file, the same for a picked and a cached one. */
@@ -61,7 +61,10 @@ function App() {
 /** Main application content, must be inside ToastProvider to use useToasts() */
 function AppContent() {
   const { t } = useTranslation();
-  const [isFlashing, setIsFlashing] = useState(false);
+  // The write owns its choices: nothing that changes the selection can touch a running one
+  const [flashJob, setFlashJob] = useState<FlashJob | null>(null);
+  const isFlashing = flashJob !== null;
+  const flashRunsRef = useRef({ active: false, count: 0 });
   const [settledFlashExit, setSettledFlashExit] = useState<FlashExit | null>(null);
   const [selectionEpoch, setSelectionEpoch] = useState(0);
   // null until the stored preference is read, so neither page flashes at startup
@@ -76,7 +79,6 @@ function AppContent() {
   const [selectedImage, setSelectedImage] = useState<ImageInfo | null>(null);
   const [selectedDevice, setSelectedDevice] = useState<BlockDevice | null>(null);
   const pendingDeviceRef = useRef<BlockDevice | null>(null);
-  const [confirmedAutoconfig, setConfirmedAutoconfig] = useState<AutoconfigConfig | null>(null);
 
   const { showSuccess, showError } = useToasts();
 
@@ -237,6 +239,12 @@ function AppContent() {
     setSelectedDevice(null);
   }, []);
 
+  /** Call it when a slow choice starts; the answer says whether a write began meanwhile, which makes that choice stale */
+  const watchForFlash = useCallback(() => {
+    const { count } = flashRunsRef.current;
+    return () => flashRunsRef.current.active || flashRunsRef.current.count !== count;
+  }, []);
+
   const resetSelectionsFrom = useCallback((step: SelectionStep) => {
     const steps: SelectionStep[] = ['manufacturer', 'board', 'image', 'device'];
     const stepIndex = steps.indexOf(step);
@@ -305,15 +313,14 @@ function AppContent() {
     }
   }, [handleClearDevice]);
 
-  // Apply a silent ('auto') detection only once past the welcome screen, so it auto-completes
-  // the flow instead of skipping the landing.
+  // A silent ('auto') detection waits for the welcome screen and for a running write, and never replaces a choice
   useEffect(() => {
-    if (!showWelcome && pendingAutoSelect) {
+    if (!showWelcome && !isFlashing && pendingAutoSelect) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- applies the queued detection once the landing is gone
-      autoSelectBoard(pendingAutoSelect);
+      if (!selectedManufacturer) autoSelectBoard(pendingAutoSelect);
       setPendingAutoSelect(null);
     }
-  }, [showWelcome, pendingAutoSelect, autoSelectBoard]);
+  }, [showWelcome, isFlashing, pendingAutoSelect, selectedManufacturer, autoSelectBoard]);
 
   // Read the Armbian host and either show the modal or auto-select, as the detection setting says
   const detectArmbianBoard = useCallback(async (): Promise<ArmbianDetectionOutcome> => {
@@ -413,6 +420,8 @@ function AppContent() {
   useEffect(() => {
     const handler = async (e: Event) => {
       const { path, filename, size, boardSlug, boardName } = (e as CustomEvent).detail;
+      const flashStarted = watchForFlash();
+      const logDropped = () => logInfo('app', `A write started meanwhile, dropping cached image: ${filename}`);
 
       logInfo('app', `Reusing cached image: ${filename}`);
 
@@ -421,13 +430,25 @@ function AppContent() {
       let imagePath = path;
       try {
         // A QDL archive is unpacked by the flash itself.
-        if (target.format !== IMAGE_FORMAT.QDL && await checkNeedsDecompression(path)) {
+        const compressed = target.format !== IMAGE_FORMAT.QDL && await checkNeedsDecompression(path);
+        // Unpacking resets the download state, which a running write uses too
+        if (flashStarted()) return logDropped();
+        if (compressed) {
           logInfo('app', `Cached image needs decompression: ${filename}`);
           imagePath = await decompressCustomImage(path);
         }
       } catch (err) {
         logWarn('app', `Failed to check/decompress cached image: ${err}`);
+        if (flashStarted()) return;
         showError(t(imageErrorKey(err) ?? 'error.imageDecompressFailed'));
+        return;
+      }
+
+      if (flashStarted()) {
+        logDropped();
+        if (imagePath !== path) {
+          await deleteDecompressedCustomImage(imagePath).catch((err) => logWarn('app', `Failed to delete the dropped image: ${err}`));
+        }
         return;
       }
 
@@ -458,7 +479,7 @@ function AppContent() {
 
     window.addEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
     return () => window.removeEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
-  }, [t, showError, resetSelectionsFrom]);
+  }, [t, showError, resetSelectionsFrom, watchForFlash]);
 
   function handleManufacturerSelect(manufacturer: Manufacturer) {
     setSelectedManufacturer(manufacturer);
@@ -485,8 +506,8 @@ function AppContent() {
     if (!selectedBoard || !selectedImage || !selectedDevice || isFlashing) return;
     // A poll can invalidate this pick before React renders the cleared summary.
     if (!consumeDeviceSelection(pendingDeviceRef, selectedDevice)) return;
-    setConfirmedAutoconfig(autoconfig);
-    setIsFlashing(true);
+    flashRunsRef.current = { active: true, count: flashRunsRef.current.count + 1 };
+    setFlashJob({ board: selectedBoard, image: selectedImage, device: selectedDevice, autoconfig });
   }
 
   async function handleCustomImage() {
@@ -502,7 +523,13 @@ function AppContent() {
   }
 
   async function applyCustomImage(result: CustomImageInfo) {
+    const flashStarted = watchForFlash();
     const { board: detectedBoard, ufsBoardSlug, target } = await classifyLocalImage(result.path, result.name);
+
+    if (flashStarted()) {
+      logInfo('app', `A write started meanwhile, dropping custom image: ${result.name}`);
+      return;
+    }
 
     const customImage = buildLocalImage({
       variant: IMAGE_VARIANT.CUSTOM,
@@ -528,15 +555,18 @@ function AppContent() {
     setShowWelcome(false);
   }
 
+  function endFlash() {
+    flashRunsRef.current.active = false;
+    setFlashJob(null);
+  }
+
   function handleComplete() {
-    setIsFlashing(false);
-    setConfirmedAutoconfig(null);
+    endFlash();
     resetSelectionsFrom('manufacturer');
   }
 
   function handleBackFromFlash() {
-    setIsFlashing(false);
-    setConfirmedAutoconfig(null);
+    endFlash();
     handleClearDevice();
   }
 
@@ -613,19 +643,14 @@ function AppContent() {
           isFlashing ? '' : showWelcome ? ' main-content--welcome' : ' main-content--home'
         }`}
       >
-        {!welcomeKnown && !isFlashing ? null : isFlashing ? (
-          selectedBoard && selectedImage && selectedDevice && (
-            <FlashProgress
-              board={selectedBoard}
-              image={selectedImage}
-              device={selectedDevice}
-              autoconfig={confirmedAutoconfig}
-              onComplete={handleComplete}
-              onBack={handleBackFromFlash}
-              onSettledChange={DevScenarios ? handleFlashSettled : undefined}
-            />
-          )
-        ) : showWelcome ? (
+        {flashJob ? (
+          <FlashProgress
+            {...flashJob}
+            onComplete={handleComplete}
+            onBack={handleBackFromFlash}
+            onSettledChange={DevScenarios ? handleFlashSettled : undefined}
+          />
+        ) : !welcomeKnown ? null : showWelcome ? (
           <WelcomePage onStart={() => setShowWelcome(false)} />
         ) : (
           <>
@@ -680,7 +705,7 @@ function AppContent() {
 
       {armbianInfo && (
         <ArmbianBoardModal
-          isOpen={showArmbianModal && !showWelcome}
+          isOpen={showArmbianModal && !showWelcome && !isFlashing}
           onClose={handleArmbianCancel}
           onConfirm={handleArmbianConfirm}
           onDetectionDisabled={handleDetectionDisabled}
