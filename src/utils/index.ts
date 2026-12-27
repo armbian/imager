@@ -123,7 +123,7 @@ export function isCompressedImage(nameOrUrl: string): boolean {
 export function parseArmbianFilename(filename: string): ArmbianFilenameInfo | null {
   const basename = filename.split('/').pop()?.split('\\').pop() ?? filename;
 
-  // Strip compression extensions, then .img
+  // Keep in step with strip_image_extensions in src-tauri/src/utils/format.rs
   let name = basename;
   for (const ext of COMPRESSION_EXTS) {
     if (name.endsWith(ext)) {
@@ -131,9 +131,7 @@ export function parseArmbianFilename(filename: string): ArmbianFilenameInfo | nu
       break;
     }
   }
-  if (name.endsWith('.img')) {
-    name = name.slice(0, -4);
-  }
+  name = name.replace(/\.(img|iso)$/, '');
 
   const parts = name.split('_');
 
