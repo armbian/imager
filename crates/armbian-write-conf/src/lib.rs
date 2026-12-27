@@ -12,10 +12,14 @@ use std::sync::Mutex;
 
 use armbian_ext4fs::{BlockDevice, BLOCK_SIZE};
 
+mod boot;
 mod detect;
 mod entries;
 mod validate;
 
+pub use boot::{
+    boot_partition_has_file, verify_boot_partition_layout, write_file_into_boot_partition,
+};
 pub use detect::Scheme;
 pub use entries::{Entry, EntryKind, WriteEntriesReport};
 
@@ -28,6 +32,8 @@ pub enum WriteConfError {
     UnsupportedImage(String),
     /// No ext4 Linux rootfs partition was found.
     NoExt4Rootfs(String),
+    /// No FAT or ext4 partition besides the rootfs was found.
+    NoBootPartition(String),
     /// The ext4 write layer reported a failure.
     Ext4(String),
     /// Post-write validation failed (checksum/corruption/mismatch).
@@ -42,6 +48,7 @@ impl fmt::Display for WriteConfError {
             WriteConfError::Io(e) => write!(f, "I/O error: {e}"),
             WriteConfError::UnsupportedImage(m) => write!(f, "unsupported image: {m}"),
             WriteConfError::NoExt4Rootfs(m) => write!(f, "no ext4 rootfs: {m}"),
+            WriteConfError::NoBootPartition(m) => write!(f, "no boot partition: {m}"),
             WriteConfError::Ext4(m) => write!(f, "ext4 write error: {m}"),
             WriteConfError::ValidationFailed(m) => write!(f, "validation failed: {m}"),
             WriteConfError::UnsafeTarget(m) => write!(f, "unsafe target: {m}"),

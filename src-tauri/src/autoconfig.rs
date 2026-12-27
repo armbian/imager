@@ -13,9 +13,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use armbian_write_conf::{
-    bare_ext4_has_regular_file, read_bare_ext4_file_capped, read_rootfs_file_capped,
-    rootfs_has_regular_file, verify_image_ext4_layout, write_entries_into_bare_ext4_image,
-    write_entries_into_image, Entry, WriteConfError, WriteEntriesReport,
+    bare_ext4_has_regular_file, boot_partition_has_file, read_bare_ext4_file_capped,
+    read_rootfs_file_capped, rootfs_has_regular_file, verify_boot_partition_layout,
+    verify_image_ext4_layout, write_entries_into_bare_ext4_image, write_entries_into_image,
+    write_file_into_boot_partition, Entry, WriteConfError, WriteEntriesReport,
 };
 use serde::Deserialize;
 
@@ -464,6 +465,16 @@ pub fn render_preset(
     Ok(out)
 }
 
+/// One line, because the first-run wizard reads the preset line by line.
+fn key_file_command(keys: &str, path: &str) -> String {
+    let keys: Vec<String> = keys
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(shell_quote)
+        .collect();
+    format!("(umask 077; printf '%s\\n' {} > {path})\n", keys.join(" "))
+}
+
 /// A profile with its SSH keys fetched and the host region read, ready to render and inject without network access.
 pub struct ResolvedProfile {
     config: AutoconfigConfig,
@@ -508,6 +519,22 @@ impl ResolvedProfile {
 
     fn render(&self) -> Result<String, String> {
         render_preset(&self.config, self.user_keys.is_some(), &self.host)
+    }
+
+    /// The preset for the boot partition: first login sources it as root, so it writes the key files itself.
+    fn render_for_boot_partition(&self) -> Result<String, String> {
+        let mut out = self.render()?;
+        if let Some(keys) = &self.root_keys {
+            out.push_str(&format!(
+                "mkdir -p -m 700 {}\n{}",
+                cfg::ROOT_SSH_DIR,
+                key_file_command(keys, cfg::ROOT_AUTHORIZED_KEYS)
+            ));
+        }
+        if let Some(keys) = &self.user_keys {
+            out.push_str(&key_file_command(keys, cfg::USER_KEYS_FILE));
+        }
+        Ok(out)
     }
 }
 
@@ -811,7 +838,9 @@ fn no_ext4_rootfs(e: &WriteConfError) -> String {
 
 fn injection_error(e: WriteConfError) -> String {
     match e {
-        WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_) => no_ext4_rootfs(&e),
+        WriteConfError::UnsupportedImage(_)
+        | WriteConfError::NoExt4Rootfs(_)
+        | WriteConfError::NoBootPartition(_) => no_ext4_rootfs(&e),
         WriteConfError::UnsafeTarget(_) => format!(
             "{TAG_UNSAFE_TARGET} The image has a link or an unexpected file where the profile writes: {e}"
         ),
@@ -861,9 +890,46 @@ fn inject_with(
 }
 
 /// `image_path` must be a raw, decompressed copy: it is changed in place.
-pub fn inject_into_image(image_path: &Path, profile: &ResolvedProfile) -> Result<(), String> {
-    check_raw_target(image_path, &profile.config, profile.user_name())?;
-    inject_with(image_path, profile, write_entries_into_image)
+fn inject_into_image(
+    image_path: &Path,
+    profile: &ResolvedProfile,
+    destination: Destination,
+) -> Result<(), String> {
+    match destination {
+        Destination::Rootfs => {
+            check_raw_target(image_path, &profile.config, profile.user_name())?;
+            inject_with(image_path, profile, write_entries_into_image)
+        }
+        Destination::BootPartition => inject_into_boot_partition(image_path, profile),
+    }
+}
+
+fn inject_into_boot_partition(image_path: &Path, profile: &ResolvedProfile) -> Result<(), String> {
+    let preset = profile.render_for_boot_partition()?;
+    log_info!(
+        MODULE,
+        "Writing first-boot preset ({} bytes) to the boot partition of {}",
+        preset.len(),
+        image_path.display()
+    );
+    let report = write_file_into_boot_partition(
+        image_path,
+        cfg::BOOT_PRESET_NAME,
+        preset.as_bytes(),
+        cfg::IMAGE_FILE_MODE,
+    )
+    .map_err(|e| {
+        log_error!(MODULE, "Failed to write the preset: {}", e);
+        injection_error(e)
+    })?;
+    log_info!(
+        MODULE,
+        "Preset written ({} scheme, partition at {}, validated: {})",
+        report.scheme,
+        report.partition_offset,
+        report.validated
+    );
+    Ok(())
 }
 
 /// [`inject_into_image`] for a BARE ext4 image (no partition table; e.g. Armbian QDL `disk-sdcard.img.root`).
@@ -913,6 +979,13 @@ impl Drop for WorkingCopy {
     }
 }
 
+/// Where a profile goes: the ext4 rootfs, or the boot partition of an image whose rootfs is btrfs, LUKS or an ISO.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Destination {
+    Rootfs,
+    BootPartition,
+}
+
 /// Whether the image's rootfs carries Armbian's first-login script. Opens `image_path` read-only.
 pub fn has_firstlogin_marker(image_path: &Path) -> Result<bool, WriteConfError> {
     let meta = std::fs::metadata(image_path)?;
@@ -937,9 +1010,38 @@ fn marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
     }
 }
 
-/// Refuse a profile for a custom image whose rootfs has no first-login script, before any copy or write.
-pub fn require_firstlogin_marker(image_path: &Path) -> Result<(), String> {
+/// Images built before armbian/build#11678 ignore a preset on the boot partition, so they are refused.
+fn boot_marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
+    match probe {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(tagged(
+            TAG_FAILED,
+            "This image does not read a first-boot preset from its boot partition, so the selected autoconfig profile cannot be applied",
+        )),
+        Err(
+            e @ (WriteConfError::UnsupportedImage(_)
+            | WriteConfError::NoExt4Rootfs(_)
+            | WriteConfError::NoBootPartition(_)),
+        ) => Err(no_ext4_rootfs(&e)),
+        Err(e) => Err(failed("Failed to read the image for autoconfig", e)),
+    }
+}
+
+/// Refuses an image that would ignore the profile: no first-login script, or no marker on the boot partition.
+pub fn find_destination(image_path: &Path) -> Result<Destination, String> {
     let probe = has_firstlogin_marker(image_path);
+    if let Err(e @ (WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_))) = &probe
+    {
+        let boot = boot_partition_has_file(image_path, cfg::BOOT_PRESET_SUPPORTED);
+        log_info!(
+            MODULE,
+            "No readable ext4 rootfs in {} ({}), boot preset marker: {:?}",
+            image_path.display(),
+            e,
+            boot
+        );
+        return boot_marker_verdict(boot).map(|()| Destination::BootPartition);
+    }
     match &probe {
         Ok(found) => log_info!(
             MODULE,
@@ -954,7 +1056,7 @@ pub fn require_firstlogin_marker(image_path: &Path) -> Result<(), String> {
             e
         ),
     }
-    marker_verdict(probe)
+    marker_verdict(probe).map(|()| Destination::Rootfs)
 }
 
 fn create_private_copy(source: &Path, temp_dir: &Path) -> Result<WorkingCopy, String> {
@@ -1025,6 +1127,13 @@ fn check_raw_target(
     })
 }
 
+fn destination_of(image_path: &Path, require_marker: bool) -> Result<Destination, PrepError> {
+    if !require_marker {
+        return Ok(Destination::Rootfs);
+    }
+    find_destination(image_path).map_err(PrepError::Failed)
+}
+
 fn check_source(
     source: &Path,
     require_marker: bool,
@@ -1032,13 +1141,20 @@ fn check_source(
     state: &FlashState,
 ) -> Result<(), PrepError> {
     cancel_check(state)?;
-    if require_marker {
-        require_firstlogin_marker(source).map_err(PrepError::Failed)?;
-        cancel_check(state)?;
-    }
+    let destination = destination_of(source, require_marker)?;
+    cancel_check(state)?;
     let user_name = validate_profile(config).map_err(PrepError::Failed)?;
-    verify_image_ext4_layout(source).map_err(|e| PrepError::Failed(injection_error(e)))?;
-    check_raw_target(source, config, user_name.as_deref()).map_err(PrepError::Failed)?;
+    let layout_failed = |e| PrepError::Failed(injection_error(e));
+    match destination {
+        Destination::Rootfs => {
+            verify_image_ext4_layout(source).map_err(layout_failed)?;
+            check_raw_target(source, config, user_name.as_deref()).map_err(PrepError::Failed)?;
+        }
+        // The accounts of such a rootfs cannot be read: first login reuses an existing one, whatever its name.
+        Destination::BootPartition => {
+            verify_boot_partition_layout(source).map_err(layout_failed)?
+        }
+    }
     cancel_check(state)
 }
 
@@ -1055,11 +1171,9 @@ fn copy_and_inject(
     drop(stage);
     cancel_check(state)?;
     let _stage = PrepStageGuard::start(state, config::flash::PREP_STAGE_APPLYING_PROFILE);
-    if require_marker {
-        require_firstlogin_marker(copy.path()).map_err(PrepError::Failed)?;
-        cancel_check(state)?;
-    }
-    inject_into_image(copy.path(), profile).map_err(PrepError::Failed)?;
+    let destination = destination_of(copy.path(), require_marker)?;
+    cancel_check(state)?;
+    inject_into_image(copy.path(), profile, destination).map_err(PrepError::Failed)?;
     cancel_check(state)?;
     Ok(copy)
 }
@@ -2400,6 +2514,129 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// An MBR disk with an ext4 boot partition and a larger LUKS rootfs; None without e2fsprogs.
+    fn luks_disk(dir: &Path) -> Option<PathBuf> {
+        const BOOT_BYTES: u64 = 64 << 20;
+        const ROOT_BYTES: u64 = 65 << 20;
+        let mkfs = e2fs_tool("mkfs.ext4")?;
+        let boot = dir.join("boot.img");
+        std::fs::File::create(&boot)
+            .unwrap()
+            .set_len(BOOT_BYTES)
+            .unwrap();
+        assert!(std::process::Command::new(mkfs)
+            .args(["-q", "-F", "-b", "4096"])
+            .arg(&boot)
+            .status()
+            .unwrap()
+            .success());
+        let (path, mut disk) = disk_around(dir, &boot, "luks.img");
+        let root_sector = (disk.len() / 512) as u32;
+        disk[0x1ce + 4] = 0x83;
+        disk[0x1ce + 8..0x1ce + 12].copy_from_slice(&root_sector.to_le_bytes());
+        disk[0x1ce + 12..0x1ce + 16].copy_from_slice(&((ROOT_BYTES / 512) as u32).to_le_bytes());
+        disk.extend_from_slice(b"LUKS\xba\xbe");
+        disk.resize((u64::from(root_sector) * 512 + ROOT_BYTES) as usize, 0);
+        std::fs::write(&path, disk).unwrap();
+        Some(path)
+    }
+
+    #[test]
+    fn an_image_that_ignores_a_boot_preset_is_refused_before_the_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let Some(source) = luks_disk(dir.path()) else {
+            return;
+        };
+        let temp_dir = dir.path().join("work");
+        let profile = ResolvedProfile::new(with_keys("pi"), None, None, host()).unwrap();
+        let result = prepare_tracked(&source, &temp_dir, &profile, true, &FlashState::new());
+        let Err(PrepError::Failed(refused)) = result else {
+            panic!("expected a refusal");
+        };
+        assert!(refused.starts_with("[AUTOCONFIG_FAILED] "), "{refused}");
+        assert!(!temp_dir.exists());
+    }
+
+    #[test]
+    fn a_luks_image_gets_the_preset_and_the_keys_on_its_boot_partition() {
+        let dir = tempfile::tempdir().unwrap();
+        let Some(source) = luks_disk(dir.path()) else {
+            return;
+        };
+        write_file_into_boot_partition(&source, cfg::BOOT_PRESET_SUPPORTED, b"1\n", 0o644).unwrap();
+        let before = std::fs::read(&source).unwrap();
+        let keys = || Some(KEY_LINE.to_string());
+        let profile = ResolvedProfile::new(with_keys("pi"), keys(), keys(), host()).unwrap();
+
+        let copy = prepare_tracked(
+            &source,
+            &dir.path().join("work"),
+            &profile,
+            true,
+            &FlashState::new(),
+        )
+        .unwrap();
+
+        let boot = dir.path().join("written.img");
+        std::fs::write(
+            &boot,
+            &std::fs::read(copy.path()).unwrap()[1 << 20..65 << 20],
+        )
+        .unwrap();
+        let preset = read_bare_ext4_file_capped(&boot, "/armbian-preset.conf", 4096).unwrap();
+        let preset = String::from_utf8(preset).unwrap();
+        assert!(preset.contains("PRESET_USER_NAME=\"pi\"\n"), "{preset}");
+        assert!(!preset.contains(KEYS_URL), "{preset}");
+        assert!(preset.contains(cfg::ROOT_AUTHORIZED_KEYS), "{preset}");
+        assert!(
+            std::fs::read(&source).unwrap() == before,
+            "source untouched"
+        );
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn sourcing_the_boot_preset_writes_the_exact_keys_root_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let keys = "ssh-ed25519 AAAA== it's \"me\" $HOME `id` \\ !x %s\nssh-rsa BBBB= two\n";
+        let some = || Some(keys.to_string());
+        let profile = ResolvedProfile::new(with_keys("pi"), some(), some(), host()).unwrap();
+        let preset = profile.render_for_boot_partition().unwrap();
+        assert!(preset.contains("PRESET_USER_KEY=\"file:///root/.imager-user-authorized-keys\"\n"));
+        let script = dir.path().join("preset");
+        let here = format!(" {}/", dir.path().display());
+        std::fs::write(&script, preset.replace(" /root/", &here)).unwrap();
+        for _ in 0..2 {
+            let run = std::process::Command::new("bash")
+                .args(["-c", ". \"$1\"", "_"])
+                .arg(&script)
+                .output()
+                .unwrap();
+            assert!(run.status.success() && run.stderr.is_empty(), "{run:?}");
+        }
+        for file in [".ssh/authorized_keys", ".imager-user-authorized-keys"] {
+            let path = dir.path().join(file);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), keys);
+            assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        let ssh = dir.path().join(".ssh").metadata().unwrap();
+        assert_eq!(ssh.permissions().mode() & 0o777, 0o700);
+    }
+
+    #[test]
+    fn boot_marker_verdicts_refuse_old_images_and_read_errors() {
+        assert!(boot_marker_verdict(Ok(true)).is_ok());
+        for probe in [
+            Ok(false),
+            Err(WriteConfError::NoBootPartition("x".into())),
+            Err(WriteConfError::Io(std::io::Error::other("boom"))),
+        ] {
+            let refused = boot_marker_verdict(probe).unwrap_err();
+            assert!(refused.starts_with("[AUTOCONFIG_FAILED] "), "{refused}");
+        }
+    }
+
     #[test]
     fn a_directory_is_never_probed_as_an_image() {
         let dir = test_scratch_dir("wc-marker-dir");
@@ -2407,7 +2644,7 @@ pub(crate) mod tests {
             has_firstlogin_marker(&dir),
             Err(WriteConfError::UnsupportedImage(_))
         ));
-        assert!(require_firstlogin_marker(&dir.join("missing.img")).is_err());
+        assert!(find_destination(&dir.join("missing.img")).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

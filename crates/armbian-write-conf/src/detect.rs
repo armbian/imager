@@ -18,6 +18,14 @@ const GPT_SIG: &[u8; 8] = b"EFI PART";
 /// Offset of the ext4 superblock within a partition, and its magic value.
 const EXT4_SB_OFFSET: u64 = 0x438;
 const EXT4_MAGIC: [u8; 2] = [0x53, 0xEF];
+const BTRFS_MAGIC_OFFSET: u64 = 0x10040;
+const BTRFS_MAGIC: &[u8; 8] = b"_BHRfS_M";
+const F2FS_MAGIC_OFFSET: u64 = 0x400;
+const F2FS_MAGIC: [u8; 4] = [0x10, 0x20, 0xF5, 0xF2];
+const LUKS_MAGIC: &[u8; 6] = b"LUKS\xba\xbe";
+/// From the start of the disk, not of a partition.
+const ISO9660_MAGIC_OFFSET: u64 = 0x8001;
+const ISO9660_MAGIC: &[u8; 5] = b"CD001";
 /// Superblock start and the fields the write path depends on.
 const EXT4_SB_START: u64 = 0x400;
 const EXT4_SB_LEN: usize = 0x400;
@@ -177,6 +185,75 @@ fn locate_mbr_rootfs(image_path: &Path, sector_size: u64) -> Result<(u64, u64), 
         .ok_or_else(|| WriteConfError::NoExt4Rootfs("no usable MBR partition found".into()))
 }
 
+/// The rootfs partition window, without the ext4 check.
+pub(crate) fn locate_rootfs(image_path: &Path) -> Result<(u64, u64), WriteConfError> {
+    let (scheme, sector_size) = detect_scheme(image_path)?;
+    match scheme {
+        Scheme::Gpt => locate_gpt_rootfs(image_path, sector_size),
+        Scheme::Mbr => locate_mbr_rootfs(image_path, sector_size),
+    }
+}
+
+/// All used partitions as (offset, len), in partition table order.
+pub(crate) fn partitions(image_path: &Path) -> Result<(Scheme, Vec<(u64, u64)>), WriteConfError> {
+    let (scheme, sector_size) = detect_scheme(image_path)?;
+    let mut f = File::open(image_path)?;
+    let parts = match scheme {
+        Scheme::Gpt => gptman::GPT::read_from(&mut f, sector_size)
+            .map_err(|e| WriteConfError::UnsupportedImage(format!("GPT parse failed: {e}")))?
+            .iter()
+            .filter(|(_, p)| p.is_used())
+            .map(|(_, p)| {
+                (
+                    p.starting_lba * sector_size,
+                    (p.ending_lba - p.starting_lba + 1) * sector_size,
+                )
+            })
+            .collect(),
+        Scheme::Mbr => mbrman::MBR::read_from(&mut f, sector_size as u32)
+            .map_err(|e| WriteConfError::UnsupportedImage(format!("MBR parse failed: {e}")))?
+            .iter()
+            .filter(|(_, p)| p.is_used())
+            .map(|(_, p)| {
+                (
+                    p.starting_lba as u64 * sector_size,
+                    p.sectors as u64 * sector_size,
+                )
+            })
+            .collect(),
+    };
+    Ok((scheme, parts))
+}
+
+/// A positive match only, so a damaged ext4 rootfs is not taken for another filesystem.
+pub(crate) fn is_foreign_rootfs(image_path: &Path, base: u64) -> bool {
+    let holds = |at: u64, magic: &[u8]| {
+        let mut found = vec![0u8; magic.len()];
+        File::open(image_path)
+            .and_then(|mut f| {
+                f.seek(SeekFrom::Start(at))?;
+                f.read_exact(&mut found)
+            })
+            .is_ok_and(|()| found == magic)
+    };
+    holds(base + BTRFS_MAGIC_OFFSET, BTRFS_MAGIC)
+        || holds(base + F2FS_MAGIC_OFFSET, &F2FS_MAGIC)
+        || holds(base, LUKS_MAGIC)
+        || holds(ISO9660_MAGIC_OFFSET, ISO9660_MAGIC)
+}
+
+/// A FAT12/16/32 boot sector at the partition base: 0x55AA and "FAT" in the type field.
+pub(crate) fn is_fat(image_path: &Path, base: u64) -> bool {
+    let mut sector = [0u8; 512];
+    let read = File::open(image_path).and_then(|mut f| {
+        f.seek(SeekFrom::Start(base))?;
+        f.read_exact(&mut sector)
+    });
+    read.is_ok()
+        && sector[510..512] == [0x55, 0xAA]
+        && (&sector[0x36..0x39] == b"FAT" || &sector[0x52..0x55] == b"FAT")
+}
+
 /// Confirm the ext4 superblock magic at the partition base, giving a clearer
 /// message for known non-ext4 filesystems (btrfs, f2fs).
 pub(crate) fn verify_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfError> {
@@ -188,21 +265,19 @@ pub(crate) fn verify_ext4(image_path: &Path, base: u64) -> Result<(), WriteConfE
         return Ok(());
     }
 
-    // btrfs magic "_BHRfS_M" at partition offset 0x10040.
     let mut btrfs = [0u8; 8];
-    if f.seek(SeekFrom::Start(base + 0x10040)).is_ok()
+    if f.seek(SeekFrom::Start(base + BTRFS_MAGIC_OFFSET)).is_ok()
         && f.read_exact(&mut btrfs).is_ok()
-        && &btrfs == b"_BHRfS_M"
+        && &btrfs == BTRFS_MAGIC
     {
         return Err(WriteConfError::NoExt4Rootfs(
             "rootfs is btrfs, not ext4".into(),
         ));
     }
-    // f2fs magic 0xF2F52010 (LE) at partition offset 0x400.
     let mut f2fs = [0u8; 4];
-    if f.seek(SeekFrom::Start(base + 0x400)).is_ok()
+    if f.seek(SeekFrom::Start(base + F2FS_MAGIC_OFFSET)).is_ok()
         && f.read_exact(&mut f2fs).is_ok()
-        && f2fs == [0x10, 0x20, 0xF5, 0xF2]
+        && f2fs == F2FS_MAGIC
     {
         return Err(WriteConfError::NoExt4Rootfs(
             "rootfs is f2fs, not ext4".into(),
