@@ -172,7 +172,7 @@ git tag v2.6.0
 git push origin v2.6.0
 ```
 
-It takes the version from the tag, builds every package, signs the Windows and macOS files, and opens a draft release. The draft is published when the builds are done, so check that the files of every system are there.
+It takes the version from the tag, builds every package, signs the Windows and macOS files, and opens a draft release. The draft is published only when every build is done. If one fails, the release stays a draft.
 
 To try all the builds without publishing anything, run `maintenance-build.yml` by hand from the Actions tab.
 

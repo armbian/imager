@@ -723,6 +723,9 @@ jobs:
       - create-release
       - build-linux
       - build-macos
+      - build-windows-x64
+      - build-windows-arm64
+      - sign-windows
       - regenerate-updater-signatures
     if: |
       always() &&
@@ -838,6 +841,9 @@ jobs:
       - create-release
       - build-linux
       - build-macos
+      - build-windows-x64
+      - build-windows-arm64
+      - sign-windows
       - regenerate-updater-signatures
       - generate-update-manifest
     if: |
