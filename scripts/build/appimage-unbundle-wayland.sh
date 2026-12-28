@@ -75,25 +75,5 @@ for APP in "${APPIMAGES[@]}"; do
     mv -f "$APP.new" "$APP"
     chmod +x "$APP"
 
-    # Repacking invalidates the updater signature Tauri produced during the build,
-    # so mint a fresh one over the new bytes. Without this the in-app updater would
-    # reject every Linux update.
-    if [[ -f "$APP.sig" ]]; then
-        if [[ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
-            echo "ERROR: $APP.sig exists but TAURI_SIGNING_PRIVATE_KEY is unset;" \
-                 "the AppImage would ship with a stale signature." >&2
-            exit 1
-        fi
-        echo "    re-signing $(basename "$APP")"
-        # `tauri build` takes the key inline or as a file path, `signer sign` only inline from this variable.
-        KEY="$TAURI_SIGNING_PRIVATE_KEY"
-        if [[ -f "$KEY" ]]; then
-            KEY="$(<"$KEY")"
-        fi
-        TAURI_SIGNING_PRIVATE_KEY="$KEY" \
-        TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" \
-            npx tauri signer sign "$APP" >/dev/null
-    fi
-
     echo "    done — $(basename "$APP") now defers libwayland to the host"
 done
