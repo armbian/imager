@@ -71,6 +71,7 @@
       "edit": "Redigera profil",
       "chooseAnother": "Välj en annan profil.",
       "passwordsStay": "Lösenorden går att läsa på enheten",
+      "noZsh": "Avbildningen saknar zsh, kortet kommer att använda bash",
       "noChanges": "Inga ändringar"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Ta bort kolonet (:)",
         "realNameDefault": "Om tomt använder kortet {{name}}",
         "fullNameNotSet": "Fullständigt namn inte angivet",
+        "zshMissing": "Avbildningar utan zsh, som Minimal, använder bash.",
         "howYouGetIn": "Hur du loggar in",
         "passwordLoginHint": "Logga in med ditt lösenord",
         "keysFrom": "Nycklar från",

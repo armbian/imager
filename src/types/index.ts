@@ -311,6 +311,12 @@ export interface SshKeyLookup {
 /** Login shell for the first user provisioned via autoconfig */
 export type UserShell = 'bash' | 'zsh';
 
+export interface ImageTraits {
+  /** It never removes the profile from the drive */
+  keepsProfile: boolean;
+  lacksZsh: boolean;
+}
+
 /** Armbian first-boot autoconfig settings; all fields optional, only set/non-empty values
  * are written into the image's /root/.not_logged_in_yet file. */
 export interface AutoconfigConfig {

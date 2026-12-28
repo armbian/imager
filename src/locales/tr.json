@@ -71,6 +71,7 @@
       "edit": "Profili düzenle",
       "chooseAnother": "Başka bir profil seçin.",
       "passwordsStay": "Parolalar sürücüde okunabilir kalır",
+      "noZsh": "Bu imajda zsh yok, kart bash kullanacak",
       "noChanges": "Değişiklik yok"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "İki noktayı (:) kaldırın",
         "realNameDefault": "Boşsa kart {{name}} adını kullanır",
         "fullNameNotSet": "Tam ad ayarlanmadı",
+        "zshMissing": "Minimal gibi zsh içermeyen imajlar bash kullanır.",
         "howYouGetIn": "Nasıl oturum açıyorsunuz",
         "passwordLoginHint": "Parolanızla oturum açın",
         "keysFrom": "Anahtarların kaynağı",

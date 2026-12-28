@@ -71,6 +71,7 @@
       "edit": "Profil bearbeiten",
       "chooseAnother": "Wähle ein anderes Profil.",
       "passwordsStay": "Passwörter bleiben auf dem Laufwerk lesbar",
+      "noZsh": "Dieses Image hat kein zsh, das Board nutzt bash",
       "noChanges": "Keine Änderungen"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Entferne den Doppelpunkt (:)",
         "realNameDefault": "Wenn leer, verwendet das Board {{name}}",
         "fullNameNotSet": "Vollständiger Name nicht festgelegt",
+        "zshMissing": "Images ohne zsh, etwa Minimal, nutzen bash.",
         "howYouGetIn": "Wie du dich anmeldest",
         "passwordLoginHint": "Mit deinem Passwort anmelden",
         "keysFrom": "Schlüssel von",

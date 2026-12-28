@@ -71,6 +71,7 @@
       "edit": "Modifica profilo",
       "chooseAnother": "Scegli un altro profilo.",
       "passwordsStay": "Le password restano leggibili sull'unità",
+      "noZsh": "Questa immagine non ha zsh, la scheda userà bash",
       "noChanges": "Nessuna modifica"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Rimuovi i due punti (:)",
         "realNameDefault": "Se vuoto, la scheda usa {{name}}",
         "fullNameNotSet": "Nome completo non impostato",
+        "zshMissing": "Le immagini senza zsh, come quelle minimali, usano bash.",
         "howYouGetIn": "Come accedi",
         "passwordLoginHint": "Accedi con la tua password",
         "keysFrom": "Chiavi da",

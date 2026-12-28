@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
-import type { AutoconfigConfig, AutoconfigProfile, ProfileBoard, UserShell } from '../types';
+import type { AutoconfigConfig, AutoconfigProfile, ImageTraits, ProfileBoard, UserShell } from '../types';
 import type { Translate } from '../types/i18n';
 import { isHttpUrl, trimmedOrUndefined, type StaticIpErrors } from '../utils';
 import { AUTOCONFIG, UI } from './constants';
@@ -76,6 +76,10 @@ export function userNameIssue(name: string): UserNameIssue | null {
 /** i18n key of what is wrong with the full name, or null; ':' would break the passwd entry */
 export const realNameIssue = (realName: string): string | null =>
   realName.includes(':') ? 'settings.autoconfig.editor.realNameColon' : null;
+
+/** i18n key of what to know about the chosen shell, or null: Armbian leaves zsh out of its Minimal images */
+export const shellNote = (shell: UserShell | ''): string | null =>
+  shell === 'zsh' ? 'settings.autoconfig.editor.zshMissing' : null;
 
 /** The full name written when none is typed: the account with its first letter uppercased */
 export function defaultRealName(name: string): string {
@@ -499,12 +503,13 @@ export function profileValues(profile: AutoconfigProfile, t: Translate): Profile
   return values;
 }
 
-export type ProfileWarning = 'notReady' | 'passwordsStay';
+export type ProfileWarning = 'notReady' | 'passwordsStay' | 'noZsh';
 
-/** The one thing to know before writing this profile; `keepsProfile`: the image never removes it from the drive */
-export function profileWarning(profile: AutoconfigProfile, keepsProfile: boolean): ProfileWarning | null {
+/** The one thing to know before writing this profile, the most serious first */
+export function profileWarning(profile: AutoconfigProfile, image: ImageTraits): ProfileWarning | null {
   if (profileNeedsFix(profile) !== null) return 'notReady';
-  return keepsProfile && hasSecrets(profile.config) ? 'passwordsStay' : null;
+  if (image.keepsProfile && hasSecrets(profile.config)) return 'passwordsStay';
+  return image.lacksZsh && profile.config.userShell === 'zsh' ? 'noZsh' : null;
 }
 
 export function profileScopeLabel(boards: readonly ProfileBoard[], t: Translate): string {

@@ -10,7 +10,7 @@ import { PROFILE_VALUE_ART } from '../../config/heroArt';
 import { profileNeedsFix, profileValues, profileWarning } from '../../config/profileEditorModel';
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover';
 import { useListboxKeys } from '../../hooks/useListboxKeys';
-import type { AutoconfigProfile } from '../../types';
+import type { AutoconfigProfile, ImageTraits } from '../../types';
 import { MarqueeText } from '../shared';
 
 const { VISIBLE_ROWS } = UI.PROFILE_PICKER;
@@ -19,8 +19,7 @@ interface ProfilePickerProps {
   open: boolean;
   profiles: readonly AutoconfigProfile[];
   selectedId: string;
-  /** The image never removes the profile from the drive */
-  keepsProfile: boolean;
+  imageTraits: ImageTraits;
   /** The row the drawer comes out of */
   anchorRef: RefObject<HTMLButtonElement | null>;
   onSelect: (id: string) => void;
@@ -41,7 +40,7 @@ interface DrawerProps extends Omit<ProfilePickerProps, 'open'> {
   onClosed: () => void;
 }
 
-function Drawer({ profiles, selectedId, keepsProfile, anchorRef, onSelect, onNewProfile, onEdit, onClose, closing, onClosed }: DrawerProps) {
+function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewProfile, onEdit, onClose, closing, onClosed }: DrawerProps) {
   const { t } = useTranslation();
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
@@ -170,9 +169,9 @@ function Drawer({ profiles, selectedId, keepsProfile, anchorRef, onSelect, onNew
             const facts = profileValues(profile, t);
             const icons = [...new Set(facts.map((fact) => fact.icon))];
             const isSelected = profile.id === selectedId;
-            const warning = profileWarning(profile, keepsProfile);
+            const warning = profileWarning(profile, imageTraits);
             const notReady = warning === 'notReady';
-            const staysOnDrive = warning === 'passwordsStay';
+            const caution = warning && !notReady ? t(`flash.profile.${warning}`) : undefined;
             const values = notReady ? t('flash.profile.notReady') : facts.map((fact) => fact.text).join(UI.LIST_SEPARATOR) || t('flash.profile.noChanges');
             return (
               <div key={profile.id} {...cell(index, isSelected ? ' is-sel' : '')}>
@@ -182,7 +181,7 @@ function Drawer({ profiles, selectedId, keepsProfile, anchorRef, onSelect, onNew
                   aria-selected={isSelected}
                   aria-keyshortcuts="ArrowRight"
                   className="profile-picker__option"
-                  title={staysOnDrive ? t('flash.profile.passwordsStay') : undefined}
+                  title={caution}
                   onClick={() => pick(index)}
                 >
                   <span className="profile-picker__art" style={{ '--of': icons.length } as CSSProperties} aria-hidden="true">
@@ -196,14 +195,14 @@ function Drawer({ profiles, selectedId, keepsProfile, anchorRef, onSelect, onNew
                   </span>
                   <span className="profile-picker__text">
                     <MarqueeText text={profile.name} className="profile-picker__name" />
-                    <span className={`profile-picker__values${notReady ? ' is-warn' : ''}`} title={staysOnDrive ? undefined : values}>
+                    <span className={`profile-picker__values${notReady ? ' is-warn' : ''}`} title={caution ? undefined : values}>
                       {values}
                     </span>
                   </span>
-                  {staysOnDrive && (
+                  {caution && (
                     <span className="profile-picker__sign">
                       <TriangleAlert size={15} aria-hidden="true" />
-                      <span className="visually-hidden">{t('flash.profile.passwordsStay')}</span>
+                      <span className="visually-hidden">{caution}</span>
                     </span>
                   )}
                 </div>

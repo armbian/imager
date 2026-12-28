@@ -71,6 +71,7 @@
       "edit": "프로필 편집",
       "chooseAnother": "다른 프로필을 선택하세요.",
       "passwordsStay": "드라이브에 비밀번호가 읽을 수 있게 남습니다",
+      "noZsh": "이 이미지에는 zsh가 없어 보드는 bash를 사용합니다",
       "noChanges": "변경 사항 없음"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "콜론(:)을 제거하세요",
         "realNameDefault": "비워 두면 보드가 {{name}}을(를) 사용합니다",
         "fullNameNotSet": "전체 이름 설정 안 됨",
+        "zshMissing": "미니멀처럼 zsh가 없는 이미지는 bash를 사용합니다.",
         "howYouGetIn": "로그인 방법",
         "passwordLoginHint": "비밀번호로 로그인합니다",
         "keysFrom": "키를 가져올 곳",

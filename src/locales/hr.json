@@ -71,6 +71,7 @@
       "edit": "Uredi profil",
       "chooseAnother": "Odaberite drugi profil.",
       "passwordsStay": "Lozinke ostaju čitljive na disku",
+      "noZsh": "Ova slika nema zsh, ploča će koristiti bash",
       "noChanges": "Bez promjena"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Uklonite dvotočku (:)",
         "realNameDefault": "Ako je prazno, ploča koristi {{name}}",
         "fullNameNotSet": "Puno ime nije postavljeno",
+        "zshMissing": "Slike bez zsh, poput Minimalno, koriste bash.",
         "howYouGetIn": "Kako se prijavljujete",
         "passwordLoginHint": "Prijava lozinkom",
         "keysFrom": "Ključevi s",

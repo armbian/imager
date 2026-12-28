@@ -270,11 +270,19 @@ test('the password warning needs a live image and a profile with something to hi
   strictEqual(hasSecrets({ userName: 'mario', timezone: 'Europe/Rome' }), false);
 });
 
-test('a profile that is not ready says so before anything about its passwords', () => {
-  const broken = profile({ applyNetwork: true, wifiEnabled: true, wifiSsid: '', wifiKey: 'secret-key' });
-  strictEqual(profileWarning(broken, true), 'notReady');
-  strictEqual(profileWarning(profile({ rootPassword: 'secret' }), true), 'passwordsStay');
-  strictEqual(profileWarning(profile({ rootPassword: 'secret' }), false), null);
+test('a profile gives one warning, the most serious first', () => {
+  const broken = { applyNetwork: true, wifiEnabled: true, wifiSsid: '', wifiKey: 'secret-key' };
+  const user = { userName: 'mario', userPassword: 'secret' };
+  for (const [name, config, keepsProfile, lacksZsh, want] of [
+    ['not ready wins over all', { ...broken, ...user, userShell: 'zsh' }, true, true, 'notReady'],
+    ['passwords win over the shell', { ...user, userShell: 'zsh' }, true, true, 'passwordsStay'],
+    ['zsh on an image without it', { ...user, userShell: 'zsh' }, false, true, 'noZsh'],
+    ['zsh on an image that has it', { ...user, userShell: 'zsh' }, false, false, null],
+    ['bash on an image without zsh', { ...user, userShell: 'bash' }, false, true, null],
+    ['no shell chosen', user, false, true, null],
+  ] satisfies [string, AutoconfigConfig, boolean, boolean, string | null][]) {
+    strictEqual(profileWarning(profile(config), { keepsProfile, lacksZsh }), want, name);
+  }
 });
 
 test('the values of a profile name everything it sets, and the network without its kind', () => {

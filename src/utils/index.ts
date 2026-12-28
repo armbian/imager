@@ -4,7 +4,8 @@
 import { COLORS, UI, SLUGS, SUPPORT_TIER, SUPPORT_TIER_ORDER, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, PLATFORM, PLATFORM_UA, BYTES_PER_KB, ZERO_BYTES_LABEL } from '../config';
 import { getImageVariantLabel, getOsInfo } from '../config/os-info';
 import { getVariantBadge, getKernelType, KERNEL_BADGES } from '../config/badges';
-import { IMAGE_STABILITY, type ImageInfo, type BoardInfo, type Manufacturer } from '../types';
+import { MINIMAL_VARIANT, keepsProfileOnDrive } from '../config/imageFilters';
+import { IMAGE_STABILITY, type ImageInfo, type ImageTraits, type BoardInfo, type Manufacturer } from '../types';
 import type { Translate } from '../types/i18n';
 
 // Re-export color helpers from the dedicated color module
@@ -392,6 +393,18 @@ export function formatImageIdentity(
     meta: meta || null,
   };
 }
+
+/** True when the board will use bash whatever the profile asks. A local image is known by its file name only. */
+export function lacksZsh(image: Pick<ImageInfo, 'is_custom' | 'distro_release' | 'image_variant'>): boolean {
+  // The name of an archive for a Qualcomm board keeps its .tar in the last field.
+  const variant = image.is_custom ? parseArmbianFilename(image.distro_release)?.desktop?.replace(/\.tar$/, '') : image.image_variant;
+  return variant?.toLowerCase() === MINIMAL_VARIANT;
+}
+
+export const imageTraits = (image: ImageInfo | null): ImageTraits => ({
+  keepsProfile: !!image && keepsProfileOnDrive(image),
+  lacksZsh: !!image && lacksZsh(image),
+});
 
 /** Kernel branch label plus version, e.g. "Current 6.12.35"; null when the image carries neither. */
 export function formatKernelLabel(image: ImageInfo): string | null {

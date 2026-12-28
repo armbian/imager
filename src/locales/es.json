@@ -71,6 +71,7 @@
       "edit": "Editar perfil",
       "chooseAnother": "Elige otro perfil.",
       "passwordsStay": "Las contraseñas quedan legibles en la unidad",
+      "noZsh": "Esta imagen no tiene zsh, la placa usará bash",
       "noChanges": "Sin cambios"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Quita los dos puntos (:)",
         "realNameDefault": "Si se deja vacío, la placa usa {{name}}",
         "fullNameNotSet": "Nombre completo sin definir",
+        "zshMissing": "Las imágenes sin zsh, como las Mínimas, usan bash.",
         "howYouGetIn": "Cómo inicias sesión",
         "passwordLoginHint": "Inicia sesión con tu contraseña",
         "keysFrom": "Claves de",

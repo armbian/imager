@@ -71,6 +71,7 @@
       "edit": "Modifier le profil",
       "chooseAnother": "Choisissez un autre profil.",
       "passwordsStay": "Les mots de passe restent lisibles sur le disque",
+      "noZsh": "Cette image n'a pas zsh, la carte utilisera bash",
       "noChanges": "Aucune modification"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Supprimez les deux-points (:)",
         "realNameDefault": "Si vide, la carte utilise {{name}}",
         "fullNameNotSet": "Nom complet non défini",
+        "zshMissing": "Les images sans zsh, comme les Minimales, utilisent bash.",
         "howYouGetIn": "Comment vous vous connectez",
         "passwordLoginHint": "Connexion avec votre mot de passe",
         "keysFrom": "Clés depuis",

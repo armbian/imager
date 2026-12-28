@@ -15,6 +15,9 @@ export const isTrunkImage = (image: ImageInfo): boolean => image.release.toLower
 export const keepsProfileOnDrive = (image: Pick<ImageInfo, 'format' | 'keeps_profile'>): boolean =>
   image.keeps_profile ?? image.format === IMAGE_FORMAT.ISO;
 
+/** Armbian's own name for its smallest images, the only ones without zsh */
+export const MINIMAL_VARIANT = 'minimal';
+
 /** Predicates shared by availability checks and filtering. Consumers pick the subset they need. */
 export const IMAGE_FILTER_PREDICATES: Record<string, (img: ImageInfo) => boolean> = {
   recommended: (img) => img.promoted === true,

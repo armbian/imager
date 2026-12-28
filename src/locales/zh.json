@@ -71,6 +71,7 @@
       "edit": "编辑配置文件",
       "chooseAnother": "请选择其他配置文件。",
       "passwordsStay": "密码在此磁盘上仍可读取",
+      "noZsh": "此镜像不含 zsh，开发板将使用 bash",
       "noChanges": "无更改"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "请删除冒号（:）",
         "realNameDefault": "留空时，开发板会使用 {{name}}",
         "fullNameNotSet": "未设置全名",
+        "zshMissing": "不含 zsh 的镜像（如精简版）使用 bash。",
         "howYouGetIn": "登录方式",
         "passwordLoginHint": "使用密码登录",
         "keysFrom": "密钥来源",

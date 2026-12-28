@@ -4,7 +4,7 @@
 import { useTranslation } from 'react-i18next';
 import { IdCard, Monitor, Terminal, User } from 'lucide-react';
 import { AUTOCONFIG_PLACEHOLDERS, USER_SHELLS } from '../../config/autoconfig';
-import { realNameIssue, realNamePlaceholder, userNameIssue, type UserMode } from '../../config/profileEditorModel';
+import { realNameIssue, realNamePlaceholder, shellNote, userNameIssue, type UserMode } from '../../config/profileEditorModel';
 import type { ProfileWizardState } from '../../hooks/useProfileWizard';
 import type { UserShell } from '../../types';
 import { SegmentedControl, SelectMenu } from '../settings/controls';
@@ -18,6 +18,7 @@ export function WizardUserStep({ wizard, uid }: { wizard: ProfileWizardState; ui
   const user = model.user;
   const named = !!user.name.trim();
   const nameIssue = userNameIssue(user.name);
+  const shellHint = shellNote(user.shell);
   const realNameError = realNameIssue(user.realName);
   const passwordMissing = attempted && !user.password;
 
@@ -76,7 +77,7 @@ export function WizardUserStep({ wizard, uid }: { wizard: ProfileWizardState; ui
                   onChange={(realName) => patch('user', { realName })}
                 />
               </WizardField>
-              <WizardField label={t('settings.autoconfig.userShell')}>
+              <WizardField label={t('settings.autoconfig.userShell')} hint={shellHint ? <FieldHint>{t(shellHint)}</FieldHint> : undefined}>
                 <SelectMenu<UserShell | ''>
                   value={user.shell}
                   options={[
