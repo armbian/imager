@@ -3,13 +3,13 @@ name: "Maintenance: PR check"
 on:
   pull_request:
     branches: [main]
-  # On main everything runs, and saves the caches pull requests start from.
+  # On main the jobs also save the caches pull requests start from.
   push:
     branches: [main]
     paths-ignore: ["**.md", "LICENSE", ".github/images/**"]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -39,9 +39,10 @@ jobs:
       audit: ${{ steps.changes.outputs.audit }}
     steps:
       # A pull request is checked out already merged into main: its first parent is main.
+      # A push may bring many commits, so main needs its whole history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
 
       # Read now, not from the event: "Re-run all jobs" sees a label added later.
       - name: Is a package wanted?
@@ -57,9 +58,9 @@ jobs:
       - name: Choose the checks
         id: changes
         env:
-          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
           PACKAGES_WANTED: ${{ steps.label.outputs.wanted }}
-        run: node .github/scripts/changes.mjs ${BASE:+"$BASE"}
+        run: node .github/scripts/changes.mjs "$BASE"
 
   rules:
     name: Project rules

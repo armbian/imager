@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
-import { checksFor } from '../changes.mjs';
+import { changedFiles, checksFor } from '../changes.mjs';
 
 const CASES = [
   ['a guide needs no check', ['README.md', 'DEVELOPMENT.md'], ''],
@@ -27,3 +31,25 @@ for (const [name, files, expected] of CASES) {
     assert.equal(needed.join(' '), expected);
   });
 }
+
+test('a push of many commits counts all of them, and a base that is gone counts as everything', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'changes-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: folder, encoding: 'utf8' }).trim();
+  const commit = (file) => {
+    writeFileSync(path.join(folder, file), file);
+    git('add', '.');
+    git('commit', '-qm', file);
+    return git('rev-parse', 'HEAD');
+  };
+  try {
+    git('init', '-q');
+    const before = commit('first');
+    commit('second');
+    commit('third');
+    assert.deepEqual(changedFiles(before, folder), ['second', 'third']);
+    assert.deepEqual(changedFiles('0'.repeat(40), folder), ['everything']);
+    assert.deepEqual(changedFiles('', folder), ['everything']);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
