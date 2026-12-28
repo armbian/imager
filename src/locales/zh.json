@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "开机时按住 EDL 按钮，然后接入 USB 数据线。",
     "qdlDriverTitle": "Windows 需要为此开发板安装 Qualcomm 驱动程序",
     "qdlDriverHint": "请安装 Qualcomm USB 驱动程序。如果之后仍看到此消息，请再次运行安装程序。",
-    "qdlDriverGet": "获取驱动程序"
+    "qdlDriverGet": "获取驱动程序",
+    "edlAccessTitle": "Linux 需要你授权才能使用此开发板",
+    "edlAccessHint": "系统只会要求你输入一次密码。之后无需密码即可使用此开发板。",
+    "edlAccessAllow": "允许访问",
+    "edlAccessAsking": "正在等待输入密码...",
+    "edlStuckTitle": "Linux 仍在阻止访问此开发板",
+    "edlStuckHint": "请拔下开发板后重新连接。如果仍然无效，请手动设置访问权限。",
+    "edlStuckSteps": "查看步骤"
   },
   "header": {
     "stepManufacturer": "制造商",
@@ -180,7 +187,7 @@
     "writeFailed": "在 {{offset}} 处写入设备失败。设备可能容量不足、已损坏，或读卡器已断开。请尝试更换卡、读卡器或接口。",
     "qdlDisconnected": "烧录过程中设备断开连接。请在 EDL 模式下重新连接后再次选择。",
     "qdlCancelled": "烧录已取消。",
-    "qdlPermissionDenied": "USB 访问被拒绝。在 Linux 上，请安装 udev 规则：echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "应用没有使用此开发板的权限。如果其他程序正在使用它，请关闭该程序。然后返回并重新选择开发板。",
     "qdlConnectionFailed": "无法连接到 EDL 设备。请确认设备已进入 EDL 模式并通过 USB 连接，然后再次选择。",
     "qdlDriverMissing": "Windows 需要为此开发板安装 Qualcomm USB 驱动程序。请安装后重新选择开发板。",
     "autoconfigFailed": "无法将配置文件添加到此镜像。未写入任何内容。请不使用配置文件烧录，或选择其他镜像。",

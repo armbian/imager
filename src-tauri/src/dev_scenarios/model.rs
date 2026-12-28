@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::commands::system::ArmbianReleaseInfo;
 use crate::config::dev;
 use crate::config::devices::BUS_TYPES;
+use crate::qdl::EdlObstacle;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
@@ -45,7 +46,7 @@ pub struct FakeEdlDevice {
     pub id: String,
     pub serial: String,
     pub description: String,
-    pub needs_driver: bool,
+    pub obstacle: Option<EdlObstacle>,
     pub appear_after_ms: Option<u64>,
     pub disappear_after_ms: Option<u64>,
 }

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 //! Platform-specific image flashing: privilege escalation + raw device writing.
-//! macOS uses authopen (Touch ID), Linux uses pkexec, Windows needs Administrator.
+//! macOS uses authopen (Touch ID), Linux asks through UDisks2, Windows needs Administrator.
 
 pub(crate) mod verify;
 
@@ -260,8 +260,7 @@ pub use linux::request_authorization;
 #[cfg(target_os = "macos")]
 pub use macos::request_authorization;
 
-/// Request authorization before flashing: Touch ID on macOS, pkexec re-launch
-/// on Linux when not root, no-op on Windows.
+/// Nothing to ask here: Windows asked for Administrator when the app started.
 #[cfg(target_os = "windows")]
 pub fn request_authorization(target: &FlashTarget) -> Result<bool, String> {
     reject_simulated(target.path())?;

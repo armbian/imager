@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Håll EDL-knappen intryckt vid start och anslut sedan USB-kabeln.",
     "qdlDriverTitle": "Windows behöver Qualcomms drivrutin för det här kortet",
     "qdlDriverHint": "Installera Qualcomms USB-drivrutin. Om du fortfarande ser det här meddelandet efteråt, kör installationsprogrammet igen.",
-    "qdlDriverGet": "Hämta drivrutinen"
+    "qdlDriverGet": "Hämta drivrutinen",
+    "edlAccessTitle": "Linux behöver ditt godkännande för det här kortet",
+    "edlAccessHint": "Du får ange ditt lösenord en gång. Sedan fungerar kortet utan det.",
+    "edlAccessAllow": "Tillåt åtkomst",
+    "edlAccessAsking": "Väntar på lösenordet...",
+    "edlStuckTitle": "Linux blockerar fortfarande kortet",
+    "edlStuckHint": "Koppla ur det och anslut det igen. Om det inte hjälper, ställ in åtkomsten för hand.",
+    "edlStuckSteps": "Visa stegen"
   },
   "header": {
     "stepManufacturer": "Tillverkare",
@@ -180,7 +187,7 @@
     "writeFailed": "Skrivningen till enheten misslyckades vid {{offset}}. Enheten kan vara för liten, trasig eller så kopplades läsaren bort. Prova ett annat kort, en annan läsare eller port.",
     "qdlDisconnected": "Enheten kopplades bort under flashningen. Anslut den igen i EDL-läge och välj den på nytt.",
     "qdlCancelled": "Flashningen avbröts.",
-    "qdlPermissionDenied": "USB-åtkomst nekad. På Linux, installera udev-regler: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "Appen får inte använda det här kortet. Om ett annat program använder det, stäng det programmet. Gå sedan tillbaka och välj kortet igen.",
     "qdlConnectionFailed": "Det gick inte att ansluta till EDL-enheten. Kontrollera att den är i EDL-läge och ansluten via USB, och välj den sedan på nytt.",
     "qdlDriverMissing": "Windows behöver Qualcomms USB-drivrutin för det här kortet. Installera den och välj sedan kortet på nytt.",
     "autoconfigFailed": "Profilen kunde inte läggas till i avbildningen. Inget skrevs. Flasha utan profil eller välj en annan avbildning.",

@@ -4,6 +4,7 @@
 use super::*;
 use crate::dev_scenarios::model::Scenario;
 use crate::devices::target::TAG_NOT_FOUND;
+use crate::qdl::{EdlObstacle, TAG_QDL_DRIVER_MISSING, TAG_QDL_PERMISSION_DENIED};
 use std::collections::BTreeSet;
 
 pub fn view(scenario: Scenario, elapsed_ms: u64) -> View {
@@ -256,22 +257,28 @@ fn edl_routing_blocks_real_boards_while_faked() {
 }
 
 #[test]
-fn a_fake_board_without_its_driver_is_refused_like_a_real_one() {
-    let v = view(
-        Scenario {
-            edl_devices: vec![FakeEdlDevice {
-                id: "edl-q6a".to_string(),
-                needs_driver: true,
+fn a_fake_board_with_an_obstacle_is_refused_like_a_real_one() {
+    for (obstacle, tag) in [
+        (EdlObstacle::Driver, TAG_QDL_DRIVER_MISSING),
+        (EdlObstacle::Permission, TAG_QDL_PERMISSION_DENIED),
+        (EdlObstacle::PermissionStuck, TAG_QDL_PERMISSION_DENIED),
+    ] {
+        let v = view(
+            Scenario {
+                edl_devices: vec![FakeEdlDevice {
+                    id: "edl-q6a".to_string(),
+                    obstacle: Some(obstacle),
+                    ..Default::default()
+                }],
                 ..Default::default()
-            }],
-            ..Default::default()
-        },
-        0,
-    );
-    assert!(edl_override(&v).unwrap()[0].needs_driver);
-    assert!(route_edl(&v, "devsim://edl-q6a")
-        .unwrap_err()
-        .starts_with(TAG_QDL_DRIVER_MISSING));
+            },
+            0,
+        );
+        assert_eq!(edl_override(&v).unwrap()[0].obstacle, Some(obstacle));
+        assert!(route_edl(&v, "devsim://edl-q6a")
+            .unwrap_err()
+            .starts_with(tag));
+    }
 }
 
 #[test]

@@ -11,7 +11,7 @@ export function devicesChanged(prev: BlockDevice[] | null, next: BlockDevice[]):
     const previous = prevByPath.get(device.path);
     return !previous || previous.size !== device.size ||
       Boolean(previous.is_read_only) !== Boolean(device.is_read_only) ||
-      Boolean(previous.needs_driver) !== Boolean(device.needs_driver) ||
+      (previous.obstacle ?? null) !== (device.obstacle ?? null) ||
       previous.is_system !== device.is_system;
   });
 }
@@ -25,6 +25,8 @@ export async function getDeviceSelectionError(
   if (!current || current.path !== selected.path) {
     return edl ? 'error.qdlDeviceNotFound' : 'error.deviceNotFound';
   }
+  if (current.obstacle === 'driver') return 'error.qdlDriverMissing';
+  if (current.obstacle) return 'error.qdlPermissionDenied';
   if (current.size !== selected.size) return 'error.deviceChanged';
   if (current.is_read_only) return 'error.deviceReadOnly';
   if (current.is_system && !(await getAllowSystemDevices().catch(() => false))) {
@@ -62,7 +64,7 @@ export function qdlToBlockDevice(qdl: QdlDevice): BlockDevice {
     is_system: false,
     bus_type: 'USB',
     is_read_only: false,
-    needs_driver: qdl.needs_driver,
+    obstacle: qdl.obstacle,
   };
 }
 

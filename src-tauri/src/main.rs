@@ -199,6 +199,7 @@ fn main() {
             commands::progress::get_download_progress,
             commands::progress::get_flash_progress,
             commands::qdl_operations::get_qdl_devices,
+            commands::qdl_operations::allow_edl_access,
             commands::qdl_operations::flash_qdl_image,
             commands::qdl_operations::flash_qdl_ufs_image,
             commands::custom_image::select_custom_image,

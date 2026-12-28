@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "EDLボタンを押しながら電源を入れ、USBケーブルを接続してください。",
     "qdlDriverTitle": "このボードには、WindowsにQualcommのドライバーが必要です",
     "qdlDriverHint": "QualcommのUSBドライバーをインストールしてください。その後もこのメッセージが表示される場合は、インストーラーをもう一度実行してください。",
-    "qdlDriverGet": "ドライバーを入手"
+    "qdlDriverGet": "ドライバーを入手",
+    "edlAccessTitle": "このボードを使うには、Linuxで許可が必要です",
+    "edlAccessHint": "パスワードの入力を一度だけ求められます。以降はパスワードなしでボードを使えます。",
+    "edlAccessAllow": "アクセスを許可",
+    "edlAccessAsking": "パスワードの入力待ち...",
+    "edlStuckTitle": "Linuxがまだこのボードをブロックしています",
+    "edlStuckHint": "ボードを抜いて、接続し直してください。それでも解決しない場合は、手動でアクセスを設定してください。",
+    "edlStuckSteps": "手順を表示"
   },
   "header": {
     "stepManufacturer": "メーカー",
@@ -180,7 +187,7 @@
     "writeFailed": "{{offset}} の位置でデバイスへの書き込みに失敗しました。デバイスの容量不足や故障、またはリーダーの切断が原因の可能性があります。別のカード・リーダー・ポートをお試しください。",
     "qdlDisconnected": "書き込み中にデバイスが切断されました。EDLモードで接続し直してから、もう一度選択してください。",
     "qdlCancelled": "書き込みをキャンセルしました。",
-    "qdlPermissionDenied": "USBへのアクセスが拒否されました。Linuxでは次のudevルールをインストールしてください： echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "このアプリにはこのボードを使う権限がありません。ほかのプログラムがボードを使っている場合は、そのプログラムを終了してください。それから前の画面に戻り、ボードをもう一度選択してください。",
     "qdlConnectionFailed": "EDLデバイスに接続できませんでした。EDLモードになっていて、USBで接続されていることを確認して、もう一度選択してください。",
     "qdlDriverMissing": "このボードには、WindowsにQualcommのUSBドライバーが必要です。インストールしてから、ボードをもう一度選択してください。",
     "autoconfigFailed": "このイメージにプロファイルを追加できませんでした。何も書き込まれていません。プロファイルなしで書き込むか、別のイメージを選んでください。",

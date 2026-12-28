@@ -101,11 +101,17 @@
       "deb": {
         "section": "utils",
         "files": {
+          "/usr/lib/udev/rules.d/70-armbian-imager-edl.rules": "packaging/70-armbian-imager-edl.rules",
           "/usr/share/doc/armbian-imager/copyright": "packaging/copyright"
-        }
+        },
+        "postInstallScript": "packaging/reload-udev.sh",
+        "postRemoveScript": "packaging/reload-udev.sh"
       },
       "rpm": {
+        "postInstallScript": "packaging/reload-udev.sh",
+        "postRemoveScript": "packaging/reload-udev.sh",
         "files": {
+          "/usr/lib/udev/rules.d/70-armbian-imager-edl.rules": "packaging/70-armbian-imager-edl.rules",
           "/usr/share/doc/armbian-imager/copyright": "packaging/copyright",
           "/usr/share/licenses/armbian-imager/LICENSE": "../LICENSE"
         }

@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Držite tipku EDL pri uključivanju, zatim spojite USB kabel.",
     "qdlDriverTitle": "Windows za ovu ploču treba Qualcommov upravljački program",
     "qdlDriverHint": "Instalirajte Qualcommov USB upravljački program. Ako i nakon toga vidite ovu poruku, ponovno pokrenite instalacijski program.",
-    "qdlDriverGet": "Preuzmi driver"
+    "qdlDriverGet": "Preuzmi driver",
+    "edlAccessTitle": "Linux treba vaše dopuštenje za ovu ploču",
+    "edlAccessHint": "Lozinka će se zatražiti samo jednom. Nakon toga ploča radi bez nje.",
+    "edlAccessAllow": "Dopusti pristup",
+    "edlAccessAsking": "Čeka se lozinka...",
+    "edlStuckTitle": "Linux i dalje blokira ovu ploču",
+    "edlStuckHint": "Odspojite je i ponovno spojite. Ako to ne pomogne, ručno postavite pristup.",
+    "edlStuckSteps": "Prikaži korake"
   },
   "header": {
     "stepManufacturer": "Proizvođač",
@@ -180,7 +187,7 @@
     "writeFailed": "Zapisivanje na uređaj nije uspjelo pri {{offset}}. Uređaj je možda premalen, neispravan ili je čitač odspojen. Pokušajte s drugom karticom, čitačem ili priključkom.",
     "qdlDisconnected": "Uređaj je odspojen tijekom snimanja. Ponovno ga spojite u EDL načinu rada i odaberite.",
     "qdlCancelled": "Snimanje je otkazano.",
-    "qdlPermissionDenied": "USB pristup je odbijen. Na Linuxu instalirajte udev pravila: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "Aplikacija nema dopuštenje za korištenje ove ploče. Ako je koristi drugi program, zatvorite ga. Zatim se vratite i ponovno odaberite ploču.",
     "qdlConnectionFailed": "Povezivanje s EDL uređajem nije uspjelo. Provjerite je li u EDL načinu rada i spojen putem USB-a, a zatim ga odaberite.",
     "qdlDriverMissing": "Windows za ovu ploču treba Qualcommov USB upravljački program. Instalirajte ga, a zatim ponovno odaberite ploču.",
     "autoconfigFailed": "Profil se nije mogao dodati ovoj slici. Ništa nije zapisano. Snimite bez profila ili odaberite drugu sliku.",

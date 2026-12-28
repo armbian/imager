@@ -244,6 +244,11 @@ export async function getQdlDevices(): Promise<QdlDevice[]> {
   return invoke('get_qdl_devices');
 }
 
+/** Asks for the password, on Linux only; false when the person says no */
+export async function allowEdlAccess(): Promise<boolean> {
+  return invoke('allow_edl_access');
+}
+
 /** Flash targets for the current write path: QDL (EDL) devices mapped onto BlockDevice, else block devices. */
 export async function getTargetDevices(edl: boolean): Promise<BlockDevice[]> {
   if (edl) {

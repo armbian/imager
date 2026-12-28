@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Држите EDL дугме при укључивању, затим повежите USB кабл.",
     "qdlDriverTitle": "Windows-у је за ову плочу потребан Qualcomm драјвер",
     "qdlDriverHint": "Инсталирајте Qualcomm USB драјвер. Ако и после тога видите ову поруку, поново покрените инсталациони програм.",
-    "qdlDriverGet": "Преузми драјвер"
+    "qdlDriverGet": "Преузми драјвер",
+    "edlAccessTitle": "Linux-у је потребна ваша дозвола за ову плочу",
+    "edlAccessHint": "Лозинка ће бити затражена само једном. После тога плоча ради без ње.",
+    "edlAccessAllow": "Дозволи приступ",
+    "edlAccessAsking": "Чека се лозинка...",
+    "edlStuckTitle": "Linux и даље блокира ову плочу",
+    "edlStuckHint": "Искључите је и поново повежите. Ако то не помогне, ручно подесите приступ.",
+    "edlStuckSteps": "Прикажи кораке"
   },
   "header": {
     "stepManufacturer": "Произвођач",
@@ -180,7 +187,7 @@
     "writeFailed": "Уписивање на уређај није успело на {{offset}}. Уређај је можда премали, оштећен, или је читач искључен. Пробајте другу картицу, читач или порт.",
     "qdlDisconnected": "Уређај је искључен током уписивања. Поново га повежите у EDL режиму и изаберите.",
     "qdlCancelled": "Уписивање је отказано.",
-    "qdlPermissionDenied": "USB приступ је одбијен. На Линуксу инсталирајте udev правила: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "Апликација нема дозволу да користи ову плочу. Ако је користи други програм, затворите га. Затим се вратите назад и поново изаберите плочу.",
     "qdlConnectionFailed": "Повезивање са EDL уређајем није успело. Уверите се да је у EDL режиму и повезан преко USB-а, па га изаберите.",
     "qdlDriverMissing": "Windows-у је за ову плочу потребан Qualcomm USB драјвер. Инсталирајте га, а затим поново изаберите плочу.",
     "autoconfigFailed": "Профил није могао да се дода овој слици. Ништа није записано. Упишите без профила или изаберите другу слику.",

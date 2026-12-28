@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Houd de EDL-knop ingedrukt bij het inschakelen en sluit dan de USB-kabel aan.",
     "qdlDriverTitle": "Windows heeft voor dit board het stuurprogramma van Qualcomm nodig",
     "qdlDriverHint": "Installeer het USB-stuurprogramma van Qualcomm. Zie je deze melding daarna nog steeds, voer het installatieprogramma dan opnieuw uit.",
-    "qdlDriverGet": "Stuurprogramma ophalen"
+    "qdlDriverGet": "Stuurprogramma ophalen",
+    "edlAccessTitle": "Linux heeft je toestemming nodig voor dit board",
+    "edlAccessHint": "Je wachtwoord wordt één keer gevraagd. Daarna werkt het board zonder.",
+    "edlAccessAllow": "Toegang toestaan",
+    "edlAccessAsking": "Wachten op wachtwoord...",
+    "edlStuckTitle": "Linux blokkeert dit board nog steeds",
+    "edlStuckHint": "Koppel het los en sluit het opnieuw aan. Helpt dat niet, stel de toegang dan handmatig in.",
+    "edlStuckSteps": "Stappen bekijken"
   },
   "header": {
     "stepManufacturer": "Fabrikant",
@@ -180,7 +187,7 @@
     "writeFailed": "Schrijven naar het apparaat is mislukt bij {{offset}}. Het apparaat is mogelijk te klein, defect, of de lezer is losgekoppeld. Probeer een andere kaart, lezer of poort.",
     "qdlDisconnected": "Apparaat losgekoppeld tijdens het flashen. Sluit het opnieuw aan in EDL-modus en selecteer het opnieuw.",
     "qdlCancelled": "Flash geannuleerd.",
-    "qdlPermissionDenied": "USB-toegang geweigerd. Installeer op Linux udev-regels: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "De app mag dit board niet gebruiken. Als een ander programma het gebruikt, sluit dat programma dan. Ga daarna terug en selecteer het board opnieuw.",
     "qdlConnectionFailed": "Verbinding met EDL-apparaat mislukt. Controleer of het apparaat in EDL-modus staat en via USB is aangesloten, en selecteer het daarna opnieuw.",
     "qdlDriverMissing": "Windows heeft voor dit board het USB-stuurprogramma van Qualcomm nodig. Installeer het en selecteer daarna het board opnieuw.",
     "autoconfigFailed": "Het profiel kon niet aan deze image worden toegevoegd. Er is niets geschreven. Flash zonder profiel of kies een andere image.",

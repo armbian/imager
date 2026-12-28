@@ -93,8 +93,7 @@ async fn resolve_flash_target(
     }
 }
 
-/// Request write authorization before download (Touch ID on macOS, pkexec re-launch
-/// on Linux when not root). Returns false if the user cancels.
+/// Asked before the download, on macOS only. False when the person cancels.
 #[tauri::command]
 pub async fn request_write_authorization(
     device_path: String,

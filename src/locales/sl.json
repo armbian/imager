@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Med vklopom držite gumb EDL, nato priključite kabel USB.",
     "qdlDriverTitle": "Windows za to ploščo potrebuje gonilnik Qualcomm",
     "qdlDriverHint": "Namestite gonilnik USB podjetja Qualcomm. Če po tem še vedno vidite to sporočilo, znova zaženite namestitveni program.",
-    "qdlDriverGet": "Prenesi gonilnik"
+    "qdlDriverGet": "Prenesi gonilnik",
+    "edlAccessTitle": "Linux potrebuje vaše dovoljenje za to ploščo",
+    "edlAccessHint": "Geslo boste morali vnesti samo enkrat. Potem plošča deluje brez njega.",
+    "edlAccessAllow": "Dovoli dostop",
+    "edlAccessAsking": "Čakanje na geslo...",
+    "edlStuckTitle": "Linux še vedno blokira to ploščo",
+    "edlStuckHint": "Odklopite jo in znova priključite. Če to ne pomaga, ročno nastavite dostop.",
+    "edlStuckSteps": "Prikaži korake"
   },
   "header": {
     "stepManufacturer": "Proizvajalec",
@@ -180,7 +187,7 @@
     "writeFailed": "Zapisovanje na napravo ni uspelo pri {{offset}}. Naprava je morda premajhna, okvarjena ali pa je bil čitalnik odklopljen. Poskusite z drugo kartico, čitalnikom ali vrati.",
     "qdlDisconnected": "Naprava odklopljena med zapisovanjem. Ponovno jo povežite v načinu EDL in znova izberite.",
     "qdlCancelled": "Zapisovanje preklicano.",
-    "qdlPermissionDenied": "Dostop do USB zavrnjen. V Linuxu namestite pravila udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "Aplikacija nima dovoljenja za uporabo te plošče. Če jo uporablja drug program, ga zaprite. Nato se vrnite in znova izberite ploščo.",
     "qdlConnectionFailed": "Povezava z napravo EDL ni uspela. Preverite, ali je naprava v načinu EDL in povezana prek USB, nato jo znova izberite.",
     "qdlDriverMissing": "Windows za to ploščo potrebuje gonilnik USB podjetja Qualcomm. Namestite ga, nato znova izberite ploščo.",
     "autoconfigFailed": "Profila ni bilo mogoče dodati tej sliki. Nič ni bilo zapisano. Zapišite brez profila ali izberite drugo sliko.",

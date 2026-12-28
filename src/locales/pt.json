@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Mantém o botão EDL premido ao ligar e liga o cabo USB.",
     "qdlDriverTitle": "O Windows precisa do controlador da Qualcomm para esta placa",
     "qdlDriverHint": "Instale o controlador USB da Qualcomm. Se depois continuar a ver esta mensagem, execute novamente o instalador.",
-    "qdlDriverGet": "Obter controlador"
+    "qdlDriverGet": "Obter controlador",
+    "edlAccessTitle": "O Linux precisa da sua autorização para usar esta placa",
+    "edlAccessHint": "A palavra-passe será pedida uma única vez. Depois disso, a placa funciona sem ela.",
+    "edlAccessAllow": "Permitir acesso",
+    "edlAccessAsking": "A aguardar a palavra-passe...",
+    "edlStuckTitle": "O Linux continua a bloquear esta placa",
+    "edlStuckHint": "Desligue-a e volte a ligá-la. Se não resultar, configure o acesso manualmente.",
+    "edlStuckSteps": "Ver os passos"
   },
   "header": {
     "stepManufacturer": "Fabricante",
@@ -180,7 +187,7 @@
     "writeFailed": "A escrita no dispositivo falhou em {{offset}}. O dispositivo pode ser demasiado pequeno, estar com defeito ou o leitor foi desligado. Tente outro cartão, leitor ou porta.",
     "qdlDisconnected": "O dispositivo desligou-se durante a gravação. Volte a ligá-lo em modo EDL e selecione-o novamente.",
     "qdlCancelled": "Gravação cancelada.",
-    "qdlPermissionDenied": "Acesso USB negado. No Linux, instale as regras udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "A aplicação não tem permissão para usar esta placa. Se outro programa a estiver a usar, feche-o. Depois, volte atrás e selecione novamente a placa.",
     "qdlConnectionFailed": "Não foi possível ligar ao dispositivo EDL. Certifique-se de que está em modo EDL e ligado por USB e, em seguida, selecione-o novamente.",
     "qdlDriverMissing": "O Windows precisa do controlador USB da Qualcomm para esta placa. Instale-o e, em seguida, selecione novamente a placa.",
     "autoconfigFailed": "Não foi possível adicionar o perfil a esta imagem. Nada foi escrito. Grave sem perfil ou escolha outra imagem.",
