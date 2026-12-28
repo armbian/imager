@@ -4,12 +4,16 @@
 /** Image filtering predicates and filter button definitions shared by image selection UIs */
 
 import { Star, Shield, RefreshCw, AppWindow, Box, Monitor } from 'lucide-react';
-import { IMAGE_STABILITY, type ImageInfo } from '../types';
+import { IMAGE_FORMAT, IMAGE_STABILITY, type ImageInfo } from '../types';
 import { DESKTOP_ENVIRONMENTS } from './badges';
 import { PALETTE } from './constants';
 
 /** Trunk / rolling-release builds carry "trunk" in their release version */
 export const isTrunkImage = (image: ImageInfo): boolean => image.release.toLowerCase().includes('trunk');
+
+/** A live image never removes the profile, passwords included, from the drive. Custom files are known by their content. */
+export const keepsProfileOnDrive = (image: Pick<ImageInfo, 'format' | 'keeps_profile'>): boolean =>
+  image.keeps_profile ?? image.format === IMAGE_FORMAT.ISO;
 
 /** Predicates shared by availability checks and filtering. Consumers pick the subset they need. */
 export const IMAGE_FILTER_PREDICATES: Record<string, (img: ImageInfo) => boolean> = {
