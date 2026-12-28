@@ -71,6 +71,7 @@
       "edit": "Profiel bewerken",
       "chooseAnother": "Kies een ander profiel.",
       "passwordsStay": "Wachtwoorden blijven leesbaar op de schijf",
+      "noZsh": "Deze image heeft geen zsh, het board gebruikt bash",
       "noChanges": "Geen wijzigingen"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Verwijder de dubbele punt (:)",
         "realNameDefault": "Als het leeg is, gebruikt het board {{name}}",
         "fullNameNotSet": "Volledige naam niet ingesteld",
+        "zshMissing": "Images zonder zsh, zoals Minimaal, gebruiken bash.",
         "howYouGetIn": "Hoe je inlogt",
         "passwordLoginHint": "Inloggen met je wachtwoord",
         "keysFrom": "Sleutels van",

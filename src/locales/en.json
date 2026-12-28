@@ -71,6 +71,7 @@
       "edit": "Edit profile",
       "chooseAnother": "Choose another profile.",
       "passwordsStay": "Passwords stay readable on this drive",
+      "noZsh": "This image has no zsh, the board will use bash",
       "noChanges": "No changes"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Remove the colon (:)",
         "realNameDefault": "If empty, the board uses {{name}}",
         "fullNameNotSet": "Full name not set",
+        "zshMissing": "Images without zsh, such as Minimal, use bash.",
         "howYouGetIn": "How you log in",
         "passwordLoginHint": "Log in with your password",
         "keysFrom": "Keys from",

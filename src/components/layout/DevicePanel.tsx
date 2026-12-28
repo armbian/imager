@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PanelError, BoardImage, ErrorDisplay, IconTip, MarqueeText, EmptyState } from '../shared';
-import type { BlockDevice, AutoconfigConfig, FlashMethod } from '../../types';
+import type { BlockDevice, AutoconfigConfig, FlashMethod, ImageTraits } from '../../types';
 import { isEdlMethod } from '../../types';
 import { getTargetDevices } from '../../hooks/useTauri';
 import { useEdlAccess } from '../../hooks/useEdlAccess';
@@ -47,8 +47,7 @@ interface DevicePanelProps {
   onEditProfile: (id: string) => void;
   /** Whether autoconfig profiles apply (Armbian images only; hidden for generic custom images). */
   supportsAutoconfig?: boolean;
-  /** The image never removes the profile from the drive */
-  keepsProfile?: boolean;
+  imageTraits: ImageTraits;
 }
 
 /** Inline storage browser: device list while picking, confirm summary once `selectedDevice` is set. */
@@ -65,7 +64,7 @@ export function DevicePanel({
   boardSlug = null,
   boardName = null,
   supportsAutoconfig = true,
-  keepsProfile = false,
+  imageTraits,
 }: DevicePanelProps) {
   const { t } = useTranslation();
   const [showSystemDevices, setShowSystemDevices] = useState(false);
@@ -112,7 +111,7 @@ export function DevicePanel({
     [profilesData, profilesError, boardSlug]
   );
   const selectedProfile = selectedProfileId ? profiles.find((p) => p.id === selectedProfileId) : undefined;
-  const warning = selectedProfile ? profileWarning(selectedProfile, keepsProfile) : null;
+  const warning = selectedProfile ? profileWarning(selectedProfile, imageTraits) : null;
   const profileBlocked = !!selectedProfileId && (showProfileLoading || !!profilesError || !selectedProfile || warning === 'notReady');
   const offersOnlyNew = !showProfileLoading && !profilesError && !selectedProfileId && profiles.length === 0;
   const missingProfile = !!selectedProfileId && !selectedProfile && !showProfileLoading && !profilesError;
@@ -346,7 +345,7 @@ export function DevicePanel({
                   open={menuOpen}
                   profiles={profiles}
                   selectedId={selectedProfileId}
-                  keepsProfile={keepsProfile}
+                  imageTraits={imageTraits}
                   anchorRef={profileRowRef}
                   onSelect={handleProfileChange}
                   onNewProfile={openWizard}

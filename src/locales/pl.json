@@ -71,6 +71,7 @@
       "edit": "Edytuj profil",
       "chooseAnother": "Wybierz inny profil.",
       "passwordsStay": "Hasła pozostaną czytelne na dysku",
+      "noZsh": "Ten obraz nie ma zsh, płytka użyje bash",
       "noChanges": "Bez zmian"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "Usuń dwukropek (:)",
         "realNameDefault": "Jeśli puste, płytka użyje {{name}}",
         "fullNameNotSet": "Imię i nazwisko nie ustawione",
+        "zshMissing": "Obrazy bez zsh, np. Minimalna, używają bash.",
         "howYouGetIn": "Jak się logujesz",
         "passwordLoginHint": "Zaloguj się hasłem",
         "keysFrom": "Klucze z",

@@ -9,6 +9,7 @@ import {
   defaultRealName,
   realNameIssue,
   realNamePlaceholder,
+  shellNote,
   userNameIssue,
   type UserMode,
 } from '../../../config/profileEditorModel';
@@ -24,6 +25,7 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
   const subId = fieldId(uid, 'user-more');
   const realNameError = realNameIssue(u.realName);
   const defaultName = defaultRealName(u.name);
+  const shellHint = shellNote(u.shell);
   const summary = [u.realName.trim() || t('settings.autoconfig.editor.fullNameNotSet'), u.shell]
     .filter(Boolean)
     .join(PROFILE_EDITOR.SEPARATOR);
@@ -112,6 +114,8 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
             />
             <SettingsRow
               label={t('settings.autoconfig.userShell')}
+              tall={!!shellHint}
+              description={shellHint ? <FieldHint>{t(shellHint)}</FieldHint> : undefined}
               control={
                 <SelectMenu<UserShell | ''>
                   value={u.shell}

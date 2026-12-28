@@ -71,6 +71,7 @@
       "edit": "プロファイルを編集",
       "chooseAnother": "別のプロファイルを選んでください。",
       "passwordsStay": "パスワードはドライブ上で読める状態のままです",
+      "noZsh": "このイメージにはzshがないため、ボードはbashを使います",
       "noChanges": "変更なし"
     }
   },
@@ -543,6 +544,7 @@
         "realNameColon": "コロン（:）を削除してください",
         "realNameDefault": "空欄の場合、ボードは {{name}} を使います",
         "fullNameNotSet": "フルネーム未設定",
+        "zshMissing": "最小構成などzshのないイメージはbashを使います。",
         "howYouGetIn": "ログイン方法",
         "passwordLoginHint": "パスワードでログインします",
         "keysFrom": "キーの取得元",
