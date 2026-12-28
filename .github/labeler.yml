@@ -1,0 +1,41 @@
+# Which files give which label. Used by "Maintenance: PR report".
+
+"area: interface":
+  - changed-files:
+      - any-glob-to-any-file: ["src/components/**", "src/styles/**", "src/assets/**", "src/contexts/**", "src/App.tsx", "index.html", "public/**"]
+
+"area: flash":
+  - changed-files:
+      - any-glob-to-any-file: ["src-tauri/src/flash/**", "src/components/flash/**", "tests/backend/flash/**"]
+
+"area: devices":
+  - changed-files:
+      - any-glob-to-any-file: ["src-tauri/src/devices/**", "tests/backend/devices/**"]
+
+"area: images":
+  - changed-files:
+      - any-glob-to-any-file: ["src-tauri/src/images/**", "src-tauri/src/download.rs", "src-tauri/src/decompress.rs", "src-tauri/src/cache.rs", "src-tauri/src/picture_cache.rs"]
+
+"area: first boot":
+  - changed-files:
+      - any-glob-to-any-file: ["crates/armbian-write-conf/**", "src-tauri/src/autoconfig.rs", "src-tauri/src/ssh_keys.rs", "src/components/autoconfig/**", "tests/backend/autoconfig/**"]
+
+"area: qualcomm":
+  - changed-files:
+      - any-glob-to-any-file: ["src-tauri/src/qdl/**", "tests/backend/qdl/**", "src/config/qdlBoards.ts"]
+
+"area: translations":
+  - changed-files:
+      - any-glob-to-any-file: ["src/locales/**"]
+
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file: [".github/workflows/**", ".github/actions/**", ".github/scripts/**", "scripts/build/**"]
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["*.md", ".github/images/**"]
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ["package-lock.json", "**/Cargo.lock"]

@@ -48,7 +48,6 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
-      - "javascript"
     rebase-strategy: "auto"
 
   # ===========================================
@@ -88,7 +87,6 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
-      - "rust"
     rebase-strategy: "auto"
 
   # ===========================================
@@ -110,6 +108,4 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
-      - "github-actions"
-      - "ci-cd"
     rebase-strategy: "auto"
