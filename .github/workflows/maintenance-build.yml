@@ -55,11 +55,8 @@ jobs:
             squashfs-tools \
             xdg-utils
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
+      - name: Install packages
+        uses: ./.github/actions/npm
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -71,9 +68,6 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Install npm dependencies
-        run: npm ci
 
       - name: Build frontend
         run: npm run build
@@ -123,11 +117,8 @@ jobs:
             squashfs-tools \
             xdg-utils
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
+      - name: Install packages
+        uses: ./.github/actions/npm
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -139,9 +130,6 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Install npm dependencies
-        run: npm ci
 
       - name: Build frontend
         run: npm run build
@@ -214,11 +202,8 @@ jobs:
           # Set as default keychain
           security default-keychain -s "$KEYCHAIN_PATH"
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
+      - name: Install packages
+        uses: ./.github/actions/npm
 
       - name: Setup Rust (add target)
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -232,9 +217,6 @@ jobs:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: macos-${{ matrix.target }}
-
-      - name: Install npm dependencies
-        run: npm ci
 
       - name: Build frontend
         run: npm run build
@@ -326,11 +308,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
+      - name: Install packages
+        uses: ./.github/actions/npm
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -342,9 +321,6 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Install npm dependencies
-        run: npm ci
 
       - name: Build frontend
         run: npm run build
@@ -376,11 +352,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
+      - name: Install packages
+        uses: ./.github/actions/npm
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -393,9 +366,6 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Install npm dependencies
-        run: npm ci
 
       - name: Build frontend
         run: npm run build
