@@ -3,7 +3,7 @@
 import { equal } from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { keepsProfileOnDrive } from '../src/config/imageFilters';
+import { keepsProfileOnDrive } from '../../src/config/imageFilters';
 
 test('an ISO of the catalog keeps the profile on the drive, other images remove it', () => {
   equal(keepsProfileOnDrive({ format: 'iso' }), true);

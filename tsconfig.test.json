@@ -9,5 +9,5 @@
     "noEmit": false,
     "types": ["node", "vite/client"]
   },
-  "include": ["tests/*.test.ts"]
+  "include": ["tests/frontend/**/*.test.ts"]
 }

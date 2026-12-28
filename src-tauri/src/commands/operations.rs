@@ -424,24 +424,5 @@ pub async fn cleanup_failed_download(state: State<'_, AppState>) -> Result<(), S
 }
 
 #[cfg(test)]
-mod tests {
-    use super::allow_system_from;
-    use serde_json::{json, Value};
-
-    fn setting(value: Option<Value>) -> Result<Option<Value>, String> {
-        Ok(value)
-    }
-
-    #[test]
-    fn allow_system_only_on_explicit_true() {
-        assert!(!allow_system_from::<String>(Err(
-            "store unavailable".to_string()
-        )));
-        assert!(!allow_system_from(setting(None)));
-        assert!(!allow_system_from(setting(Some(json!("true")))));
-        assert!(!allow_system_from(setting(Some(json!(1)))));
-        assert!(!allow_system_from(setting(Some(Value::Null))));
-        assert!(!allow_system_from(setting(Some(json!(false)))));
-        assert!(allow_system_from(setting(Some(json!(true)))));
-    }
-}
+#[path = "../../../tests/backend/commands/operations.rs"]
+mod tests;

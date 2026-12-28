@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 
-// Compiled tests run three folders below the repository.
-const file = resolve(__dirname, '../../../src-tauri/capabilities/default.json');
+// Compiled tests run four folders below the repository.
+const file = resolve(__dirname, '../../../../src-tauri/capabilities/default.json');
 const permissions: string[] = JSON.parse(readFileSync(file, 'utf8')).permissions;
 
 test('the page uses the settings but opens no file', () => {
