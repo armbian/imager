@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   prune-old-runs:
-    name: Prune old PR check and test build runs
+    name: Prune old PR check and report runs
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,11 +23,11 @@ jobs:
           retain_days: 14
           keep_minimum_runs: 5
 
-      - name: Delete old PR test build runs
+      - name: Delete old PR report runs
         uses: Mattraks/delete-workflow-runs@93cc6b310f2e1f16ade2cf51be59f08a95475721 # v2.1.1
         with:
           token: ${{ github.token }}
           repository: ${{ github.repository }}
-          delete_workflow_pattern: "maintenance-pr-test-builds.yml"
+          delete_workflow_pattern: "maintenance-pr-report.yml"
           retain_days: 14
           keep_minimum_runs: 5

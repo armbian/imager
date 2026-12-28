@@ -95,7 +95,7 @@ updates:
   # GitHub Actions Dependencies
   # ===========================================
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: "weekly"
       day: "monday"

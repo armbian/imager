@@ -1,0 +1,29 @@
+name: Node.js and the packages of the project
+description: Restores the npm cache, which only pushes to main save, so pull requests don't fill it
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+
+    # Not always ~/.npm: the Windows runner has its own folder.
+    - id: folder
+      shell: bash
+      run: echo "path=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.folder.outputs.path }}
+        key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+    - shell: bash
+      run: npm ci
+
+    - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.folder.outputs.path }}
+        key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}

@@ -1,0 +1,19 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "rustc",
+      "pattern": [
+        { "regexp": "^(warning|error)(\\[[^\\]]+\\])?: (.+)$", "severity": 1, "message": 3 },
+        { "regexp": "^\\s*--> ([^:]+):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+      ]
+    },
+    {
+      "owner": "rust-test",
+      "severity": "error",
+      "pattern": [
+        { "regexp": "^thread '.+' .*panicked at ([^:]+):(\\d+):(\\d+):$", "file": 1, "line": 2, "column": 3 },
+        { "regexp": "^(.+)$", "message": 1 }
+      ]
+    }
+  ]
+}
