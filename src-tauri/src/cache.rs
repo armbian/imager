@@ -13,11 +13,11 @@ use filetime::FileTime;
 use once_cell::sync::Lazy;
 
 use crate::config::cache::UFS_PRESET_PURGE_MARKER;
-use crate::config::images::CACHED_IMAGE_EXT;
+use crate::config::images::{CACHED_IMAGE_EXT, DOWNLOAD_SUFFIX};
 use crate::qdl::boards::is_ufs_build_filename;
 use crate::utils::{
-    app_cache_dir, assets_dir, discard_if_empty, images_dir, parse_armbian_filename,
-    validate_file_name, validate_path_in_cache,
+    app_cache_dir, assets_dir, discard_if_empty, images_dir, older_than_stale_limit,
+    parse_armbian_filename, sweep_dir, validate_file_name, validate_path_in_cache,
 };
 use crate::{log_debug, log_error, log_info, log_warn};
 
@@ -315,6 +315,13 @@ pub fn get_cached_image(filename: &str) -> Option<PathBuf> {
     get_cached_image_internal(&get_images_cache_dir(), filename)
 }
 
+/// Up to 2.5.1 images were unpacked under their final name: one still beside its own archive was cut short.
+fn is_cut(images: &Path, filename: &str) -> bool {
+    images
+        .join(format!("{filename}.xz{DOWNLOAD_SUFFIX}"))
+        .exists()
+}
+
 fn get_cached_image_internal(cache_dir: &Path, filename: &str) -> Option<PathBuf> {
     if let Err(e) = validate_file_name(filename) {
         log_warn!(MODULE, "{}", e);
@@ -323,7 +330,7 @@ fn get_cached_image_internal(cache_dir: &Path, filename: &str) -> Option<PathBuf
 
     let cached_path = cache_dir.join(filename);
 
-    if cached_path.is_file() {
+    if cached_path.is_file() && !is_cut(cache_dir, filename) {
         // An empty entry can never be flashed, so it goes and the image is fetched again.
         if discard_if_empty(&cached_path).is_err() {
             log_warn!(
@@ -421,12 +428,15 @@ fn list_cached_images_internal(cache_dir: &Path) -> Result<Vec<CachedImageInfo>,
             None => continue,
         };
 
+        if filename.ends_with(DOWNLOAD_SUFFIX) || is_cut(cache_dir, &filename) {
+            continue;
+        }
+
         let metadata = match fs::metadata(&path) {
             Ok(m) => m,
             Err(_) => continue,
         };
 
-        // Hidden, not deleted: a download still decompressing into the cache starts at 0 bytes.
         if metadata.len() == 0 {
             log_warn!(MODULE, "Not listing empty cache entry: {}", filename);
             continue;
@@ -520,6 +530,32 @@ fn remove_cached_file(cache_dir: &Path, filename: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Remove what a download leaves when the app is killed. Runs before anything reads the cache.
+pub fn sweep_cut_downloads() {
+    match CACHE_LOCK.lock() {
+        Ok(_lock) => sweep_cut_downloads_internal(&images_dir()),
+        Err(e) => log_error!(MODULE, "Failed to acquire cache lock: {}", e),
+    }
+}
+
+fn sweep_cut_downloads_internal(images: &Path) {
+    sweep_dir(MODULE, images, |name, _| is_cut(images, name));
+    sweep_dir(MODULE, images, |name, meta| {
+        is_leftover(images, name, meta.modified().ok())
+    });
+}
+
+fn is_leftover(images: &Path, name: &str, modified: Option<SystemTime>) -> bool {
+    let Some(download) = name.strip_suffix(DOWNLOAD_SUFFIX) else {
+        return false;
+    };
+    // An image that could not be removed is known as cut only by its archive.
+    let marks_a_cut_image = download
+        .strip_suffix(".xz")
+        .is_some_and(|image| images.join(image).exists());
+    !marks_a_cut_image && older_than_stale_limit(modified)
+}
+
 /// Drop cached UFS builds once per install: v2.0.2 to v2.0.4 injected the autoconfig preset into them in place (#196).
 pub fn purge_tainted_ufs_images() {
     let _lock = match CACHE_LOCK.lock() {
@@ -606,7 +642,7 @@ fn purge_tainted_ufs_images_internal(images: &Path, marker: &Path) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::images::DOWNLOAD_SUFFIX;
+    use crate::config::cache::STALE_TEMP_SECS;
     use std::time::Duration;
 
     struct Fixture {
@@ -663,6 +699,64 @@ mod tests {
 
         assert_eq!(names, ["full.img"]);
         assert!(f.images.join("empty.img").exists());
+    }
+
+    fn names_in(dir: &Path) -> Vec<String> {
+        let mut names: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_download_in_progress_is_not_listed() {
+        let f = fixture();
+        for name in ["a.img", "b.iso.downloading", "c.img.downloading"] {
+            fs::write(f.images.join(name), [1u8; 64]).unwrap();
+        }
+        let listed = list_cached_images_internal(&f.images).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].filename, "a.img");
+    }
+
+    #[test]
+    fn an_image_beside_its_own_archive_is_never_used() {
+        let f = fixture();
+        fs::write(f.images.join("cut.img"), [1u8; 64]).unwrap();
+        fs::write(f.images.join("cut.img.xz.downloading"), [1u8; 64]).unwrap();
+
+        assert_eq!(get_cached_image_internal(&f.images, "cut.img"), None);
+        assert!(list_cached_images_internal(&f.images).unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_archive_stays_while_the_image_it_marks_as_cut_is_there() {
+        let f = fixture();
+        let archive = "cut.img.xz.downloading";
+        assert!(is_leftover(&f.images, archive, None));
+        assert!(!is_leftover(&f.images, archive, Some(SystemTime::now())));
+
+        fs::write(f.images.join("cut.img"), [1u8; 64]).unwrap();
+        assert!(!is_leftover(&f.images, archive, None));
+        assert!(!is_leftover(&f.images, "whole.img", None));
+    }
+
+    #[test]
+    fn the_sweep_drops_cut_images_and_old_downloads_only() {
+        let f = fixture();
+        let old = STALE_TEMP_SECS + 60;
+        write_aged(&f.images.join("whole.img"), 10, old);
+        write_aged(&f.images.join("cut.img"), 10, 1);
+        write_aged(&f.images.join("cut.img.xz.downloading"), 10, 1);
+        write_aged(&f.images.join("old.iso.downloading"), 10, old);
+
+        sweep_cut_downloads_internal(&f.images);
+
+        // The fresh archive stays: another window of the app could be downloading it.
+        assert_eq!(names_in(&f.images), ["cut.img.xz.downloading", "whole.img"]);
+        sweep_cut_downloads_internal(&f.images.join("missing"));
     }
 
     #[test]
