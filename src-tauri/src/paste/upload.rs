@@ -6,7 +6,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::config;
 use crate::logging::{get_current_log_path, get_log_dir};
+use crate::utils::{local_now, stamp};
 use crate::{log_error, log_info};
 
 /// Paste service configuration
@@ -33,7 +35,7 @@ fn collect_logs_from(log_dir: &Path, current_log: Option<PathBuf>) -> Result<Str
     content.push_str("=== Armbian Imager Log Upload ===\n");
     content.push_str(&format!(
         "Timestamp: {}\n",
-        chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        stamp(local_now(), config::log_files::FULL_TIME)
     ));
     content.push_str(&format!("App Version: {}\n", env!("CARGO_PKG_VERSION")));
     content.push_str(&format!(
