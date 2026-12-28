@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
-import { useEffect, useId, useRef, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Cable, Check, Globe, Info, KeyRound, Tag, User, Wifi, X } from 'lucide-react';
@@ -11,6 +11,7 @@ import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useModalExitAnimation } from '../../hooks/useModalExitAnimation';
 import { useProfileWizard, type ProfileWizardState } from '../../hooks/useProfileWizard';
 import { FieldHint } from '../settings/editor/EditorParts';
+import { ConfirmationDialog } from '../shared/ConfirmationDialog';
 import type { AutoconfigProfile, ProfileBoard } from '../../types';
 import { firstInvalidField } from '../../utils';
 import { WizardAccessStep } from './WizardAccessStep';
@@ -60,8 +61,10 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
     onCreated(profile);
     handleClose();
   });
-  const { model, step, stepIndex, saving, blocked, empty, attempted, refusals, go, next, skip, create } = wizard;
-  const dialogRef = useDialogFocus<HTMLDivElement>({ onEscape: saving ? undefined : handleClose, returnFocusRef });
+  const { model, step, stepIndex, saving, blocked, empty, dirty, attempted, refusals, go, next, skip, create } = wizard;
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const leave = () => (dirty ? setConfirmDiscard(true) : handleClose());
+  const dialogRef = useDialogFocus<HTMLDivElement>({ onEscape: saving ? undefined : leave, returnFocusRef });
   const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -103,7 +106,7 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
               <h2 id={titleId} className="pw-head__title">{title}</h2>
               <p className="pw-head__sub">{sub}</p>
             </div>
-            <button type="button" className="pw-x" onClick={handleClose} aria-label={t('common.close')}>
+            <button type="button" className="pw-x" onClick={leave} disabled={saving} aria-label={t('common.close')}>
               <X size={17} aria-hidden="true" />
             </button>
           </header>
@@ -122,7 +125,7 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
             <button
               type="button"
               className="btn btn-secondary btn-pill pw-foot__btn"
-              onClick={stepIndex === 0 ? handleClose : () => go(stepIndex - 1)}
+              onClick={stepIndex === 0 ? leave : () => go(stepIndex - 1)}
             >
               {stepIndex === 0 ? t('common.cancel') : t('settings.autoconfig.wizard.back')}
             </button>
@@ -139,6 +142,17 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
           </footer>
         </div>
       </div>
+      <ConfirmationDialog
+        isOpen={confirmDiscard}
+        title={t('settings.profiles.discardTitle')}
+        message={t('settings.profiles.discardBody')}
+        confirmText={t('settings.autoconfig.editor.discard')}
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false);
+          handleClose();
+        }}
+      />
     </div>,
     document.body
   );

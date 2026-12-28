@@ -141,7 +141,6 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  /* Plain dark dim, no blur, matching the update modal */
   background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
@@ -414,6 +413,13 @@
 }
 
 /* CONFIRM MODAL */
+.confirm-overlay {
+  background: var(--bg-overlay);
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  backdrop-filter: blur(var(--blur-md));
+  animation: modalOverlayFadeIn var(--dur-base) ease-out both;
+}
+
 /* .modal.confirm-modal (not just .confirm-modal) to outrank the responsive `@media (min-width:1200px) .modal { max-width:950px }` rule. */
 .modal.confirm-modal {
   max-width: 420px;

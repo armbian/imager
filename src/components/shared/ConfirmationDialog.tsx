@@ -3,10 +3,11 @@
 
 // Reusable confirmation dialog
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 interface ConfirmationDialogProps {
   /** Whether the dialog is visible */
@@ -32,8 +33,11 @@ interface ConfirmationDialogProps {
 }
 
 /** Modal confirmation dialog with cancel/confirm actions. */
-export function ConfirmationDialog({
-  isOpen,
+export function ConfirmationDialog({ isOpen, ...dialog }: ConfirmationDialogProps) {
+  return isOpen ? <OpenDialog {...dialog} /> : null;
+}
+
+function OpenDialog({
   title,
   message,
   children,
@@ -43,16 +47,21 @@ export function ConfirmationDialog({
   isDanger = true,
   onCancel,
   onConfirm,
-}: ConfirmationDialogProps) {
+}: Omit<ConfirmationDialogProps, 'isOpen'>) {
   const { t } = useTranslation();
-
-  if (!isOpen) return null;
+  const uid = useId();
+  const dialogRef = useDialogFocus<HTMLDivElement>({ onEscape: onCancel });
 
   // Portal to <body> so the fixed overlay covers the whole viewport, escaping any
   // transformed ancestor (e.g. the animated settings shell) that would otherwise trap it.
   return createPortal(
-    <div className="modal-overlay" onClick={onCancel}>
+    <div className="modal-overlay confirm-overlay" onClick={onCancel}>
       <div
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={`${uid}-title`}
+        aria-describedby={`${uid}-text`}
         className={`modal confirm-modal ${isDanger ? 'is-danger' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -60,8 +69,8 @@ export function ConfirmationDialog({
         <div className="confirm-icon">
           <TriangleAlert size={30} />
         </div>
-        <h3 className="confirm-title">{title}</h3>
-        <p className="confirm-text">{message}</p>
+        <h3 id={`${uid}-title`} className="confirm-title">{title}</h3>
+        <p id={`${uid}-text`} className="confirm-text">{message}</p>
         {children}
         {warning && <p className="confirm-warning">{warning}</p>}
         <div className="confirm-actions">

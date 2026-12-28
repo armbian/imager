@@ -123,7 +123,6 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
   const [isDeleting, setIsDeleting] = useState(false);
 
   const { isExiting, handleClose } = useModalExitAnimation({ onClose });
-  const confirmOpen = deleteTarget !== null || deleteAllGroup !== null;
 
   useEffect(() => {
     const opener = returnFocusRef?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -134,22 +133,14 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
   }, [returnFocusRef]);
 
   useEffect(() => {
-    // The confirmation dialog has no Escape handling of its own, so Escape cancels it first.
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
-      if (confirmOpen) {
-        if (!isDeleting) {
-          setDeleteTarget(null);
-          setDeleteAllGroup(null);
-        }
-        return;
-      }
       handleClose();
     };
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [confirmOpen, isDeleting, handleClose]);
+  }, [handleClose]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -397,7 +388,7 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
         message={t('settings.cache.deleteConfirmSingle')}
         confirmText={t('settings.cache.deleteImage')}
         isDanger
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => !isDeleting && setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
       />
 
@@ -407,7 +398,7 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
         message={t('settings.cache.deleteConfirmAll', { count: deleteAllGroup?.images.length ?? 0 })}
         confirmText={t('settings.cache.deleteAll')}
         isDanger
-        onCancel={() => setDeleteAllGroup(null)}
+        onCancel={() => !isDeleting && setDeleteAllGroup(null)}
         onConfirm={handleDeleteAllConfirm}
       />
     </>,
