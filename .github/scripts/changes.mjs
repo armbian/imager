@@ -22,8 +22,15 @@ const RULES = [
   [/^(src-tauri|crates)\//, ['rust', 'packages']],
 ];
 
-export function checksFor(files) {
-  const needed = new Set(files.flatMap((file) => (RULES.find(([path]) => path.test(file)) ?? [null, CHECKS])[1]));
+// New libraries need a new cache, and only a run on main can save one that every pull request can read.
+const CACHES = [
+  [/(^|\/)Cargo\.(lock|toml)$/, ['rust', 'packages']],
+  [/^package-lock\.json$/, ['interface', 'packages']],
+];
+
+export function checksFor(files, alreadyChecked = false) {
+  const [rules, unknown] = alreadyChecked ? [CACHES, []] : [RULES, CHECKS];
+  const needed = new Set(files.flatMap((file) => rules.find(([path]) => path.test(file))?.[1] ?? unknown));
   return Object.fromEntries(CHECKS.map((check) => [check, needed.has(check)]));
 }
 
@@ -38,7 +45,7 @@ export function changedFiles(base, cwd) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = changedFiles(process.argv[2] ?? '');
-  const needed = checksFor(files);
+  const needed = checksFor(files, process.env.ALREADY_CHECKED === 'true');
   if (process.env.PACKAGES_WANTED === 'true') needed.packages = true;
   const lines = CHECKS.map((check) => `${check}=${needed[check]}`).join('\n');
   console.log(`${files.length} files changed\n${lines}`);

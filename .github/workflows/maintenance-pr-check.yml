@@ -3,7 +3,7 @@ name: "Maintenance: PR check"
 on:
   pull_request:
     branches: [main]
-  # On main the jobs also save the caches pull requests start from.
+  # Checks only what no pull request has, and saves the caches they all start from.
   push:
     branches: [main]
     paths-ignore: ["**.md", "LICENSE", ".github/images/**"]
@@ -30,9 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
+      tree: ${{ steps.tree.outputs.tree }}
       interface: ${{ steps.changes.outputs.interface }}
       rust: ${{ steps.changes.outputs.rust }}
       packages: ${{ steps.changes.outputs.packages }}
@@ -55,11 +57,25 @@ jobs:
           wanted="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PULL/labels" --jq 'any(.[]; .name == "test build")')"
           echo "wanted=$wanted" >> "$GITHUB_OUTPUT"
 
+      # Git gives the same files the same tree. A fork could claim what it likes, so only our own branches count.
+      - name: Was this same code already checked?
+        id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            found="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=checked-$tree" --jq 'any(.artifacts[]; (.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)' || echo false)"
+            echo "checked=$found" | tee -a "$GITHUB_OUTPUT"
+          fi
+
       - name: Choose the checks
         id: changes
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
           PACKAGES_WANTED: ${{ steps.label.outputs.wanted }}
+          ALREADY_CHECKED: ${{ steps.tree.outputs.checked }}
         run: node .github/scripts/changes.mjs "$BASE"
 
   rules:
@@ -322,3 +338,15 @@ jobs:
           echo "$RESULTS"
           [[ "$CHANGES" == success ]]
           jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS"
+          echo "$GITHUB_SHA" > checked.txt
+
+      # main looks for this name after the merge.
+      - name: Remember that this code passed
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checked-${{ needs.changes.outputs.tree }}
+          path: checked.txt
+          retention-days: 14
+          overwrite: true
