@@ -44,7 +44,7 @@
     "authorizing": "Prośba o uprawnienia...",
     "confirmTitle": "Potwierdź wybór",
     "confirmText": "Rzuć okiem jeszcze raz przed zapisem.",
-    "confirmWarning": "WSZYSTKIE DANE ZOSTANĄ TRWALE USUNIĘTE",
+    "confirmWarning": "WSZYSTKIE DANE ZOSTANĄ USUNIĘTE",
     "eraseAndFlash": "Wymaż i zapisz",
     "dataWarning": "Wszystkie dane na wybranym urządzeniu zostaną usunięte",
     "successHintDevice": "Zapis zakończony. Możesz bezpiecznie odłączyć urządzenie i podłączyć je do {{boardName}}.",

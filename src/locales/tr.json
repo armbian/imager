@@ -44,7 +44,7 @@
     "authorizing": "Yetkilendirme isteniyor...",
     "confirmTitle": "Seçimi Onayla",
     "confirmText": "Yazmadan önce son bir kez göz atın.",
-    "confirmWarning": "TÜM VERİLER KALICI OLARAK SİLİNECEK",
+    "confirmWarning": "TÜM VERİLER SİLİNECEK",
     "eraseAndFlash": "Sil ve Yaz",
     "dataWarning": "Seçili cihazdaki tüm veriler silinecek",
     "successHintDevice": "Yazma tamamlandı. Cihazı güvenle çıkarabilir ve {{boardName}} cihazınıza takabilirsiniz.",

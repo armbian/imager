@@ -44,7 +44,7 @@
     "authorizing": "Traženje dopuštenja...",
     "confirmTitle": "Potvrda odabira",
     "confirmText": "Bacite još jedan pogled prije zapisivanja.",
-    "confirmWarning": "SVI PODACI BIT ĆE TRAJNO IZBRISANI",
+    "confirmWarning": "SVI PODACI BIT ĆE IZBRISANI",
     "eraseAndFlash": "Izbriši i snimi",
     "dataWarning": "Svi podaci na odabranom uređaju bit će izbrisani",
     "successHintDevice": "Snimanje je dovršeno. Uređaj možete sigurno ukloniti i spojiti na {{boardName}}.",

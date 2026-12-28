@@ -44,7 +44,7 @@
     "authorizing": "正在请求权限……",
     "confirmTitle": "确认所选内容",
     "confirmText": "写入前再看一眼吧。",
-    "confirmWarning": "全部数据将被永久清除",
+    "confirmWarning": "全部数据将被清除",
     "eraseAndFlash": "清除并烧录",
     "dataWarning": "所选设备上的全部数据将被清除",
     "successHintDevice": "烧录完成。您可以安全地取出设备，并将其连接到您的 {{boardName}}。",

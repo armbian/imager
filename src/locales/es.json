@@ -44,7 +44,7 @@
     "authorizing": "Solicitando permiso...",
     "confirmTitle": "Confirmar selección",
     "confirmText": "Échale un último vistazo antes de escribir.",
-    "confirmWarning": "TODOS LOS DATOS SE BORRARÁN DE FORMA PERMANENTE",
+    "confirmWarning": "TODOS LOS DATOS SE BORRARÁN",
     "eraseAndFlash": "Borrar y grabar",
     "dataWarning": "Se borrarán todos los datos del dispositivo seleccionado",
     "successHintDevice": "Escritura completada. Puedes retirar el dispositivo con seguridad e insertarlo en tu {{boardName}}.",

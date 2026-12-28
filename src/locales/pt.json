@@ -44,7 +44,7 @@
     "authorizing": "A solicitar autorização...",
     "confirmTitle": "Confirmar seleção",
     "confirmText": "Dê uma última olhada antes de gravar.",
-    "confirmWarning": "TODOS OS DADOS SERÃO APAGADOS PERMANENTEMENTE",
+    "confirmWarning": "TODOS OS DADOS SERÃO APAGADOS",
     "eraseAndFlash": "Apagar e Gravar",
     "dataWarning": "Todos os dados no dispositivo selecionado serão apagados",
     "successHintDevice": "Gravação concluída. Pode remover o dispositivo em segurança e ligá-lo ao seu {{boardName}}.",

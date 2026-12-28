@@ -44,7 +44,7 @@
     "authorizing": "Autorisierung wird angefordert...",
     "confirmTitle": "Auswahl bestätigen",
     "confirmText": "Vor dem Schreiben noch ein letzter Blick.",
-    "confirmWarning": "ALLE DATEN WERDEN DAUERHAFT GELÖSCHT",
+    "confirmWarning": "ALLE DATEN WERDEN GELÖSCHT",
     "eraseAndFlash": "Löschen & Flashen",
     "dataWarning": "Alle Daten auf dem ausgewählten Gerät werden gelöscht",
     "successHintDevice": "Flash abgeschlossen. Du kannst das Gerät jetzt sicher entfernen und in dein {{boardName}} einsetzen.",

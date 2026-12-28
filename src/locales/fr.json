@@ -44,7 +44,7 @@
     "authorizing": "Demande d'autorisation...",
     "confirmTitle": "Confirmer la sélection",
     "confirmText": "Jetez un dernier coup d'œil avant d'écrire.",
-    "confirmWarning": "TOUTES LES DONNÉES SERONT DÉFINITIVEMENT EFFACÉES",
+    "confirmWarning": "TOUTES LES DONNÉES SERONT EFFACÉES",
     "eraseAndFlash": "Effacer et flasher",
     "dataWarning": "Toutes les données sur le périphérique sélectionné seront effacées",
     "successHintDevice": "Flash terminé. Vous pouvez retirer l'appareil en toute sécurité et le brancher sur votre {{boardName}}.",

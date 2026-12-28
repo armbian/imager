@@ -44,7 +44,7 @@
     "authorizing": "권한 요청 중...",
     "confirmTitle": "선택 확인",
     "confirmText": "기록하기 전에 한 번 더 확인하세요.",
-    "confirmWarning": "모든 데이터가 영구적으로 삭제됩니다",
+    "confirmWarning": "모든 데이터가 삭제됩니다",
     "eraseAndFlash": "삭제 후 플래시",
     "dataWarning": "선택한 장치의 모든 데이터가 삭제됩니다",
     "successHintDevice": "플래시가 완료되었습니다. 장치를 안전하게 분리한 뒤 {{boardName}}에 연결하면 됩니다.",

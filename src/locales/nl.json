@@ -44,7 +44,7 @@
     "authorizing": "Autorisatie aanvragen...",
     "confirmTitle": "Selectie bevestigen",
     "confirmText": "Werp er nog even een blik op voordat je schrijft.",
-    "confirmWarning": "ALLE DATA WORDT PERMANENT GEWIST",
+    "confirmWarning": "ALLE DATA WORDT GEWIST",
     "eraseAndFlash": "Wissen en flashen",
     "dataWarning": "Alle data op het geselecteerde apparaat wordt gewist",
     "successHintDevice": "Flash voltooid. Je kunt het apparaat veilig verwijderen en op je {{boardName}} aansluiten.",

@@ -44,7 +44,7 @@
     "authorizing": "Zahtevanje dovoljenja...",
     "confirmTitle": "Potrdi izbiro",
     "confirmText": "Pred zapisovanjem še enkrat poglejte.",
-    "confirmWarning": "VSI PODATKI BODO TRAJNO IZBRISANI",
+    "confirmWarning": "VSI PODATKI BODO IZBRISANI",
     "eraseAndFlash": "Izbriši in zapiši",
     "dataWarning": "Vsi podatki na izbrani napravi bodo izbrisani",
     "successHintDevice": "Zapisovanje je končano. Napravo lahko varno odstranite in jo priključite na {{boardName}}.",

@@ -44,7 +44,7 @@
     "authorizing": "Requesting permission...",
     "confirmTitle": "Confirm Selection",
     "confirmText": "Take one last look before writing.",
-    "confirmWarning": "ALL DATA WILL BE PERMANENTLY ERASED",
+    "confirmWarning": "ALL DATA WILL BE ERASED",
     "eraseAndFlash": "Erase & Flash",
     "dataWarning": "All data on the selected device will be erased",
     "successHintDevice": "Flashing finished. You can safely remove the device and insert it into your {{boardName}}.",
