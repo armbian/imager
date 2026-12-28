@@ -82,16 +82,16 @@ jobs:
 
       - name: Check release binary has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-binary.sh src-tauri/target/release/armbian-imager
+        run: ./.github/scripts/check-release-binary.sh src-tauri/target/release/armbian-imager
 
       - name: Check frontend bundle has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-dist.sh dist
+        run: ./.github/scripts/check-release-dist.sh dist
 
-      # See scripts/build/appimage-unbundle-wayland.sh — bundled libwayland aborts
+      # See .github/scripts/appimage-unbundle-wayland.sh: bundled libwayland aborts
       # EGL init on the user's Wayland session (issue #67).
       - name: Un-bundle libwayland from AppImage (#67)
-        run: ./scripts/build/appimage-unbundle-wayland.sh
+        run: ./.github/scripts/appimage-unbundle-wayland.sh
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -149,16 +149,16 @@ jobs:
 
       - name: Check release binary has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-binary.sh src-tauri/target/release/armbian-imager
+        run: ./.github/scripts/check-release-binary.sh src-tauri/target/release/armbian-imager
 
       - name: Check frontend bundle has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-dist.sh dist
+        run: ./.github/scripts/check-release-dist.sh dist
 
-      # See scripts/build/appimage-unbundle-wayland.sh — bundled libwayland aborts
+      # See .github/scripts/appimage-unbundle-wayland.sh: bundled libwayland aborts
       # EGL init on the user's Wayland session (issue #67).
       - name: Un-bundle libwayland from AppImage (#67)
-        run: ./scripts/build/appimage-unbundle-wayland.sh
+        run: ./.github/scripts/appimage-unbundle-wayland.sh
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -246,11 +246,11 @@ jobs:
 
       - name: Check release binary has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-binary.sh "src-tauri/target/${{ matrix.target }}/release/armbian-imager"
+        run: ./.github/scripts/check-release-binary.sh "src-tauri/target/${{ matrix.target }}/release/armbian-imager"
 
       - name: Check frontend bundle has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-dist.sh dist
+        run: ./.github/scripts/check-release-dist.sh dist
 
       - name: Zip .app bundle
         shell: bash
@@ -350,11 +350,11 @@ jobs:
 
       - name: Check release binary has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-binary.sh src-tauri/target/x86_64-pc-windows-msvc/release/armbian-imager.exe
+        run: ./.github/scripts/check-release-binary.sh src-tauri/target/x86_64-pc-windows-msvc/release/armbian-imager.exe
 
       - name: Check frontend bundle has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-dist.sh dist
+        run: ./.github/scripts/check-release-dist.sh dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -400,11 +400,11 @@ jobs:
 
       - name: Check release binary has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-binary.sh src-tauri/target/aarch64-pc-windows-msvc/release/armbian-imager.exe
+        run: ./.github/scripts/check-release-binary.sh src-tauri/target/aarch64-pc-windows-msvc/release/armbian-imager.exe
 
       - name: Check frontend bundle has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-dist.sh dist
+        run: ./.github/scripts/check-release-dist.sh dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
