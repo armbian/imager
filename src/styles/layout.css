@@ -2306,7 +2306,7 @@
   pointer-events: none;
 }
 
-.device-confirm__main.is-picking > .device-confirm__subtitle {
+.device-confirm__main.covers-subtitle > .device-confirm__subtitle {
   opacity: 0;
   transition-duration: var(--pager-fade-out);
 }
@@ -2319,8 +2319,8 @@
   transform: rotate(180deg);
 }
 
-/* Room for the drawer, which reaches the title with three profiles */
-.device-confirm__main.is-picking > .device-confirm__title {
+/* Room for the drawer, which reaches the title with three rows above the card */
+.device-confirm__main.reaches-title > .device-confirm__title {
   transform: translateY(-26px);
 }
 
