@@ -614,3 +614,80 @@ fn a_refused_patch_keeps_its_own_message() {
     let message = patch_from_xml(&mut device, &dir.path().join(PATCH_XML)).unwrap_err();
     assert!(message.contains("Couldn't patch"), "{message}");
 }
+
+/// Says what it was given and takes everything it is sent.
+struct ScriptedUsb(std::io::Cursor<Vec<u8>>);
+
+impl Write for ScriptedUsb {
+    fn write(&mut self, buf: &[u8]) -> Result<usize> {
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> Result<()> {
+        Ok(())
+    }
+}
+
+impl std::io::Read for ScriptedUsb {
+    fn read(&mut self, buf: &mut [u8]) -> Result<usize> {
+        self.0.read(buf)
+    }
+}
+
+impl BufRead for ScriptedUsb {
+    fn fill_buf(&mut self) -> Result<&[u8]> {
+        self.0.fill_buf()
+    }
+
+    fn consume(&mut self, amount: usize) {
+        self.0.consume(amount);
+    }
+}
+
+impl QdlReadWrite for ScriptedUsb {}
+
+#[test]
+fn a_refused_loader_tells_the_code_of_the_board_and_where_it_stopped() {
+    let read_data = [3u32, 20, 13, 0, 4];
+    let read_data_64 = [0x12u32, 32, 13, 0, 2, 0, 1, 0];
+    let nothing = [3u32, 20, 13, 0, 0];
+    let refused = [4u32, 16, 13, 0x0c];
+    for (name, words, want) in [
+        (
+            "after a part",
+            [&read_data[..], &refused[..]].concat(),
+            Some("status 0xc after asking for 4 bytes at 0"),
+        ),
+        (
+            "after a part, asked in 64 bits",
+            [&read_data_64[..], &refused[..]].concat(),
+            Some("status 0xc after asking for 1 bytes at 2"),
+        ),
+        (
+            "after asking for nothing, twice",
+            [&nothing[..], &nothing[..], &refused[..]].concat(),
+            Some("status 0xc after asking for 0 bytes at 0"),
+        ),
+        (
+            "at once",
+            refused.to_vec(),
+            Some("status 0xc before asking for any of it"),
+        ),
+        ("silence", vec![], None),
+    ] {
+        let said = words.iter().flat_map(|word| word.to_le_bytes()).collect();
+        let usb = ScriptedUsb(std::io::Cursor::new(said));
+        let mut device = QdlDevice {
+            rw: Box::new(BoardLink::new(Box::new(usb), Arc::new(FlashState::new()))),
+            fh_cfg: FirehoseConfiguration::default(),
+            reset_on_drop: false,
+        };
+        let error = upload_loader(&mut device, vec![7u8; 4]).unwrap_err();
+        assert!(
+            error.starts_with(TAG_QDL_CONNECTION_FAILED),
+            "{name}: {error}"
+        );
+        assert_eq!(device.rw.loader_refusal().as_deref(), want, "{name}");
+        assert!(want.is_none_or(|text| error.contains(text)), "{name}");
+    }
+}

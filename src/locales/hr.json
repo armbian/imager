@@ -188,7 +188,7 @@
     "qdlDisconnected": "Uređaj je odspojen tijekom snimanja. Ponovno ga spojite u EDL načinu rada i odaberite.",
     "qdlCancelled": "Snimanje je otkazano.",
     "qdlPermissionDenied": "Aplikacija nema dopuštenje za korištenje ove ploče. Ako je koristi drugi program, zatvorite ga. Zatim se vratite i ponovno odaberite ploču.",
-    "qdlConnectionFailed": "Povezivanje s EDL uređajem nije uspjelo. Provjerite je li u EDL načinu rada i spojen putem USB-a, a zatim ga odaberite.",
+    "qdlConnectionFailed": "Ploča ne reagira kako bi trebala. Odspojite je, isprobajte drugi USB kabel ili priključak, ponovno je postavite u EDL način rada i odaberite je.",
     "qdlDriverMissing": "Windows za ovu ploču treba Qualcommov USB upravljački program. Instalirajte ga, a zatim ponovno odaberite ploču.",
     "autoconfigFailed": "Profil se nije mogao dodati ovoj slici. Ništa nije zapisano. Snimite bez profila ili odaberite drugu sliku.",
     "autoconfigNotArmbian": "Ova slika nema Armbian postavljanje pri prvom pokretanju pa se profil ne može primijeniti. Snimite je bez profila ili odaberite Armbian sliku.",

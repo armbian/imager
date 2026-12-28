@@ -188,7 +188,7 @@
     "qdlDisconnected": "플래시 도중 장치 연결이 끊겼습니다. EDL 모드로 다시 연결한 뒤 장치를 다시 선택하세요.",
     "qdlCancelled": "플래시를 취소했습니다.",
     "qdlPermissionDenied": "앱에 이 보드를 사용할 권한이 없습니다. 다른 프로그램이 보드를 사용 중이면 그 프로그램을 종료하세요. 그런 다음 뒤로 가서 보드를 다시 선택하세요.",
-    "qdlConnectionFailed": "EDL 장치에 연결할 수 없습니다. EDL 모드로 USB에 연결되어 있는지 확인하고 장치를 다시 선택하세요.",
+    "qdlConnectionFailed": "보드가 정상적으로 응답하지 않습니다. 보드를 뽑고 다른 USB 케이블이나 포트를 사용해 보세요. 그런 다음 다시 EDL 모드로 전환하고 보드를 다시 선택하세요.",
     "qdlDriverMissing": "이 보드를 사용하려면 Windows에 Qualcomm USB 드라이버가 필요합니다. 설치한 다음 보드를 다시 선택하세요.",
     "autoconfigFailed": "이 이미지에 프로필을 추가할 수 없습니다. 아무것도 기록되지 않았습니다. 프로필 없이 플래시하거나 다른 이미지를 선택하세요.",
     "autoconfigNotArmbian": "이 이미지에는 Armbian 첫 부팅 설정이 없어 프로필을 적용할 수 없습니다. 프로필 없이 플래시하거나 Armbian 이미지를 선택하세요.",

@@ -188,7 +188,7 @@
     "qdlDisconnected": "Dispositivo disconnesso durante la scrittura. Ricollegalo in modalità EDL e selezionalo di nuovo.",
     "qdlCancelled": "Scrittura annullata.",
     "qdlPermissionDenied": "L'app non ha il permesso di usare questa scheda. Se la sta usando un altro programma, chiudilo. Poi torna indietro e seleziona di nuovo la scheda.",
-    "qdlConnectionFailed": "Impossibile connettersi al dispositivo EDL. Assicurati che sia in modalità EDL e collegato via USB, poi selezionalo di nuovo.",
+    "qdlConnectionFailed": "La scheda non risponde come dovrebbe. Scollegala, prova un altro cavo o un'altra porta USB, rimettila in modalità EDL e selezionala di nuovo.",
     "qdlDriverMissing": "Per questa scheda Windows ha bisogno del driver USB di Qualcomm. Installalo, poi seleziona di nuovo la scheda.",
     "autoconfigFailed": "Impossibile aggiungere il profilo a questa immagine. Non è stato scritto nulla. Scrivila senza profilo o scegli un'altra immagine.",
     "autoconfigNotArmbian": "Questa immagine non ha la configurazione di primo avvio di Armbian, quindi il profilo non può essere applicato. Scrivila senza profilo o scegli un'immagine Armbian.",

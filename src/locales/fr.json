@@ -188,7 +188,7 @@
     "qdlDisconnected": "Appareil déconnecté pendant le flash. Reconnectez-le en mode EDL et sélectionnez-le à nouveau.",
     "qdlCancelled": "Flash annulé.",
     "qdlPermissionDenied": "L'application n'a pas le droit d'utiliser cette carte. Si un autre programme l'utilise, fermez-le. Revenez ensuite en arrière et sélectionnez à nouveau la carte.",
-    "qdlConnectionFailed": "Impossible de se connecter à l'appareil EDL. Assurez-vous qu'il est en mode EDL et connecté en USB, puis sélectionnez-le à nouveau.",
+    "qdlConnectionFailed": "La carte ne répond pas comme elle le devrait. Débranchez-la, essayez un autre câble ou port USB, remettez-la en mode EDL et sélectionnez-la à nouveau.",
     "qdlDriverMissing": "Windows a besoin du pilote USB de Qualcomm pour cette carte. Installez-le, puis sélectionnez à nouveau la carte.",
     "autoconfigFailed": "Impossible d'ajouter le profil à cette image. Rien n'a été écrit. Flashez sans profil ou choisissez une autre image.",
     "autoconfigNotArmbian": "Cette image n'a pas de configuration de premier démarrage Armbian, le profil ne peut donc pas être appliqué. Flashez-la sans profil ou choisissez une image Armbian.",

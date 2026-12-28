@@ -188,7 +188,7 @@
     "qdlDisconnected": "Yazma sırasında cihaz bağlantısı kesildi. EDL modunda yeniden bağlayıp tekrar seçin.",
     "qdlCancelled": "Yazma iptal edildi.",
     "qdlPermissionDenied": "Uygulamanın bu kartı kullanma izni yok. Başka bir program kartı kullanıyorsa o programı kapatın. Ardından geri dönüp kartı tekrar seçin.",
-    "qdlConnectionFailed": "EDL cihazına bağlanılamadı. Cihazın EDL modunda olduğundan ve USB ile bağlı olduğundan emin olun, ardından tekrar seçin.",
+    "qdlConnectionFailed": "Kart olması gerektiği gibi yanıt vermiyor. Kartı çıkarın, başka bir USB kablosu veya bağlantı noktası deneyin, tekrar EDL moduna alın ve yeniden seçin.",
     "qdlDriverMissing": "Windows'un bu kart için Qualcomm USB sürücü yazılımına ihtiyacı var. Yazılımı yükleyin, ardından kartı tekrar seçin.",
     "autoconfigFailed": "Profil bu imaja eklenemedi. Hiçbir şey yazılmadı. Profil olmadan yazın veya başka bir imaj seçin.",
     "autoconfigNotArmbian": "Bu imajda Armbian ilk açılış kurulumu yok, bu yüzden profil uygulanamaz. Profilsiz yazın veya bir Armbian imajı seçin.",

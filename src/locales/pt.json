@@ -188,7 +188,7 @@
     "qdlDisconnected": "O dispositivo desligou-se durante a gravação. Volte a ligá-lo em modo EDL e selecione-o novamente.",
     "qdlCancelled": "Gravação cancelada.",
     "qdlPermissionDenied": "A aplicação não tem permissão para usar esta placa. Se outro programa a estiver a usar, feche-o. Depois, volte atrás e selecione novamente a placa.",
-    "qdlConnectionFailed": "Não foi possível ligar ao dispositivo EDL. Certifique-se de que está em modo EDL e ligado por USB e, em seguida, selecione-o novamente.",
+    "qdlConnectionFailed": "A placa não está a responder como devia. Desligue-a, experimente outro cabo ou porta USB, volte a colocá-la em modo EDL e selecione-a novamente.",
     "qdlDriverMissing": "O Windows precisa do controlador USB da Qualcomm para esta placa. Instale-o e, em seguida, selecione novamente a placa.",
     "autoconfigFailed": "Não foi possível adicionar o perfil a esta imagem. Nada foi escrito. Grave sem perfil ou escolha outra imagem.",
     "autoconfigNotArmbian": "Esta imagem não tem a configuração de primeiro arranque do Armbian, por isso o perfil não pode ser aplicado. Grave-a sem perfil ou escolha uma imagem Armbian.",

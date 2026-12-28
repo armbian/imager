@@ -188,7 +188,7 @@
     "qdlDisconnected": "Naprava odklopljena med zapisovanjem. Ponovno jo povežite v načinu EDL in znova izberite.",
     "qdlCancelled": "Zapisovanje preklicano.",
     "qdlPermissionDenied": "Aplikacija nima dovoljenja za uporabo te plošče. Če jo uporablja drug program, ga zaprite. Nato se vrnite in znova izberite ploščo.",
-    "qdlConnectionFailed": "Povezava z napravo EDL ni uspela. Preverite, ali je naprava v načinu EDL in povezana prek USB, nato jo znova izberite.",
+    "qdlConnectionFailed": "Plošča se ne odziva, kot bi se morala. Odklopite jo, poskusite drug kabel USB ali druga vrata, jo znova vključite v način EDL in znova izberite.",
     "qdlDriverMissing": "Windows za to ploščo potrebuje gonilnik USB podjetja Qualcomm. Namestite ga, nato znova izberite ploščo.",
     "autoconfigFailed": "Profila ni bilo mogoče dodati tej sliki. Nič ni bilo zapisano. Zapišite brez profila ali izberite drugo sliko.",
     "autoconfigNotArmbian": "Ta slika nima Armbianove nastavitve ob prvem zagonu, zato profila ni mogoče uporabiti. Zapišite jo brez profila ali izberite sliko Armbian.",

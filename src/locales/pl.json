@@ -188,7 +188,7 @@
     "qdlDisconnected": "Urządzenie odłączone podczas zapisu. Podłącz je ponownie w trybie EDL i wybierz jeszcze raz.",
     "qdlCancelled": "Zapis anulowany.",
     "qdlPermissionDenied": "Aplikacja nie ma uprawnień do używania tej płytki. Jeśli używa jej inny program, zamknij go. Potem wróć i wybierz płytkę jeszcze raz.",
-    "qdlConnectionFailed": "Nie udało się połączyć z urządzeniem EDL. Upewnij się, że jest w trybie EDL i podłączone przez USB, a potem wybierz je jeszcze raz.",
+    "qdlConnectionFailed": "Płytka nie odpowiada tak, jak powinna. Odłącz ją, wypróbuj inny kabel lub port USB, ponownie przełącz ją w tryb EDL i wybierz jeszcze raz.",
     "qdlDriverMissing": "Windows wymaga sterownika USB firmy Qualcomm dla tej płytki. Zainstaluj go, a potem wybierz płytkę jeszcze raz.",
     "autoconfigFailed": "Nie udało się dodać profilu do tego obrazu. Nic nie zapisano. Zapisz bez profilu albo wybierz inny obraz.",
     "autoconfigNotArmbian": "Ten obraz nie ma konfiguracji pierwszego uruchomienia Armbiana, więc nie można zastosować profilu. Zapisz go bez profilu albo wybierz obraz Armbiana.",

@@ -188,7 +188,7 @@
     "qdlDisconnected": "Enheten kopplades bort under flashningen. Anslut den igen i EDL-läge och välj den på nytt.",
     "qdlCancelled": "Flashningen avbröts.",
     "qdlPermissionDenied": "Appen får inte använda det här kortet. Om ett annat program använder det, stäng det programmet. Gå sedan tillbaka och välj kortet igen.",
-    "qdlConnectionFailed": "Det gick inte att ansluta till EDL-enheten. Kontrollera att den är i EDL-läge och ansluten via USB, och välj den sedan på nytt.",
+    "qdlConnectionFailed": "Kortet svarar inte som det ska. Koppla ur det, prova en annan USB-kabel eller port, sätt det i EDL-läge igen och välj det på nytt.",
     "qdlDriverMissing": "Windows behöver Qualcomms USB-drivrutin för det här kortet. Installera den och välj sedan kortet på nytt.",
     "autoconfigFailed": "Profilen kunde inte läggas till i avbildningen. Inget skrevs. Flasha utan profil eller välj en annan avbildning.",
     "autoconfigNotArmbian": "Den här avbilden har ingen Armbian-konfiguration för första uppstart, så profilen kan inte tillämpas. Flasha utan profil eller välj en Armbian-avbild.",

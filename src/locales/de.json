@@ -188,7 +188,7 @@
     "qdlDisconnected": "Das Gerät wurde während des Flashens getrennt. Verbinde es erneut im EDL-Modus und wähle es noch einmal aus.",
     "qdlCancelled": "Flashen abgebrochen.",
     "qdlPermissionDenied": "Die App darf dieses Board nicht verwenden. Falls ein anderes Programm es gerade nutzt, schließe dieses Programm. Geh dann zurück und wähle das Board erneut aus.",
-    "qdlConnectionFailed": "Verbindung zum EDL-Gerät fehlgeschlagen. Stelle sicher, dass es im EDL-Modus ist und per USB verbunden ist, und wähle es dann noch einmal aus.",
+    "qdlConnectionFailed": "Das Board reagiert nicht wie erwartet. Ziehe es ab, probiere ein anderes USB-Kabel oder einen anderen Anschluss, versetze es wieder in den EDL-Modus und wähle es noch einmal aus.",
     "qdlDriverMissing": "Windows benötigt für dieses Board den USB-Treiber von Qualcomm. Installiere ihn und wähle das Board dann noch einmal aus.",
     "autoconfigFailed": "Das Profil konnte diesem Image nicht hinzugefügt werden. Es wurde nichts geschrieben. Flashe ohne Profil oder wähle ein anderes Image.",
     "autoconfigNotArmbian": "Dieses Image enthält keine Armbian-Ersteinrichtung, daher kann das Profil nicht angewendet werden. Flashe es ohne Profil oder wähle ein Armbian-Image.",

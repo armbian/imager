@@ -13,8 +13,8 @@ use crate::flash::{write_failed_err, FlashState};
 use crate::qdl::flash::{check_cancelled, update_qdl_stage};
 use crate::qdl::{
     QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING, STAGE_FIREHOSE,
-    STAGE_PARTITION_PREFIX, STAGE_RESETTING, STAGE_SAHARA, TAG_QDL_DISCONNECTED, TAG_QDL_ERROR,
-    UFS_PARTITION_LABEL,
+    STAGE_PARTITION_PREFIX, STAGE_RESETTING, STAGE_SAHARA, TAG_QDL_CONNECTION_FAILED,
+    TAG_QDL_DISCONNECTED, TAG_QDL_ERROR, UFS_PARTITION_LABEL,
 };
 use crate::utils::MB;
 
@@ -153,6 +153,9 @@ pub async fn simulate_qdl_flash(
         check_cancelled(&state)?;
         update_qdl_stage(&state, stage);
         tokio::time::sleep(Duration::from_millis(dev::QDL_STAGE_MS)).await;
+        if stage == STAGE_SAHARA && cfg.outcome == FlashOutcome::LoaderRefused {
+            return Err(format!("{TAG_QDL_CONNECTION_FAILED} simulated"));
+        }
     }
     update_qdl_stage(&state, STAGE_FIREHOSE);
 
