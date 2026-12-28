@@ -94,7 +94,8 @@ fn a_recent_qdl_extraction_survives_the_startup_sweep() {
     let crashed = dir.join("leftover");
     std::fs::create_dir_all(&live).unwrap();
     std::fs::create_dir_all(&crashed).unwrap();
-    filetime::set_file_mtime(&crashed, filetime::FileTime::zero()).unwrap();
+    // Not zero(): Windows reads it as "leave the date alone".
+    filetime::set_file_mtime(&crashed, filetime::FileTime::from_unix_time(0, 0)).unwrap();
 
     let removed = sweep_dir("test", &dir, |name, meta| {
         leftover_is_stale(name, meta.modified().ok())
