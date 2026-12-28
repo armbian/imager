@@ -1208,7 +1208,8 @@ fn the_startup_sweep_removes_only_stale_copies_in_its_dir() {
     for path in [&ours, &junk, &fresh, &nested, &outside] {
         std::fs::write(path, b"PRESET_USER_PASSWORD=x").unwrap();
     }
-    filetime::set_file_mtime(&junk, filetime::FileTime::zero()).unwrap();
+    // Not zero(): Windows reads it as "leave the date alone".
+    filetime::set_file_mtime(&junk, filetime::FileTime::from_unix_time(0, 0)).unwrap();
     #[cfg(unix)]
     let dead = {
         let dead = temp_dir.join(format!("{}.1.img", i32::MAX));
