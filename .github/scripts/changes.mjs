@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Usage: changes.mjs [base commit]   says which checks a change needs. Without a base, all of them.
+// Usage: changes.mjs [base commit]   says which checks a change needs. Without a base, or with one that is gone, all of them.
 
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -27,10 +27,17 @@ export function checksFor(files) {
   return Object.fromEntries(CHECKS.map((check) => [check, needed.has(check)]));
 }
 
+export function changedFiles(base, cwd) {
+  try {
+    // --no-renames: a file moved out of a folder still counts as a change to that folder.
+    return execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', base, 'HEAD'], { encoding: 'utf8', cwd }).split('\0').filter(Boolean);
+  } catch {
+    return ['everything'];
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const base = process.argv[2];
-  // --no-renames: a file moved out of a folder still counts as a change to that folder.
-  const files = base ? execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', base, 'HEAD'], { encoding: 'utf8' }).split('\0').filter(Boolean) : ['everything'];
+  const files = changedFiles(process.argv[2] ?? '');
   const needed = checksFor(files);
   if (process.env.PACKAGES_WANTED === 'true') needed.packages = true;
   const lines = CHECKS.map((check) => `${check}=${needed[check]}`).join('\n');
