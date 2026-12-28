@@ -5,7 +5,7 @@
 //! Firehose and program partitions from rawprogram0.xml, apply patch0.xml patches, then reset the device.
 
 use std::fs;
-use std::io::{ErrorKind, Read, Seek, SeekFrom};
+use std::io::{Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -16,13 +16,14 @@ use qdl::parsers::{firehose_parser_ack_nak, firehose_parser_configure_response};
 use qdl::sahara::{sahara_run, SaharaMode};
 use qdl::types::{FirehoseConfiguration, FirehoseResetMode, QdlBackend, QdlDevice};
 use qdl::{
-    firehose_configure, firehose_patch, firehose_program_storage, firehose_read, firehose_reset,
-    firehose_write_getack, setup_target_device,
+    firehose_configure, firehose_patch, firehose_read, firehose_reset, firehose_write_getack,
+    setup_target_device,
 };
 use xmltree::{Element, XMLNode};
 
 use super::extract::{resolve_flash_file, FIREHOSE_ELF, PATCH_XML, RAWPROGRAM_XML};
-use super::link::{Board, BoardLink, Phase, StopReason};
+use super::link::{Board, BoardLink, Phase};
+use super::program::{program_in_pieces, ImageReader, ProgramError, Target};
 use super::provision::ProvisionSource;
 use super::{
     QdlStorage, QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING,
@@ -117,7 +118,7 @@ pub fn qdl_flash_ufs(
     if let Err(e) = write_ufs_image(&mut device, image_path, img_len, &state) {
         // A program NAK on UFS means the module has no LUN 0 (a brand-new, unprovisioned module):
         // provision it in-session, then retry the write once.
-        if e.contains("NAKed") && device.rw.stop.check().is_ok() {
+        if matches!(e, ProgramError::Refused(_)) {
             match provision {
                 ProvisionSource::Ready(prov) => {
                     check_cancelled(&state)?;
@@ -164,23 +165,27 @@ fn raw_num_sectors(len: u64, sector: usize) -> usize {
     len.div_ceil(sector as u64) as usize
 }
 
-/// Stream `image_path` to UFS LUN 0 sector 0. Returns the raw qdlrs error string on failure
-/// so the caller can branch on a `<program>` NAK (unprovisioned module).
 fn write_ufs_image(
     device: &mut Board,
     image_path: &Path,
     image_len: u64,
     state: &Arc<FlashState>,
-) -> Result<(), String> {
-    let file = fs::File::open(image_path).map_err(|e| format!("Failed to open image: {}", e))?;
+) -> Result<(), ProgramError> {
+    let file = fs::File::open(image_path)
+        .map_err(|e| ProgramError::Failed(format!("Failed to open image: {e}")))?;
     let progress_state = state.clone();
     let stop = device.rw.stop.clone();
     let mut reader = ImageReader::new(file, image_len, state.clone(), stop, move |sent| {
         progress_state.written_bytes.store(sent, Ordering::SeqCst);
     });
-    let sectors = raw_num_sectors(image_len, device.fh_cfg.storage_sector_size);
-    firehose_program_storage(device, &mut reader, "system", sectors, 0, 0, "0")
-        .map_err(|e| format!("{e:#}"))
+    let target = Target {
+        label: "system",
+        sectors: raw_num_sectors(image_len, device.fh_cfg.storage_sector_size),
+        slot: 0,
+        phys_part_idx: 0,
+        start_sector: "0",
+    };
+    program_in_pieces(device, &mut reader, &target)
 }
 
 /// Provision a blank UFS module in the current session from the qcombin `<ufs>` descriptor.
@@ -708,16 +713,15 @@ fn program_partitions(
                 .written_bytes
                 .store(base_bytes + sent, Ordering::SeqCst);
         });
-        firehose_program_storage(
-            device,
-            &mut reader,
+        let target = Target {
             label,
             sectors,
-            entry.slot,
-            entry.phys_part_idx,
-            &entry.start_sector,
-        )
-        .map_err(|e| format!("Failed to program partition {label}: {e:#}"))?;
+            slot: entry.slot,
+            phys_part_idx: entry.phys_part_idx,
+            start_sector: &entry.start_sector,
+        };
+        program_in_pieces(device, &mut reader, &target)
+            .map_err(|e| format!("Failed to program partition {label}: {e}"))?;
         bytes_written += sectors as u64 * entry.geometry.sector_size as u64;
         state.written_bytes.store(bytes_written, Ordering::SeqCst);
         log_info!("qdl::flash", "Partition {label} programmed successfully");
@@ -808,59 +812,6 @@ pub(crate) fn check_cancelled(state: &FlashState) -> Result<(), String> {
         Err(QDL_CANCELLED_ERROR.to_string())
     } else {
         Ok(())
-    }
-}
-
-/// Image source for the qdl crate, which unwraps a read error and reads each block once, ignoring the count.
-struct ImageReader<R: Read, F: FnMut(u64)> {
-    inner: R,
-    /// Image bytes still to come. After them the last sector is filled with zeros.
-    left: u64,
-    bytes_transferred: u64,
-    on_progress: F,
-    state: Arc<FlashState>,
-    stop: StopReason,
-}
-
-impl<R: Read, F: FnMut(u64)> ImageReader<R, F> {
-    fn new(inner: R, len: u64, state: Arc<FlashState>, stop: StopReason, on_progress: F) -> Self {
-        Self {
-            inner,
-            left: len,
-            bytes_transferred: 0,
-            on_progress,
-            state,
-            stop,
-        }
-    }
-}
-
-impl<R: Read, F: FnMut(u64)> Read for ImageReader<R, F> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        if self.state.is_cancelled.load(Ordering::SeqCst) {
-            self.stop.set(QDL_CANCELLED_ERROR);
-            return Ok(0);
-        }
-        let wanted = buf.len().min(self.left.try_into().unwrap_or(usize::MAX));
-        let mut filled = 0;
-        while filled < wanted {
-            let problem = match self.inner.read(&mut buf[filled..wanted]) {
-                Ok(0) => "it became shorter during the flash".to_string(),
-                Ok(n) => {
-                    filled += n;
-                    continue;
-                }
-                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
-                Err(e) => e.to_string(),
-            };
-            let reason = format!("Could not read the image: {problem}");
-            self.stop.set(tagged(TAG_QDL_ERROR, reason));
-            return Ok(0);
-        }
-        self.left -= filled as u64;
-        self.bytes_transferred += buf.len() as u64;
-        (self.on_progress)(self.bytes_transferred);
-        Ok(filled)
     }
 }
 

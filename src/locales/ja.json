@@ -37,7 +37,7 @@
     "cancel": "キャンセル",
     "cancelledTitle": "書き込みをキャンセルしました",
     "cancelledNothingWritten": "ボードには何も書き込まれていません。",
-    "cancelledPartlyWritten": "ボードへの書き込みは途中までです。もう一度EDLモードにしてから、選択し直してください。",
+    "cancelledPartlyWritten": "ボードへの書き込みは途中までです。最初からやり直すには、もう一度選択してください。一覧に表示されない場合は、もう一度EDLモードにしてください。",
     "retry": "再試行",
     "done": "完了",
     "flashAnother": "別のイメージを書き込む",

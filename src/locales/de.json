@@ -37,7 +37,7 @@
     "cancel": "Abbrechen",
     "cancelledTitle": "Flash abgebrochen",
     "cancelledNothingWritten": "Es wurde nichts auf das Board geschrieben.",
-    "cancelledPartlyWritten": "Das Board wurde nur teilweise beschrieben. Versetze es erneut in den EDL-Modus und wähle es dann noch einmal aus.",
+    "cancelledPartlyWritten": "Das Board wurde nur teilweise beschrieben. Wähle es noch einmal aus, um neu zu beginnen. Wird es nicht angezeigt, versetze es erneut in den EDL-Modus.",
     "retry": "Erneut versuchen",
     "done": "Fertig",
     "flashAnother": "Weiteres Image flashen",

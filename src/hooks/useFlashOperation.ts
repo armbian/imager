@@ -626,8 +626,8 @@ export function useFlashOperation({
       // EDL: stay put so the blocking flash command can detect cancel and clean up
       if (isEdlFlash) {
         const prog = await boardProgress();
-        // Everything was sent: only the board's answer says whether it is written.
-        if (prog && (isQdlWriteDone(prog.qdl_stage) || (prog.total_bytes > 0 && prog.written_bytes >= prog.total_bytes))) {
+        // The board finishes what it is writing and restarts, and only its answer says whether it was already whole.
+        if (prog && isQdlWriteStage(prog.qdl_stage)) {
           await runRef.current;
         }
         if (flashSucceededRef.current || !mountedRef.current) return;

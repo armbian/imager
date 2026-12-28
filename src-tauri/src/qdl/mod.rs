@@ -12,6 +12,7 @@ pub mod extract;
 pub mod flash;
 pub mod link;
 pub mod loader;
+pub mod program;
 pub mod provision;
 pub mod registry;
 

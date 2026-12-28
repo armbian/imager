@@ -37,7 +37,7 @@
     "cancel": "Prekliči",
     "cancelledTitle": "Zapisovanje preklicano",
     "cancelledNothingWritten": "Na ploščo ni bilo nič zapisano.",
-    "cancelledPartlyWritten": "Plošča je bila zapisana le delno. Preklopite jo znova v način EDL in jo ponovno izberite.",
+    "cancelledPartlyWritten": "Plošča je bila zapisana le delno. Znova jo izberite, da začnete od začetka. Če je ni na seznamu, jo znova preklopite v način EDL.",
     "retry": "Poskusi znova",
     "done": "Končano",
     "flashAnother": "Zapiši drugo",

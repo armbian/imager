@@ -37,7 +37,7 @@
     "cancel": "Anuluj",
     "cancelledTitle": "Zapis anulowany",
     "cancelledNothingWritten": "Nic nie zapisano na płytce.",
-    "cancelledPartlyWritten": "Płytka została zapisana tylko częściowo. Przełącz ją ponownie w tryb EDL, a potem wybierz jeszcze raz.",
+    "cancelledPartlyWritten": "Płytka została zapisana tylko częściowo. Wybierz ją jeszcze raz, aby zacząć od nowa. Jeśli nie ma jej na liście, przełącz ją ponownie w tryb EDL.",
     "retry": "Ponów",
     "done": "Gotowe",
     "flashAnother": "Zapisz kolejny",

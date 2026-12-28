@@ -37,7 +37,7 @@
     "cancel": "取消",
     "cancelledTitle": "烧录已取消",
     "cancelledNothingWritten": "未向开发板写入任何内容。",
-    "cancelledPartlyWritten": "开发板只写入了一部分。请让它重新进入 EDL 模式，然后再次选择。",
+    "cancelledPartlyWritten": "开发板只写入了一部分。请再次选择它以重新开始。如果列表中没有它，请让它重新进入 EDL 模式。",
     "retry": "重试",
     "done": "完成",
     "flashAnother": "再烧录一个",

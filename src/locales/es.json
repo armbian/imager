@@ -37,7 +37,7 @@
     "cancel": "Cancelar",
     "cancelledTitle": "Escritura cancelada",
     "cancelledNothingWritten": "No se escribió nada en la placa.",
-    "cancelledPartlyWritten": "La placa solo se escribió parcialmente. Ponla de nuevo en modo EDL y selecciónala de nuevo.",
+    "cancelledPartlyWritten": "La placa solo se escribió parcialmente. Selecciónala de nuevo para volver a empezar. Si no aparece, ponla otra vez en modo EDL.",
     "retry": "Reintentar",
     "done": "Hecho",
     "flashAnother": "Grabar otra",

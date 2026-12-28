@@ -115,6 +115,9 @@ pub mod flash {
     /// Most the USB writer of the qdl crate takes in one write
     pub const QDL_MAX_BLOCK_BYTES: usize = 1024 * 1024;
 
+    /// Image data in one write command. A cancel waits for the end of it: a board stopped halfway takes no command until it loses power
+    pub const QDL_PIECE_BYTES: usize = 32 * 1024 * 1024;
+
     /// Detail behind the [CANCELLED] tag a block-device flash returns once the user cancelled it
     pub const CANCELLED_ERROR: &str = "Flash cancelled";
 
