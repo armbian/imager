@@ -32,6 +32,19 @@ for (const [name, files, expected] of CASES) {
   });
 }
 
+const ALREADY_CHECKED = [
+  ['code a pull request checked is not checked again', ['src-tauri/src/main.rs', 'src/App.tsx', '.github/scripts/report.mjs', 'new-folder/file.xyz'], ''],
+  ['new Rust libraries fill the caches again', ['src-tauri/Cargo.lock'], 'rust packages'],
+  ['new npm libraries fill the caches again', ['package-lock.json'], 'interface packages'],
+];
+
+for (const [name, files, expected] of ALREADY_CHECKED) {
+  test(name, () => {
+    const needed = Object.entries(checksFor(files, true)).filter(([, yes]) => yes).map(([check]) => check);
+    assert.equal(needed.join(' '), expected);
+  });
+}
+
 test('a push of many commits counts all of them, and a base that is gone counts as everything', () => {
   const folder = mkdtempSync(path.join(tmpdir(), 'changes-'));
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: folder, encoding: 'utf8' }).trim();
