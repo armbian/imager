@@ -391,6 +391,29 @@ pub mod cache {
     pub const UFS_PRESET_PURGE_MARKER: &str = ".ufs-preset-purge-done";
 }
 
+/// The exit codes have their twins in packaging/allow-edl-access.sh and ask-edl-access.sh
+#[cfg(target_os = "linux")]
+pub mod edl_access {
+    pub const USB_NODES: &str = "/dev/bus/usb";
+    pub const OWN_RULE: &str = "/etc/udev/rules.d/70-armbian-imager-edl.rules";
+    pub const PACKAGED_RULES: [&str; 2] = [
+        "/usr/lib/udev/rules.d/70-armbian-imager-edl.rules",
+        "/lib/udev/rules.d/70-armbian-imager-edl.rules",
+    ];
+    pub const RULE_MARKER: &str = "# Installed by Armbian Imager:";
+
+    /// Answers of pkcheck, after the 20 that ask-edl-access.sh adds
+    pub const NOT_AUTHORIZED: i32 = 21;
+    pub const DISMISSED: i32 = 23;
+    pub const SCRIPT_FOREIGN_FILE: i32 = 3;
+    pub const SCRIPT_NOT_WRITTEN: i32 = 4;
+    pub const SCRIPT_NOT_LOADED: i32 = 5;
+
+    pub const POLL_MS: u64 = 100;
+    pub const SETTLE_MS: u64 = 500;
+    pub const GRANT_WAIT_SECS: u64 = 5;
+}
+
 pub mod devices {
     pub const WINDOWS_GEOMETRY_BUFFER_SIZE: usize = 256;
     /// Each device plugged in while Windows lists them costs one more try
@@ -465,6 +488,7 @@ pub mod dev {
     pub const PRESET_HOT_PLUG_APPEAR_MS: u64 = 4_000;
     pub const PRESET_HOT_PLUG_DISAPPEAR_MS: u64 = 8_000;
     pub const PRESET_AUTH_DENIED_DELAY_MS: u64 = 1_500;
+    pub const EDL_PASSWORD_DELAY_MS: u64 = 1_500;
     pub const PRESET_SLOW_WRITE_MB_PER_SEC: u32 = 4;
     pub const PRESET_SLOW_VERIFY_MB_PER_SEC: u32 = 8;
     pub const PRESET_SLOW_DOWNLOAD_KB_PER_SEC: u32 = 256;

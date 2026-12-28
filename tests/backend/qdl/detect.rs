@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 use super::*;
+use crate::qdl::{TAG_QDL_DRIVER_MISSING, TAG_QDL_PERMISSION_DENIED};
 
 const PRODUCT_A: &str = "QUSB__BULK_CID:0402_SN:ABCD1234";
 const PRODUCT_B: &str = "QUSB__BULK_CID:0402_SN:FFFF0000";
@@ -10,7 +11,7 @@ fn candidate(bus: &str, addr: u8, product: Option<&str>) -> EdlCandidate {
     EdlCandidate {
         path: qdl_device_path(bus, addr),
         product: product.map(str::to_string),
-        needs_driver: false,
+        obstacle: None,
     }
 }
 
@@ -163,16 +164,30 @@ fn only_the_drivers_the_usb_library_opens_are_usable() {
 #[test]
 fn a_board_without_its_driver_is_refused_before_it_is_opened() {
     let mut board = candidate("1", 5, Some(PRODUCT_A));
-    board.needs_driver = true;
+    board.obstacle = Some(EdlObstacle::Driver);
     assert!(select_edl_serial("qdl://1/5", &[board])
         .unwrap_err()
         .starts_with(TAG_QDL_DRIVER_MISSING));
 }
 
+/// Left out of the candidates, the refused board would make the other one the only choice.
+#[test]
+fn a_board_without_permission_is_refused_and_the_other_is_never_opened_in_its_place() {
+    let mut refused = candidate("1", 5, None);
+    refused.obstacle = Some(EdlObstacle::Permission);
+    let boards = [refused, candidate("1", 6, None)];
+    assert!(select_edl_serial("qdl://1/5", &boards)
+        .unwrap_err()
+        .starts_with(TAG_QDL_PERMISSION_DENIED));
+    assert!(select_edl_serial("qdl://1/6", &boards)
+        .unwrap_err()
+        .starts_with(TAG_QDL_MULTIPLE_DEVICES));
+}
+
 #[test]
 fn another_board_without_its_driver_does_not_stop_the_selected_one() {
     let mut other = candidate("1", 6, Some(PRODUCT_B));
-    other.needs_driver = true;
+    other.obstacle = Some(EdlObstacle::Driver);
     assert_eq!(
         select_edl_serial("qdl://1/5", &[candidate("1", 5, Some(PRODUCT_A)), other]).unwrap(),
         Some("ABCD1234".to_string())
@@ -185,7 +200,7 @@ const BOARD_ID: &str = r"USB\VID_05C6&PID_9008\5&111DD99C&0&12";
 fn a_board_only_windows_sees_is_shown_as_needing_a_driver_and_cannot_be_written() {
     let boards = boards_without_driver(&[BOARD_ID.to_string()], &[]);
     assert_eq!(boards.len(), 1);
-    assert!(boards[0].needs_driver);
+    assert_eq!(boards[0].obstacle, Some(EdlObstacle::Driver));
     assert!(select_edl_serial(&boards[0].path, &[candidate("1", 5, Some(PRODUCT_A))]).is_err());
 }
 
@@ -210,7 +225,7 @@ fn a_connected_board_is_listed_once_with_the_state_of_its_driver() {
     let boards = get_qdl_devices().unwrap();
     assert_eq!(boards.len(), 1);
     assert_eq!(
-        boards[0].needs_driver,
+        boards[0].obstacle == Some(EdlObstacle::Driver),
         std::env::var("EDL_DRIVER").unwrap() == "none"
     );
 }

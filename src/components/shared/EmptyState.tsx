@@ -8,6 +8,7 @@ interface EmptyStateAction {
   label: string;
   icon: LucideIcon;
   onClick: () => void;
+  disabled?: boolean;
 }
 
 interface EmptyStateProps {
@@ -26,7 +27,7 @@ export function EmptyState({ icon: Icon, title, hint, action }: EmptyStateProps)
       <p className="device-empty__title">{title}</p>
       {hint && <p className="device-empty__hint">{hint}</p>}
       {action && (
-        <button type="button" className="device-refresh-btn" onClick={action.onClick}>
+        <button type="button" className="device-refresh-btn" onClick={action.onClick} disabled={action.disabled}>
           <action.icon size={UI.ICON_SIZE.EMPTY_STATE_ACTION} />
           {action.label}
         </button>

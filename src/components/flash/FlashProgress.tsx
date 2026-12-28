@@ -210,7 +210,6 @@ export function FlashProgress({
       ) : isCancelled ? (
         <FlashCancelled partlyWritten={cancelledAfterWrite} onRetry={handleRetry} onBack={handleBack} />
       ) : (
-        // Authorizing (pkexec): narrow centered status column.
         <div className="flash-fallback">
           <div className="flash-status__head" key={stage}>
             <FlashStageIcon stage={stage} />

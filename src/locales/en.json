@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Hold the EDL button while powering on, then connect the USB cable.",
     "qdlDriverTitle": "Windows needs Qualcomm's driver for this board",
     "qdlDriverHint": "Install Qualcomm's USB driver. If you still see this message afterwards, run the installer again.",
-    "qdlDriverGet": "Get the driver"
+    "qdlDriverGet": "Get the driver",
+    "edlAccessTitle": "Linux needs your OK to use this board",
+    "edlAccessHint": "You'll be asked for your password once. After that, the board works without it.",
+    "edlAccessAllow": "Allow access",
+    "edlAccessAsking": "Waiting for your password...",
+    "edlStuckTitle": "Linux still blocks this board",
+    "edlStuckHint": "Unplug it and plug it back in. If that doesn't help, set up access by hand.",
+    "edlStuckSteps": "Show the steps"
   },
   "header": {
     "stepManufacturer": "Manufacturer",
@@ -180,7 +187,7 @@
     "writeFailed": "Writing to the device failed at {{offset}}. The device may be too small, failing, or the reader was disconnected. Try another card, reader, or port.",
     "qdlDisconnected": "Device disconnected during flash. Reconnect it in EDL mode and select it again.",
     "qdlCancelled": "Flash cancelled.",
-    "qdlPermissionDenied": "USB access denied. On Linux, install udev rules: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "The app isn't allowed to use this board. If another program is using it, close that program. Then go back and select the board again.",
     "qdlConnectionFailed": "Couldn't connect to the EDL device. Make sure it's in EDL mode and connected via USB, then select it again.",
     "qdlDriverMissing": "Windows needs Qualcomm's USB driver for this board. Install it, then select the board again.",
     "autoconfigFailed": "The profile couldn't be added to this image. Nothing was written. Flash without a profile or pick another image.",

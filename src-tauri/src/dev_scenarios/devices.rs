@@ -7,7 +7,7 @@ use crate::config::dev;
 use crate::config::flash::SIMULATED_DEVICE_PREFIX;
 use crate::devices::target::device_not_found_error;
 use crate::devices::{BlockDevice, TAG_INVALID_PATH};
-use crate::qdl::{QdlDevice, TAG_QDL_DEVICE_NOT_FOUND, TAG_QDL_DRIVER_MISSING};
+use crate::qdl::{QdlDevice, TAG_QDL_DEVICE_NOT_FOUND};
 use crate::utils::format_size;
 
 use super::model::{validate_id, FakeDevice, FakeEdlDevice};
@@ -116,7 +116,7 @@ fn to_qdl(device: &FakeEdlDevice, address: u8) -> QdlDevice {
         } else {
             device.description.clone()
         },
-        needs_driver: device.needs_driver,
+        obstacle: device.obstacle,
     }
 }
 
@@ -141,10 +141,8 @@ pub fn route_edl(view: &View, path: &str) -> Result<Option<QdlDevice>, String> {
         let device = find_edl_device(view, id).ok_or_else(|| {
             format!("{TAG_QDL_DEVICE_NOT_FOUND} {path:?} is not a connected EDL device")
         })?;
-        if device.needs_driver {
-            return Err(format!(
-                "{TAG_QDL_DRIVER_MISSING} {path:?} has no WinUSB driver"
-            ));
+        if let Some(obstacle) = device.obstacle {
+            return Err(obstacle.refusal(path));
         }
         return Ok(Some(device));
     }

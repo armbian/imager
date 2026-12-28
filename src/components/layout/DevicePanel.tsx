@@ -3,28 +3,25 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react';
 import {
-  RefreshCw, TriangleAlert, Shield, Usb, Lock, ArrowRight, ChevronUp, Plus, ExternalLink,
+  RefreshCw, TriangleAlert, Shield, Usb, ChevronUp, Plus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PanelError, DeviceIcon, getDeviceBadge, BoardImage, ErrorDisplay, IconTip, MarqueeText, EmptyState } from '../shared';
+import { PanelError, BoardImage, ErrorDisplay, IconTip, MarqueeText, EmptyState } from '../shared';
 import type { BlockDevice, AutoconfigConfig, FlashMethod } from '../../types';
 import { isEdlMethod } from '../../types';
-import { getTargetDevices, openExternal } from '../../hooks/useTauri';
+import { getTargetDevices } from '../../hooks/useTauri';
+import { useEdlAccess } from '../../hooks/useEdlAccess';
 import { getAutoconfigProfiles, getAllowSystemDevices } from '../../hooks/useSettings';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { useSkeletonLoading } from '../../hooks/useSkeletonLoading';
-import { POLLING, UI, EVENTS, LINKS, qdlInstructionsKey } from '../../config';
+import { POLLING, UI, EVENTS, qdlInstructionsKey } from '../../config';
 import { isProfileOfferedFor } from '../../config/autoconfig';
 import { profileWarning } from '../../config/profileEditorModel';
-import { DriverMissing } from './DriverMissing';
+import { BoardObstacle } from './BoardObstacle';
+import { DeviceCard } from './DeviceCard';
 import { ProfilePicker, ProfileWizard } from '../autoconfig';
-import { getDeviceColors } from '../../config/deviceColors';
-import { getDeviceType, devicesChanged, sortDevices } from '../../utils/deviceUtils';
-
-function openDriverPage() {
-  openExternal(LINKS.QUALCOMM_WINDOWS_DRIVER);
-}
+import { devicesChanged, sortDevices } from '../../utils/deviceUtils';
 
 interface DevicePanelProps {
   /** Pick a device, revealing the confirm summary (does not flash yet). */
@@ -162,7 +159,7 @@ export function DevicePanel({
     return sortDevices(filtered);
   }, [devices, showSystem]);
 
-  const boardsNeedDriver = filteredDevices.length > 0 && filteredDevices.every((d) => d.needs_driver);
+  const commonObstacle = filteredDevices.every((d) => d.obstacle) ? filteredDevices[0]?.obstacle : null;
 
   const { showSkeleton } = useSkeletonLoading(loading, devicesReady);
   // useSkeletonLoading starts false, so the first load needs its own guard; polling never sets `loading`.
@@ -196,12 +193,14 @@ export function DevicePanel({
     return () => clearInterval(interval);
   }, [selectedDevice, pollDevices]);
 
+  const { asking, shownObstacle, resolve: resolveObstacle } = useEdlAccess(pollDevices);
+
   function isBlocked(device: BlockDevice) {
-    return device.is_read_only || (device.is_system && !allowSystemDevices);
+    return asking || device.is_read_only || (device.is_system && !allowSystemDevices);
   }
 
   function handleDeviceClick(device: BlockDevice) {
-    if (isBlocked(device) || device.needs_driver) return;
+    if (isBlocked(device) || device.obstacle) return;
     setSelectedProfileId('');
     setWizardOpen(false);
     setMenuOpen(false);
@@ -428,62 +427,28 @@ export function DevicePanel({
             />
           )}
 
-          {!showDeviceSkeleton && boardsNeedDriver && <DriverMissing onGetDriver={openDriverPage} />}
+          {!showDeviceSkeleton && commonObstacle && (
+            <BoardObstacle
+              obstacle={shownObstacle(commonObstacle)}
+              asking={asking}
+              onResolve={() => resolveObstacle(shownObstacle(commonObstacle))}
+            />
+          )}
 
-          {!showDeviceSkeleton && filteredDevices.length > 0 && !boardsNeedDriver && (
+          {!showDeviceSkeleton && filteredDevices.length > 0 && !commonObstacle && (
             <>
               <div className="device-grid">
-                {filteredDevices.map((device) => {
-                  const deviceType = getDeviceType(device);
-                  const badge = getDeviceBadge(deviceType, t);
-                  const colors = getDeviceColors(deviceType);
-                  const isDisabled = isBlocked(device);
-                  // Unlocked system disk: show its real drive glyph, not the lock (it is selectable).
-                  const iconType =
-                    device.is_system && allowSystemDevices
-                      ? getDeviceType({ ...device, is_system: false })
-                      : deviceType;
-
-                  return (
-                    <button
-                      key={device.path}
-                      type="button"
-                      className={`device-card ${isDisabled ? 'is-disabled' : ''}`}
-                      onClick={() => (device.needs_driver ? openDriverPage() : handleDeviceClick(device))}
-                      disabled={isDisabled}
-                    >
-                      <span
-                        className="device-card__icon"
-                        style={{ backgroundColor: colors.background, color: colors.text }}
-                      >
-                        <DeviceIcon type={iconType} size={22} />
-                      </span>
-                      <span className="device-card__info">
-                        <span className="device-card__name">
-                          {device.model || device.name}
-                          {badge && <span className={`${deviceType}-badge`}>{badge}</span>}
-                        </span>
-                        <span className="device-card__sub">
-                          {device.name}
-                          {device.size_formatted ? ` • ${device.size_formatted}` : ''}
-                        </span>
-                      </span>
-                      {device.needs_driver ? (
-                        <span className="device-card__lock">
-                          <ExternalLink size={11} />
-                          {t('device.qdlDriverGet')}
-                        </span>
-                      ) : device.is_read_only ? (
-                        <span className="device-card__lock">
-                          <Lock size={11} />
-                          {t('device.locked')}
-                        </span>
-                      ) : (
-                        !isDisabled && <ArrowRight className="device-card__arrow" size={18} />
-                      )}
-                    </button>
-                  );
-                })}
+                {filteredDevices.map((device) => (
+                  <DeviceCard
+                    key={device.path}
+                    device={device}
+                    obstacle={device.obstacle ? shownObstacle(device.obstacle) : null}
+                    disabled={isBlocked(device)}
+                    isSystemUnlocked={allowSystemDevices}
+                    onSelect={() => handleDeviceClick(device)}
+                    onResolve={resolveObstacle}
+                  />
+                ))}
               </div>
               <div className="device-refresh">{refreshButton}</div>
             </>

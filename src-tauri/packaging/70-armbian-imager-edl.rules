@@ -1,0 +1,2 @@
+# Installed by Armbian Imager: the person at this computer may use a Qualcomm board in EDL mode
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="05c6", ATTR{idProduct}=="9008", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"

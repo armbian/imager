@@ -10,6 +10,7 @@ use crate::config::dev::{
     PRESET_USB_16G_BYTES,
 };
 use crate::config::devices::{BUS_NVME, BUS_SD, BUS_USB};
+use crate::qdl::EdlObstacle;
 
 use super::model::{
     ApiFault, DownloadFault, FakeDevice, FakeEdlDevice, FlashOutcome, FlashSim, NetworkSim, Preset,
@@ -89,6 +90,16 @@ fn edl_with(outcome: FlashOutcome) -> Scenario {
             ..Default::default()
         },
         ..Default::default()
+    }
+}
+
+fn edl_blocked(obstacle: EdlObstacle) -> Scenario {
+    Scenario {
+        edl_devices: vec![FakeEdlDevice {
+            obstacle: Some(obstacle),
+            ..edl_board()
+        }],
+        ..edl_with(FlashOutcome::Success)
     }
 }
 
@@ -219,13 +230,19 @@ pub fn presets() -> Vec<Preset> {
             id: "edl-no-driver",
             label: "EDL board without its driver",
             description: "What Windows shows when the board does not have Qualcomm's USB driver.",
-            scenario: Scenario {
-                edl_devices: vec![FakeEdlDevice {
-                    needs_driver: true,
-                    ..edl_board()
-                }],
-                ..edl_with(FlashOutcome::Success)
-            },
+            scenario: edl_blocked(EdlObstacle::Driver),
+        },
+        Preset {
+            id: "edl-no-permission",
+            label: "EDL board without permission",
+            description: "What Linux shows before the USB permission is set up. Allowing it works.",
+            scenario: edl_blocked(EdlObstacle::Permission),
+        },
+        Preset {
+            id: "edl-permission-stuck",
+            label: "EDL board still refused",
+            description: "The USB permission is set up and Linux still refuses the board.",
+            scenario: edl_blocked(EdlObstacle::PermissionStuck),
         },
         Preset {
             id: "offline",

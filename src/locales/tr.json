@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Açılışta EDL düğmesini basılı tutun, ardından USB kablosunu bağlayın.",
     "qdlDriverTitle": "Windows'un bu kart için Qualcomm sürücü yazılımına ihtiyacı var",
     "qdlDriverHint": "Qualcomm USB sürücü yazılımını yükleyin. Sonrasında bu iletiyi hâlâ görüyorsanız yükleyiciyi yeniden çalıştırın.",
-    "qdlDriverGet": "Sürücü yazılımını al"
+    "qdlDriverGet": "Sürücü yazılımını al",
+    "edlAccessTitle": "Linux'un bu kartı kullanmak için onayınıza ihtiyacı var",
+    "edlAccessHint": "Parolanız yalnızca bir kez sorulacak. Sonrasında kart parola istemeden çalışır.",
+    "edlAccessAllow": "Erişime izin ver",
+    "edlAccessAsking": "Parolanız bekleniyor...",
+    "edlStuckTitle": "Linux bu kartı hâlâ engelliyor",
+    "edlStuckHint": "Kartı çıkarıp yeniden takın. Bu işe yaramazsa erişimi elle ayarlayın.",
+    "edlStuckSteps": "Adımları göster"
   },
   "header": {
     "stepManufacturer": "Üretici",
@@ -180,7 +187,7 @@
     "writeFailed": "{{offset}} konumunda cihaza yazma başarısız oldu. Cihaz çok küçük veya arızalı olabilir ya da okuyucunun bağlantısı kesilmiş olabilir. Başka bir kart, okuyucu veya bağlantı noktası deneyin.",
     "qdlDisconnected": "Yazma sırasında cihaz bağlantısı kesildi. EDL modunda yeniden bağlayıp tekrar seçin.",
     "qdlCancelled": "Yazma iptal edildi.",
-    "qdlPermissionDenied": "USB erişimi reddedildi. Linux'ta udev kurallarını yükleyin: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "Uygulamanın bu kartı kullanma izni yok. Başka bir program kartı kullanıyorsa o programı kapatın. Ardından geri dönüp kartı tekrar seçin.",
     "qdlConnectionFailed": "EDL cihazına bağlanılamadı. Cihazın EDL modunda olduğundan ve USB ile bağlı olduğundan emin olun, ardından tekrar seçin.",
     "qdlDriverMissing": "Windows'un bu kart için Qualcomm USB sürücü yazılımına ihtiyacı var. Yazılımı yükleyin, ardından kartı tekrar seçin.",
     "autoconfigFailed": "Profil bu imaja eklenemedi. Hiçbir şey yazılmadı. Profil olmadan yazın veya başka bir imaj seçin.",

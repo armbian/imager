@@ -46,14 +46,16 @@ test('ignores reordering and equivalent writable flags', () => {
   strictEqual(devicesChanged([card, other], [other, { ...card, is_read_only: undefined }]), false);
 });
 
-test('a board Windows has no driver for arrives in the list as such', () => {
+test('what a board still needs arrives in the list', () => {
   const board = { path: 'qdl://1/5', serial: '', bus_id: '1', device_address: 5, description: 'EDL' };
-  strictEqual(qdlToBlockDevice({ ...board, needs_driver: true }).needs_driver, true);
-  strictEqual(qdlToBlockDevice({ ...board, needs_driver: false }).needs_driver, false);
+  strictEqual(qdlToBlockDevice({ ...board, obstacle: 'permission' }).obstacle, 'permission');
+  strictEqual(qdlToBlockDevice({ ...board, obstacle: null }).obstacle, null);
 });
 
-test('detects a board that got its driver while it stayed connected', () => {
-  strictEqual(devicesChanged([{ ...card, needs_driver: true }], [{ ...card, needs_driver: false }]), true);
+test('detects a board that got its driver or its permission while it stayed connected', () => {
+  strictEqual(devicesChanged([{ ...card, obstacle: 'driver' }], [{ ...card, obstacle: null }]), true);
+  strictEqual(devicesChanged([{ ...card, obstacle: 'permission' }], [{ ...card, obstacle: 'permission_stuck' }]), true);
+  strictEqual(devicesChanged([{ ...card, obstacle: null }], [card]), false);
 });
 
 test('detects a change in system drive classification', () => {
@@ -68,6 +70,8 @@ test('invalidates confirmation for known media changes without reading system po
   strictEqual(await getDeviceSelectionError(card, undefined, unexpectedRead, false), 'error.deviceNotFound');
   strictEqual(await getDeviceSelectionError(card, smallerSystem, unexpectedRead, false), 'error.deviceChanged');
   strictEqual(await getDeviceSelectionError(card, card, unexpectedRead, false), null);
+  strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'permission' }, unexpectedRead, true), 'error.qdlPermissionDenied');
+  strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'driver' }, unexpectedRead, true), 'error.qdlDriverMissing');
 });
 
 test('requires an allowed system drive and a confirmation that names it as such', async () => {

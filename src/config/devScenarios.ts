@@ -136,7 +136,7 @@ export const DEV_PRESET_GROUPS: { label: string; ids: string[] }[] = [
   { label: 'Off', ids: [DEV_DEFAULT_PRESET_ID] },
   { label: 'Devices', ids: ['sd-card', 'mixed-devices', 'read-only-sd', 'too-small', 'hot-plug'] },
   { label: 'Flash', ids: ['write-error', 'verify-mismatch', 'unplug-mid-write', 'auth-denied', 'slow-flash'] },
-  { label: 'Qualcomm EDL', ids: ['edl-device', 'edl-unplug', 'edl-no-driver'] },
+  { label: 'Qualcomm EDL', ids: ['edl-device', 'edl-unplug', 'edl-no-driver', 'edl-no-permission', 'edl-permission-stuck'] },
   { label: 'Network', ids: ['offline', 'slow-network', 'empty-lists', 'server-error', 'sha-mismatch'] },
 ];
 

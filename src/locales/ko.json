@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "전원을 켤 때 EDL 버튼을 누른 채로 USB 케이블을 연결하세요.",
     "qdlDriverTitle": "이 보드를 사용하려면 Windows에 Qualcomm 드라이버가 필요합니다",
     "qdlDriverHint": "Qualcomm USB 드라이버를 설치하세요. 설치 후에도 이 메시지가 보이면 설치 프로그램을 다시 실행하세요.",
-    "qdlDriverGet": "드라이버 받기"
+    "qdlDriverGet": "드라이버 받기",
+    "edlAccessTitle": "Linux에서 이 보드를 사용하려면 허용이 필요합니다",
+    "edlAccessHint": "비밀번호는 한 번만 묻습니다. 그 후에는 비밀번호 없이 보드를 사용할 수 있습니다.",
+    "edlAccessAllow": "접근 허용",
+    "edlAccessAsking": "비밀번호 입력 대기 중...",
+    "edlStuckTitle": "Linux가 아직 이 보드를 차단하고 있습니다",
+    "edlStuckHint": "보드를 뽑았다가 다시 연결하세요. 그래도 안 되면 접근 권한을 직접 설정하세요.",
+    "edlStuckSteps": "단계 보기"
   },
   "header": {
     "stepManufacturer": "제조사",
@@ -180,7 +187,7 @@
     "writeFailed": "{{offset}} 지점에서 장치 쓰기에 실패했습니다. 장치 용량이 부족하거나 고장났거나 리더기가 분리되었을 수 있습니다. 다른 카드, 리더기 또는 포트로 시도해 보세요.",
     "qdlDisconnected": "플래시 도중 장치 연결이 끊겼습니다. EDL 모드로 다시 연결한 뒤 장치를 다시 선택하세요.",
     "qdlCancelled": "플래시를 취소했습니다.",
-    "qdlPermissionDenied": "USB 접근이 거부되었습니다. Linux에서는 udev 규칙을 설치하세요: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "앱에 이 보드를 사용할 권한이 없습니다. 다른 프로그램이 보드를 사용 중이면 그 프로그램을 종료하세요. 그런 다음 뒤로 가서 보드를 다시 선택하세요.",
     "qdlConnectionFailed": "EDL 장치에 연결할 수 없습니다. EDL 모드로 USB에 연결되어 있는지 확인하고 장치를 다시 선택하세요.",
     "qdlDriverMissing": "이 보드를 사용하려면 Windows에 Qualcomm USB 드라이버가 필요합니다. 설치한 다음 보드를 다시 선택하세요.",
     "autoconfigFailed": "이 이미지에 프로필을 추가할 수 없습니다. 아무것도 기록되지 않았습니다. 프로필 없이 플래시하거나 다른 이미지를 선택하세요.",

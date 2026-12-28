@@ -7,8 +7,8 @@
 use nusb::{DeviceInfo, MaybeFuture};
 
 use super::{
-    QdlDevice, EDL_PID, EDL_RAMDUMP_PID, QDL_PATH_PREFIX, QUALCOMM_VID, TAG_QDL_DEVICE_NOT_FOUND,
-    TAG_QDL_DRIVER_MISSING, TAG_QDL_MULTIPLE_DEVICES,
+    EdlObstacle, QdlDevice, EDL_PID, EDL_RAMDUMP_PID, QDL_PATH_PREFIX, QUALCOMM_VID,
+    TAG_QDL_DEVICE_NOT_FOUND, TAG_QDL_MULTIPLE_DEVICES,
 };
 #[cfg(target_os = "windows")]
 use crate::config::devices::DEVICE_LIST_ATTEMPTS;
@@ -35,13 +35,18 @@ fn is_usable_driver(driver: Option<&str>) -> bool {
 }
 
 #[cfg(target_os = "windows")]
-fn needs_driver(device: &DeviceInfo) -> bool {
-    !is_usable_driver(device.driver())
+fn obstacle(device: &DeviceInfo) -> Option<EdlObstacle> {
+    (!is_usable_driver(device.driver())).then_some(EdlObstacle::Driver)
 }
 
-#[cfg(not(target_os = "windows"))]
-fn needs_driver(_device: &DeviceInfo) -> bool {
-    false
+#[cfg(target_os = "linux")]
+fn obstacle(device: &DeviceInfo) -> Option<EdlObstacle> {
+    super::access::obstacle(device.busnum(), device.device_address())
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
+fn obstacle(_device: &DeviceInfo) -> Option<EdlObstacle> {
+    None
 }
 
 /// nusb lists a device only once Windows has started it, and without a driver Windows never does.
@@ -101,18 +106,32 @@ fn boards_without_driver(connected: &[String], listed: &[String]) -> Vec<QdlDevi
             bus_id: String::new(),
             device_address: 0,
             description: "Qualcomm EDL Device".to_string(),
-            needs_driver: true,
+            obstacle: Some(EdlObstacle::Driver),
         })
         .collect()
 }
 
-/// Detect connected Qualcomm devices in EDL (Emergency Download) mode over USB
-pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
-    let boards: Vec<DeviceInfo> = nusb::list_devices()
+fn edl_boards() -> Result<Vec<DeviceInfo>, String> {
+    Ok(nusb::list_devices()
         .wait()
         .map_err(|e| format!("Failed to enumerate USB devices: {}", e))?
         .filter(|dev| dev.vendor_id() == QUALCOMM_VID && dev.product_id() == EDL_PID)
-        .collect();
+        .collect())
+}
+
+#[cfg(target_os = "linux")]
+pub fn allow_access() -> Result<bool, String> {
+    super::access::allow(|| {
+        Ok(edl_boards()?
+            .iter()
+            .map(|dev| (dev.busnum(), dev.device_address()))
+            .collect())
+    })
+}
+
+/// Detect connected Qualcomm devices in EDL (Emergency Download) mode over USB
+pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
+    let boards = edl_boards()?;
     #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
     let mut devices: Vec<QdlDevice> = boards
         .iter()
@@ -127,7 +146,7 @@ pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
                 bus_id: bus_id.clone(),
                 device_address: addr,
                 description: format!("Qualcomm EDL Device (Bus {} Addr {})", bus_id, addr),
-                needs_driver: needs_driver(dev),
+                obstacle: obstacle(dev),
             }
         })
         .collect();
@@ -151,7 +170,7 @@ pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
 pub(crate) struct EdlCandidate {
     pub path: String,
     pub product: Option<String>,
-    pub needs_driver: bool,
+    pub obstacle: Option<EdlObstacle>,
 }
 
 /// Same filter as qdlrs `setup_usb_device`: Qualcomm VID with the EDL or ramdump PID.
@@ -166,7 +185,7 @@ fn edl_candidates() -> Result<Vec<EdlCandidate>, String> {
         .map(|dev| EdlCandidate {
             path: qdl_device_path(dev.bus_id(), dev.device_address()),
             product: dev.product_string().map(str::to_string),
-            needs_driver: needs_driver(&dev),
+            obstacle: obstacle(&dev),
         })
         .collect())
 }
@@ -205,10 +224,8 @@ pub(crate) fn select_edl_serial(
         }
     };
 
-    if selected.needs_driver {
-        return Err(format!(
-            "{TAG_QDL_DRIVER_MISSING} {path:?} has no WinUSB driver"
-        ));
+    if let Some(obstacle) = selected.obstacle {
+        return Err(obstacle.refusal(path));
     }
 
     let sn = selected

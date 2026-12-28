@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Przytrzymaj przycisk EDL podczas włączania, a następnie podłącz kabel USB.",
     "qdlDriverTitle": "Windows wymaga sterownika Qualcomm dla tej płytki",
     "qdlDriverHint": "Zainstaluj sterownik USB firmy Qualcomm. Jeśli potem nadal widzisz ten komunikat, uruchom instalator ponownie.",
-    "qdlDriverGet": "Pobierz sterownik"
+    "qdlDriverGet": "Pobierz sterownik",
+    "edlAccessTitle": "Linux potrzebuje twojej zgody na użycie tej płytki",
+    "edlAccessHint": "Hasło podasz tylko raz. Potem płytka będzie działać bez niego.",
+    "edlAccessAllow": "Zezwól na dostęp",
+    "edlAccessAsking": "Oczekiwanie na hasło...",
+    "edlStuckTitle": "Linux nadal blokuje tę płytkę",
+    "edlStuckHint": "Odłącz ją i podłącz ponownie. Jeśli to nie pomoże, skonfiguruj dostęp ręcznie.",
+    "edlStuckSteps": "Pokaż kroki"
   },
   "header": {
     "stepManufacturer": "Producent",
@@ -180,7 +187,7 @@
     "writeFailed": "Zapis na urządzenie nie powiódł się przy {{offset}}. Urządzenie może być za małe, uszkodzone lub czytnik został odłączony. Spróbuj innej karty, czytnika lub portu.",
     "qdlDisconnected": "Urządzenie odłączone podczas zapisu. Podłącz je ponownie w trybie EDL i wybierz jeszcze raz.",
     "qdlCancelled": "Zapis anulowany.",
-    "qdlPermissionDenied": "Odmowa dostępu do USB. W systemie Linux zainstaluj reguły udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "Aplikacja nie ma uprawnień do używania tej płytki. Jeśli używa jej inny program, zamknij go. Potem wróć i wybierz płytkę jeszcze raz.",
     "qdlConnectionFailed": "Nie udało się połączyć z urządzeniem EDL. Upewnij się, że jest w trybie EDL i podłączone przez USB, a potem wybierz je jeszcze raz.",
     "qdlDriverMissing": "Windows wymaga sterownika USB firmy Qualcomm dla tej płytki. Zainstaluj go, a potem wybierz płytkę jeszcze raz.",
     "autoconfigFailed": "Nie udało się dodać profilu do tego obrazu. Nic nie zapisano. Zapisz bez profilu albo wybierz inny obraz.",

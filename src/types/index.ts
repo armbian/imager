@@ -157,8 +157,7 @@ export interface BlockDevice {
   bus_type?: string;
   /** Whether the device is read-only (e.g., SD card with write-protect lock) */
   is_read_only?: boolean;
-  /** An EDL board Windows has no usable driver for */
-  needs_driver?: boolean;
+  obstacle?: EdlObstacle | null;
 }
 
 export interface DownloadProgress {
@@ -210,6 +209,9 @@ export function isQdlWriteDone(stage: string | null): boolean {
   return stage === QDL_STAGE.RESETTING || stage === QDL_STAGE.COMPLETE;
 }
 
+/** Why a connected EDL board cannot be written yet; twin of EdlObstacle in src-tauri/src/qdl/mod.rs */
+export type EdlObstacle = 'driver' | 'permission' | 'permission_stuck';
+
 /** Represents a Qualcomm device in EDL mode detected via USB */
 export interface QdlDevice {
   /** Device path (`qdl://<bus_id>/<address>`) passed back to target this device */
@@ -218,7 +220,7 @@ export interface QdlDevice {
   bus_id: string;
   device_address: number;
   description: string;
-  needs_driver: boolean;
+  obstacle: EdlObstacle | null;
 }
 
 /** Manufacturer information for board categorization */
@@ -395,7 +397,7 @@ export interface DevFakeEdlDevice {
   id: string;
   serial?: string;
   description?: string;
-  needsDriver?: boolean;
+  obstacle?: EdlObstacle | null;
   appearAfterMs?: number | null;
   disappearAfterMs?: number | null;
 }

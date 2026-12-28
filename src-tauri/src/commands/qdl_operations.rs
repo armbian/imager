@@ -54,7 +54,38 @@ pub async fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
     if let Some(devices) = super::dev_scenarios::qdl_devices_override() {
         return Ok(devices);
     }
-    qdl::detect::get_qdl_devices()
+    tokio::task::spawn_blocking(qdl::detect::get_qdl_devices)
+        .await
+        .map_err(tag_join_error)?
+}
+
+/// False when the person closes the password window.
+#[tauri::command]
+pub async fn allow_edl_access(state: State<'_, AppState>) -> Result<bool, String> {
+    #[cfg(debug_assertions)]
+    if let Some(result) = super::dev_scenarios::allow_edl_access_override().await {
+        return result;
+    }
+    let _session = begin_qdl_session(&state.flash_state).await?;
+    allow_connected_boards().await.map_err(|e| {
+        log_error!("qdl_operations", "USB permission not set up: {}", e);
+        e
+    })
+}
+
+#[cfg(target_os = "linux")]
+async fn allow_connected_boards() -> Result<bool, String> {
+    tokio::task::spawn_blocking(qdl::detect::allow_access)
+        .await
+        .map_err(tag_join_error)?
+}
+
+#[cfg(not(target_os = "linux"))]
+async fn allow_connected_boards() -> Result<bool, String> {
+    Err(format!(
+        "{} only Linux needs a permission for USB boards",
+        qdl::TAG_QDL_ERROR
+    ))
 }
 
 fn qdl_prep_error(e: PrepError) -> String {

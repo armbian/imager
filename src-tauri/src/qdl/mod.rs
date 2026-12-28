@@ -4,6 +4,8 @@
 //! QDL (Qualcomm Device Loader): flashing for boards using Qualcomm EDL (Emergency Download) mode instead of block-device
 //! writes. Uses the Sahara protocol to upload a firehose programmer, then the Firehose protocol to program partitions.
 
+#[cfg(target_os = "linux")]
+pub mod access;
 pub mod boards;
 pub mod detect;
 pub mod extract;
@@ -99,6 +101,27 @@ pub fn qdl_storage_supported(storage: &str) -> bool {
     QdlStorage::from_storage_str(storage).is_some()
 }
 
+/// Why a connected board cannot be written yet; twin of EdlObstacle in src/types/index.ts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EdlObstacle {
+    Driver,
+    Permission,
+    /// Asking again would not help
+    PermissionStuck,
+}
+
+impl EdlObstacle {
+    pub fn refusal(self, path: &str) -> String {
+        match self {
+            Self::Driver => format!("{TAG_QDL_DRIVER_MISSING} {path:?} has no WinUSB driver"),
+            Self::Permission | Self::PermissionStuck => {
+                format!("{TAG_QDL_PERMISSION_DENIED} {path:?} is not open to this user")
+            }
+        }
+    }
+}
+
 /// Represents a Qualcomm device in EDL mode detected via USB
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct QdlDevice {
@@ -112,6 +135,5 @@ pub struct QdlDevice {
     pub device_address: u8,
     /// Human-readable description
     pub description: String,
-    /// Windows has no driver for it that the app can talk through
-    pub needs_driver: bool,
+    pub obstacle: Option<EdlObstacle>,
 }

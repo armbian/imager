@@ -95,7 +95,7 @@ export function isProfileRefusalError(error: string): boolean {
 const PROFILE_RETRY_TAGS = ['[AUTOCONFIG_NO_SPACE]', '[SSH_KEYS_NETWORK]', '[SSH_KEYS_NOT_FOUND]', '[SSH_KEYS_NONE]'];
 
 /** An EDL board is known only by its USB address, which a replug can change or give to another board */
-const RESELECT_BOARD_TAGS = ['[QDL_DISCONNECTED]', '[QDL_DEVICE_NOT_FOUND]', '[QDL_CONNECTION_FAILED]', '[QDL_DRIVER_MISSING]'];
+const RESELECT_BOARD_TAGS = ['[QDL_DISCONNECTED]', '[QDL_DEVICE_NOT_FOUND]', '[QDL_CONNECTION_FAILED]', '[QDL_DRIVER_MISSING]', '[QDL_PERMISSION_DENIED]'];
 
 /** False when a second run would be refused again or the board must be selected again: the way out is back, not Retry */
 export function canRetryFlash(error: string): boolean {

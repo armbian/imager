@@ -125,7 +125,14 @@
     "qdlInstructionsButton": "Mantenha o botão EDL pressionado ao ligar e conecte o cabo USB.",
     "qdlDriverTitle": "O Windows precisa do driver da Qualcomm para esta placa",
     "qdlDriverHint": "Instale o driver USB da Qualcomm. Se depois você ainda vir esta mensagem, execute o instalador novamente.",
-    "qdlDriverGet": "Baixar driver"
+    "qdlDriverGet": "Baixar driver",
+    "edlAccessTitle": "O Linux precisa da sua autorização para usar esta placa",
+    "edlAccessHint": "Sua senha será pedida uma única vez. Depois disso, a placa funciona sem ela.",
+    "edlAccessAllow": "Permitir acesso",
+    "edlAccessAsking": "Aguardando sua senha...",
+    "edlStuckTitle": "O Linux ainda bloqueia esta placa",
+    "edlStuckHint": "Desconecte e conecte a placa de novo. Se não resolver, configure o acesso manualmente.",
+    "edlStuckSteps": "Ver os passos"
   },
   "header": {
     "stepManufacturer": "Fabricante",
@@ -180,7 +187,7 @@
     "writeFailed": "A gravação no dispositivo falhou em {{offset}}. O dispositivo pode ser pequeno demais, estar com defeito ou o leitor foi desconectado. Tente outro cartão, leitor ou porta.",
     "qdlDisconnected": "Dispositivo desconectado durante a gravação. Reconecte-o em modo EDL e selecione-o novamente.",
     "qdlCancelled": "Gravação cancelada.",
-    "qdlPermissionDenied": "Acesso USB negado. No Linux, instale as regras udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
+    "qdlPermissionDenied": "O app não tem permissão para usar esta placa. Se outro programa estiver usando a placa, feche-o. Depois volte e selecione a placa novamente.",
     "qdlConnectionFailed": "Não foi possível conectar ao dispositivo EDL. Verifique se ele está em modo EDL e conectado via USB, e selecione-o novamente.",
     "qdlDriverMissing": "O Windows precisa do driver USB da Qualcomm para esta placa. Instale-o e selecione a placa novamente.",
     "autoconfigFailed": "Não foi possível adicionar o perfil a esta imagem. Nada foi gravado. Grave sem perfil ou escolha outra imagem.",

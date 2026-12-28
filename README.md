@@ -44,7 +44,7 @@ Imager is the free, official app that writes it to an SD card, a USB drive, or t
 ## Get help
 
 - **Not sure which file to download:** `x64` and `amd64` are for Intel and AMD computers, `arm64` and `aarch64` for ARM ones, Apple Silicon Macs included.
-- **Writing a Qualcomm board over USB:** the app doesn't read these back after writing. On Windows, install [Qualcomm's USB driver](https://github.com/qualcomm/qcom-usb-userspace-drivers/releases/latest) first.
+- **Writing a Qualcomm board over USB:** the app doesn't read these back after writing. On Windows, install [Qualcomm's USB driver](https://github.com/qualcomm/qcom-usb-userspace-drivers/releases/latest) first. On Linux, the `.deb` gives you access to the board and the AppImage asks for your password once. To do it by hand, copy [this rule](src-tauri/packaging/70-armbian-imager-edl.rules) to `/etc/udev/rules.d/` and plug the board in again. Delete it to undo.
 - **A question about your board or Armbian:** ask on the [forum](https://forum.armbian.com/).
 - **Something wrong in the app:** [open an issue](https://github.com/armbian/imager/issues/new/choose) and attach the log link from Settings > About and support.
 - **You want to help:** [CONTRIBUTING.md](CONTRIBUTING.md) says where to start, and [DEVELOPMENT.md](DEVELOPMENT.md) how to build the app.

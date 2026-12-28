@@ -22,7 +22,7 @@ use crate::dev_scenarios::{devices, flash_sim, presets, state, test_image, MODUL
 use crate::devices::target::check_target;
 use crate::devices::BlockDevice;
 use crate::flash::{check_capacity, FlashState};
-use crate::qdl::QdlDevice;
+use crate::qdl::{EdlObstacle, QdlDevice};
 use crate::utils::{app_cache_dir, autoconfig_temp_dir, ensure_regular_nonempty};
 use crate::{log_error, log_info, log_warn};
 
@@ -199,6 +199,19 @@ pub(crate) fn armbian_release_override() -> Option<ArmbianReleaseInfo> {
 
 pub(crate) fn qdl_devices_override() -> Option<Vec<QdlDevice>> {
     devices::edl_override(&state::view())
+}
+
+/// None lets a real request through.
+pub(crate) async fn allow_edl_access_override() -> Option<Result<bool, String>> {
+    devices::edl_override(&state::view())?;
+    tokio::time::sleep(std::time::Duration::from_millis(dev::EDL_PASSWORD_DELAY_MS)).await;
+    let mut scenario = state::view().scenario;
+    for board in &mut scenario.edl_devices {
+        if board.obstacle == Some(EdlObstacle::Permission) {
+            board.obstacle = None;
+        }
+    }
+    Some(install(scenario).map(|_| true))
 }
 
 /// None lets a real path through; Some(Err) covers every refusal, unknown `devsim://` ids included.
