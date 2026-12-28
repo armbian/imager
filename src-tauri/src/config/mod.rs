@@ -215,8 +215,22 @@ pub mod autoconfig {
 
 /// Log file management settings
 pub mod log_files {
+    use time::format_description::StaticFormatDescription;
+    use time::macros::format_description;
+
     /// Maximum number of log files to retain (oldest are deleted)
     pub const MAX_LOG_FILES: usize = 10;
+
+    pub const FILE_NAME_TIME: StaticFormatDescription =
+        format_description!("[year][month][day]_[hour][minute][second]");
+
+    pub const SHORT_TIME: StaticFormatDescription = format_description!("[hour]:[minute]:[second]");
+
+    pub const FULL_TIME: StaticFormatDescription =
+        format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
+
+    pub const PRECISE_TIME: StaticFormatDescription =
+        format_description!("[year]-[month]-[day] [hour]:[minute]:[second].[subsecond digits:3]");
 }
 
 /// Progress logging intervals

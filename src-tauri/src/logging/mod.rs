@@ -4,15 +4,15 @@
 //! Structured, formatted logging to the app's log directory, with timestamps
 //! and log level indicators.
 
-use chrono::{DateTime, Local};
 use once_cell::sync::Lazy;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use time::OffsetDateTime;
 
 use crate::config;
-use crate::utils::logs_dir;
+use crate::utils::{local_now, logs_dir, stamp};
 
 /// Log levels for categorizing messages
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -95,8 +95,10 @@ impl Logger {
             return (None, None);
         }
 
-        let timestamp = Local::now().format("%Y%m%d_%H%M%S");
-        let log_filename = format!("armbian-imager_{}.log", timestamp);
+        let log_filename = format!(
+            "armbian-imager_{}.log",
+            stamp(local_now(), config::log_files::FILE_NAME_TIME)
+        );
         let log_path = log_dir.join(&log_filename);
 
         match OpenOptions::new().create(true).append(true).open(&log_path) {
@@ -113,14 +115,14 @@ impl Logger {
             return;
         }
 
-        let timestamp = Local::now();
-        let formatted_colored = self.format_message_colored(level, module, message, &timestamp);
+        let timestamp = local_now();
+        let formatted_colored = self.format_message_colored(level, module, message, timestamp);
 
         if self.config.console_output {
             if self.config.use_colors {
                 eprintln!("{}", formatted_colored);
             } else {
-                let formatted = self.format_message_plain(level, module, message, &timestamp);
+                let formatted = self.format_message_plain(level, module, message, timestamp);
                 eprintln!("{}", formatted);
             }
         }
@@ -139,7 +141,7 @@ impl Logger {
         level: LogLevel,
         module: &str,
         message: &str,
-        timestamp: &DateTime<Local>,
+        timestamp: OffsetDateTime,
     ) -> String {
         let reset = "\x1b[0m";
         let dim = "\x1b[90m";
@@ -154,7 +156,7 @@ impl Logger {
         format!(
             "{}{} {}{}{} {}{}:{} {}",
             dim,
-            timestamp.format("%H:%M:%S"),
+            stamp(timestamp, config::log_files::SHORT_TIME),
             level_color,
             icon,
             reset,
@@ -170,11 +172,11 @@ impl Logger {
         level: LogLevel,
         module: &str,
         message: &str,
-        timestamp: &DateTime<Local>,
+        timestamp: OffsetDateTime,
     ) -> String {
         format!(
             "[{}] [{}] [{}] {}",
-            timestamp.format("%Y-%m-%d %H:%M:%S%.3f"),
+            stamp(timestamp, config::log_files::PRECISE_TIME),
             level.as_str(),
             module,
             message
