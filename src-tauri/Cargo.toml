@@ -51,6 +51,10 @@ filetime = "0.2"
 # In-repo crate: writes the first-boot autoconfig file into an image's ext4 rootfs
 armbian-write-conf = { path = "../crates/armbian-write-conf" }
 
+[lints.cargo]
+# tauri-plugin-mcp-bridge is only for debug builds, so a release build calls it unused.
+unused_dependencies = "allow"
+
 [dev-dependencies]
 tempfile = "3"
 
