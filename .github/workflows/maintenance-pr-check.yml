@@ -97,6 +97,9 @@ jobs:
       - name: Check locale parity
         run: node scripts/locales/check-parity.mjs
 
+      - name: Check test layout
+        run: node scripts/tests/check-layout.mjs
+
       - name: Check version sync
         run: bash scripts/build/check-version-sync.sh
 

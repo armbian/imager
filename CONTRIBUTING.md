@@ -58,6 +58,26 @@ cargo test
 cargo test --manifest-path ../crates/armbian-write-conf/Cargo.toml   # if you changed the profiles
 ```
 
+### Tests
+
+Tests live outside the code:
+
+| Code | Its tests |
+|:--|:--|
+| `src/` | `tests/frontend/` |
+| `src-tauri/src/cache.rs` | `tests/backend/cache.rs`, the same path as the code. Large ones are a folder, such as `tests/backend/autoconfig/` |
+| `crates/armbian-write-conf/src/` | `crates/armbian-write-conf/tests/unit/` |
+
+A Rust file ends with the link to its tests, so they can still use its private functions:
+
+```rust
+#[cfg(test)]
+#[path = "../../tests/backend/cache.rs"]
+mod tests;
+```
+
+`node scripts/tests/check-layout.mjs` tells you if a test is in the wrong place or if nothing links it.
+
 ### Code that writes to disks
 
 A mistake here can wipe someone's data, so these changes get a closer review. Keep these rules:
