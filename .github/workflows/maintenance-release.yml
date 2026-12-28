@@ -29,9 +29,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # Tauri updater signing key (set in GitHub Secrets)
-  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
 jobs:
   create-release:
@@ -190,7 +187,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npx tauri build --bundles "${{ matrix.type.bundles }}"
+        run: npx tauri build --no-sign --bundles "${{ matrix.type.bundles }}"
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -202,10 +199,19 @@ jobs:
 
       # linuxdeploy bundles libwebkit2gtk's transitive libwayland-* into the AppImage;
       # those are older than the user's Mesa and abort EGL init on Wayland (issue #67).
-      # The script strips them, repacks, and re-signs the updater artifact.
+      # The script strips them and repacks.
       - name: Un-bundle libwayland from AppImage (#67)
         if: ${{ matrix.type.name == 'appimage' }}
         run: ./scripts/build/appimage-unbundle-wayland.sh
+
+      # After the repacking, which changes the bytes the signature covers.
+      - name: Sign the AppImage for the updater
+        if: ${{ matrix.type.name == 'appimage' }}
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri signer sign src-tauri/target/release/bundle/appimage/*.AppImage
 
       - name: Upload artifacts to GitHub Release
         uses: ncipollo/release-action@v1
@@ -240,11 +246,6 @@ jobs:
     runs-on: ${{ vars.MACOS_RUNNER && fromJSON(vars.MACOS_RUNNER) || matrix.os }}
     permissions:
       contents: write
-    env:
-      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
     steps:
       - uses: actions/checkout@v4
@@ -322,6 +323,10 @@ jobs:
 
       - name: Build Tauri app (per-target output dir)
         shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           npx tauri build --target "${{ matrix.target }}" --bundles dmg,app
 
@@ -357,6 +362,9 @@ jobs:
       - name: Notarize and staple DMG
         shell: bash
         env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           CARGO_TARGET_DIR: src-tauri/target/${{ matrix.target }}
         run: |
           set -euo pipefail
@@ -465,7 +473,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npx tauri build --target x86_64-pc-windows-msvc --bundles msi,nsis
+        run: npx tauri build --target x86_64-pc-windows-msvc --no-sign --bundles msi,nsis
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -543,7 +551,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npx tauri build --target aarch64-pc-windows-msvc --bundles msi,nsis
+        run: npx tauri build --target aarch64-pc-windows-msvc --no-sign --bundles msi,nsis
 
       - name: Check release binary has no dev scenarios
         shell: bash

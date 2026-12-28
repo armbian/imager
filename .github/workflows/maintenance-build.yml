@@ -33,8 +33,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
 jobs:
   build-linux-x64:
@@ -78,7 +76,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npx tauri build --bundles deb,appimage
+        run: npx tauri build --no-sign --bundles deb,appimage
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -143,7 +141,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npx tauri build --bundles deb,appimage
+        run: npx tauri build --no-sign --bundles deb,appimage
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -182,11 +180,6 @@ jobs:
             os: macos-latest
     # vars.MACOS_RUNNER (JSON labels) moves macOS onto our own runner.
     runs-on: ${{ vars.MACOS_RUNNER && fromJSON(vars.MACOS_RUNNER) || matrix.os }}
-    env:
-      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -240,8 +233,11 @@ jobs:
 
       - name: Build Tauri app
         shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
-          npx tauri build --target "${{ matrix.target }}" --bundles dmg,app
+          npx tauri build --target "${{ matrix.target }}" --bundles dmg,app \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -266,6 +262,9 @@ jobs:
       - name: Notarize and staple DMG
         shell: bash
         env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           CARGO_TARGET_DIR: src-tauri/target/${{ matrix.target }}
         run: |
           set -euo pipefail
@@ -340,7 +339,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npx tauri build --target x86_64-pc-windows-msvc --bundles msi,nsis
+        run: npx tauri build --target x86_64-pc-windows-msvc --no-sign --bundles msi,nsis
 
       - name: Check release binary has no dev scenarios
         shell: bash
@@ -389,7 +388,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npx tauri build --target aarch64-pc-windows-msvc --bundles msi,nsis
+        run: npx tauri build --target aarch64-pc-windows-msvc --no-sign --bundles msi,nsis
 
       - name: Check release binary has no dev scenarios
         shell: bash
