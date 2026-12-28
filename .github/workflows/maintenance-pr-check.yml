@@ -204,6 +204,11 @@ jobs:
         run: .github/scripts/cargo.sh src-tauri clippy --all-targets --all-features -- -D warnings
       - name: Clippy, as released
         run: .github/scripts/cargo.sh src-tauri clippy --release --all-targets --all-features -- -D warnings
+      # A debug build: it also has the simulator, which the release tests on Linux leave out.
+      - name: Tests
+        run: |
+          .github/scripts/cargo.sh src-tauri test | tee "$RUNNER_TEMP/tests.log"
+          node .github/scripts/count-tests.mjs "$RUNNER_TEMP/tests.log"
 
   packages:
     name: Package for ${{ matrix.system }}
