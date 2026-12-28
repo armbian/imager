@@ -602,8 +602,38 @@ fn a_cancel_between_partitions_resets_the_board() {
     drop(device);
     let seen = seen.lock().unwrap();
     assert_eq!(seen.commands, ["program", "program", "power"]);
-    let partition = [vec![7; 700], vec![0; 4 * 512 - 700]].concat();
+    let partition = [vec![7; 700], vec![0; 2 * 512 - 700]].concat();
     assert_eq!(seen.data, partition.repeat(2));
+}
+
+#[test]
+fn only_the_sectors_with_data_are_written_and_never_past_the_partition() {
+    for (name, len, offset, sectors) in [
+        ("one byte", 1, 0, 1),
+        ("whole sectors", 1024, 0, 2),
+        ("a last sector half full", 1025, 0, 3),
+        ("as big as the partition", 2048, 0, 4),
+        ("bigger than the partition", 5000, 0, 4),
+        ("from the middle of the file", 1025, 2, 1),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("boot"), vec![7; len]).unwrap();
+        let xml = format!(
+            r#"<data><program label="boot" filename="boot" num_partition_sectors="4" file_sector_offset="{offset}"/></data>"#
+        );
+        fs::write(dir.path().join(RAWPROGRAM_XML), xml).unwrap();
+        let program = TarProgram::read(dir.path(), dir.path()).unwrap();
+        let (mut device, seen) = board(Trouble::None);
+        device.fh_cfg.storage_sector_size = 512;
+        let state = Arc::new(FlashState::new());
+        program_partitions(&mut device, &program, &state).unwrap();
+        let mut want = vec![7; (len - offset * 512).min(sectors * 512)];
+        want.resize(sectors * 512, 0);
+        assert_eq!(seen.lock().unwrap().data, want, "{name}");
+        let progress = [&state.total_bytes, &state.written_bytes];
+        let progress = progress.map(|bytes| bytes.load(Ordering::SeqCst));
+        assert_eq!(progress, [sectors as u64 * 512; 2], "{name}");
+    }
 }
 
 #[test]

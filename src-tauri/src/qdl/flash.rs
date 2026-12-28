@@ -480,6 +480,7 @@ fn check_plain_file(path: &Path) -> Result<u64, String> {
 
 struct ProgramGeometry {
     sectors: usize,
+    sector_size: usize,
     window_bytes: u64,
     offset_bytes: u64,
     injectable: bool,
@@ -512,6 +513,7 @@ impl ProgramGeometry {
             .ok_or_else(|| "TAR program file offset overflows".to_string())?;
         Ok(Self {
             sectors,
+            sector_size,
             window_bytes,
             offset_bytes,
             injectable: offset == Some(0)
@@ -522,7 +524,7 @@ impl ProgramGeometry {
         })
     }
 
-    /// Bytes `path` has for this partition. With none, the whole partition would be written as zeros.
+    /// Bytes `path` has for this partition, never none.
     fn data_len(&self, path: &Path) -> Result<u64, String> {
         let len = crate::utils::ensure_regular_nonempty(path)?;
         match len.saturating_sub(self.offset_bytes) {
@@ -532,6 +534,12 @@ impl ProgramGeometry {
             }
             left => Ok(left),
         }
+    }
+
+    /// Sectors `path` fills, never past the partition. What follows them keeps its old content, as on an SD card.
+    fn data_sectors(&self, path: &Path) -> Result<usize, String> {
+        let needed = raw_num_sectors(self.data_len(path)?, self.sector_size);
+        Ok(needed.min(self.sectors))
     }
 }
 
@@ -574,9 +582,9 @@ impl TarProgram {
                         return Err(tagged(TAG_IMAGE_INVALID, reason));
                     }
                     Ok(meta) if meta.len() > 0 => {
-                        geometry.data_len(path)?;
+                        let sectors = geometry.data_sectors(path)?;
                         total_bytes = total_bytes
-                            .checked_add(geometry.window_bytes)
+                            .checked_add(sectors as u64 * sector_size as u64)
                             .ok_or_else(|| "TAR program total write size overflows".to_string())?;
                     }
                     _ => {
@@ -678,9 +686,10 @@ fn program_partitions(
             .qdl
             .partitions_written
             .store(partition_idx as u64, Ordering::SeqCst);
+        let sectors = entry.geometry.data_sectors(path)?;
         log_info!(
             "qdl::flash",
-            "Programming partition: {label} (file: {}, sectors: {})",
+            "Programming partition: {label} (file: {}, sectors: {sectors} of {})",
             path.display(),
             entry.geometry.sectors
         );
@@ -703,13 +712,13 @@ fn program_partitions(
             device,
             &mut reader,
             label,
-            entry.geometry.sectors,
+            sectors,
             entry.slot,
             entry.phys_part_idx,
             &entry.start_sector,
         )
         .map_err(|e| format!("Failed to program partition {label}: {e:#}"))?;
-        bytes_written += entry.geometry.window_bytes;
+        bytes_written += sectors as u64 * entry.geometry.sector_size as u64;
         state.written_bytes.store(bytes_written, Ordering::SeqCst);
         log_info!("qdl::flash", "Partition {label} programmed successfully");
     }
@@ -805,7 +814,7 @@ pub(crate) fn check_cancelled(state: &FlashState) -> Result<(), String> {
 /// Image source for the qdl crate, which unwraps a read error and reads each block once, ignoring the count.
 struct ImageReader<R: Read, F: FnMut(u64)> {
     inner: R,
-    /// Image bytes still to come. After them the rest of the partition is zeros.
+    /// Image bytes still to come. After them the last sector is filled with zeros.
     left: u64,
     bytes_transferred: u64,
     on_progress: F,
