@@ -325,9 +325,9 @@ jobs:
           PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
         with:
           script: |
-            const { readJobs, table, title } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/report.mjs`);
+            const { readJobs, table, title, warnings } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/report.mjs`);
             const jobs = await readJobs(github, context.repo, context.runId);
-            await core.summary.addRaw(`${title(jobs, process.env.PASSED === 'true')}\n\n${table(jobs)}\n`).write();
+            await core.summary.addRaw(`${title(jobs, process.env.PASSED === 'true')}\n\n${table(jobs)}\n\n${warnings(jobs)}\n`).write();
 
       - name: Did everything pass?
         if: always()
