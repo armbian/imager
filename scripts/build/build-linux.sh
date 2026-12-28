@@ -1,151 +1,72 @@
 #!/usr/bin/env bash
-# Quick Linux build script: builds x86_64 and ARM64 .deb bundles via Docker into ./releases.
+# Builds the .deb for x64 and ARM64 into releases/, with Docker.
 set -euo pipefail
 IFS=$'\n\t'
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-OUTPUT_DIR="${REPO_ROOT}/releases"
-CONTAINER_ROOT="/app"
-CONTAINER_DEBUG_CONFIG="${CONTAINER_ROOT}/src-tauri/tauri.debug.conf.json"
-
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m'
-
-log_info() { echo -e "$*"; }
-log_error() { echo -e "${RED}Error: $*${NC}" >&2; }
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
 usage() {
-    echo "Usage: $0 [--dev] [--prod] [--x64] [--arm64] [--clean] [-h|--help]"
-    echo ""
-    echo "  Build mode:"
-    echo "    --dev   Development build (debug symbols, dev scenarios panel)"
-    echo "    --prod  Production build (optimized) [default]"
-    echo ""
-    echo "  Architecture:"
-    echo "    --x64   Build only x86_64"
-    echo "    --arm64 Build only ARM64"
-    echo "    (default: build both)"
-    echo ""
-    echo "  Options:"
-    echo "    --clean Clean build artifacts before building"
-    echo "    -h, --help Show this help"
+    echo "Usage: $0 [--x64 | --arm64] [--dev] [--clean]"
+    echo "  --x64, --arm64  Build only this one. The one that isn't yours is slow"
+    echo "  --dev           Debug build, with the panel that simulates devices"
+    echo "  --clean         Delete earlier builds first"
 }
 
-BUILD_MODE="production"
-BUILD_ARCH="all"  # all, x64, arm64
-CLEAN_BUILD=false
+PROFILE=release
+# Only releases update themselves: that needs a key nobody else has.
+FLAGS=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
+ARCHS=(x64 arm64)
+CLEAN=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --dev) BUILD_MODE="development"; shift ;;
-        --prod) BUILD_MODE="production"; shift ;;
-        --x64) BUILD_ARCH="x64"; shift ;;
-        --arm64) BUILD_ARCH="arm64"; shift ;;
-        --clean) CLEAN_BUILD=true; shift ;;
+        --x64) ARCHS=(x64) ;;
+        --arm64) ARCHS=(arm64) ;;
+        --dev) PROFILE=debug; FLAGS+=(--debug --config src-tauri/tauri.debug.conf.json) ;;
+        --clean) CLEAN=true ;;
         -h|--help) usage; exit 0 ;;
-        *) usage >&2; exit 1 ;;
+        *) usage >&2; exit 2 ;;
     esac
+    shift
 done
 
-if ! command -v docker >/dev/null 2>&1; then
-    log_error "Docker not found. Install Docker first: https://docs.docker.com/get-docker/"
-    exit 1
-fi
+has docker || fail "Docker not found: https://docs.docker.com/get-docker/"
 
-cd "$REPO_ROOT"
+cd "$ROOT"
+if $CLEAN; then rm -rf src-tauri/target dist releases; fi
+mkdir -p releases
 
-if [ "$CLEAN_BUILD" = true ]; then
-    log_info "${YELLOW}Cleaning build artifacts...${NC}"
-    rm -rf src-tauri/target dist "$OUTPUT_DIR"
-fi
+build() {
+    local arch="$1" platform deb
+    local target="src-tauri/target/linux-$arch"
+    local bundles="$target/$PROFILE/bundle/deb"
+    case "$arch" in
+        x64) platform=linux/amd64 ;;
+        arm64) platform=linux/arm64 ;;
+    esac
 
-# The debug config swaps beforeBuildCommand to build:dev, which keeps the dev scenarios panel.
-# TAURI_ARGS is word-split inside the container; CONTAINER_ROOT has no spaces.
-if [ "$BUILD_MODE" = "development" ]; then
-    log_info "${YELLOW}Building in DEVELOPMENT mode${NC}"
-    TAURI_ARGS="--debug --config ${CONTAINER_DEBUG_CONFIG}"
-    PROFILE="debug"
-    VITE_MODE="development"
-else
-    log_info "${GREEN}Building in PRODUCTION mode${NC}"
-    TAURI_ARGS=""
-    PROFILE="release"
-    VITE_MODE="production"
-fi
-BUNDLE_DIR="src-tauri/target/${PROFILE}/bundle"
-
-mkdir -p "$OUTPUT_DIR"
-
-# $1: docker platform, $2: artifact suffix
-build_in_docker() {
-    local platform="$1" suffix="$2" f base NODE_VERSION
-    NODE_VERSION="$(<"${REPO_ROOT}/.nvmrc")"
-
-    docker run --rm -v "${REPO_ROOT}:${CONTAINER_ROOT}" -w "$CONTAINER_ROOT" \
-        --platform "$platform" \
-        -e VITE_MODE="$VITE_MODE" \
-        -e TAURI_ARGS="$TAURI_ARGS" \
-        "node:${NODE_VERSION}-bookworm-slim" \
-        bash -c '
-            apt-get update && apt-get install -y \
-                curl build-essential \
-                libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-                librsvg2-dev patchelf libssl-dev libgtk-3-dev \
-                squashfs-tools pkg-config && \
-            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
-            . "$HOME/.cargo/env" && \
-            npm ci && \
-            npm run build -- --mode "$VITE_MODE" && \
-            npx tauri build $TAURI_ARGS --bundles deb || true
-        '
-
-    for f in "$BUNDLE_DIR"/deb/*.deb; do
-        if [ -f "$f" ]; then
-            base="$(basename "$f" .deb)"
-            cp -v "$f" "$OUTPUT_DIR/${base}_linux_${suffix}.deb"
-        fi
-    done
-    for f in "$BUNDLE_DIR"/appimage/*.AppImage; do
-        if [ -f "$f" ]; then
-            base="$(basename "$f" .AppImage)"
-            cp -v "$f" "$OUTPUT_DIR/${base}_linux_${suffix}.AppImage"
-        fi
+    info "Building for $arch ($PROFILE)"
+    rm -rf "$bundles"
+    # node_modules gets a volume of its own: npm ci must not replace yours with the ones for Linux.
+    docker run --rm --platform "$platform" \
+        -v "$ROOT:/app" -v /app/node_modules -w /app \
+        -e CARGO_TARGET_DIR="/app/$target" \
+        "node:$(<.nvmrc)-bookworm-slim" \
+        bash -euo pipefail -c '
+            apt-get update
+            apt-get install -y build-essential curl libayatana-appindicator3-dev libgtk-3-dev \
+                librsvg2-dev libssl-dev libwebkit2gtk-4.1-dev patchelf pkg-config
+            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            . "$HOME/.cargo/env"
+            npm ci
+            npx tauri build --bundles deb "$@"
+        ' build "${FLAGS[@]}"
+    for deb in "$bundles"/*.deb; do
+        cp "$deb" "releases/$(basename "$deb" .deb)_linux_$arch.deb"
     done
 }
 
-build_x64() {
-    log_info "\n${GREEN}========================================${NC}"
-    log_info "${GREEN}  Building Linux x86_64${NC}"
-    log_info "${GREEN}========================================${NC}"
-    build_in_docker "linux/amd64" "x64"
-    log_info "${GREEN}Linux x64 build complete!${NC}"
-}
+for arch in "${ARCHS[@]}"; do build "$arch"; done
 
-build_arm64() {
-    log_info "\n${GREEN}========================================${NC}"
-    log_info "${GREEN}  Building Linux ARM64${NC}"
-    log_info "${GREEN}========================================${NC}"
-    build_in_docker "linux/arm64" "arm64"
-    log_info "${GREEN}Linux ARM64 build complete!${NC}"
-}
-
-case "$BUILD_ARCH" in
-    x64) build_x64 ;;
-    arm64) build_arm64 ;;
-    all)
-        build_x64
-        # Clean between builds
-        rm -rf "$BUNDLE_DIR"
-        build_arm64
-        ;;
-esac
-
-log_info ""
-log_info "${GREEN}========================================${NC}"
-log_info "${GREEN}  Linux Build Complete!${NC}"
-log_info "${GREEN}========================================${NC}"
-log_info "Output directory: $OUTPUT_DIR"
-ls -la "$OUTPUT_DIR"/*.deb "$OUTPUT_DIR"/*.AppImage 2>/dev/null || true
+success "Done, in $ROOT/releases"
