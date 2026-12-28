@@ -3,42 +3,11 @@ name: "Maintenance: PR check"
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened]
-    paths-ignore:
-      - "**.md"
-      - "LICENSE"
-      - ".gitignore"
-      - ".env*"
-      - "images/**"
-      - "releases/**"
-      - "build/**"
-      - "dist/**"
-      - "*.png"
-      - "*.jpg"
-      - "*.jpeg"
-      - "*.gif"
-      - "*.svg"
-      - "*.ico"
-  # Pushes to main only warm the caches; PR runs restore them (PR caches are not shared across PRs).
+  # On main everything runs, and saves the caches pull requests start from.
   push:
     branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "LICENSE"
-      - ".gitignore"
-      - ".env*"
-      - "images/**"
-      - "releases/**"
-      - "build/**"
-      - "dist/**"
-      - "*.png"
-      - "*.jpg"
-      - "*.jpeg"
-      - "*.gif"
-      - "*.svg"
-      - "*.ico"
+    paths-ignore: ["**.md", "LICENSE", ".github/images/**"]
 
-# Cancel superseded runs of the same PR; pushes to main never cancel each other
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -51,104 +20,97 @@ run-name: "${{ github.event_name == 'pull_request' && format('PR #{0}', github.e
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  # The slowest part of a release build, and it changes no behavior. Releases and "Maintenance: Build" keep it.
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
 
 jobs:
-  # ===========================================
-  # Frontend Checks (runs once, platform-independent)
-  # ===========================================
-  frontend:
-    name: Frontend Checks
+  changes:
+    name: What changed
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      interface: ${{ steps.changes.outputs.interface }}
+      rust: ${{ steps.changes.outputs.rust }}
+      packages: ${{ steps.changes.outputs.packages }}
+      audit: ${{ steps.changes.outputs.audit }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # A pull request is checked out already merged into main: its first parent is main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: .nvmrc
+          fetch-depth: 2
 
-      - name: Restore npm cache
-        id: npm-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # Read now, not from the event: "Re-run all jobs" sees a label added later.
+      - name: Is a package wanted?
+        id: label
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: |
+          wanted="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PULL/labels" --jq 'any(.[]; .name == "test build")')"
+          echo "wanted=$wanted" >> "$GITHUB_OUTPUT"
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Choose the checks
+        id: changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          PACKAGES_WANTED: ${{ steps.label.outputs.wanted }}
+        run: node .github/scripts/changes.mjs ${BASE:+"$BASE"}
 
-      - name: Save npm cache
-        if: github.event_name == 'push' && steps.npm-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: TypeScript type check
-        run: npx tsc --noEmit -p tsconfig.app.json
-
-      - name: Run frontend tests
-        run: npm test
-
-      - name: Check locale parity
-        run: node scripts/check/check-locales.mjs
-
-      - name: Check test layout
+  rules:
+    name: Project rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tests are in their place
         run: node scripts/check/check-test-layout.mjs
-
-      - name: Check version sync
+      - name: Versions match
         run: bash scripts/check/check-version-sync.sh
+      - name: Translations are complete
+        run: node scripts/check/check-locales.mjs
+      - name: The scripts of these checks work
+        run: node --test .github/scripts/tests/*.test.mjs
 
-  # ===========================================
-  # Rust Checks (runs once, platform-independent)
-  # ===========================================
-  rust-lint:
-    name: Rust Lint & Format
+  interface:
+    name: Interface
+    needs: changes
+    if: needs.changes.outputs.interface == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install packages
+        uses: ./.github/actions/npm
+      - name: ESLint
+        run: npm run lint
+      - name: Tests
+        shell: bash
+        run: |
+          npm test | tee "$RUNNER_TEMP/tests.log"
+          node .github/scripts/count-tests.mjs "$RUNNER_TEMP/tests.log"
+      - name: Types and build
+        run: npm run build
+      - name: No developer tools in the build
+        run: ./.github/scripts/check-release-dist.sh dist
 
-      - name: Install system dependencies
+  rust-linux:
+    name: Rust on Linux
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            libssl-dev \
-            libgtk-3-dev \
-            e2fsprogs
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Restore npm cache
-        id: npm-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Save npm cache
-        if: github.event_name == 'push' && steps.npm-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Build frontend
-        run: npm run build
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libgtk-3-dev e2fsprogs
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -156,7 +118,7 @@ jobs:
           toolchain: stable
           components: clippy, rustfmt
 
-      - name: Cache Cargo
+      - name: Restore compiled libraries
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
@@ -164,46 +126,43 @@ jobs:
             crates/armbian-write-conf -> target
           cache-on-failure: true
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          shared-key: "v1-linux-x64-lint"
+          shared-key: "v2-linux-x64-lint"
 
-      - name: Check formatting
-        working-directory: src-tauri
-        run: cargo fmt --check
+      # generate_context!() needs the folder, not what is in it.
+      - name: Prepare
+        run: |
+          mkdir -p dist
+          echo "::add-matcher::.github/matchers/rust.json"
 
-      - name: Run Clippy
-        working-directory: src-tauri
-        run: cargo clippy --all-targets --all-features -- -D warnings
-
-      # Release builds compile without the debug-only dev scenarios emulator; lint and test that cfg too.
-      - name: Run Clippy (release)
-        working-directory: src-tauri
-        run: cargo clippy --release --all-targets --all-features -- -D warnings
-
-      - name: Run tests (release)
-        working-directory: src-tauri
-        run: cargo test --release
-
-      # The ext4 writer tests drive mkfs.ext4, debugfs and e2fsck; fail rather than skip without them.
-      - name: Run ext4 writer tests
+      - name: Formatting
+        run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
+      - name: Clippy
+        run: .github/scripts/cargo.sh src-tauri clippy --all-targets --all-features -- -D warnings
+      # Release builds leave out the simulator of the developers: that code path is checked too.
+      - name: Clippy, as released
+        run: .github/scripts/cargo.sh src-tauri clippy --release --all-targets --all-features -- -D warnings
+      # The ext4 tests drive mkfs.ext4, debugfs and e2fsck: without them they must fail, not skip.
+      - name: Tests
+        shell: bash
         env:
           ARMBIAN_WRITE_CONF_REQUIRE_E2FSPROGS: "1"
-        run: cargo test --manifest-path crates/armbian-write-conf/Cargo.toml
+        run: |
+          .github/scripts/cargo.sh src-tauri test --release | tee "$RUNNER_TEMP/tests.log"
+          .github/scripts/cargo.sh crates/armbian-write-conf test | tee -a "$RUNNER_TEMP/tests.log"
+          node .github/scripts/count-tests.mjs "$RUNNER_TEMP/tests.log"
 
-  # cfg(windows) code is never compiled by the Linux lint job.
-  rust-lint-windows:
-    name: Rust Lint (Windows)
+  # The code for Windows is compiled only here.
+  rust-windows:
+    name: Rust on Windows
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # generate_context!() only needs the frontendDist directory to exist.
-      - name: Create empty frontend dist
+    defaults:
+      run:
         shell: bash
-        run: mkdir -p dist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -211,200 +170,154 @@ jobs:
           toolchain: stable
           components: clippy
 
-      - name: Cache Cargo
+      - name: Restore compiled libraries
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "src-tauri -> target"
           cache-on-failure: true
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          shared-key: "v1-windows-x64-lint"
+          shared-key: "v2-windows-x64-lint"
 
-      - name: Run Clippy
-        working-directory: src-tauri
-        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Prepare
+        run: |
+          mkdir -p dist
+          echo "::add-matcher::.github/matchers/rust.json"
 
-      - name: Run Clippy (release)
-        working-directory: src-tauri
-        run: cargo clippy --release --all-targets --all-features -- -D warnings
+      - name: Clippy
+        run: .github/scripts/cargo.sh src-tauri clippy --all-targets --all-features -- -D warnings
+      - name: Clippy, as released
+        run: .github/scripts/cargo.sh src-tauri clippy --release --all-targets --all-features -- -D warnings
 
-  # ===========================================
-  # Build Test - Linux and Windows
-  # ===========================================
-  build:
-    name: Build (${{ matrix.platform }})
-    needs: [frontend, rust-lint]
+  packages:
+    name: Package for ${{ matrix.system }}
+    needs: changes
+    if: needs.changes.outputs.packages == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Linux x64
-          - platform: linux-x64
+          - system: Linux
+            name: linux-x64
             os: ubuntu-24.04
             bundles: deb,appimage
-            artifact_path: |
+            files: |
               src-tauri/target/release/bundle/deb/*.deb
               src-tauri/target/release/bundle/appimage/*.AppImage
-
-          # Windows x64
-          - platform: windows-x64
+          - system: Windows
+            name: windows-x64
             os: windows-latest
             bundles: nsis
-            artifact_path: |
-              src-tauri/target/release/bundle/nsis/*.exe
-
+            files: src-tauri/target/release/bundle/nsis/*.exe
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set trunk version and disable signing/updater
+    defaults:
+      run:
         shell: bash
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            VERSION="0.0.0-pr.${{ github.event.pull_request.number }}"
-          else
-            VERSION="0.0.0-main.${{ github.run_number }}"
-          fi
-          echo "Setting version to $VERSION"
-          echo "Disabling code signing and updater for test builds"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-          # Update version in package.json
-          jq --arg v "$VERSION" '.version = $v' package.json > tmp.json && mv tmp.json package.json
-
-          # Update version and disable updater in tauri.conf.json
-          jq --arg v "$VERSION" '
-            .version = $v |
-            .bundle.createUpdaterArtifacts = false |
-            .plugins.updater.endpoints = []
-          ' src-tauri/tauri.conf.json > tmp.json && mv tmp.json src-tauri/tauri.conf.json
-
-          # Update version in Cargo.toml (no jq for TOML, use sed)
-          sed -i "s/^version = \".*\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
-
-          echo "=== Configuration updated ==="
-          echo "package.json version: $(jq -r '.version' package.json)"
-          echo "tauri.conf.json version: $(jq -r '.version' src-tauri/tauri.conf.json)"
-          echo "createUpdaterArtifacts: $(jq -r '.bundle.createUpdaterArtifacts' src-tauri/tauri.conf.json)"
-          echo "updater endpoints: $(jq -r '.plugins.updater.endpoints' src-tauri/tauri.conf.json)"
-          grep "^version" src-tauri/Cargo.toml
-
-      # Linux dependencies
-      - name: Install Linux dependencies
+      - name: Install system libraries
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            libssl-dev \
-            libgtk-3-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libgtk-3-dev squashfs-tools xdg-utils
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Restore npm cache
-        id: npm-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.os == 'Windows' && '~\AppData\Local\npm-cache' || '~/.npm' }}
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install packages
+        uses: ./.github/actions/npm
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
         with:
           toolchain: stable
 
-      - name: Cache Cargo
+      - name: Restore compiled libraries
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "src-tauri -> target"
           cache-on-failure: true
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          shared-key: "v1-${{ matrix.platform }}"
+          shared-key: "v2-${{ matrix.name }}"
 
-      - name: Install dependencies
-        run: npm ci
+      # A test package never updates itself and isn't signed.
+      - name: Build the package
+        env:
+          VERSION: ${{ github.event_name == 'pull_request' && format('0.0.0-pr.{0}', github.event.pull_request.number) || format('0.0.0-main.{0}', github.run_number) }}
+          BUNDLES: ${{ matrix.bundles }}
+        run: |
+          jq -n --arg version "$VERSION" '{version: $version, bundle: {createUpdaterArtifacts: false}, plugins: {updater: {endpoints: []}}}' > src-tauri/tauri.test-build.conf.json
+          # The log of the app prints this one.
+          sed -i "s/^version = .*/version = \"$VERSION\"/" src-tauri/Cargo.toml
+          npx tauri build --bundles "$BUNDLES" --config src-tauri/tauri.test-build.conf.json
 
-      - name: Save npm cache
-        if: github.event_name == 'push' && steps.npm-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.os == 'Windows' && '~\AppData\Local\npm-cache' || '~/.npm' }}
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: No developer tools in the package
+        run: |
+          ./.github/scripts/check-release-binary.sh src-tauri/target/release/armbian-imager
+          ./.github/scripts/check-release-dist.sh dist
 
-      - name: Build application
-        run: npx tauri build --bundles ${{ matrix.bundles }}
-
-      - name: Check release binary has no dev scenarios
-        shell: bash
-        run: ./.github/scripts/check-release-binary.sh src-tauri/target/release/armbian-imager
-
-      - name: Check frontend bundle has no dev scenarios
-        shell: bash
-        run: ./.github/scripts/check-release-dist.sh dist
-
-      # See .github/scripts/appimage-unbundle-wayland.sh: bundled libwayland aborts
-      # EGL init on the user's Wayland session (issue #67). Keeps the AppImage that
-      # reviewers download from this PR usable on modern distros.
-      - name: Un-bundle libwayland from AppImage (#67)
+      # The bundled libwayland stops the app on recent systems (#67).
+      - name: Remove libwayland from the AppImage
         if: runner.os == 'Linux'
         run: ./.github/scripts/appimage-unbundle-wayland.sh
 
-      - name: Upload artifacts
+      - name: Upload the package
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.platform }}
-          path: ${{ matrix.artifact_path }}
+          name: ${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
           retention-days: 14
 
-  # ===========================================
-  # Security Audit
-  # ===========================================
-  security:
-    name: Security Audit
+  audit:
+    name: Known vulnerabilities
+    needs: changes
+    if: needs.changes.outputs.audit == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Restore npm cache
-        id: npm-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Save npm cache
-        if: github.event_name == 'push' && steps.npm-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Run npm audit
-        run: npm audit --audit-level=high
-        continue-on-error: true
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install cargo-audit
         uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: cargo-audit
-
-      # Ignore list and unsound/yanked deny live in src-tauri/.cargo/audit.toml
-      - name: Run cargo audit
+      # What we accept, and why, is in src-tauri/.cargo/audit.toml
+      - name: Rust libraries
         working-directory: src-tauri
         run: cargo audit
+      - name: npm packages
+        run: npm audit --package-lock-only --audit-level=high
+        continue-on-error: true
+
+  # The one check to look at. It fails when a check failed or never finished.
+  result:
+    name: Result
+    needs: [changes, rules, interface, rust-linux, rust-windows, packages, audit]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write the summary
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        with:
+          script: |
+            const { readJobs, table, title } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/report.mjs`);
+            const jobs = await readJobs(github, context.repo, context.runId);
+            await core.summary.addRaw(`${title(jobs, process.env.PASSED === 'true')}\n\n${table(jobs)}\n`).write();
+
+      - name: Did everything pass?
+        if: always()
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          [[ "$CHANGES" == success ]]
+          jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS"

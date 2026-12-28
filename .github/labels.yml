@@ -388,3 +388,7 @@
 - name: sponsored
   color: "ea4aaa"
   description: Sponsored feature or fix
+
+- name: "test build"
+  color: "5319e7"
+  description: Build packages to try, also when only the interface changed

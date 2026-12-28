@@ -24,7 +24,7 @@ For anything bigger than a small fix, open an issue first. It saves you from wri
 4. Run the [checks](#checks).
 5. Open the pull request and fill in the template. Say what was wrong and what you changed, and list only the tests you ran.
 
-If you changed code, GitHub runs the same checks and builds the app for Linux and Windows on x64. A comment on your pull request links the builds, so anyone can try them.
+GitHub then runs the checks your change needs. If you changed the Rust code, the libraries, or how the app is built, it also builds the app for Linux and Windows on x64. A comment on your pull request shows the results and links the builds, so anyone can try them. If you changed only the interface and want a build, ask for it in a comment and a maintainer starts it.
 
 ### Commits
 

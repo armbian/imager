@@ -1,0 +1,41 @@
+name: "Maintenance: PR report"
+
+# It can write on pull requests, so it runs from main and never checks out their code.
+on:
+  workflow_run:
+    workflows: ["Maintenance: PR check"]
+    types: [requested, completed]
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-report-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Comment
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the pull request and write the comment
+        id: pull
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          result-encoding: string
+          script: |
+            const { comment, findPull } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/pr-comment.mjs`);
+            const pull = await findPull({ github, context });
+            if (!pull) return core.info('No open pull request at this commit') ?? '';
+            await comment({ github, context, pull });
+            return String(pull);
