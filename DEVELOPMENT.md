@@ -19,7 +19,7 @@ npm run tauri:dev
 On Windows, run this from PowerShell as Administrator in place of `install.sh`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup\install-windows.ps1
+powershell -ExecutionPolicy Bypass -File scripts\setup\install.ps1
 ```
 
 <details>
@@ -27,9 +27,9 @@ powershell -ExecutionPolicy Bypass -File scripts\setup\install-windows.ps1
 
 | System | Packages |
 |:--|:--|
-| Linux | GTK 3, WebKitGTK 4.1, and a compiler. The packages for Debian, Ubuntu, Fedora, and Arch are in [`install-linux.sh`](scripts/setup/install-linux.sh) |
-| macOS | Xcode Command Line Tools, Homebrew |
-| Windows | Visual Studio Build Tools 2022 with C++, WebView2 Runtime, OpenSSL, through Chocolatey |
+| Linux | GTK 3, WebKitGTK 4.1, and a compiler. The packages for Debian, Ubuntu, Fedora, Arch, and the systems based on them are in [`linux.sh`](scripts/lib/linux.sh) |
+| macOS | Xcode Command Line Tools, and Homebrew if Node.js is missing |
+| Windows | Visual Studio Build Tools 2022 with C++, WebView2 Runtime, through Chocolatey |
 
 </details>
 
@@ -183,9 +183,9 @@ To try all the builds without publishing anything, run `maintenance-build.yml` b
 | Problem | Solution |
 |:--|:--|
 | `cargo metadata failed` | Rust is missing. Run the setup script or install it from [rustup.rs](https://rustup.rs) |
-| `glib-2.0 not found` on Linux | Run `sudo bash scripts/setup/install-linux.sh` |
+| `glib-2.0 not found` on Linux | Run `bash scripts/setup/install.sh` |
 | Compiler not found on macOS | Run `xcode-select --install` |
-| Compiler not found on Windows | Run `install-windows.ps1` as Administrator |
+| Compiler not found on Windows | Run `install.ps1` as Administrator |
 | Errors from `node_modules` | Use Node.js 26, then run `npm ci` |
 
 Still stuck? [Open an issue](https://github.com/armbian/imager/issues) with your system, the output of `node --version` and `rustc --version`, and the full error.
