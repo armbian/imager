@@ -9,6 +9,7 @@ import { IMAGE_VARIANT } from '../../config';
 import { boardDisplayName, isDetectedBoard, formatImageIdentity, formatKernelLabel } from '../../utils';
 import type { AutoconfigConfig, BoardInfo, ImageInfo, BlockDevice, Manufacturer } from '../../types';
 import { deriveFlashMethod, isEdlImage } from '../../types';
+import { keepsProfileOnDrive } from '../../config/imageFilters';
 import { MarqueeText, MotdTip, BoardImage, UpdateEntry } from '../shared';
 import { ManufacturerPanel } from './ManufacturerPanel';
 import { BoardPanel } from './BoardPanel';
@@ -288,7 +289,7 @@ export function HomePage({
       onConfirm={onConfirmDevice}
       onEditProfile={onEditProfile}
       onCancel={onClearDevice}
-      keepsProfile={selectedImage?.keeps_profile}
+      keepsProfile={!!selectedImage && keepsProfileOnDrive(selectedImage)}
       supportsAutoconfig={selectedImage?.supports_autoconfig ?? !isGenericCustom}
     />
   );

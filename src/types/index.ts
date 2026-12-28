@@ -54,7 +54,7 @@ export interface ImageInfo {
   build_date?: string | null;
   /** Stability level: "stable", "edge", "nightly" */
   stability: string;
-  /** Image format: "sd" (block), "qdl" (Qualcomm EDL), "rootfs", "qemu", "hyperv" */
+  /** Image format: "sd" (block), "iso" (live), "qdl" (Qualcomm EDL), "rootfs", "qemu", "hyperv" */
   format: string;
   /** Storage target ("ufs" = raw Firehose write to internal UFS via QDL), else null. */
   storage?: string | null;
@@ -76,6 +76,7 @@ export const IMAGE_FORMAT = {
   SD: 'sd',
   BLOCK: 'block',
   QDL: 'qdl',
+  ISO: 'iso',
 } as const;
 
 /** API storage target of an image; UFS builds ship as format "sd" */
@@ -265,7 +266,7 @@ export interface CachedImageInfo {
 
 /** Cache size split into flashable images and assets (board/vendor photos + API JSON) */
 export interface CacheBreakdown {
-  /** Bytes used by flashable .img files */
+  /** Bytes used by downloaded images */
   images: number;
   /** Bytes used by cached assets (photos, API JSON) */
   assets: number;

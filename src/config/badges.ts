@@ -30,6 +30,7 @@ export const DESKTOP_BADGES: Record<string, BadgeConfig> = {
   'phosh': { label: 'Phosh', color: PALETTE.BLUE },
   'cage': { label: 'Cage', color: PALETTE.SLATE },
   'bianbu': { label: 'Bianbu', color: PALETTE.CYAN },
+  'cutefish': { label: 'Cutefish', color: PALETTE.SKY },
 };
 
 /** Variants that are not desktop environments; kept apart so they stay out of the desktop filter. */

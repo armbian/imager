@@ -188,7 +188,7 @@ pub struct ImageInfo {
     pub build_date: Option<String>,
     /// Stability level: "stable", "edge", "nightly"
     pub stability: String,
-    /// Image format: "sd" (block), "qdl" (Qualcomm EDL), "rootfs", "qemu", "hyperv"
+    /// Image format: "sd" (block), "iso" (live), "qdl" (Qualcomm EDL), "rootfs", "qemu", "hyperv"
     pub format: String,
     /// Storage target ("ufs" = raw Firehose write to internal UFS via QDL), else None.
     pub storage: Option<String>,

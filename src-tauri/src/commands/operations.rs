@@ -280,7 +280,7 @@ async fn prepare_and_flash(
     // The preset goes into a per-flash copy (removed on drop) so the cached image stays pristine.
     let working_copy = match autoconfig {
         Some(profile) => Some(
-            // Catalog images always carry the script, so the marker probe only refuses custom images built without it.
+            // The marker probe is for custom images and older ISOs of the catalog, which would ignore the profile.
             prepare_flash_copy(
                 path.clone(),
                 autoconfig_temp_dir(),
