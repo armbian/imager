@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The one comment of the checks on a pull request. Runs from main, never from the code of the pull request.
 
-import { CHECKS, MARKER, readJobs, table, title } from './report.mjs';
+import { CHECKS, MARKER, readJobs, table, title, warnings } from './report.mjs';
 
 const HOW_TO_RUN = `<details>
 <summary>How to run these packages</summary>
@@ -36,7 +36,7 @@ export async function comment({ github, context, pull }) {
     const { data } = await github.rest.actions.listWorkflowRunArtifacts({ owner, repo, run_id: run.id });
     const downloads = Object.fromEntries(data.artifacts.map(({ name }) => [name, `https://nightly.link/${owner}/${repo}/actions/runs/${run.id}/${name}.zip`]));
     const hasPackages = CHECKS.some(({ artifact }) => downloads[artifact]);
-    body = [MARKER, title(jobs, run.conclusion === 'success'), `Commit \`${run.head_sha.slice(0, 7)}\`, [full run](${run.html_url})`, table(jobs, downloads), ...(hasPackages ? [HOW_TO_RUN] : [])].join('\n\n');
+    body = [MARKER, title(jobs, run.conclusion === 'success'), `Commit \`${run.head_sha.slice(0, 7)}\`, [full run](${run.html_url})`, table(jobs, downloads), warnings(jobs), hasPackages && HOW_TO_RUN].filter(Boolean).join('\n\n');
   }
   const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull, per_page: 100 });
   const mine = comments.find((one) => one.user.login === 'github-actions[bot]' && one.body?.includes(MARKER));

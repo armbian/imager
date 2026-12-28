@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { CHECKS, PACKAGES_LABEL, table, title } from '../report.mjs';
+import { CHECKS, PACKAGES_LABEL, readJobs, table, title, warnings } from '../report.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -11,6 +11,33 @@ const job = (name, conclusion, more = {}) => ({ name, conclusion, started_at: '2
 
 test('a passed check shows its tests and its time', () => {
   assert.match(table([job('Interface', 'success', { tests: ['43 tests passed'] })]), /\| ✅ \| Interface \| 43 tests passed \| 1 min 5 s \|/);
+});
+
+test('warnings are counted in the table and listed once below it', () => {
+  const same = 'src-tauri/Cargo.toml:22 unused dependency';
+  const jobs = [job('Rust on Linux', 'success', { tests: ['363 tests passed'], warnings: [same, 'src-tauri/src/a.rs:3 unused variable'] }), job('Rust on Windows', 'success', { warnings: [same] })];
+  assert.match(table(jobs), /\| Rust on Linux \| 363 tests passed, ⚠️ 2 warnings \|/);
+  assert.match(table(jobs), /\| Rust on Windows \| ⚠️ one warning \|/);
+  assert.equal(warnings(jobs).split('\n').filter((line) => line.startsWith('- ')).length, 2);
+});
+
+test('without warnings nothing is said about them', () => {
+  assert.equal(warnings([job('Interface', 'success', { warnings: [] })]), '');
+});
+
+test('a warning cannot write markup into the comment', () => {
+  const text = 'src/a.ts:1 `](https://evil)\n\n# @everyone <img src=x>';
+  assert.match(warnings([job('Interface', 'success', { warnings: [text] })]), /\n- `src\/a\.ts:1 \]\(https:\/\/evil\) # @everyone <img src=x>`$/);
+});
+
+test('the same warning said by two builds of one check is read once', async () => {
+  const note = { annotation_level: 'warning', path: 'src-tauri/Cargo.toml', start_line: 22, message: 'unused dependency' };
+  const github = {
+    paginate: async () => [job('Rust on Linux', 'success', { id: 1 })],
+    rest: { actions: {}, checks: { listAnnotations: async () => ({ data: [note, note, { annotation_level: 'notice', message: '363 tests passed' }] }) } },
+  };
+  const [read] = await readJobs(github, { owner: 'o', repo: 'r' }, 1);
+  assert.deepEqual([read.warnings, read.tests], [['src-tauri/Cargo.toml:22 unused dependency'], ['363 tests passed']]);
 });
 
 test('a skipped check says why', () => {
