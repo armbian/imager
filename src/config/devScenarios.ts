@@ -184,6 +184,7 @@ export const DEV_FLASH_OUTCOMES: DevOption<DevFlashOutcome>[] = [
   { value: 'verifyMismatch', label: 'Verify mismatch' },
   { value: 'unplug', label: 'Unplug' },
   { value: 'authDenied', label: 'Auth denied' },
+  { value: 'loaderRefused', label: 'Board refuses (EDL)' },
 ];
 
 export const DEV_OUTCOMES_WITH_FAIL_POINT: readonly DevFlashOutcome[] = ['writeError', 'verifyMismatch', 'unplug'];

@@ -188,7 +188,7 @@
     "qdlDisconnected": "烧录过程中设备断开连接。请在 EDL 模式下重新连接后再次选择。",
     "qdlCancelled": "烧录已取消。",
     "qdlPermissionDenied": "应用没有使用此开发板的权限。如果其他程序正在使用它，请关闭该程序。然后返回并重新选择开发板。",
-    "qdlConnectionFailed": "无法连接到 EDL 设备。请确认设备已进入 EDL 模式并通过 USB 连接，然后再次选择。",
+    "qdlConnectionFailed": "开发板没有正常响应。请拔下开发板，换一根 USB 数据线或换一个端口，让它重新进入 EDL 模式，然后再次选择。",
     "qdlDriverMissing": "Windows 需要为此开发板安装 Qualcomm USB 驱动程序。请安装后重新选择开发板。",
     "autoconfigFailed": "无法将配置文件添加到此镜像。未写入任何内容。请不使用配置文件烧录，或选择其他镜像。",
     "autoconfigNotArmbian": "此镜像没有 Armbian 首次启动设置，因此无法应用配置文件。请不使用配置文件进行烧录，或选择 Armbian 镜像。",

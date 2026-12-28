@@ -308,8 +308,8 @@ fn connect_and_configure(
         )
     })?;
 
-    // OEM key hash (best effort, result unused).
-    let _ = sahara_run(
+    // Best effort: it says which key the loader must be signed with.
+    let key_hash = sahara_run(
         &mut device,
         SaharaMode::Command,
         Some(qdl::sahara::SaharaCmdModeCmd::ReadOemKeyHash),
@@ -317,28 +317,14 @@ fn connect_and_configure(
         vec![],
         false,
     );
-
+    match key_hash {
+        Ok(hash) => log_info!("qdl::flash", "OEM key hash: {}", hex::encode(hash)),
+        Err(e) => log_info!("qdl::flash", "OEM key hash not given: {e:#}"),
+    }
     log_info!("qdl::flash", "Uploading firehose programmer...");
     let elf_data =
         fs::read(elf_path).map_err(|e| format!("Failed to read firehose programmer: {}", e))?;
-    sahara_run(
-        &mut device,
-        SaharaMode::WaitingForImage,
-        None,
-        &mut [Some(elf_data)],
-        vec![],
-        false,
-    )
-    .map_err(|e| {
-        let on_the_link = e.chain().any(|cause| cause.is::<std::io::Error>());
-        let tag = if on_the_link {
-            TAG_QDL_CONNECTION_FAILED
-        } else {
-            TAG_QDL_ERROR
-        };
-        let hint = "The firehose programmer may be incompatible.";
-        tagged(tag, format!("Sahara upload failed: {e:#}. {hint}"))
-    })?;
+    upload_loader(&mut device, elf_data)?;
     log_info!("qdl::flash", "Firehose programmer uploaded successfully");
 
     // Once the programmer is up, dropping the device should reset it.
@@ -352,6 +338,28 @@ fn connect_and_configure(
     log_info!("qdl::flash", "Firehose configured successfully");
 
     Ok(device)
+}
+
+fn upload_loader(device: &mut Board, loader: Vec<u8>) -> Result<(), String> {
+    device.rw.forget_loading();
+    sahara_run(
+        device,
+        SaharaMode::WaitingForImage,
+        None,
+        &mut [Some(loader)],
+        vec![],
+        false,
+    )
+    .map_err(|e| {
+        let refusal = device.rw.loader_refusal();
+        let detail = refusal.map_or_else(String::new, |refusal| format!(" ({refusal})"));
+        // A bad cable gets the loader refused too, and the board must lose power before it listens again.
+        tagged(
+            TAG_QDL_CONNECTION_FAILED,
+            format!("Sahara upload failed: {e:#}{detail}"),
+        )
+    })
+    .map(drop)
 }
 
 fn configure(device: &mut Board) -> Result<(), String> {

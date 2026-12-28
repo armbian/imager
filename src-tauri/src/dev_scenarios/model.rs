@@ -60,6 +60,8 @@ pub enum FlashOutcome {
     VerifyMismatch,
     Unplug,
     AuthDenied,
+    /// A Qualcomm board only: refused at the start, as with a bad cable.
+    LoaderRefused,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

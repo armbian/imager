@@ -15,6 +15,10 @@ use crate::config::flash::QDL_SILENT_READS;
 use crate::flash::FlashState;
 use crate::utils::tagged;
 
+const SAHARA_READ_DATA: u32 = 3;
+const SAHARA_END_OF_IMAGE: u32 = 4;
+const SAHARA_READ_DATA_64: u32 = 0x12;
+
 pub type Board = QdlDevice<BoardLink>;
 
 #[derive(Default)]
@@ -66,12 +70,48 @@ fn is_restart(packet: &[u8]) -> bool {
     !packet.len().is_multiple_of(512) && packet.windows(6).any(|part| part == b"<power")
 }
 
+/// What the board said while it was loading: the crate drops the code of a refusal.
+#[derive(Default)]
+struct LoadingTalk {
+    packet: Vec<u8>,
+    last_request: Option<(u32, u32)>,
+    refusal: Option<u32>,
+}
+
+impl LoadingTalk {
+    fn hear(&mut self, bytes: &[u8]) {
+        self.packet.extend_from_slice(bytes);
+        let words: Vec<u32> = self
+            .packet
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| u32::from_le_bytes(*word))
+            .collect();
+        match words[..] {
+            [SAHARA_READ_DATA, 20, _, offset, len]
+            | [SAHARA_READ_DATA_64, 32, _, _, offset, _, len, _] => {
+                self.last_request = Some((offset, len));
+            }
+            [SAHARA_END_OF_IMAGE, 16, _, status] if status != 0 => self.refusal = Some(status),
+            _ => {}
+        }
+        if words
+            .get(1)
+            .is_some_and(|len| self.packet.len() >= *len as usize)
+        {
+            self.packet.clear();
+        }
+    }
+}
+
 pub struct BoardLink {
     usb: Box<dyn QdlReadWrite>,
     state: Arc<FlashState>,
     pub stop: StopReason,
     pub phase: Phase,
     restart_sent: bool,
+    talk: LoadingTalk,
 }
 
 impl BoardLink {
@@ -82,7 +122,22 @@ impl BoardLink {
             stop: StopReason::default(),
             phase: Phase::Loading,
             restart_sent: false,
+            talk: LoadingTalk::default(),
         }
+    }
+
+    /// The code the board gave for refusing the loader, and the last part of it that it had asked for.
+    pub fn loader_refusal(&self) -> Option<String> {
+        let status = self.talk.refusal?;
+        let last = match self.talk.last_request {
+            Some((offset, len)) => format!("after asking for {len} bytes at {offset}"),
+            None => "before asking for any of it".to_string(),
+        };
+        Some(format!("status {status:#x} {last}"))
+    }
+
+    pub fn forget_loading(&mut self) {
+        self.talk = LoadingTalk::default();
     }
 
     fn lost(&self, error: Error) -> Error {
@@ -99,6 +154,7 @@ impl BoardLink {
 
 impl Write for BoardLink {
     fn write(&mut self, buf: &[u8]) -> Result<usize> {
+        self.talk.packet.clear();
         // A loader being sent may hold the same text.
         if self.phase != Phase::Loading && is_restart(buf) {
             self.phase = Phase::Listening;
@@ -136,7 +192,11 @@ impl Write for BoardLink {
 impl Read for BoardLink {
     fn read(&mut self, buf: &mut [u8]) -> Result<usize> {
         self.stop.check()?;
-        self.usb.read(buf).map_err(|e| self.lost(e))
+        let n = self.usb.read(buf).map_err(|e| self.lost(e))?;
+        if self.phase == Phase::Loading {
+            self.talk.hear(&buf[..n]);
+        }
+        Ok(n)
     }
 }
 

@@ -188,7 +188,7 @@
     "qdlDisconnected": "Apparaat losgekoppeld tijdens het flashen. Sluit het opnieuw aan in EDL-modus en selecteer het opnieuw.",
     "qdlCancelled": "Flash geannuleerd.",
     "qdlPermissionDenied": "De app mag dit board niet gebruiken. Als een ander programma het gebruikt, sluit dat programma dan. Ga daarna terug en selecteer het board opnieuw.",
-    "qdlConnectionFailed": "Verbinding met EDL-apparaat mislukt. Controleer of het apparaat in EDL-modus staat en via USB is aangesloten, en selecteer het daarna opnieuw.",
+    "qdlConnectionFailed": "Het board reageert niet zoals het hoort. Koppel het los, probeer een andere USB-kabel of poort, zet het weer in EDL-modus en selecteer het opnieuw.",
     "qdlDriverMissing": "Windows heeft voor dit board het USB-stuurprogramma van Qualcomm nodig. Installeer het en selecteer daarna het board opnieuw.",
     "autoconfigFailed": "Het profiel kon niet aan deze image worden toegevoegd. Er is niets geschreven. Flash zonder profiel of kies een andere image.",
     "autoconfigNotArmbian": "Deze image heeft geen eerste-opstartinstelling van Armbian, dus het profiel kan niet worden toegepast. Flash zonder profiel of kies een Armbian-image.",

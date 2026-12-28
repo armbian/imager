@@ -123,6 +123,10 @@ async fn qdl_failures_are_tagged() {
         state.written_bytes.load(Ordering::SeqCst),
         fail_offset(9 * MB, 50)
     );
+
+    let (result, state, _) = run_qdl(QdlKind::Tar, FlashOutcome::LoaderRefused).await;
+    assert!(result.unwrap_err().starts_with(TAG_QDL_CONNECTION_FAILED));
+    assert_eq!(state.written_bytes.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]
