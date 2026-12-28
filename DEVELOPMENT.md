@@ -141,7 +141,7 @@ src-tauri/src/              Backend, Rust
 └── cache.rs
 
 crates/armbian-write-conf/  Edits files inside an image without mounting it
-scripts/                    Setup, builds, translations
+scripts/                    Setup, builds, checks
 tests/
 ├── frontend/               Frontend tests
 └── backend/                Backend tests, same folders as src-tauri/src/

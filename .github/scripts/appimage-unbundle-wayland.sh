@@ -20,7 +20,7 @@
 #
 # See: https://github.com/armbian/imager/issues/67
 #
-# Usage: scripts/build/appimage-unbundle-wayland.sh [bundle-dir]
+# Usage: .github/scripts/appimage-unbundle-wayland.sh [bundle-dir]
 #
 set -euo pipefail
 

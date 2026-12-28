@@ -44,7 +44,7 @@ After changing the frontend:
 npm run lint
 npx tsc --noEmit -p tsconfig.app.json
 npm test
-node scripts/locales/check-parity.mjs   # if you changed the texts
+node scripts/check/check-locales.mjs   # if you changed the texts
 ```
 
 After changing the backend:
@@ -76,7 +76,7 @@ A Rust file ends with the link to its tests, so they can still use its private f
 mod tests;
 ```
 
-`node scripts/tests/check-layout.mjs` tells you if a test is in the wrong place or if nothing links it.
+`node scripts/check/check-test-layout.mjs` tells you if a test is in the wrong place or if nothing links it.
 
 ### Code that writes to disks
 
@@ -93,7 +93,7 @@ Say in the pull request which system, board, and card you tested on.
 
 The texts are in [`src/locales/`](src/locales/), one file for each of the 20 languages. To fix a translation, edit the file of your language and open a pull request.
 
-If you add or remove a text, do it in all 20 files. `node scripts/locales/check-parity.mjs` tells you what is missing. Portuguese has two files, `pt` and `pt-BR`.
+If you add or remove a text, do it in all 20 files. `node scripts/check/check-locales.mjs` tells you what is missing. Portuguese has two files, `pt` and `pt-BR`.
 
 For a new language, copy `en.json` to a file named after its code, translate it, and add its name and flag to [`src/config/i18n.ts`](src/config/i18n.ts).
 

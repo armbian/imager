@@ -7,7 +7,7 @@
 # release bundle always holds is the positive control. The Rust binary embeds dist/
 # compressed, so check-release-binary.sh cannot see these names: grep dist/ itself.
 #
-# Usage: scripts/build/check-release-dist.sh <path-to-dist>
+# Usage: .github/scripts/check-release-dist.sh <path-to-dist>
 #
 set -euo pipefail
 IFS=$'\n\t'

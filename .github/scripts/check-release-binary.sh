@@ -11,7 +11,7 @@
 #
 # Grep the raw target/<triple>/release/<bin>, never a bundle: bundles compress it.
 #
-# Usage: scripts/build/check-release-binary.sh <path-to-release-binary>
+# Usage: .github/scripts/check-release-binary.sh <path-to-release-binary>
 #
 set -euo pipefail
 IFS=$'\n\t'

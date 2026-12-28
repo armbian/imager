@@ -51,7 +51,7 @@ for i in "${!labels[@]}"; do
   fi
 done
 
-other_cli="$(cd "$ROOT" && grep -rnsE 'cargo (\+[^ ]+ )?(b?install (.* )?tauri-cli|tauri )|@tauri-apps/cli@|TAURI_CLI_VERSION' .github/workflows scripts --exclude="$(basename "$0")" || true)"
+other_cli="$(cd "$ROOT" && grep -rnsE 'cargo (\+[^ ]+ )?(b?install (.* )?tauri-cli|tauri )|@tauri-apps/cli@|TAURI_CLI_VERSION' .github scripts --exclude="$(basename "$0")" || true)"
 if [[ -n "$other_cli" ]]; then
   log_error "Use npx tauri, which takes the version from package-lock.json, in:"
   printf '%s\n' "$other_cli" >&2

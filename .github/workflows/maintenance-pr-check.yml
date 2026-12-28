@@ -95,13 +95,13 @@ jobs:
         run: npm test
 
       - name: Check locale parity
-        run: node scripts/locales/check-parity.mjs
+        run: node scripts/check/check-locales.mjs
 
       - name: Check test layout
-        run: node scripts/tests/check-layout.mjs
+        run: node scripts/check/check-test-layout.mjs
 
       - name: Check version sync
-        run: bash scripts/build/check-version-sync.sh
+        run: bash scripts/check/check-version-sync.sh
 
   # ===========================================
   # Rust Checks (runs once, platform-independent)
@@ -342,18 +342,18 @@ jobs:
 
       - name: Check release binary has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-binary.sh src-tauri/target/release/armbian-imager
+        run: ./.github/scripts/check-release-binary.sh src-tauri/target/release/armbian-imager
 
       - name: Check frontend bundle has no dev scenarios
         shell: bash
-        run: ./scripts/build/check-release-dist.sh dist
+        run: ./.github/scripts/check-release-dist.sh dist
 
-      # See scripts/build/appimage-unbundle-wayland.sh — bundled libwayland aborts
+      # See .github/scripts/appimage-unbundle-wayland.sh: bundled libwayland aborts
       # EGL init on the user's Wayland session (issue #67). Keeps the AppImage that
       # reviewers download from this PR usable on modern distros.
       - name: Un-bundle libwayland from AppImage (#67)
         if: runner.os == 'Linux'
-        run: ./scripts/build/appimage-unbundle-wayland.sh
+        run: ./.github/scripts/appimage-unbundle-wayland.sh
 
       - name: Upload artifacts
         if: github.event_name == 'pull_request'
