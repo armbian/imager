@@ -44,7 +44,7 @@
     "authorizing": "Richiesta dell'autorizzazione...",
     "confirmTitle": "Conferma la selezione",
     "confirmText": "Dai un'ultima occhiata prima di scrivere.",
-    "confirmWarning": "TUTTI I DATI VERRANNO CANCELLATI DEFINITIVAMENTE",
+    "confirmWarning": "TUTTI I DATI VERRANNO CANCELLATI",
     "eraseAndFlash": "Cancella e scrivi",
     "dataWarning": "Tutti i dati sul dispositivo selezionato verranno cancellati",
     "successHintDevice": "Scrittura completata. Puoi rimuovere il dispositivo in sicurezza e collegarlo alla tua {{boardName}}.",

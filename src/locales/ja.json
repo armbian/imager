@@ -44,7 +44,7 @@
     "authorizing": "アクセス許可をリクエストしています...",
     "confirmTitle": "選択内容の確認",
     "confirmText": "書き込む前に、もう一度ご確認ください。",
-    "confirmWarning": "すべてのデータが完全に消去されます",
+    "confirmWarning": "すべてのデータが消去されます",
     "eraseAndFlash": "消去して書き込む",
     "dataWarning": "選択したデバイス上のすべてのデータが消去されます",
     "successHintDevice": "書き込みが完了しました。デバイスを安全に取り外して、{{boardName}}に接続できます。",

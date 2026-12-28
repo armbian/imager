@@ -44,7 +44,7 @@
     "authorizing": "Begär behörighet...",
     "confirmTitle": "Bekräfta val",
     "confirmText": "Ta en sista titt innan du skriver.",
-    "confirmWarning": "ALL DATA KOMMER ATT RADERAS PERMANENT",
+    "confirmWarning": "ALL DATA KOMMER ATT RADERAS",
     "eraseAndFlash": "Radera och flasha",
     "dataWarning": "All data på den valda enheten raderas",
     "successHintDevice": "Flashningen är klar. Du kan koppla från enheten och ansluta den till din {{boardName}}.",
