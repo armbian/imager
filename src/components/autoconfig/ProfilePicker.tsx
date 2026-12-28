@@ -4,6 +4,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, Pencil, Plus, TriangleAlert } from 'lucide-react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { UI } from '../../config';
 import { PROFILE_VALUE_ART } from '../../config/heroArt';
@@ -14,6 +15,8 @@ import type { AutoconfigProfile, ImageTraits } from '../../types';
 import { MarqueeText } from '../shared';
 
 const { VISIBLE_ROWS } = UI.PROFILE_PICKER;
+
+const profileIcons = (profile: AutoconfigProfile, t: TFunction) => [...new Set(profileValues(profile, t).map((fact) => fact.icon))];
 
 interface ProfilePickerProps {
   open: boolean;
@@ -49,13 +52,14 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
   const editRef = useRef<HTMLButtonElement>(null);
   const ids = ['', ...profiles.map((p) => p.id)];
   const newIndex = ids.length;
+  const widest = Math.max(1, ...profiles.map((p) => profileIcons(p, t).length));
 
   // Never lower than the card behind it, or its first row shows cut in half. Before the hook that measures the height.
   useLayoutEffect(() => {
     const row = anchorRef.current;
     const card = row?.closest('ul');
     if (!row || !card || !listRef.current) return;
-    listRef.current.style.minHeight = `${row.getBoundingClientRect().top - card.getBoundingClientRect().top}px`;
+    listRef.current.style.minHeight = `${Math.ceil(row.getBoundingClientRect().top - card.getBoundingClientRect().top)}px`;
   }, [anchorRef]);
 
   const { popRef, style, placement } = useAnchoredPopover<HTMLDivElement>(anchorRef, !closing, {
@@ -139,6 +143,7 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
       <div
         ref={listRef}
         className="profile-picker__drawer"
+        style={{ '--widest': widest } as CSSProperties}
         role="listbox"
         tabIndex={closing ? -1 : 0}
         aria-label={t('flash.profile.rowLabel')}
@@ -167,7 +172,7 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
           {profiles.map((profile, position) => {
             const index = position + 1;
             const facts = profileValues(profile, t);
-            const icons = [...new Set(facts.map((fact) => fact.icon))];
+            const icons = profileIcons(profile, t);
             const isSelected = profile.id === selectedId;
             const warning = profileWarning(profile, imageTraits);
             const notReady = warning === 'notReady';

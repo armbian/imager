@@ -221,6 +221,9 @@ export function DevicePanel({
 
   // Confirm view: build + target summary, erase warning, and a flash action.
   if (selectedDevice) {
+    // How far the drawer rises above the card: the warning of a system disk makes the card one row taller.
+    const risingRows = Math.min(profiles.length, UI.PROFILE_PICKER.VISIBLE_ROWS) - (selectedDevice.is_system ? 1 : 0);
+    const pickerRise = risingRows > 2 ? ' covers-subtitle reaches-title' : risingRows > 1 ? ' covers-subtitle' : '';
     return (
       <div className="mfr-panel device-panel">
         <div className="device-panel__body device-confirm">
@@ -232,7 +235,7 @@ export function DevicePanel({
               </div>
             )}
 
-            <div className={`device-confirm__main${showAutoconfig && menuOpen ? ' is-picking' : ''}`}>
+            <div className={`device-confirm__main${showAutoconfig && menuOpen ? ` is-picking${pickerRise}` : ''}`}>
               <h2 className="device-confirm__title">{t('flash.confirmTitle')}</h2>
               <p className="device-confirm__subtitle">{t('flash.confirmText')}</p>
 

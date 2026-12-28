@@ -97,7 +97,7 @@
 .profile-picker__option {
   display: flex;
   align-items: center;
-  height: 46px;
+  min-height: 46px;
   padding: 0 14px 0 10px;
   font-size: 14.5px;
   font-weight: 600;
@@ -106,7 +106,7 @@
 }
 
 .is-none .profile-picker__option {
-  height: 38px;
+  min-height: 38px;
   font-size: 13.5px;
   color: var(--text-secondary);
 }
@@ -119,7 +119,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  width: 76px;
+  width: calc(33px + min(24px * (var(--widest) - 1), 43px));
   height: 34px;
   margin-right: 10px;
 }
@@ -228,7 +228,21 @@
 }
 
 .profile-picker__scroll:not(.is-long) {
+  display: flex;
+  flex-direction: column;
   margin-bottom: 6px;
+}
+
+/* A short list shares out the height of the card behind it */
+.profile-picker__row.is-none,
+.profile-picker__scroll:not(.is-long),
+.profile-picker__scroll:not(.is-long) > .profile-picker__row {
+  flex: 1 0 auto;
+}
+
+.profile-picker__row:not(.is-new) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Making a profile is not choosing one: it has its own ground, away from the list */
