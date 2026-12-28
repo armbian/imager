@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   report:
-    name: Comment
+    name: Label and comment
     if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -39,3 +39,10 @@ jobs:
             if (!pull) return core.info('No open pull request at this commit') ?? '';
             await comment({ github, context, pull });
             return String(pull);
+
+      # .github/labeler.yml says which files give which label.
+      - name: Label by the files changed
+        if: steps.pull.outputs.result != ''
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          pr-number: ${{ steps.pull.outputs.result }}
