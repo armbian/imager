@@ -63,6 +63,13 @@ pub mod download {
 
     /// Chunk size for streaming writes (4 MB)
     pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
+
+    /// ERROR_ACCESS_DENIED and ERROR_SHARING_VIOLATION: on Windows another program, such as an antivirus, holds the file
+    pub const FILE_BUSY_ERRORS: [i32; 2] = [5, 32];
+
+    /// How often and how many times such a rename is tried, 5 seconds in all
+    pub const RENAME_RETRY_MS: u64 = 250;
+    pub const RENAME_ATTEMPTS: u32 = 20;
 }
 
 /// Flash operation settings

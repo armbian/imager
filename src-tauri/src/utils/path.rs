@@ -191,7 +191,7 @@ fn process_alive(pid: u32) -> bool {
     exists || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
 
-fn older_than_stale_limit(modified: Option<std::time::SystemTime>) -> bool {
+pub fn older_than_stale_limit(modified: Option<std::time::SystemTime>) -> bool {
     modified
         .and_then(|m| m.elapsed().ok())
         .is_none_or(|age| age.as_secs() >= crate::config::cache::STALE_TEMP_SECS)

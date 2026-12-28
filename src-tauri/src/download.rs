@@ -11,9 +11,11 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::Mutex;
 
 use crate::config;
+use crate::config::download::{FILE_BUSY_ERRORS, RENAME_ATTEMPTS, RENAME_RETRY_MS};
 use crate::decompress::decompress_with_rust_xz;
 use crate::utils::{
     bytes_to_mb, discard_if_empty, tagged, validate_cache_path, validate_file_name,
@@ -296,6 +298,7 @@ pub async fn download_image(
         bytes_to_mb(total_size)
     );
 
+    remove_refused_image(&output_path)?;
     let temp_path = output_dir.join(format!("{}{}", filename, config::images::DOWNLOAD_SUFFIX));
     let mut temp_file =
         File::create(&temp_path).map_err(|e| format!("Failed to create temp file: {}", e))?;
@@ -385,32 +388,82 @@ pub async fn download_image(
         log_warn!(MODULE, "No SHA URL provided, skipping verification");
     }
 
+    finish_image(&temp_path, filename, &output_path, &state)?;
+    log_info!(MODULE, "Image ready: {}", output_path.display());
+    *state.output_path.lock().await = Some(output_path.clone());
+    Ok(output_path)
+}
+
+/// Remove an image the cache refused as cut. Its archive is the only sign of that, and a new download replaces it.
+fn remove_refused_image(output_path: &Path) -> Result<(), String> {
+    if output_path.exists() {
+        std::fs::remove_file(output_path)
+            .map_err(|e| format!("Failed to remove unusable cached image: {}", e))?;
+    }
+    Ok(())
+}
+
+/// Unpack and rename. The final name appears only on a whole image, because the cache trusts it.
+fn finish_image(
+    temp_path: &Path,
+    filename: &str,
+    output_path: &Path,
+    state: &Arc<DownloadState>,
+) -> Result<(), String> {
+    let mut whole = temp_path.to_path_buf();
+
     if filename.ends_with(".xz") {
         state.is_decompressing.store(true, Ordering::SeqCst);
         log_info!(
             MODULE,
             "Starting decompression with Rust lzma-rust2 (multi-threaded)..."
         );
-
-        if let Err(e) = decompress_with_rust_xz(&temp_path, &output_path, &state) {
-            let _ = std::fs::remove_file(&temp_path);
-            let _ = std::fs::remove_file(&output_path);
+        whole = temp_path.with_file_name(format!(
+            "{}{}",
+            decompressed_name(filename)?,
+            config::images::DOWNLOAD_SUFFIX
+        ));
+        let unpacked = decompress_with_rust_xz(temp_path, &whole, state);
+        let _ = std::fs::remove_file(temp_path);
+        if let Err(e) = unpacked {
+            let _ = std::fs::remove_file(&whole);
             return Err(e);
         }
         log_info!(MODULE, "Decompression complete");
-
-        let _ = std::fs::remove_file(&temp_path);
-    } else {
-        if let Err(e) = std::fs::rename(&temp_path, &output_path) {
-            let _ = std::fs::remove_file(&temp_path);
-            return Err(format!("Failed to move file: {}", e));
-        }
     }
 
-    discard_if_empty(&output_path)?;
-    log_info!(MODULE, "Image ready: {}", output_path.display());
-    *state.output_path.lock().await = Some(output_path.clone());
-    Ok(output_path)
+    let moved = flush_and_rename(&whole, output_path);
+    state.is_decompressing.store(false, Ordering::SeqCst);
+    if let Err(e) = moved {
+        let _ = std::fs::remove_file(&whole);
+        return Err(format!("Failed to move file: {}", e));
+    }
+    discard_if_empty(output_path).map(|_| ())
+}
+
+fn flush_and_rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut attempt = 1;
+    loop {
+        // Without the flush, a power cut can keep the new name and lose the data. Windows needs a writable handle for it.
+        let moved = File::options()
+            .write(true)
+            .open(from)
+            .and_then(|file| file.sync_all())
+            .and_then(|()| std::fs::rename(from, to));
+        match moved {
+            Err(e) if attempt < RENAME_ATTEMPTS && is_file_busy(&e) => {
+                attempt += 1;
+                std::thread::sleep(Duration::from_millis(RENAME_RETRY_MS));
+            }
+            result => return result,
+        }
+    }
+}
+
+fn is_file_busy(e: &std::io::Error) -> bool {
+    cfg!(windows)
+        && e.raw_os_error()
+            .is_some_and(|code| FILE_BUSY_ERRORS.contains(&code))
 }
 
 /// Finish a download without SHA verification, reusing the already-downloaded
@@ -456,31 +509,7 @@ pub async fn continue_without_sha(
 
     log_info!(MODULE, "Output path: {}", output_path.display());
 
-    if original_filename.ends_with(".xz") {
-        state.is_decompressing.store(true, Ordering::SeqCst);
-        log_info!(
-            MODULE,
-            "Starting decompression with Rust lzma-rust2 (multi-threaded)..."
-        );
-
-        if let Err(e) = decompress_with_rust_xz(&temp_path, &output_path, &state) {
-            let _ = std::fs::remove_file(&temp_path);
-            let _ = std::fs::remove_file(&output_path);
-            return Err(e);
-        }
-
-        state.is_decompressing.store(false, Ordering::SeqCst);
-        log_info!(MODULE, "Decompression complete");
-
-        let _ = std::fs::remove_file(&temp_path);
-    } else {
-        if let Err(e) = std::fs::rename(&temp_path, &output_path) {
-            let _ = std::fs::remove_file(&temp_path);
-            return Err(format!("Failed to move file: {}", e));
-        }
-    }
-
-    discard_if_empty(&output_path)?;
+    finish_image(&temp_path, original_filename, &output_path, &state)?;
     log_info!(MODULE, "Image ready: {}", output_path.display());
     *state.output_path.lock().await = Some(output_path.clone());
     Ok(output_path)
@@ -549,6 +578,63 @@ mod tests {
         assert!(refused(decompressed_name("...xz")));
         assert!(refused(decompressed_name("..xz")));
         assert!(refused(decompressed_name(".xz")));
+    }
+
+    fn xz(data: &[u8]) -> Vec<u8> {
+        let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 0);
+        std::io::Write::write_all(&mut encoder, data).unwrap();
+        encoder.finish().unwrap()
+    }
+
+    #[test]
+    fn a_finished_image_leaves_only_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        for (name, content) in [("a.img.xz", xz(&[7; 5000])), ("b.iso", vec![7; 5000])] {
+            let temp = dir.path().join(format!("{name}.downloading"));
+            std::fs::write(&temp, content).unwrap();
+            let output = dir.path().join(decompressed_name(name).unwrap());
+
+            finish_image(&temp, name, &output, &Arc::new(DownloadState::new())).unwrap();
+
+            assert_eq!(std::fs::read(&output).unwrap(), [7; 5000]);
+        }
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn a_refused_image_goes_before_its_archive_is_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let cut = dir.path().join("cut.img");
+        std::fs::write(&cut, b"half").unwrap();
+
+        remove_refused_image(&cut).unwrap();
+        assert!(!cut.exists());
+        remove_refused_image(&cut).unwrap();
+
+        std::fs::create_dir(&cut).unwrap();
+        assert!(
+            remove_refused_image(&cut).is_err(),
+            "no download while it is there"
+        );
+    }
+
+    #[test]
+    fn a_failed_unpack_never_touches_the_final_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let temp = dir.path().join("a.img.xz.downloading");
+        let noise: Vec<u8> = (0..400_000u32)
+            .flat_map(|i| i.wrapping_mul(2_654_435_761).to_le_bytes())
+            .collect();
+        let mut packed = xz(&noise);
+        packed.truncate(packed.len() / 2);
+        std::fs::write(&temp, packed).unwrap();
+        let output = dir.path().join("a.img");
+        std::fs::write(&output, b"old").unwrap();
+
+        assert!(finish_image(&temp, "a.img.xz", &output, &Arc::new(DownloadState::new())).is_err());
+
+        assert_eq!(std::fs::read(&output).unwrap(), b"old");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[test]
