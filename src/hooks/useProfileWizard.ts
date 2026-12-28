@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keyLookupSource, localeForLanguage, presetIsEmpty } from '../config/autoconfig';
 import {
-  editorIpErrors, keySourceError, realNameIssue, wifiIssues, type EditorModel, type MoreKey,
+  editorIpErrors, keySourceError, realNameIssue, sameModel, wifiIssues, type EditorModel, type MoreKey,
 } from '../config/profileEditorModel';
 import {
   WIZARD_STEPS, emptyWizardModel, isWizardItem, wizardFacts, wizardModel, wizardProfile, wizardStepBlocked,
@@ -24,12 +24,13 @@ export function useProfileWizard(board: ProfileBoard | null, onSaved: (profile: 
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useToasts();
 
-  const [model, setModel] = useState<EditorModel>(() =>
+  const [initial] = useState<EditorModel>(() =>
     emptyWizardModel(
       { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? '', locale: localeForLanguage(i18n.language) },
       board
     )
   );
+  const [model, setModel] = useState(initial);
   const [skipped, setSkipped] = useState<WizardSkips>({});
   const [stepIndex, setStepIndex] = useState(0);
   const [furthest, setFurthest] = useState(0);
@@ -42,6 +43,7 @@ export function useProfileWizard(board: ProfileBoard | null, onSaved: (profile: 
   const step = WIZARD_STEPS[stepIndex];
   const stepError = wizardStepError(step, model);
   const blocked = wizardStepBlocked(step, model);
+  const dirty = !sameModel(model, initial);
   // Every area left at Armbian's defaults: nothing to write, so it cannot be created
   const empty = useMemo(() => presetIsEmpty(wizardProfile(model, skipped).config), [model, skipped]);
   const ipErrors = editorIpErrors(model.network);
@@ -117,7 +119,7 @@ export function useProfileWizard(board: ProfileBoard | null, onSaved: (profile: 
   const shownError = attempted && stepError ? t(stepError) : null;
 
   return {
-    model, skipped, step, stepIndex, furthest, more, attempted, refusals, saving, blocked, empty, stepError, shownError, ipErrors,
+    model, skipped, step, stepIndex, furthest, more, attempted, refusals, saving, blocked, empty, dirty, stepError, shownError, ipErrors,
     keyCheck, facts, set, patch, toggleMore, go, next, skip, create,
   };
 }
