@@ -40,6 +40,17 @@ jobs:
             await comment({ github, context, pull });
             return String(pull);
 
+      # Before the files: a guide changed with a fix must not pass for the kind.
+      - name: Label by the kind of change
+        if: steps.pull.outputs.result != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PULL: ${{ steps.pull.outputs.result }}
+        with:
+          script: |
+            const { labelKind } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/pr-kind.mjs`);
+            await labelKind({ github, context, pull: Number(process.env.PULL) });
+
       # .github/labeler.yml says which files give which label.
       - name: Label by the files changed
         if: steps.pull.outputs.result != ''

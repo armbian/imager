@@ -2,11 +2,11 @@
 
 "area: interface":
   - changed-files:
-      - any-glob-to-any-file: ["src/components/**", "src/styles/**", "src/assets/**", "src/contexts/**", "src/App.tsx", "index.html", "public/**"]
+      - any-glob-to-any-file: ["src/components/**", "src/styles/**", "src/assets/**", "src/contexts/**", "src/hooks/**", "src/config/**", "src/App.tsx", "index.html", "public/**"]
 
 "area: flash":
   - changed-files:
-      - any-glob-to-any-file: ["src-tauri/src/flash/**", "src/components/flash/**", "tests/backend/flash/**"]
+      - any-glob-to-any-file: ["src-tauri/src/flash/**", "src/components/flash/**", "src/hooks/useFlash*", "tests/backend/flash/**"]
 
 "area: devices":
   - changed-files:
@@ -30,7 +30,7 @@
 
 "area: ci":
   - changed-files:
-      - any-glob-to-any-file: [".github/workflows/**", ".github/actions/**", ".github/scripts/**", "scripts/build/**"]
+      - any-glob-to-any-file: [".github/workflows/**", ".github/actions/**", ".github/scripts/**", ".github/dependabot.yml", "scripts/**"]
 
 documentation:
   - changed-files:
@@ -39,3 +39,26 @@ documentation:
 dependencies:
   - changed-files:
       - any-glob-to-any-file: ["package-lock.json", "**/Cargo.lock"]
+
+security:
+  - changed-files:
+      - any-glob-to-any-file: ["src-tauri/capabilities/**"]
+
+# Only when no other system changed with it.
+"platform: linux":
+  - all:
+      - changed-files:
+          - any-glob-to-any-file: ["src-tauri/src/*/linux/**", "tests/backend/*/linux/**", "scripts/build/build-linux.sh", "scripts/lib/linux.sh"]
+          - all-globs-to-all-files: ["!src-tauri/src/*/windows/**", "!tests/backend/*/windows/**", "!scripts/setup/install.ps1", "!src-tauri/src/*/macos/**", "!tests/backend/*/macos/**", "!scripts/build/build-macos.sh", "!scripts/lib/macos.sh"]
+
+"platform: windows":
+  - all:
+      - changed-files:
+          - any-glob-to-any-file: ["src-tauri/src/*/windows/**", "tests/backend/*/windows/**", "scripts/setup/install.ps1"]
+          - all-globs-to-all-files: ["!src-tauri/src/*/linux/**", "!tests/backend/*/linux/**", "!scripts/build/build-linux.sh", "!scripts/lib/linux.sh", "!src-tauri/src/*/macos/**", "!tests/backend/*/macos/**", "!scripts/build/build-macos.sh", "!scripts/lib/macos.sh"]
+
+"platform: macos":
+  - all:
+      - changed-files:
+          - any-glob-to-any-file: ["src-tauri/src/*/macos/**", "tests/backend/*/macos/**", "scripts/build/build-macos.sh", "scripts/lib/macos.sh"]
+          - all-globs-to-all-files: ["!src-tauri/src/*/linux/**", "!tests/backend/*/linux/**", "!scripts/build/build-linux.sh", "!scripts/lib/linux.sh", "!src-tauri/src/*/windows/**", "!tests/backend/*/windows/**", "!scripts/setup/install.ps1"]
