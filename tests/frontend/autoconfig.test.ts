@@ -2,17 +2,17 @@
 
 import { strictEqual, deepStrictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasSecrets, isValidProfileLocale, isValidSshKeyLink, isValidWifiKey, isWifiRawPsk, remoteOverridesLocal } from '../src/config/autoconfig';
+import { hasSecrets, isValidProfileLocale, isValidSshKeyLink, isValidWifiKey, isWifiRawPsk, remoteOverridesLocal } from '../../src/config/autoconfig';
 import {
   extraRootKeyError, firstBlockingGroup, fromEditorModel, profileFacts, profileNeedsFix, profileProgress, profileValues, profileWarning,
   remoteConfigIssue, remoteNeedsCable, remoteReplacesAccount, rootPasswordCopy, toEditorModel, userNameIssue, wifiIssues,
-} from '../src/config/profileEditorModel';
-import { IMAGE_VARIANT } from '../src/config/constants';
-import { wizardStepError } from '../src/config/profileWizard';
-import { IMAGE_FORMAT, type AutoconfigConfig, type AutoconfigProfile } from '../src/types';
-import type { Translate } from '../src/types/i18n';
-import { buildLocalImage } from '../src/utils';
-import { canRetryFlash, isProfileRefusalError, translateFlashError } from '../src/utils/errorUtils';
+} from '../../src/config/profileEditorModel';
+import { IMAGE_VARIANT } from '../../src/config/constants';
+import { wizardStepError } from '../../src/config/profileWizard';
+import { IMAGE_FORMAT, type AutoconfigConfig, type AutoconfigProfile } from '../../src/types';
+import type { Translate } from '../../src/types/i18n';
+import { buildLocalImage } from '../../src/utils';
+import { canRetryFlash, isProfileRefusalError, translateFlashError } from '../../src/utils/errorUtils';
 
 const profile = (config: AutoconfigConfig): AutoconfigProfile => ({ id: 'test', updatedAt: 0, name: 'Test profile', config });
 const editor = (config: AutoconfigConfig) => toEditorModel(profile(config), { timezone: '', locale: '' });

@@ -4,10 +4,10 @@ import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { LINKS } from '../src/config/constants';
+import { LINKS } from '../../src/config/constants';
 
-// Compiled tests run three folders below the repository.
-const read = (path: string): string => readFileSync(resolve(__dirname, '../../..', path), 'utf8');
+// Compiled tests run four folders below the repository.
+const read = (path: string): string => readFileSync(resolve(__dirname, '../../../..', path), 'utf8');
 
 const { security } = JSON.parse(read('src-tauri/tauri.conf.json')).app;
 const allowed = (directive: string): string[] => security.csp[directive].split(' ');

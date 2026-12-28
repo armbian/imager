@@ -2,8 +2,8 @@
 
 import { strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
-import type { BlockDevice } from '../src/types';
-import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, isDeviceConnected } from '../src/utils/deviceUtils';
+import type { BlockDevice } from '../../src/types';
+import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, isDeviceConnected } from '../../src/utils/deviceUtils';
 
 const card: BlockDevice = {
   path: 'test://sd-slot',

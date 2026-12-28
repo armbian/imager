@@ -15,13 +15,5 @@ pub fn tagged(tag: &str, detail: impl Display) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tag_leads_and_detail_is_kept() {
-        let msg = tagged(TAG_CANCELLED, "Decompression cancelled");
-        assert_eq!(msg, "[CANCELLED] Decompression cancelled");
-        assert!(msg.starts_with(TAG_CANCELLED));
-    }
-}
+#[path = "../../../tests/backend/utils/errors.rs"]
+mod tests;

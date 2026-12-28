@@ -2,8 +2,8 @@
 
 import { ok, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Translate } from '../src/types/i18n';
-import { canRetryFlash, isDeviceRefusalError, translateFlashError } from '../src/utils/errorUtils';
+import type { Translate } from '../../src/types/i18n';
+import { canRetryFlash, isDeviceRefusalError, translateFlashError } from '../../src/utils/errorUtils';
 
 const translate: Translate = (key: string) => key;
 
