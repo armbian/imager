@@ -37,7 +37,7 @@
     "cancel": "취소",
     "cancelledTitle": "플래시 취소됨",
     "cancelledNothingWritten": "보드에 아무것도 기록되지 않았습니다.",
-    "cancelledPartlyWritten": "보드에 일부만 기록되었습니다. EDL 모드로 다시 전환한 뒤 다시 선택하세요.",
+    "cancelledPartlyWritten": "보드에 일부만 기록되었습니다. 처음부터 다시 시작하려면 보드를 다시 선택하세요. 목록에 없으면 EDL 모드로 다시 전환하세요.",
     "retry": "다시 시도",
     "done": "완료",
     "flashAnother": "다른 이미지 플래시",

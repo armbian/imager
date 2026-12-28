@@ -37,7 +37,7 @@
     "cancel": "Avbryt",
     "cancelledTitle": "Flashningen avbröts",
     "cancelledNothingWritten": "Ingenting skrevs till kortet.",
-    "cancelledPartlyWritten": "Kortet skrevs bara delvis. Sätt det i EDL-läge igen och välj det sedan på nytt.",
+    "cancelledPartlyWritten": "Kortet skrevs bara delvis. Välj det på nytt för att börja om. Om det inte visas, sätt det i EDL-läge igen.",
     "retry": "Försök igen",
     "done": "Klar",
     "flashAnother": "Flasha en till",

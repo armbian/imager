@@ -37,7 +37,7 @@
     "cancel": "Annulla",
     "cancelledTitle": "Scrittura annullata",
     "cancelledNothingWritten": "Non è stato scritto nulla sulla scheda.",
-    "cancelledPartlyWritten": "La scheda è stata scritta solo in parte. Rimettila in modalità EDL, poi selezionala di nuovo.",
+    "cancelledPartlyWritten": "La scheda è stata scritta solo in parte. Selezionala di nuovo per ricominciare. Se non compare, rimettila in modalità EDL.",
     "retry": "Riprova",
     "done": "Fatto",
     "flashAnother": "Scrivi un'altra immagine",

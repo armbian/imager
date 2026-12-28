@@ -11,7 +11,7 @@ use qdl::types::{QdlDevice, QdlReadWrite};
 
 use super::flash::check_cancelled;
 use super::{TAG_QDL_DISCONNECTED, TAG_QDL_ERROR};
-use crate::config::flash::QDL_SILENT_READS;
+use crate::config::flash::{QDL_PIECE_BYTES, QDL_SILENT_READS};
 use crate::flash::FlashState;
 use crate::utils::tagged;
 
@@ -110,6 +110,7 @@ pub struct BoardLink {
     state: Arc<FlashState>,
     pub stop: StopReason,
     pub phase: Phase,
+    pub piece_bytes: usize,
     restart_sent: bool,
     talk: LoadingTalk,
 }
@@ -121,6 +122,7 @@ impl BoardLink {
             state,
             stop: StopReason::default(),
             phase: Phase::Loading,
+            piece_bytes: QDL_PIECE_BYTES,
             restart_sent: false,
             talk: LoadingTalk::default(),
         }

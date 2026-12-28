@@ -37,7 +37,7 @@
     "cancel": "Cancel",
     "cancelledTitle": "Flash cancelled",
     "cancelledNothingWritten": "Nothing was written to the board.",
-    "cancelledPartlyWritten": "The board was only partly written. Put it back in EDL mode, then select it again.",
+    "cancelledPartlyWritten": "The board was only partly written. Select it again to start over. If it isn't listed, put it back in EDL mode.",
     "retry": "Retry",
     "done": "Done",
     "flashAnother": "Flash Another",

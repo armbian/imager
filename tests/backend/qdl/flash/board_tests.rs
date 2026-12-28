@@ -3,9 +3,10 @@
 
 //! The writers against a simulated board that speaks Firehose and can go away, go silent or refuse.
 
-use std::io::{BufRead, Error, Result, Write};
+use std::io::{BufRead, Error, ErrorKind, Read, Result, Write};
 use std::sync::Mutex;
 
+use qdl::firehose_program_storage;
 use qdl::types::QdlReadWrite;
 
 use super::super::TAG_QDL_DISCONNECTED;
@@ -20,6 +21,8 @@ const WELCOME_END: &[u8] = b"<data><log value=\"INFO: End of supported functions
 #[derive(Default)]
 struct Seen {
     commands: Vec<String>,
+    /// Start sector and sectors of each write, in order.
+    programs: Vec<(String, usize)>,
     data: Vec<u8>,
     writes: usize,
 }
@@ -36,6 +39,12 @@ enum Trouble {
     FailFrom(usize, ErrorKind),
     SilentFrom(usize, ErrorKind),
     Refuses(&'static str),
+    /// Refuses this write command, counted from one.
+    RefusesProgram(usize),
+    /// The user cancels once the board has taken this many bytes.
+    CancelAt(usize),
+    /// The same, and the board goes away at once.
+    CancelAndGone(usize),
     /// Answers without saying yes or no.
     NoValue,
     /// Uses blocks of the first size and could take the second.
@@ -47,6 +56,7 @@ enum Trouble {
 struct FakeUsb {
     seen: Arc<Mutex<Seen>>,
     trouble: Trouble,
+    state: Arc<FlashState>,
     raw_left: usize,
     silent_reads: u32,
     empty_packet: bool,
@@ -81,12 +91,20 @@ impl Write for FakeUsb {
         seen.writes += 1;
         match self.trouble {
             Trouble::FailFrom(n, kind) if seen.writes >= n => return Err(Error::from(kind)),
+            Trouble::CancelAndGone(n) if seen.data.len() >= n => {
+                return Err(Error::from(ErrorKind::ConnectionAborted))
+            }
             Trouble::ShortWrite if self.raw_left > 0 => return Ok(buf.len() / 2),
             _ => {}
         }
         if self.raw_left > 0 {
             seen.data.extend(buf);
             self.raw_left -= buf.len();
+            if let Trouble::CancelAt(n) | Trouble::CancelAndGone(n) = self.trouble {
+                if seen.data.len() >= n {
+                    self.state.is_cancelled.store(true, Ordering::SeqCst);
+                }
+            }
             if self.raw_left == 0 {
                 match self.trouble {
                     Trouble::OnlyLogs => self.reply.extend(LOG),
@@ -104,7 +122,15 @@ impl Write for FakeUsb {
             let xml = Element::parse(buf).expect("a command, not image data");
             let command = xml.children[0].as_element().unwrap();
             let number = |key: &str| command.attributes[key].parse::<usize>().unwrap();
-            let refused = matches!(self.trouble, Trouble::Refuses(name) if name == command.name);
+            if command.name == "program" {
+                let start = command.attributes["start_sector"].clone();
+                seen.programs.push((start, number("num_partition_sectors")));
+            }
+            let refused = match self.trouble {
+                Trouble::Refuses(name) => name == command.name,
+                Trouble::RefusesProgram(n) => command.name == "program" && seen.programs.len() == n,
+                _ => false,
+            };
             let accepted = !refused && !matches!(self.trouble, Trouble::NoValue);
             if command.name == "program" && accepted {
                 self.raw_left = number("num_partition_sectors") * number("SECTOR_SIZE_IN_BYTES");
@@ -171,11 +197,12 @@ fn board_with(trouble: Trouble, state: &Arc<FlashState>) -> (Board, Arc<Mutex<Se
     let usb = FakeUsb {
         seen: seen.clone(),
         trouble,
+        state: state.clone(),
         raw_left: 0,
         silent_reads: 0,
         empty_packet: false,
         reply: match trouble {
-            Trouble::None => Vec::new(),
+            Trouble::None | Trouble::CancelAt(_) | Trouble::CancelAndGone(_) => Vec::new(),
             _ => LOG.to_vec(),
         },
     };
@@ -205,7 +232,7 @@ fn write_image(trouble: Trouble, len: usize, state: &Arc<FlashState>) -> Outcome
     let image = dir.path().join("image.img");
     fs::write(&image, vec![7; len]).unwrap();
     let (mut device, seen) = board_with(trouble, state);
-    let result = write_ufs_image(&mut device, &image, len as u64, state);
+    let result = write_ufs_image(&mut device, &image, len as u64, state).map_err(|e| e.to_string());
     drop(device);
     let seen = std::mem::take(&mut *seen.lock().unwrap());
     Outcome { result, seen }
@@ -249,17 +276,169 @@ fn a_whole_image_arrives_with_only_its_last_sector_padded() {
     );
 }
 
-#[test]
-fn cancelling_halfway_sends_nothing_more() {
+/// No two sectors alike, so that one in the wrong place is seen.
+fn numbered(len: usize) -> Vec<u8> {
+    (0..len as u32 / 4 + 1)
+        .flat_map(u32::to_le_bytes)
+        .take(len)
+        .collect()
+}
+
+/// Writes `bytes` as one partition of 512 byte sectors, three in each piece, then drops the board.
+fn write_partition(trouble: Trouble, attributes: &str, bytes: &[u8]) -> Outcome {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("p"), bytes).unwrap();
+    let xml = format!(r#"<data><program label="p" filename="p" {attributes}/></data>"#);
+    fs::write(dir.path().join(RAWPROGRAM_XML), xml).unwrap();
+    let program = TarProgram::read(dir.path(), dir.path()).unwrap();
     let state = Arc::new(FlashState::new());
-    let half = Some(2 * BLOCK as u64);
-    let (message, seen) = program_with(Trouble::None, std::io::repeat(7), &state, half);
-    assert!(message.ends_with(QDL_CANCELLED_ERROR), "{message}");
-    assert_eq!(seen.data.len(), 2 * BLOCK);
-    assert_eq!(
-        (seen.commands, seen.writes),
-        (vec!["program".to_string()], 3)
+    let (mut device, seen) = board_with(trouble, &state);
+    device.fh_cfg.storage_sector_size = 512;
+    device.fh_cfg.send_buffer_size = 512;
+    device.rw.piece_bytes = 3 * 512;
+    let result = program_partitions(&mut device, &program, &state);
+    drop(device);
+    let seen = std::mem::take(&mut *seen.lock().unwrap());
+    Outcome { result, seen }
+}
+
+fn programs(seen: &Seen) -> Vec<(&str, usize)> {
+    seen.programs
+        .iter()
+        .map(|(at, n)| (at.as_str(), *n))
+        .collect()
+}
+
+#[test]
+fn pieces_follow_each_other_and_never_pass_the_partition() {
+    for (name, len, offset, want) in [
+        ("less than a piece", 2 * 512, 0, vec![("100", 2)]),
+        ("exactly a piece", 3 * 512, 0, vec![("100", 3)]),
+        ("a sector more", 4 * 512, 0, vec![("100", 3), ("103", 1)]),
+        ("a byte more", 3 * 512 + 1, 0, vec![("100", 3), ("103", 1)]),
+        ("two pieces", 6 * 512, 0, vec![("100", 3), ("103", 3)]),
+        (
+            "bigger than the partition",
+            20 * 512,
+            0,
+            vec![("100", 3), ("103", 3), ("106", 2)],
+        ),
+        (
+            "from the middle of the file",
+            9 * 512,
+            5,
+            vec![("100", 3), ("103", 1)],
+        ),
+    ] {
+        let image = numbered(len);
+        let attributes = format!(
+            r#"num_partition_sectors="8" start_sector="100" file_sector_offset="{offset}""#
+        );
+        let Outcome { result, seen } = write_partition(Trouble::None, &attributes, &image);
+        result.unwrap();
+        assert_eq!(programs(&seen), want, "{name}");
+        let sectors: usize = want.iter().map(|(_, n)| n).sum();
+        let mut bytes = image[offset * 512..].to_vec();
+        bytes.resize(sectors * 512, 0);
+        assert_eq!(seen.data, bytes, "{name}");
+    }
+}
+
+#[test]
+fn a_ufs_image_is_counted_in_its_own_sectors() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("image.img");
+    let image = numbered(5 * SECTOR);
+    fs::write(&path, &image).unwrap();
+    let (mut device, seen) = board(Trouble::None);
+    device.rw.piece_bytes = 2 * SECTOR;
+    let state = Arc::new(FlashState::new());
+    let written = write_ufs_image(&mut device, &path, image.len() as u64, &state);
+    assert!(written.is_ok());
+    let seen = seen.lock().unwrap();
+    assert_eq!(programs(&seen), [("0", 2), ("2", 2), ("4", 1)]);
+    assert_eq!(seen.data, image);
+}
+
+#[test]
+fn a_start_past_any_disk_is_refused_before_the_first_command() {
+    let attributes = format!(
+        r#"num_partition_sectors="8" start_sector="{}""#,
+        u64::MAX - 3
     );
+    let Outcome { result, seen } = write_partition(Trouble::None, &attributes, &numbered(8 * 512));
+    assert!(result.unwrap_err().contains(TAG_IMAGE_INVALID));
+    assert_eq!(seen.commands, ["power"]);
+}
+
+#[test]
+fn a_cancel_ends_the_piece_and_restarts_the_board() {
+    let image = numbered(8 * 512);
+    let attributes = r#"num_partition_sectors="8" start_sector="100""#;
+    // Sector the cancel comes after, and sectors the board ends up with.
+    for (after, taken) in [(1, 3), (2, 3), (3, 3), (4, 6), (6, 6), (7, 8)] {
+        let trouble = Trouble::CancelAt(after * 512);
+        let Outcome { result, seen } = write_partition(trouble, attributes, &image);
+        assert!(result.unwrap_err().contains(QDL_CANCELLED_ERROR), "{after}");
+        assert_eq!(seen.data, image[..taken * 512], "{after}");
+        assert_eq!(seen.commands.last().unwrap(), "power", "{after}");
+    }
+}
+
+#[test]
+fn a_cancel_after_the_last_data_is_a_finished_write() {
+    let attributes = r#"num_partition_sectors="8" start_sector="100""#;
+    let image = numbered(8 * 512);
+    let Outcome { result, seen } = write_partition(Trouble::CancelAt(8 * 512), attributes, &image);
+    result.unwrap();
+    assert_eq!(seen.data, image);
+}
+
+#[test]
+fn a_place_counted_from_the_end_is_written_whole_and_a_cancel_stops_it_at_once() {
+    let attributes = r#"num_partition_sectors="8" start_sector="NUM_DISK_SECTORS-8.""#;
+    let image = numbered(8 * 512);
+    let whole = write_partition(Trouble::None, attributes, &image);
+    whole.result.unwrap();
+    assert_eq!(programs(&whole.seen), [("NUM_DISK_SECTORS-8.", 8)]);
+    assert_eq!(whole.seen.data, image);
+
+    let Outcome { result, seen } = write_partition(Trouble::CancelAt(2 * 512), attributes, &image);
+    assert!(result.unwrap_err().contains(QDL_CANCELLED_ERROR));
+    assert_eq!(seen.data, image[..2 * 512]);
+    // A restart would be taken for image data.
+    assert_eq!(seen.commands, ["program"]);
+}
+
+#[test]
+fn only_a_no_to_the_first_command_reads_as_a_blank_module() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("image.img");
+    fs::write(&path, numbered(4 * SECTOR)).unwrap();
+    for (piece, is_blank) in [(1, true), (2, false)] {
+        let (mut device, seen) = board(Trouble::RefusesProgram(piece));
+        device.rw.piece_bytes = 2 * SECTOR;
+        let state = Arc::new(FlashState::new());
+        let refused = write_ufs_image(&mut device, &path, 4 * SECTOR as u64, &state).unwrap_err();
+        assert_eq!(matches!(refused, ProgramError::Refused(_)), is_blank);
+        if !is_blank {
+            let text = refused.to_string();
+            assert!(
+                text.starts_with(TAG_QDL_ERROR) && text.contains("sector 2"),
+                "{text}"
+            );
+        }
+        assert_eq!(seen.lock().unwrap().data.len(), (piece - 1) * 2 * SECTOR);
+    }
+}
+
+#[test]
+fn a_board_lost_after_the_cancel_is_disconnected_and_told_nothing() {
+    let attributes = r#"num_partition_sectors="8" start_sector="100""#;
+    let trouble = Trouble::CancelAndGone(512);
+    let Outcome { result, seen } = write_partition(trouble, attributes, &numbered(8 * 512));
+    assert!(result.unwrap_err().contains(TAG_QDL_DISCONNECTED));
+    assert_eq!(seen.commands, ["program"]);
 }
 
 struct BadDisk(usize);
@@ -295,7 +474,9 @@ fn an_image_that_became_shorter_is_an_error() {
     fs::write(&image, vec![7; BLOCK]).unwrap();
     let (mut device, seen) = board(Trouble::None);
     let state = Arc::new(FlashState::new());
-    let shorter = write_ufs_image(&mut device, &image, 2 * BLOCK as u64, &state).unwrap_err();
+    let shorter = write_ufs_image(&mut device, &image, 2 * BLOCK as u64, &state)
+        .unwrap_err()
+        .to_string();
     assert!(shorter.contains(TAG_QDL_ERROR) && shorter.contains("shorter"));
     assert_eq!(seen.lock().unwrap().data.len(), BLOCK);
 }

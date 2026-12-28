@@ -37,7 +37,7 @@
     "cancel": "Annuler",
     "cancelledTitle": "Flash annulé",
     "cancelledNothingWritten": "Rien n'a été écrit sur la carte.",
-    "cancelledPartlyWritten": "La carte n'a été écrite que partiellement. Remettez-la en mode EDL, puis sélectionnez-la à nouveau.",
+    "cancelledPartlyWritten": "La carte n'a été écrite que partiellement. Sélectionnez-la à nouveau pour recommencer. Si elle n'apparaît pas, remettez-la en mode EDL.",
     "retry": "Réessayer",
     "done": "Terminé",
     "flashAnother": "Flasher une autre image",

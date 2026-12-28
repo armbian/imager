@@ -37,7 +37,7 @@
     "cancel": "Annuleren",
     "cancelledTitle": "Flash geannuleerd",
     "cancelledNothingWritten": "Er is niets naar het board geschreven.",
-    "cancelledPartlyWritten": "Het board is maar gedeeltelijk beschreven. Zet het weer in EDL-modus en selecteer het daarna opnieuw.",
+    "cancelledPartlyWritten": "Het board is maar gedeeltelijk beschreven. Selecteer het nog een keer om opnieuw te beginnen. Staat het niet in de lijst, zet het dan weer in EDL-modus.",
     "retry": "Opnieuw proberen",
     "done": "Klaar",
     "flashAnother": "Nog een flashen",

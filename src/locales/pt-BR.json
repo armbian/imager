@@ -37,7 +37,7 @@
     "cancel": "Cancelar",
     "cancelledTitle": "Gravação cancelada",
     "cancelledNothingWritten": "Nada foi gravado na placa.",
-    "cancelledPartlyWritten": "A placa foi gravada apenas parcialmente. Coloque-a novamente em modo EDL e selecione-a de novo.",
+    "cancelledPartlyWritten": "A placa foi gravada apenas parcialmente. Selecione-a novamente para recomeçar. Se ela não aparecer, coloque-a de novo em modo EDL.",
     "retry": "Tentar novamente",
     "done": "Concluído",
     "flashAnother": "Gravar outra",

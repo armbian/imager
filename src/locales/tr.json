@@ -37,7 +37,7 @@
     "cancel": "İptal",
     "cancelledTitle": "Yazma iptal edildi",
     "cancelledNothingWritten": "Karta hiçbir şey yazılmadı.",
-    "cancelledPartlyWritten": "Karta yalnızca kısmen yazıldı. Kartı yeniden EDL moduna alıp tekrar seçin.",
+    "cancelledPartlyWritten": "Karta yalnızca kısmen yazıldı. Baştan başlamak için kartı tekrar seçin. Listede görünmüyorsa kartı yeniden EDL moduna alın.",
     "retry": "Yeniden dene",
     "done": "Tamam",
     "flashAnother": "Başka bir tane yaz",
