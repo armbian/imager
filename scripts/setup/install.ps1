@@ -33,32 +33,43 @@ function Install-Chocolatey {
 function Install-Package([string]$Name, [string[]]$Options = @()) {
     if (-not (Test-Command choco)) { Install-Chocolatey }
     Write-Info "Installing $Name"
-    choco install $Name -y --no-progress @Options
+    # Only what is missing gets here, also when Chocolatey remembers installing it.
+    choco install $Name -y --no-progress --force @Options
     # 1641 and 3010 mean installed, and that Windows wants a restart.
     Assert-Success $Name @(0, 1641, 3010)
     Update-Path
 }
 
-$vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$cppTools = if (Test-Path $vsWhere) {
-    & $vsWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+# An installer can end well and leave nothing: look again before saying it is there.
+function Confirm-Tool([string]$Name, [scriptblock]$Present, [scriptblock]$Install) {
+    if (-not (& $Present)) {
+        & $Install
+        if (-not (& $Present)) {
+            Write-Host "$Name is still missing after its installation" -ForegroundColor Red
+            exit 1
+        }
+    }
+    Write-Done $Name
 }
-if (-not $cppTools) {
+
+Confirm-Tool "Visual Studio Build Tools with C++" {
+    $vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    (Test-Path $vsWhere) -and (& $vsWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
+} {
     Install-Package visualstudio2022buildtools @("--params", "--add Microsoft.VisualStudio.Workload.VCTools;includeRecommended")
 }
-Write-Done "Visual Studio Build Tools with C++"
 
-if (-not (Test-Path "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}")) {
+Confirm-Tool "WebView2 Runtime" {
+    Test-Path "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+} {
     Install-Package webview2-runtime
 }
-Write-Done "WebView2 Runtime"
 
-if (-not (Test-Command node)) { Install-Package nodejs-lts }
+Confirm-Tool "Node.js" { Test-Command node } { Install-Package nodejs-lts }
 node (Join-Path $PSScriptRoot "..\lib\check-node.mjs")
 Assert-Success "The check of Node.js"
-Write-Done "Node.js $(node --version)"
 
-if (-not (Test-Command cargo)) {
+Confirm-Tool "Rust" { (Test-Command rustc) -and (rustc --version) } {
     Write-Info "Installing Rust"
     $rustup = Join-Path $env:TEMP "rustup-init.exe"
     Invoke-WebRequest -Uri "https://win.rustup.rs/x86_64" -OutFile $rustup
@@ -67,8 +78,5 @@ if (-not (Test-Command cargo)) {
     Remove-Item $rustup -Force
     Update-Path
 }
-$rust = rustc --version
-Assert-Success "rustc"
-Write-Done "Rust: $rust"
 
 Write-Info "Next, in a new terminal: npm install, then npm run tauri:dev"
