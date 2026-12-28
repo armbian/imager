@@ -46,6 +46,7 @@ export const LINKS = {
   MOTD: 'https://github.armbian.com/featured.json',
   WEBSITE: 'https://www.armbian.com',
   DONATE: 'https://www.armbian.com/donate',
+  QUALCOMM_WINDOWS_DRIVER: 'https://github.com/qualcomm/qcom-usb-userspace-drivers/releases/latest',
 } as const;
 
 /** Timing constants in milliseconds */

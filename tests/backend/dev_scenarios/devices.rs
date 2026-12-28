@@ -256,6 +256,25 @@ fn edl_routing_blocks_real_boards_while_faked() {
 }
 
 #[test]
+fn a_fake_board_without_its_driver_is_refused_like_a_real_one() {
+    let v = view(
+        Scenario {
+            edl_devices: vec![FakeEdlDevice {
+                id: "edl-q6a".to_string(),
+                needs_driver: true,
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+        0,
+    );
+    assert!(edl_override(&v).unwrap()[0].needs_driver);
+    assert!(route_edl(&v, "devsim://edl-q6a")
+        .unwrap_err()
+        .starts_with(TAG_QDL_DRIVER_MISSING));
+}
+
+#[test]
 fn edl_override_only_when_real_edl_is_out_of_play() {
     assert!(edl_override(&view(Scenario::default(), 0)).is_none());
 

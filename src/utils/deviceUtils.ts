@@ -11,6 +11,7 @@ export function devicesChanged(prev: BlockDevice[] | null, next: BlockDevice[]):
     const previous = prevByPath.get(device.path);
     return !previous || previous.size !== device.size ||
       Boolean(previous.is_read_only) !== Boolean(device.is_read_only) ||
+      Boolean(previous.needs_driver) !== Boolean(device.needs_driver) ||
       previous.is_system !== device.is_system;
   });
 }
@@ -53,7 +54,7 @@ export function sortDevices(devices: BlockDevice[]): BlockDevice[] {
 export function qdlToBlockDevice(qdl: QdlDevice): BlockDevice {
   return {
     path: qdl.path,
-    name: `Bus ${qdl.bus_id} Addr ${qdl.device_address}`,
+    name: qdl.bus_id ? `Bus ${qdl.bus_id} Addr ${qdl.device_address}` : qdl.description,
     size: 0,
     size_formatted: '',
     model: 'Qualcomm Emergency Download',
@@ -61,6 +62,7 @@ export function qdlToBlockDevice(qdl: QdlDevice): BlockDevice {
     is_system: false,
     bus_type: 'USB',
     is_read_only: false,
+    needs_driver: qdl.needs_driver,
   };
 }
 

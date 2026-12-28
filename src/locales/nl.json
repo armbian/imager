@@ -122,7 +122,10 @@
     "locked": "Vergrendeld",
     "qdlNotFound": "Geen EDL-apparaat gevonden. Zet je board in EDL-modus en sluit het aan via USB.",
     "qdlInstructions": "Plaats de jumper op de JCTL-pinnen en sluit de USB-C-kabel aan.",
-    "qdlInstructionsButton": "Houd de EDL-knop ingedrukt bij het inschakelen en sluit dan de USB-kabel aan."
+    "qdlInstructionsButton": "Houd de EDL-knop ingedrukt bij het inschakelen en sluit dan de USB-kabel aan.",
+    "qdlDriverTitle": "Windows heeft voor dit board het stuurprogramma van Qualcomm nodig",
+    "qdlDriverHint": "Installeer het USB-stuurprogramma van Qualcomm. Zie je deze melding daarna nog steeds, voer het installatieprogramma dan opnieuw uit.",
+    "qdlDriverGet": "Stuurprogramma ophalen"
   },
   "header": {
     "stepManufacturer": "Fabrikant",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Flash geannuleerd.",
     "qdlPermissionDenied": "USB-toegang geweigerd. Installeer op Linux udev-regels: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Verbinding met EDL-apparaat mislukt. Controleer of het apparaat in EDL-modus staat en via USB is aangesloten, en selecteer het daarna opnieuw.",
+    "qdlDriverMissing": "Windows heeft voor dit board het USB-stuurprogramma van Qualcomm nodig. Installeer het en selecteer daarna het board opnieuw.",
     "autoconfigFailed": "Het profiel kon niet aan deze image worden toegevoegd. Er is niets geschreven. Flash zonder profiel of kies een andere image.",
     "autoconfigNotArmbian": "Deze image heeft geen eerste-opstartinstelling van Armbian, dus het profiel kan niet worden toegepast. Flash zonder profiel of kies een Armbian-image.",
     "autoconfigUserNameInvalid": "De gebruikersnaam in het profiel moet met een letter beginnen en mag alleen letters, cijfers, - en _ bevatten, maximaal 32 tekens. Bewerk het profiel en probeer het opnieuw.",

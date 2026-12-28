@@ -122,7 +122,10 @@
     "locked": "Låst",
     "qdlNotFound": "Ingen EDL-enhet hittades. Sätt ditt kort i EDL-läge och anslut via USB.",
     "qdlInstructions": "Placera bygeln på JCTL-pinnarna och anslut sedan USB-C-kabeln.",
-    "qdlInstructionsButton": "Håll EDL-knappen intryckt vid start och anslut sedan USB-kabeln."
+    "qdlInstructionsButton": "Håll EDL-knappen intryckt vid start och anslut sedan USB-kabeln.",
+    "qdlDriverTitle": "Windows behöver Qualcomms drivrutin för det här kortet",
+    "qdlDriverHint": "Installera Qualcomms USB-drivrutin. Om du fortfarande ser det här meddelandet efteråt, kör installationsprogrammet igen.",
+    "qdlDriverGet": "Hämta drivrutinen"
   },
   "header": {
     "stepManufacturer": "Tillverkare",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Flashningen avbröts.",
     "qdlPermissionDenied": "USB-åtkomst nekad. På Linux, installera udev-regler: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Det gick inte att ansluta till EDL-enheten. Kontrollera att den är i EDL-läge och ansluten via USB, och välj den sedan på nytt.",
+    "qdlDriverMissing": "Windows behöver Qualcomms USB-drivrutin för det här kortet. Installera den och välj sedan kortet på nytt.",
     "autoconfigFailed": "Profilen kunde inte läggas till i avbildningen. Inget skrevs. Flasha utan profil eller välj en annan avbildning.",
     "autoconfigNotArmbian": "Den här avbilden har ingen Armbian-konfiguration för första uppstart, så profilen kan inte tillämpas. Flasha utan profil eller välj en Armbian-avbild.",
     "autoconfigUserNameInvalid": "Användarnamnet i profilen måste börja med en bokstav och får bara innehålla bokstäver, siffror, - och _, högst 32 tecken. Redigera profilen och försök igen.",

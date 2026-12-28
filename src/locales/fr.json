@@ -122,7 +122,10 @@
     "locked": "Verrouillé",
     "qdlNotFound": "Aucun appareil EDL trouvé. Mettez votre carte en mode EDL et connectez-la en USB.",
     "qdlInstructions": "Placez le cavalier sur les broches JCTL, puis connectez le câble USB-C.",
-    "qdlInstructionsButton": "Maintenez le bouton EDL enfoncé à la mise sous tension, puis branchez le câble USB."
+    "qdlInstructionsButton": "Maintenez le bouton EDL enfoncé à la mise sous tension, puis branchez le câble USB.",
+    "qdlDriverTitle": "Windows a besoin du pilote Qualcomm pour cette carte",
+    "qdlDriverHint": "Installez le pilote USB de Qualcomm. Si ce message s'affiche encore après, relancez le programme d'installation.",
+    "qdlDriverGet": "Télécharger le pilote"
   },
   "header": {
     "stepManufacturer": "Fabricant",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Flash annulé.",
     "qdlPermissionDenied": "Accès USB refusé. Sous Linux, installez les règles udev : echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Impossible de se connecter à l'appareil EDL. Assurez-vous qu'il est en mode EDL et connecté en USB, puis sélectionnez-le à nouveau.",
+    "qdlDriverMissing": "Windows a besoin du pilote USB de Qualcomm pour cette carte. Installez-le, puis sélectionnez à nouveau la carte.",
     "autoconfigFailed": "Impossible d'ajouter le profil à cette image. Rien n'a été écrit. Flashez sans profil ou choisissez une autre image.",
     "autoconfigNotArmbian": "Cette image n'a pas de configuration de premier démarrage Armbian, le profil ne peut donc pas être appliqué. Flashez-la sans profil ou choisissez une image Armbian.",
     "autoconfigUserNameInvalid": "Le nom d'utilisateur du profil doit commencer par une lettre et ne contenir que des lettres, des chiffres, - et _, 32 caractères au maximum. Modifiez le profil et réessayez.",

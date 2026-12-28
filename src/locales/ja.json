@@ -122,7 +122,10 @@
     "locked": "ロック中",
     "qdlNotFound": "EDLデバイスが見つかりません。ボードをEDLモードにして、USBで接続してください。",
     "qdlInstructions": "JCTLピンにジャンパーを取り付けてから、USB-Cケーブルを接続してください。",
-    "qdlInstructionsButton": "EDLボタンを押しながら電源を入れ、USBケーブルを接続してください。"
+    "qdlInstructionsButton": "EDLボタンを押しながら電源を入れ、USBケーブルを接続してください。",
+    "qdlDriverTitle": "このボードには、WindowsにQualcommのドライバーが必要です",
+    "qdlDriverHint": "QualcommのUSBドライバーをインストールしてください。その後もこのメッセージが表示される場合は、インストーラーをもう一度実行してください。",
+    "qdlDriverGet": "ドライバーを入手"
   },
   "header": {
     "stepManufacturer": "メーカー",
@@ -179,6 +182,7 @@
     "qdlCancelled": "書き込みをキャンセルしました。",
     "qdlPermissionDenied": "USBへのアクセスが拒否されました。Linuxでは次のudevルールをインストールしてください： echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "EDLデバイスに接続できませんでした。EDLモードになっていて、USBで接続されていることを確認して、もう一度選択してください。",
+    "qdlDriverMissing": "このボードには、WindowsにQualcommのUSBドライバーが必要です。インストールしてから、ボードをもう一度選択してください。",
     "autoconfigFailed": "このイメージにプロファイルを追加できませんでした。何も書き込まれていません。プロファイルなしで書き込むか、別のイメージを選んでください。",
     "autoconfigNotArmbian": "このイメージにはArmbianの初回起動セットアップがないため、プロファイルを適用できません。プロファイルなしで書き込むか、Armbianのイメージを選んでください。",
     "autoconfigUserNameInvalid": "プロファイルのユーザー名は、英字で始め、英字・数字・- と _ のみ、32文字以内にしてください。プロファイルを編集して、もう一度お試しください。",

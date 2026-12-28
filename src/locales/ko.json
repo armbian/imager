@@ -122,7 +122,10 @@
     "locked": "잠김",
     "qdlNotFound": "EDL 장치를 찾을 수 없습니다. 보드를 EDL 모드로 전환한 뒤 USB로 연결하세요.",
     "qdlInstructions": "JCTL 핀에 점퍼를 끼운 다음 USB-C 케이블을 연결하세요.",
-    "qdlInstructionsButton": "전원을 켤 때 EDL 버튼을 누른 채로 USB 케이블을 연결하세요."
+    "qdlInstructionsButton": "전원을 켤 때 EDL 버튼을 누른 채로 USB 케이블을 연결하세요.",
+    "qdlDriverTitle": "이 보드를 사용하려면 Windows에 Qualcomm 드라이버가 필요합니다",
+    "qdlDriverHint": "Qualcomm USB 드라이버를 설치하세요. 설치 후에도 이 메시지가 보이면 설치 프로그램을 다시 실행하세요.",
+    "qdlDriverGet": "드라이버 받기"
   },
   "header": {
     "stepManufacturer": "제조사",
@@ -179,6 +182,7 @@
     "qdlCancelled": "플래시를 취소했습니다.",
     "qdlPermissionDenied": "USB 접근이 거부되었습니다. Linux에서는 udev 규칙을 설치하세요: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "EDL 장치에 연결할 수 없습니다. EDL 모드로 USB에 연결되어 있는지 확인하고 장치를 다시 선택하세요.",
+    "qdlDriverMissing": "이 보드를 사용하려면 Windows에 Qualcomm USB 드라이버가 필요합니다. 설치한 다음 보드를 다시 선택하세요.",
     "autoconfigFailed": "이 이미지에 프로필을 추가할 수 없습니다. 아무것도 기록되지 않았습니다. 프로필 없이 플래시하거나 다른 이미지를 선택하세요.",
     "autoconfigNotArmbian": "이 이미지에는 Armbian 첫 부팅 설정이 없어 프로필을 적용할 수 없습니다. 프로필 없이 플래시하거나 Armbian 이미지를 선택하세요.",
     "autoconfigUserNameInvalid": "프로필의 사용자 이름은 영문자로 시작해야 하며 영문자, 숫자, -, _만 사용할 수 있고 최대 32자입니다. 프로필을 수정한 뒤 다시 시도하세요.",

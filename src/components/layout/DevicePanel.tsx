@@ -3,23 +3,28 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react';
 import {
-  RefreshCw, TriangleAlert, Shield, Usb, Lock, Cpu, ArrowRight, ChevronUp, Plus,
+  RefreshCw, TriangleAlert, Shield, Usb, Lock, ArrowRight, ChevronUp, Plus, ExternalLink,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PanelError, DeviceIcon, getDeviceBadge, BoardImage, ErrorDisplay, IconTip, MarqueeText, EmptyState } from '../shared';
 import type { BlockDevice, AutoconfigConfig, FlashMethod } from '../../types';
 import { isEdlMethod } from '../../types';
-import { getTargetDevices } from '../../hooks/useTauri';
+import { getTargetDevices, openExternal } from '../../hooks/useTauri';
 import { getAutoconfigProfiles, getAllowSystemDevices } from '../../hooks/useSettings';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { useSkeletonLoading } from '../../hooks/useSkeletonLoading';
-import { POLLING, UI, EVENTS, qdlInstructionsKey } from '../../config';
+import { POLLING, UI, EVENTS, LINKS, qdlInstructionsKey } from '../../config';
 import { isProfileOfferedFor } from '../../config/autoconfig';
 import { profileWarning } from '../../config/profileEditorModel';
+import { DriverMissing } from './DriverMissing';
 import { ProfilePicker, ProfileWizard } from '../autoconfig';
 import { getDeviceColors } from '../../config/deviceColors';
 import { getDeviceType, devicesChanged, sortDevices } from '../../utils/deviceUtils';
+
+function openDriverPage() {
+  openExternal(LINKS.QUALCOMM_WINDOWS_DRIVER);
+}
 
 interface DevicePanelProps {
   /** Pick a device, revealing the confirm summary (does not flash yet). */
@@ -157,6 +162,8 @@ export function DevicePanel({
     return sortDevices(filtered);
   }, [devices, showSystem]);
 
+  const boardsNeedDriver = filteredDevices.length > 0 && filteredDevices.every((d) => d.needs_driver);
+
   const { showSkeleton } = useSkeletonLoading(loading, devicesReady);
   // useSkeletonLoading starts false, so the first load needs its own guard; polling never sets `loading`.
   const showDeviceSkeleton = showSkeleton || (loading && rawDevices === null);
@@ -189,8 +196,12 @@ export function DevicePanel({
     return () => clearInterval(interval);
   }, [selectedDevice, pollDevices]);
 
+  function isBlocked(device: BlockDevice) {
+    return device.is_read_only || (device.is_system && !allowSystemDevices);
+  }
+
   function handleDeviceClick(device: BlockDevice) {
-    if (device.is_read_only || (device.is_system && !allowSystemDevices)) return;
+    if (isBlocked(device) || device.needs_driver) return;
     setSelectedProfileId('');
     setWizardOpen(false);
     setMenuOpen(false);
@@ -410,21 +421,23 @@ export function DevicePanel({
 
           {filteredDevices.length === 0 && !showSkeleton && !loading && (
             <EmptyState
-              icon={isQdlMode ? Cpu : Usb}
+              icon={Usb}
               title={isQdlMode ? t('device.qdlNotFound') : t('modal.noDevices')}
               hint={isQdlMode ? t(qdlInstructionsKey(edlEntry)) : t('modal.insertDevice')}
               action={{ label: t('device.refresh'), icon: RefreshCw, onClick: reload }}
             />
           )}
 
-          {!showDeviceSkeleton && filteredDevices.length > 0 && (
+          {!showDeviceSkeleton && boardsNeedDriver && <DriverMissing onGetDriver={openDriverPage} />}
+
+          {!showDeviceSkeleton && filteredDevices.length > 0 && !boardsNeedDriver && (
             <>
               <div className="device-grid">
                 {filteredDevices.map((device) => {
                   const deviceType = getDeviceType(device);
                   const badge = getDeviceBadge(deviceType, t);
                   const colors = getDeviceColors(deviceType);
-                  const isDisabled = device.is_read_only || (device.is_system && !allowSystemDevices);
+                  const isDisabled = isBlocked(device);
                   // Unlocked system disk: show its real drive glyph, not the lock (it is selectable).
                   const iconType =
                     device.is_system && allowSystemDevices
@@ -436,7 +449,7 @@ export function DevicePanel({
                       key={device.path}
                       type="button"
                       className={`device-card ${isDisabled ? 'is-disabled' : ''}`}
-                      onClick={() => handleDeviceClick(device)}
+                      onClick={() => (device.needs_driver ? openDriverPage() : handleDeviceClick(device))}
                       disabled={isDisabled}
                     >
                       <span
@@ -455,7 +468,12 @@ export function DevicePanel({
                           {device.size_formatted ? ` • ${device.size_formatted}` : ''}
                         </span>
                       </span>
-                      {device.is_read_only ? (
+                      {device.needs_driver ? (
+                        <span className="device-card__lock">
+                          <ExternalLink size={11} />
+                          {t('device.qdlDriverGet')}
+                        </span>
+                      ) : device.is_read_only ? (
                         <span className="device-card__lock">
                           <Lock size={11} />
                           {t('device.locked')}

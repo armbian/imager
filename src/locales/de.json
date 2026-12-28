@@ -122,7 +122,10 @@
     "locked": "Gesperrt",
     "qdlNotFound": "Kein EDL-Gerät gefunden. Versetze dein Board in den EDL-Modus und verbinde es per USB.",
     "qdlInstructions": "Setze den Jumper auf die JCTL-Pins und schließe dann das USB-C-Kabel an.",
-    "qdlInstructionsButton": "Halte beim Einschalten die EDL-Taste gedrückt und schließe dann das USB-Kabel an."
+    "qdlInstructionsButton": "Halte beim Einschalten die EDL-Taste gedrückt und schließe dann das USB-Kabel an.",
+    "qdlDriverTitle": "Windows benötigt für dieses Board den Treiber von Qualcomm",
+    "qdlDriverHint": "Installiere den USB-Treiber von Qualcomm. Wenn du diese Meldung danach noch siehst, führe das Installationsprogramm erneut aus.",
+    "qdlDriverGet": "Treiber herunterladen"
   },
   "header": {
     "stepManufacturer": "Hersteller",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Flashen abgebrochen.",
     "qdlPermissionDenied": "USB-Zugriff verweigert. Installiere unter Linux die udev-Regeln: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Verbindung zum EDL-Gerät fehlgeschlagen. Stelle sicher, dass es im EDL-Modus ist und per USB verbunden ist, und wähle es dann noch einmal aus.",
+    "qdlDriverMissing": "Windows benötigt für dieses Board den USB-Treiber von Qualcomm. Installiere ihn und wähle das Board dann noch einmal aus.",
     "autoconfigFailed": "Das Profil konnte diesem Image nicht hinzugefügt werden. Es wurde nichts geschrieben. Flashe ohne Profil oder wähle ein anderes Image.",
     "autoconfigNotArmbian": "Dieses Image enthält keine Armbian-Ersteinrichtung, daher kann das Profil nicht angewendet werden. Flashe es ohne Profil oder wähle ein Armbian-Image.",
     "autoconfigUserNameInvalid": "Der Benutzername im Profil muss mit einem Buchstaben beginnen und darf nur Buchstaben, Ziffern, - und _ enthalten, höchstens 32 Zeichen. Bearbeite das Profil und versuche es erneut.",

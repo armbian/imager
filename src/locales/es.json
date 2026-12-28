@@ -122,7 +122,10 @@
     "locked": "Bloqueado",
     "qdlNotFound": "No se encontró ningún dispositivo EDL. Pon tu placa en modo EDL y conéctala por USB.",
     "qdlInstructions": "Coloca el jumper en los pines JCTL y conecta el cable USB-C.",
-    "qdlInstructionsButton": "Mantén pulsado el botón EDL al encender y conecta el cable USB."
+    "qdlInstructionsButton": "Mantén pulsado el botón EDL al encender y conecta el cable USB.",
+    "qdlDriverTitle": "Windows necesita el controlador de Qualcomm para esta placa",
+    "qdlDriverHint": "Instala el controlador USB de Qualcomm. Si después sigues viendo este mensaje, vuelve a ejecutar el instalador.",
+    "qdlDriverGet": "Descargar controlador"
   },
   "header": {
     "stepManufacturer": "Fabricante",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Escritura cancelada.",
     "qdlPermissionDenied": "Acceso USB denegado. En Linux, instala las reglas udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "No se pudo conectar al dispositivo EDL. Asegúrate de que esté en modo EDL y conectado por USB, y luego selecciónalo de nuevo.",
+    "qdlDriverMissing": "Windows necesita el controlador USB de Qualcomm para esta placa. Instálalo y luego selecciona la placa de nuevo.",
     "autoconfigFailed": "No se pudo añadir el perfil a esta imagen. No se escribió nada. Graba sin perfil o elige otra imagen.",
     "autoconfigNotArmbian": "Esta imagen no tiene la configuración de primer arranque de Armbian, así que no se puede aplicar el perfil. Grábala sin perfil o elige una imagen de Armbian.",
     "autoconfigUserNameInvalid": "El nombre de usuario del perfil debe empezar por una letra y usar solo letras, dígitos, - y _, hasta 32 caracteres. Edita el perfil e inténtalo de nuevo.",
