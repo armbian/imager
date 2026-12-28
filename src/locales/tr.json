@@ -122,7 +122,10 @@
     "locked": "Kilitli",
     "qdlNotFound": "EDL cihazı bulunamadı. Kartınızı EDL moduna alın ve USB ile bağlayın.",
     "qdlInstructions": "JCTL pinlerine jumper yerleştirin, ardından USB-C kablosunu bağlayın.",
-    "qdlInstructionsButton": "Açılışta EDL düğmesini basılı tutun, ardından USB kablosunu bağlayın."
+    "qdlInstructionsButton": "Açılışta EDL düğmesini basılı tutun, ardından USB kablosunu bağlayın.",
+    "qdlDriverTitle": "Windows'un bu kart için Qualcomm sürücü yazılımına ihtiyacı var",
+    "qdlDriverHint": "Qualcomm USB sürücü yazılımını yükleyin. Sonrasında bu iletiyi hâlâ görüyorsanız yükleyiciyi yeniden çalıştırın.",
+    "qdlDriverGet": "Sürücü yazılımını al"
   },
   "header": {
     "stepManufacturer": "Üretici",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Yazma iptal edildi.",
     "qdlPermissionDenied": "USB erişimi reddedildi. Linux'ta udev kurallarını yükleyin: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "EDL cihazına bağlanılamadı. Cihazın EDL modunda olduğundan ve USB ile bağlı olduğundan emin olun, ardından tekrar seçin.",
+    "qdlDriverMissing": "Windows'un bu kart için Qualcomm USB sürücü yazılımına ihtiyacı var. Yazılımı yükleyin, ardından kartı tekrar seçin.",
     "autoconfigFailed": "Profil bu imaja eklenemedi. Hiçbir şey yazılmadı. Profil olmadan yazın veya başka bir imaj seçin.",
     "autoconfigNotArmbian": "Bu imajda Armbian ilk açılış kurulumu yok, bu yüzden profil uygulanamaz. Profilsiz yazın veya bir Armbian imajı seçin.",
     "autoconfigUserNameInvalid": "Profildeki kullanıcı adı bir harfle başlamalı ve yalnızca harf, rakam, - ve _ içermelidir, en fazla 32 karakter. Profili düzenleyin ve yeniden deneyin.",

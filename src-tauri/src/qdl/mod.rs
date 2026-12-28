@@ -29,6 +29,7 @@ pub const QDL_PATH_PREFIX: &str = "qdl://";
 
 pub const TAG_QDL_DEVICE_NOT_FOUND: &str = "[QDL_DEVICE_NOT_FOUND]";
 pub const TAG_QDL_MULTIPLE_DEVICES: &str = "[QDL_MULTIPLE_DEVICES]";
+pub const TAG_QDL_DRIVER_MISSING: &str = "[QDL_DRIVER_MISSING]";
 pub const TAG_QDL_PERMISSION_DENIED: &str = "[QDL_PERMISSION_DENIED]";
 pub const TAG_QDL_CONNECTION_FAILED: &str = "[QDL_CONNECTION_FAILED]";
 pub const TAG_QDL_DISCONNECTED: &str = "[QDL_DISCONNECTED]";
@@ -111,4 +112,6 @@ pub struct QdlDevice {
     pub device_address: u8,
     /// Human-readable description
     pub description: String,
+    /// Windows has no driver for it that the app can talk through
+    pub needs_driver: bool,
 }

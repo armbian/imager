@@ -122,7 +122,10 @@
     "locked": "Zaklenjeno",
     "qdlNotFound": "Naprava EDL ni bila najdena. Vključite ploščo v način EDL in jo povežite prek USB.",
     "qdlInstructions": "Namestite mostiček na pine JCTL, nato priključite kabel USB-C.",
-    "qdlInstructionsButton": "Med vklopom držite gumb EDL, nato priključite kabel USB."
+    "qdlInstructionsButton": "Med vklopom držite gumb EDL, nato priključite kabel USB.",
+    "qdlDriverTitle": "Windows za to ploščo potrebuje gonilnik Qualcomm",
+    "qdlDriverHint": "Namestite gonilnik USB podjetja Qualcomm. Če po tem še vedno vidite to sporočilo, znova zaženite namestitveni program.",
+    "qdlDriverGet": "Prenesi gonilnik"
   },
   "header": {
     "stepManufacturer": "Proizvajalec",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Zapisovanje preklicano.",
     "qdlPermissionDenied": "Dostop do USB zavrnjen. V Linuxu namestite pravila udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Povezava z napravo EDL ni uspela. Preverite, ali je naprava v načinu EDL in povezana prek USB, nato jo znova izberite.",
+    "qdlDriverMissing": "Windows za to ploščo potrebuje gonilnik USB podjetja Qualcomm. Namestite ga, nato znova izberite ploščo.",
     "autoconfigFailed": "Profila ni bilo mogoče dodati tej sliki. Nič ni bilo zapisano. Zapišite brez profila ali izberite drugo sliko.",
     "autoconfigNotArmbian": "Ta slika nima Armbianove nastavitve ob prvem zagonu, zato profila ni mogoče uporabiti. Zapišite jo brez profila ali izberite sliko Armbian.",
     "autoconfigUserNameInvalid": "Uporabniško ime v profilu se mora začeti s črko in vsebovati samo črke, števke, - in _, največ 32 znakov. Uredite profil in poskusite znova.",

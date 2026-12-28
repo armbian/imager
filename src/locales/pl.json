@@ -122,7 +122,10 @@
     "locked": "Zablokowane",
     "qdlNotFound": "Nie znaleziono urządzenia EDL. Przełącz płytkę w tryb EDL i podłącz przez USB.",
     "qdlInstructions": "Umieść zworkę na pinach JCTL, a następnie podłącz kabel USB-C.",
-    "qdlInstructionsButton": "Przytrzymaj przycisk EDL podczas włączania, a następnie podłącz kabel USB."
+    "qdlInstructionsButton": "Przytrzymaj przycisk EDL podczas włączania, a następnie podłącz kabel USB.",
+    "qdlDriverTitle": "Windows wymaga sterownika Qualcomm dla tej płytki",
+    "qdlDriverHint": "Zainstaluj sterownik USB firmy Qualcomm. Jeśli potem nadal widzisz ten komunikat, uruchom instalator ponownie.",
+    "qdlDriverGet": "Pobierz sterownik"
   },
   "header": {
     "stepManufacturer": "Producent",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Zapis anulowany.",
     "qdlPermissionDenied": "Odmowa dostępu do USB. W systemie Linux zainstaluj reguły udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Nie udało się połączyć z urządzeniem EDL. Upewnij się, że jest w trybie EDL i podłączone przez USB, a potem wybierz je jeszcze raz.",
+    "qdlDriverMissing": "Windows wymaga sterownika USB firmy Qualcomm dla tej płytki. Zainstaluj go, a potem wybierz płytkę jeszcze raz.",
     "autoconfigFailed": "Nie udało się dodać profilu do tego obrazu. Nic nie zapisano. Zapisz bez profilu albo wybierz inny obraz.",
     "autoconfigNotArmbian": "Ten obraz nie ma konfiguracji pierwszego uruchomienia Armbiana, więc nie można zastosować profilu. Zapisz go bez profilu albo wybierz obraz Armbiana.",
     "autoconfigUserNameInvalid": "Nazwa użytkownika w profilu musi zaczynać się od litery i zawierać tylko litery, cyfry, - i _, do 32 znaków. Edytuj profil i spróbuj ponownie.",

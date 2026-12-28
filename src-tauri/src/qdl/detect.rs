@@ -4,14 +4,18 @@
 //! QDL device detection: scans for Qualcomm EDL-mode devices (VID 0x05c6, PID 0x9008) via the nusb
 //! pure-Rust USB library. Cross-platform: Linux (usbfs), macOS (IOKit), Windows (WinUSB).
 
-use nusb::MaybeFuture;
+use nusb::{DeviceInfo, MaybeFuture};
 
 use super::{
     QdlDevice, EDL_PID, EDL_RAMDUMP_PID, QDL_PATH_PREFIX, QUALCOMM_VID, TAG_QDL_DEVICE_NOT_FOUND,
-    TAG_QDL_MULTIPLE_DEVICES,
+    TAG_QDL_DRIVER_MISSING, TAG_QDL_MULTIPLE_DEVICES,
 };
+#[cfg(target_os = "windows")]
+use crate::config::devices::DEVICE_LIST_ATTEMPTS;
 use crate::devices::TAG_INVALID_PATH;
 use crate::log_debug;
+#[cfg(target_os = "windows")]
+use crate::log_warn;
 
 const PRODUCT_SN_MARKER: &str = "_SN:";
 
@@ -20,12 +24,98 @@ pub fn qdl_device_path(bus_id: &str, device_address: u8) -> String {
     format!("{QDL_PATH_PREFIX}{bus_id}/{device_address}")
 }
 
+/// The only two drivers nusb claims an interface through. Behind usbccgp each interface has its own, so only opening it tells.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn is_usable_driver(driver: Option<&str>) -> bool {
+    driver.is_some_and(|name| {
+        ["winusb", "usbccgp"]
+            .iter()
+            .any(|usable| name.eq_ignore_ascii_case(usable))
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn needs_driver(device: &DeviceInfo) -> bool {
+    !is_usable_driver(device.driver())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn needs_driver(_device: &DeviceInfo) -> bool {
+    false
+}
+
+/// nusb lists a device only once Windows has started it, and without a driver Windows never does.
+#[cfg(target_os = "windows")]
+fn connected_instances() -> Vec<String> {
+    use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
+        CM_Get_Device_ID_ListW, CM_Get_Device_ID_List_SizeW, CM_GETIDLIST_FILTER_ENUMERATOR,
+        CM_GETIDLIST_FILTER_PRESENT, CR_BUFFER_SMALL, CR_SUCCESS,
+    };
+
+    let filter: Vec<u16> = format!("USB\\VID_{QUALCOMM_VID:04X}&PID_{EDL_PID:04X}\0")
+        .encode_utf16()
+        .collect();
+    let flags = CM_GETIDLIST_FILTER_ENUMERATOR | CM_GETIDLIST_FILTER_PRESENT;
+    let mut result = CR_BUFFER_SMALL;
+    for _ in 0..DEVICE_LIST_ATTEMPTS {
+        let mut len = 0;
+        // SAFETY: the filter ends with a zero and both pointers outlive the calls.
+        result = unsafe { CM_Get_Device_ID_List_SizeW(&mut len, filter.as_ptr(), flags) };
+        if result != CR_SUCCESS {
+            break;
+        }
+        let mut ids = vec![0u16; len as usize];
+        // SAFETY: the buffer holds the length passed with it.
+        result = unsafe { CM_Get_Device_ID_ListW(filter.as_ptr(), ids.as_mut_ptr(), len, flags) };
+        match result {
+            CR_SUCCESS => return split_ids(&ids),
+            // A device was plugged in between the two calls.
+            CR_BUFFER_SMALL => continue,
+            _ => break,
+        }
+    }
+    log_warn!(
+        "qdl::detect",
+        "Windows did not list the EDL boards without a driver, code {result}"
+    );
+    Vec::new()
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn split_ids(ids: &[u16]) -> Vec<String> {
+    ids.split(|unit| *unit == 0)
+        .filter(|id| !id.is_empty())
+        .map(String::from_utf16_lossy)
+        .collect()
+}
+
+/// The boards Windows sees and nusb does not. They have no USB address, so nothing can ever be written to them.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn boards_without_driver(connected: &[String], listed: &[String]) -> Vec<QdlDevice> {
+    connected
+        .iter()
+        .filter(|id| !listed.iter().any(|known| known.eq_ignore_ascii_case(id)))
+        .map(|id| QdlDevice {
+            path: format!("{QDL_PATH_PREFIX}{id}"),
+            serial: String::new(),
+            bus_id: String::new(),
+            device_address: 0,
+            description: "Qualcomm EDL Device".to_string(),
+            needs_driver: true,
+        })
+        .collect()
+}
+
 /// Detect connected Qualcomm devices in EDL (Emergency Download) mode over USB
 pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
-    let devices: Vec<QdlDevice> = nusb::list_devices()
+    let boards: Vec<DeviceInfo> = nusb::list_devices()
         .wait()
         .map_err(|e| format!("Failed to enumerate USB devices: {}", e))?
         .filter(|dev| dev.vendor_id() == QUALCOMM_VID && dev.product_id() == EDL_PID)
+        .collect();
+    #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
+    let mut devices: Vec<QdlDevice> = boards
+        .iter()
         .map(|dev| {
             let serial = dev.serial_number().unwrap_or("").to_string();
             let bus_id = dev.bus_id().to_string();
@@ -37,9 +127,19 @@ pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
                 bus_id: bus_id.clone(),
                 device_address: addr,
                 description: format!("Qualcomm EDL Device (Bus {} Addr {})", bus_id, addr),
+                needs_driver: needs_driver(dev),
             }
         })
         .collect();
+
+    #[cfg(target_os = "windows")]
+    {
+        let listed: Vec<String> = boards
+            .iter()
+            .map(|dev| dev.instance_id().to_string_lossy().into_owned())
+            .collect();
+        devices.extend(boards_without_driver(&connected_instances(), &listed));
+    }
 
     log_debug!("qdl::detect", "Found {} EDL device(s)", devices.len());
 
@@ -51,6 +151,7 @@ pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
 pub(crate) struct EdlCandidate {
     pub path: String,
     pub product: Option<String>,
+    pub needs_driver: bool,
 }
 
 /// Same filter as qdlrs `setup_usb_device`: Qualcomm VID with the EDL or ramdump PID.
@@ -65,6 +166,7 @@ fn edl_candidates() -> Result<Vec<EdlCandidate>, String> {
         .map(|dev| EdlCandidate {
             path: qdl_device_path(dev.bus_id(), dev.device_address()),
             product: dev.product_string().map(str::to_string),
+            needs_driver: needs_driver(&dev),
         })
         .collect())
 }
@@ -102,6 +204,12 @@ pub(crate) fn select_edl_serial(
             ))
         }
     };
+
+    if selected.needs_driver {
+        return Err(format!(
+            "{TAG_QDL_DRIVER_MISSING} {path:?} has no WinUSB driver"
+        ));
+    }
 
     let sn = selected
         .product

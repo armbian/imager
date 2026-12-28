@@ -20,6 +20,10 @@ test('a refused password is told as such, allows Retry and does not blame the im
   }
 });
 
+test('a board Windows has no driver for blames the driver, not EDL mode', () => {
+  strictEqual(translateFlashError('[QDL_DRIVER_MISSING] "qdl://1/5" has no WinUSB driver', translate), 'error.qdlDriverMissing');
+});
+
 test('a failed write still counts against the image', () => {
   ok(!isDeviceRefusalError('[WRITE_FAILED:1048576] Input/output error'));
 });

@@ -122,7 +122,10 @@
     "locked": "Заблокировано",
     "qdlNotFound": "Устройство EDL не найдено. Переведите плату в режим EDL и подключите её по USB.",
     "qdlInstructions": "Установите перемычку на контакты JCTL, затем подключите кабель USB-C.",
-    "qdlInstructionsButton": "Удерживайте кнопку EDL при включении, затем подключите кабель USB."
+    "qdlInstructionsButton": "Удерживайте кнопку EDL при включении, затем подключите кабель USB.",
+    "qdlDriverTitle": "Для этой платы Windows нужен драйвер Qualcomm",
+    "qdlDriverHint": "Установите USB-драйвер Qualcomm. Если после этого вы всё ещё видите это сообщение, запустите установщик ещё раз.",
+    "qdlDriverGet": "Скачать драйвер"
   },
   "header": {
     "stepManufacturer": "Производитель",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Запись отменена.",
     "qdlPermissionDenied": "Доступ к USB запрещён. В Linux установите правила udev: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Не удалось подключиться к устройству EDL. Убедитесь, что оно в режиме EDL и подключено по USB, затем выберите его заново.",
+    "qdlDriverMissing": "Для этой платы Windows нужен USB-драйвер Qualcomm. Установите его, затем выберите плату заново.",
     "autoconfigFailed": "Не удалось добавить профиль в этот образ. Ничего не записано. Запишите без профиля или выберите другой образ.",
     "autoconfigNotArmbian": "В этом образе нет настройки первого запуска Armbian, поэтому профиль применить нельзя. Запишите его без профиля или выберите образ Armbian.",
     "autoconfigUserNameInvalid": "Имя пользователя в профиле должно начинаться с буквы и содержать только буквы, цифры, - и _, не более 32 символов. Измените профиль и повторите попытку.",

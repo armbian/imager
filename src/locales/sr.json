@@ -122,7 +122,10 @@
     "locked": "Закључано",
     "qdlNotFound": "Није пронађен ниједан EDL уређај. Ставите плочу у EDL режим и повежите преко USB-а.",
     "qdlInstructions": "Ставите кратконос на JCTL пинове, затим повежите USB-C кабл.",
-    "qdlInstructionsButton": "Држите EDL дугме при укључивању, затим повежите USB кабл."
+    "qdlInstructionsButton": "Држите EDL дугме при укључивању, затим повежите USB кабл.",
+    "qdlDriverTitle": "Windows-у је за ову плочу потребан Qualcomm драјвер",
+    "qdlDriverHint": "Инсталирајте Qualcomm USB драјвер. Ако и после тога видите ову поруку, поново покрените инсталациони програм.",
+    "qdlDriverGet": "Преузми драјвер"
   },
   "header": {
     "stepManufacturer": "Произвођач",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Уписивање је отказано.",
     "qdlPermissionDenied": "USB приступ је одбијен. На Линуксу инсталирајте udev правила: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Повезивање са EDL уређајем није успело. Уверите се да је у EDL режиму и повезан преко USB-а, па га изаберите.",
+    "qdlDriverMissing": "Windows-у је за ову плочу потребан Qualcomm USB драјвер. Инсталирајте га, а затим поново изаберите плочу.",
     "autoconfigFailed": "Профил није могао да се дода овој слици. Ништа није записано. Упишите без профила или изаберите другу слику.",
     "autoconfigNotArmbian": "Ова слика нема Armbian подешавање при првом покретању, па се профил не може применити. Упишите је без профила или изаберите Armbian слику.",
     "autoconfigUserNameInvalid": "Корисничко име у профилу мора почињати словом и садржати само слова, цифре, - и _, највише 32 знака. Измените профил и покушајте поново.",

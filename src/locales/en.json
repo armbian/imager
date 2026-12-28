@@ -122,7 +122,10 @@
     "locked": "Locked",
     "qdlNotFound": "No EDL device found. Put your board in EDL mode and connect via USB.",
     "qdlInstructions": "Place the jumper on the JCTL pins, then connect the USB-C cable.",
-    "qdlInstructionsButton": "Hold the EDL button while powering on, then connect the USB cable."
+    "qdlInstructionsButton": "Hold the EDL button while powering on, then connect the USB cable.",
+    "qdlDriverTitle": "Windows needs Qualcomm's driver for this board",
+    "qdlDriverHint": "Install Qualcomm's USB driver. If you still see this message afterwards, run the installer again.",
+    "qdlDriverGet": "Get the driver"
   },
   "header": {
     "stepManufacturer": "Manufacturer",
@@ -179,6 +182,7 @@
     "qdlCancelled": "Flash cancelled.",
     "qdlPermissionDenied": "USB access denied. On Linux, install udev rules: echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"05c6\", ATTR{idProduct}==\"9008\", MODE=\"0666\"' | sudo tee /etc/udev/rules.d/51-qdl.rules && echo 'blacklist qcserial' | sudo tee /etc/modprobe.d/blacklist-qcserial.conf && sudo udevadm control --reload-rules",
     "qdlConnectionFailed": "Couldn't connect to the EDL device. Make sure it's in EDL mode and connected via USB, then select it again.",
+    "qdlDriverMissing": "Windows needs Qualcomm's USB driver for this board. Install it, then select the board again.",
     "autoconfigFailed": "The profile couldn't be added to this image. Nothing was written. Flash without a profile or pick another image.",
     "autoconfigNotArmbian": "This image has no Armbian first-boot setup, so the profile can't be applied. Flash it without a profile or pick an Armbian image.",
     "autoconfigUserNameInvalid": "The username in the profile must start with a letter and use only letters, digits, - and _, up to 32 characters. Edit the profile and try again.",

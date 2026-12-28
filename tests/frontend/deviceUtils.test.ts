@@ -3,7 +3,7 @@
 import { strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BlockDevice } from '../../src/types';
-import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, isDeviceConnected } from '../../src/utils/deviceUtils';
+import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, isDeviceConnected, qdlToBlockDevice } from '../../src/utils/deviceUtils';
 
 const card: BlockDevice = {
   path: 'test://sd-slot',
@@ -44,6 +44,16 @@ test('detects an insertion, removal, or same-slot size change', () => {
 test('ignores reordering and equivalent writable flags', () => {
   const other = { ...card, path: 'test://other-slot' };
   strictEqual(devicesChanged([card, other], [other, { ...card, is_read_only: undefined }]), false);
+});
+
+test('a board Windows has no driver for arrives in the list as such', () => {
+  const board = { path: 'qdl://1/5', serial: '', bus_id: '1', device_address: 5, description: 'EDL' };
+  strictEqual(qdlToBlockDevice({ ...board, needs_driver: true }).needs_driver, true);
+  strictEqual(qdlToBlockDevice({ ...board, needs_driver: false }).needs_driver, false);
+});
+
+test('detects a board that got its driver while it stayed connected', () => {
+  strictEqual(devicesChanged([{ ...card, needs_driver: true }], [{ ...card, needs_driver: false }]), true);
 });
 
 test('detects a change in system drive classification', () => {

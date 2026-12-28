@@ -10,6 +10,7 @@ fn candidate(bus: &str, addr: u8, product: Option<&str>) -> EdlCandidate {
     EdlCandidate {
         path: qdl_device_path(bus, addr),
         product: product.map(str::to_string),
+        needs_driver: false,
     }
 }
 
@@ -141,4 +142,75 @@ fn two_devices_on_the_same_path_are_refused() {
     assert!(select_edl_serial("qdl:///5", &c)
         .unwrap_err()
         .starts_with(TAG_QDL_MULTIPLE_DEVICES));
+}
+
+#[test]
+fn only_the_drivers_the_usb_library_opens_are_usable() {
+    for (driver, usable) in [
+        (Some("WINUSB"), true),
+        (Some("WinUSB"), true),
+        (Some("usbccgp"), true),
+        (Some("qcwdfserial"), false),
+        (Some("qcusbser"), false),
+        (Some("libusbK"), false),
+        (Some(""), false),
+        (None, false),
+    ] {
+        assert_eq!(is_usable_driver(driver), usable, "{driver:?}");
+    }
+}
+
+#[test]
+fn a_board_without_its_driver_is_refused_before_it_is_opened() {
+    let mut board = candidate("1", 5, Some(PRODUCT_A));
+    board.needs_driver = true;
+    assert!(select_edl_serial("qdl://1/5", &[board])
+        .unwrap_err()
+        .starts_with(TAG_QDL_DRIVER_MISSING));
+}
+
+#[test]
+fn another_board_without_its_driver_does_not_stop_the_selected_one() {
+    let mut other = candidate("1", 6, Some(PRODUCT_B));
+    other.needs_driver = true;
+    assert_eq!(
+        select_edl_serial("qdl://1/5", &[candidate("1", 5, Some(PRODUCT_A)), other]).unwrap(),
+        Some("ABCD1234".to_string())
+    );
+}
+
+const BOARD_ID: &str = r"USB\VID_05C6&PID_9008\5&111DD99C&0&12";
+
+#[test]
+fn a_board_only_windows_sees_is_shown_as_needing_a_driver_and_cannot_be_written() {
+    let boards = boards_without_driver(&[BOARD_ID.to_string()], &[]);
+    assert_eq!(boards.len(), 1);
+    assert!(boards[0].needs_driver);
+    assert!(select_edl_serial(&boards[0].path, &[candidate("1", 5, Some(PRODUCT_A))]).is_err());
+}
+
+#[test]
+fn a_board_the_usb_library_lists_is_not_shown_twice() {
+    let listed = [BOARD_ID.to_lowercase()];
+    assert!(boards_without_driver(&[BOARD_ID.to_string()], &listed).is_empty());
+}
+
+#[test]
+fn the_list_of_windows_is_split_at_its_zeros() {
+    let raw: Vec<u16> = "one\0two\0\0".encode_utf16().collect();
+    assert_eq!(split_ids(&raw), ["one", "two"]);
+    assert!(split_ids(&[0]).is_empty());
+}
+
+/// Needs a board plugged in: EDL_DRIVER says whether Windows has its driver, "none" or "winusb".
+#[cfg(target_os = "windows")]
+#[test]
+#[ignore]
+fn a_connected_board_is_listed_once_with_the_state_of_its_driver() {
+    let boards = get_qdl_devices().unwrap();
+    assert_eq!(boards.len(), 1);
+    assert_eq!(
+        boards[0].needs_driver,
+        std::env::var("EDL_DRIVER").unwrap() == "none"
+    );
 }

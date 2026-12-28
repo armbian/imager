@@ -393,6 +393,9 @@ pub mod cache {
 
 pub mod devices {
     pub const WINDOWS_GEOMETRY_BUFFER_SIZE: usize = 256;
+    /// Each device plugged in while Windows lists them costs one more try
+    #[cfg(target_os = "windows")]
+    pub const DEVICE_LIST_ATTEMPTS: usize = 5;
 
     #[cfg(debug_assertions)]
     pub const BUS_SD: &str = "SD";

@@ -216,6 +216,18 @@ pub fn presets() -> Vec<Preset> {
             scenario: edl_with(FlashOutcome::Unplug),
         },
         Preset {
+            id: "edl-no-driver",
+            label: "EDL board without its driver",
+            description: "What Windows shows when the board does not have Qualcomm's USB driver.",
+            scenario: Scenario {
+                edl_devices: vec![FakeEdlDevice {
+                    needs_driver: true,
+                    ..edl_board()
+                }],
+                ..edl_with(FlashOutcome::Success)
+            },
+        },
+        Preset {
             id: "offline",
             label: "Offline",
             description: "API, connectivity check and downloads all fail.",

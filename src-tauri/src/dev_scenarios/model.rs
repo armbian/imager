@@ -45,6 +45,7 @@ pub struct FakeEdlDevice {
     pub id: String,
     pub serial: String,
     pub description: String,
+    pub needs_driver: bool,
     pub appear_after_ms: Option<u64>,
     pub disappear_after_ms: Option<u64>,
 }

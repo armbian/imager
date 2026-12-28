@@ -157,6 +157,8 @@ export interface BlockDevice {
   bus_type?: string;
   /** Whether the device is read-only (e.g., SD card with write-protect lock) */
   is_read_only?: boolean;
+  /** An EDL board Windows has no usable driver for */
+  needs_driver?: boolean;
 }
 
 export interface DownloadProgress {
@@ -216,6 +218,7 @@ export interface QdlDevice {
   bus_id: string;
   device_address: number;
   description: string;
+  needs_driver: boolean;
 }
 
 /** Manufacturer information for board categorization */
@@ -392,6 +395,7 @@ export interface DevFakeEdlDevice {
   id: string;
   serial?: string;
   description?: string;
+  needsDriver?: boolean;
   appearAfterMs?: number | null;
   disappearAfterMs?: number | null;
 }
