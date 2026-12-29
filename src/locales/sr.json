@@ -16,8 +16,6 @@
     "useCustomImage": "Користи прилагођену слику",
     "changeCustomImage": "Промени прилагођену слику",
     "changeCachedImage": "Промени кеширану слику",
-    "imageCount_one": "{{count}} слика",
-    "imageCount_other": "{{count}} слика",
     "boardCount_one": "{{count}} плоча",
     "boardCount_other": "{{count}} плоча",
     "connectionRestored": "Поново на мрежи",

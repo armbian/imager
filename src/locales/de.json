@@ -16,8 +16,6 @@
     "useCustomImage": "Eigenes Image verwenden",
     "changeCustomImage": "Eigenes Image ändern",
     "changeCachedImage": "Zwischengespeichertes Image ändern",
-    "imageCount_one": "{{count}} Image",
-    "imageCount_other": "{{count}} Images",
     "boardCount_one": "{{count}} Board",
     "boardCount_other": "{{count}} Boards",
     "connectionRestored": "Wieder online",

@@ -16,8 +16,6 @@
     "useCustomImage": "Aangepaste image gebruiken",
     "changeCustomImage": "Aangepaste image wijzigen",
     "changeCachedImage": "Gecacht image wijzigen",
-    "imageCount_one": "{{count}} image",
-    "imageCount_other": "{{count}} images",
     "boardCount_one": "{{count}} board",
     "boardCount_other": "{{count}} boards",
     "connectionRestored": "Weer online",

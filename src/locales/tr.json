@@ -16,8 +16,6 @@
     "useCustomImage": "Özel imaj kullan",
     "changeCustomImage": "Özel imajı değiştir",
     "changeCachedImage": "Önbellekteki imajı değiştir",
-    "imageCount_one": "{{count}} imaj",
-    "imageCount_other": "{{count}} imaj",
     "boardCount_one": "{{count}} kart",
     "boardCount_other": "{{count}} kart",
     "connectionRestored": "Tekrar çevrimiçi",

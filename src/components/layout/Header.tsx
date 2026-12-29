@@ -8,8 +8,8 @@ import armbianLogoWhite from '../../assets/armbian-logo-white.png';
 import armbianLogoBlack from '../../assets/armbian-logo-black.png';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer } from '../../types';
 import { isEdlImage } from '../../types';
-import { isDetectedBoard } from '../../utils';
 import { returnPlace, type ReturnPlace } from '../../utils/headerBar';
+import { isGenericFile, isStepDone, selectionSteps } from '../../utils/selectionSteps';
 import { useHeaderPill } from '../../hooks/useHeaderPill';
 import { SettingsButton } from '../settings';
 
@@ -98,25 +98,16 @@ export function Header({
 }: HeaderProps) {
   const { t } = useTranslation();
   const { barRef, pillRef, stepsRef, backRef } = useHeaderPill();
-  const isCustomImage = selectedImage?.is_custom;
-
-  // Detected-board images show all 4 steps; generic .img files show 2.
-  const hasDetectedBoard = isDetectedBoard(selectedBoard);
-  const isGenericCustom = isCustomImage && !hasDetectedBoard;
+  const selection = { manufacturer: selectedManufacturer, board: selectedBoard, image: selectedImage, device: selectedDevice };
+  const steps = selectionSteps(selection);
   // EDL targets are USB devices in download mode, not storage drives.
   const isEdl = !!selectedImage && isEdlImage(selectedImage);
-  const targetLabel = t(isEdl ? 'header.stepDevice' : 'header.stepStorage');
-  const steps = isGenericCustom
-    ? [
-        { key: 'image' as SelectionStep, label: t('header.stepImage'), completed: !!selectedImage },
-        { key: 'device' as SelectionStep, label: targetLabel, completed: !!selectedDevice },
-      ]
-    : [
-        { key: 'manufacturer' as SelectionStep, label: t('header.stepManufacturer'), completed: !!selectedManufacturer },
-        { key: 'board' as SelectionStep, label: t('header.stepBoard'), completed: !!selectedBoard },
-        { key: 'image' as SelectionStep, label: t('header.stepOs'), completed: !!selectedImage },
-        { key: 'device' as SelectionStep, label: targetLabel, completed: !!selectedDevice },
-      ];
+  const labels: Record<SelectionStep, string> = {
+    manufacturer: t('header.stepManufacturer'),
+    board: t('header.stepBoard'),
+    image: t(isGenericFile(selection) ? 'header.stepImage' : 'header.stepOs'),
+    device: t(isEdl ? 'header.stepDevice' : 'header.stepStorage'),
+  };
 
   const canReset = !isFlashing && !settingsOpen && !!onReset;
 
@@ -155,13 +146,13 @@ export function Header({
         {showSteps && (
           <div ref={stepsRef} className="header-controls">
             <div className="header-steps" aria-hidden={settingsOpen || undefined} inert={settingsOpen || undefined}>
-              {steps.map((step, index) => (
+              {steps.map(({ key, state }, index) => (
                 <HeaderStep
-                  key={step.key}
+                  key={key}
                   index={index}
-                  label={step.label}
-                  completed={step.completed}
-                  onSelect={canNavigateSteps && step.completed ? () => onNavigateToStep(step.key) : undefined}
+                  label={labels[key]}
+                  completed={isStepDone(state)}
+                  onSelect={canNavigateSteps && isStepDone(state) ? () => onNavigateToStep(key) : undefined}
                 />
               ))}
             </div>

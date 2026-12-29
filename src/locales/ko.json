@@ -16,8 +16,6 @@
     "useCustomImage": "사용자 지정 이미지 사용",
     "changeCustomImage": "사용자 지정 이미지 변경",
     "changeCachedImage": "캐시된 이미지 변경",
-    "imageCount_one": "이미지 {{count}}개",
-    "imageCount_other": "이미지 {{count}}개",
     "boardCount_one": "보드 {{count}}개",
     "boardCount_other": "보드 {{count}}개",
     "connectionRestored": "다시 연결됨",

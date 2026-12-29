@@ -16,8 +16,6 @@
     "useCustomImage": "Usa immagine personalizzata",
     "changeCustomImage": "Cambia immagine personalizzata",
     "changeCachedImage": "Cambia immagine in cache",
-    "imageCount_one": "{{count}} immagine",
-    "imageCount_other": "{{count}} immagini",
     "boardCount_one": "{{count}} scheda",
     "boardCount_other": "{{count}} schede",
     "connectionRestored": "Di nuovo online",

@@ -16,8 +16,6 @@
     "useCustomImage": "Koristi prilagođenu sliku",
     "changeCustomImage": "Promijeni prilagođenu sliku",
     "changeCachedImage": "Promijeni predmemoriranu sliku",
-    "imageCount_one": "{{count}} slika",
-    "imageCount_other": "{{count}} slika",
     "boardCount_one": "{{count}} ploča",
     "boardCount_other": "{{count}} ploča",
     "connectionRestored": "Veza je ponovno uspostavljena",

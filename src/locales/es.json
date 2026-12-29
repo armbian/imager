@@ -16,8 +16,6 @@
     "useCustomImage": "Usar imagen personalizada",
     "changeCustomImage": "Cambiar imagen personalizada",
     "changeCachedImage": "Cambiar imagen en caché",
-    "imageCount_one": "{{count}} imagen",
-    "imageCount_other": "{{count}} imágenes",
     "boardCount_one": "{{count}} placa",
     "boardCount_other": "{{count}} placas",
     "connectionRestored": "De nuevo en línea",

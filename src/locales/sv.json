@@ -16,8 +16,6 @@
     "useCustomImage": "Använd egen avbildning",
     "changeCustomImage": "Byt egen avbildning",
     "changeCachedImage": "Byt cachad avbildning",
-    "imageCount_one": "{{count}} avbildning",
-    "imageCount_other": "{{count}} avbildningar",
     "boardCount_one": "{{count}} kort",
     "boardCount_other": "{{count}} kort",
     "connectionRestored": "Uppkopplad igen",
