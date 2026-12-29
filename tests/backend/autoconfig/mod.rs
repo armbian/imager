@@ -134,9 +134,29 @@ fn network_keys_gated_on_apply_network() {
 
     c.apply_network = Some(true);
     c.wifi_enabled = Some(true);
+    c.wifi_key = s("password");
     let out = render(&c);
     assert!(out.contains("PRESET_NET_CHANGE_DEFAULTS=\"1\"\n"));
     assert!(out.contains("PRESET_NET_WIFI_SSID=\"home\"\n"));
+}
+
+#[test]
+fn an_open_wifi_network_closes_the_line_the_board_leaves_empty() {
+    for key in [None, s("")] {
+        let mut c = empty();
+        c.apply_network = Some(true);
+        c.wifi_enabled = Some(true);
+        c.wifi_ssid = s("Cafe Open");
+        c.wifi_key = key;
+
+        let preset = render(&c);
+
+        assert!(
+            preset.contains("PRESET_NET_WIFI_SSID=\"Cafe Open\\\": {} #\"\n"),
+            "{preset}"
+        );
+        assert!(!preset.contains("PRESET_NET_WIFI_KEY"), "{preset}");
+    }
 }
 
 #[test]
