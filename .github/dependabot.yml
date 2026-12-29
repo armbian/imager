@@ -10,8 +10,15 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
-    # Majors come as single PRs; minors and patches are grouped
+    cooldown:
+      default-days: 7
+    # Other majors come as single PRs; minors and patches are grouped
     groups:
+      eslint-major:
+        patterns:
+          - "eslint"
+          - "@eslint/js"
+        update-types: ["major"]
       dev-tooling:
         patterns:
           - "@types/*"
@@ -40,8 +47,11 @@ updates:
     ignore:
       - dependency-name: "@tauri-apps/*"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # typescript-eslint accepts a new major only months later
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     versioning-strategy: "increase-if-necessary"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     commit-message:
       prefix: "deps"
       prefix-development: "chore"
@@ -60,14 +70,21 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
-    # flate2 (gzip images), nusb (QDL transport) and udisks2 (Linux) sit on write paths: single PRs, tested first
+    cooldown:
+      default-days: 7
+    # These unpack images or write to devices: single PRs, tested first
     groups:
       rust-minor-patch:
         patterns: ["*"]
         exclude-patterns:
+          - "bzip2"
           - "flate2"
+          - "lzma-rust2"
           - "nusb"
+          - "tar"
           - "udisks2"
+          - "xz2"
+          - "zstd"
         update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "tauri"
@@ -80,7 +97,7 @@ updates:
         update-types: ["version-update:semver-major"]
       # src-tauri/src/qdl/link.rs depends on how this version reacts to errors: read the source before updating
       - dependency-name: "qdl"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     commit-message:
       prefix: "deps"
       include: "scope"
@@ -98,10 +115,12 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ["*"]
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     commit-message:
       prefix: "ci"
       include: "scope"
