@@ -145,7 +145,7 @@ dependencies = [
  "udisks2",
  "url",
  "windows-sys 0.61.2",
- "xmltree",
+ "xmltree 0.12.0",
  "zstd",
 ]
 
@@ -3285,7 +3285,7 @@ dependencies = [
  "pbr",
  "serde",
  "serde_repr",
- "xmltree",
+ "xmltree 0.11.0",
 ]
 
 [[package]]
@@ -6098,6 +6098,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "xml"
+version = "1.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2f45bb2c13fec6a6cb4c0f76a7e94839e110a14ec803ec2940777a94c347bc52"
+
+[[package]]
 name = "xml-rs"
 version = "0.8.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6111,6 +6117,16 @@ checksum = "b619f8c85654798007fb10afa5125590b43b088c225a25fc2fec100a9fad0fc6"
 dependencies = [
  "indexmap 2.15.0",
  "xml-rs",
+]
+
+[[package]]
+name = "xmltree"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cbc04313cab124e498ab1724e739720807b6dc405b9ed0edc5860164d2e4ff70"
+dependencies = [
+ "indexmap 2.15.0",
+ "xml",
 ]
 
 [[package]]
