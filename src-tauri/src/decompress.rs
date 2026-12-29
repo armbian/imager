@@ -9,16 +9,11 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use bzip2::read::MultiBzDecoder;
-use flate2::read::MultiGzDecoder;
-use liblzma::read::XzDecoder;
-use zstd::stream::read::Decoder as ZstdDecoder;
-
 use crate::config;
 use crate::download::DownloadState;
 use crate::utils::{
-    discard_if_empty, ensure_regular_nonempty, strip_compression_ext, tagged, ProgressTracker,
-    TAG_CANCELLED,
+    discard_if_empty, ensure_regular_nonempty, strip_compression_ext, tagged, unpacker,
+    ProgressTracker, TAG_CANCELLED,
 };
 use crate::{log_info, log_warn};
 
@@ -35,80 +30,32 @@ fn decompress_err(what: &str, e: impl std::fmt::Display) -> String {
 /// Check if a file needs decompression based on extension
 pub fn needs_decompression(path: &Path) -> bool {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-    matches!(ext.to_lowercase().as_str(), "xz" | "gz" | "bz2" | "zst")
+    config::images::COMPRESSED_EXTENSIONS.contains(&ext.to_lowercase().as_str())
 }
 
 /// The first `len` bytes of an image, unpacked when the file is compressed; fewer when it is shorter.
 pub fn read_image_head(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
     let file = BufReader::new(File::open(path)?);
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-    let reader: Box<dyn Read> = match ext.to_lowercase().as_str() {
-        "xz" => Box::new(XzDecoder::new_multi_decoder(file)),
-        "gz" => Box::new(MultiGzDecoder::new(file)),
-        "bz2" => Box::new(MultiBzDecoder::new(file)),
-        "zst" => Box::new(ZstdDecoder::with_buffer(file)?),
-        _ => Box::new(file),
-    };
     let mut head = Vec::with_capacity(len);
-    reader.take(len as u64).read_to_end(&mut head)?;
+    unpacker(ext, file)?
+        .take(len as u64)
+        .read_to_end(&mut head)?;
     Ok(head)
 }
 
-/// Decompress XZ files. liblzma also checks the checksum of each block, and reads files made of several streams.
-pub fn decompress_with_xz(
+/// Unpack a file; `ext` says how it is compressed. Every checksum in it is verified.
+pub fn decompress_with(
+    ext: &str,
     input_path: &Path,
     output_path: &Path,
     state: &Arc<DownloadState>,
 ) -> Result<(), String> {
     let input_file = File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
     let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
-    let decoder = XzDecoder::new_multi_decoder(buf_reader);
-    decompress_with_reader(decoder, output_path, state, "xz")
-}
+    let mut decoder =
+        unpacker(ext, buf_reader).map_err(|e| decompress_err("Failed to create decoder", e))?;
 
-/// Decompress gzip files using flate2 (single-threaded)
-pub fn decompress_with_gz(
-    input_path: &Path,
-    output_path: &Path,
-    state: &Arc<DownloadState>,
-) -> Result<(), String> {
-    let input_file = File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
-    let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
-    let decoder = MultiGzDecoder::new(buf_reader);
-    decompress_with_reader(decoder, output_path, state, "gz")
-}
-
-/// Decompress bzip2 files (single-threaded)
-pub fn decompress_with_bz2(
-    input_path: &Path,
-    output_path: &Path,
-    state: &Arc<DownloadState>,
-) -> Result<(), String> {
-    let input_file = File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
-    let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
-    let decoder = MultiBzDecoder::new(buf_reader);
-    decompress_with_reader(decoder, output_path, state, "bz2")
-}
-
-/// Decompress zstd files (single-threaded)
-pub fn decompress_with_zstd(
-    input_path: &Path,
-    output_path: &Path,
-    state: &Arc<DownloadState>,
-) -> Result<(), String> {
-    let input_file = File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
-    let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
-    let decoder = ZstdDecoder::new(buf_reader)
-        .map_err(|e| decompress_err("Failed to create zstd decoder", e))?;
-    decompress_with_reader(decoder, output_path, state, "zstd")
-}
-
-fn decompress_with_reader<R: Read>(
-    mut decoder: R,
-    output_path: &Path,
-    state: &Arc<DownloadState>,
-    format_name: &str,
-) -> Result<(), String> {
     let output_file =
         File::create(output_path).map_err(|e| decompress_err("Failed to create output file", e))?;
 
@@ -117,7 +64,7 @@ fn decompress_with_reader<R: Read>(
     let mut buffer = vec![0u8; config::download::CHUNK_SIZE];
 
     // Decompressed size is unknown, so track output bytes against a total of 0.
-    let operation_name = format!("Decompress ({})", format_name);
+    let operation_name = format!("Decompress ({})", ext);
     let mut tracker = ProgressTracker::new(
         &operation_name,
         MODULE,
@@ -134,7 +81,7 @@ fn decompress_with_reader<R: Read>(
 
         let bytes_read = decoder
             .read(&mut buffer)
-            .map_err(|e| decompress_err(&format!("{} decompression error", format_name), e))?;
+            .map_err(|e| decompress_err(&format!("{} decompression error", ext), e))?;
 
         if bytes_read == 0 {
             break;
@@ -211,18 +158,12 @@ fn decompress_local_file_in(
         output_path.display()
     );
 
-    let result = if filename.ends_with(".xz") {
-        log_info!(MODULE, "Decompressing XZ format");
-        decompress_with_xz(input_path, &output_path, state)
-    } else if filename.ends_with(".gz") {
-        log_info!(MODULE, "Decompressing GZ format");
-        decompress_with_gz(input_path, &output_path, state)
-    } else if filename.ends_with(".bz2") {
-        log_info!(MODULE, "Decompressing BZ2 format");
-        decompress_with_bz2(input_path, &output_path, state)
-    } else if filename.ends_with(".zst") {
-        log_info!(MODULE, "Decompressing ZSTD format");
-        decompress_with_zstd(input_path, &output_path, state)
+    let ext = input_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
+    let result = if needs_decompression(input_path) {
+        decompress_with(ext, input_path, &output_path, state)
     } else {
         Err(format!("Unsupported compression format for: {}", filename))
     };

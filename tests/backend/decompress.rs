@@ -12,7 +12,7 @@ fn state() -> Arc<DownloadState> {
 fn missing_input_is_tagged() {
     let tmp = tempfile::tempdir().unwrap();
     let out = tmp.path().join("out.img");
-    let err = decompress_with_gz(&tmp.path().join("missing.gz"), &out, &state()).unwrap_err();
+    let err = decompress_with("gz", &tmp.path().join("missing.gz"), &out, &state()).unwrap_err();
     assert!(
         err.starts_with(&format!("{TAG_DECOMPRESS_FAILED} {OPEN_INPUT_FAILED}: ")),
         "{err}"
@@ -24,7 +24,7 @@ fn corrupt_archive_is_tagged() {
     let tmp = tempfile::tempdir().unwrap();
     let input = tmp.path().join("bad.gz");
     std::fs::write(&input, b"not a gzip stream at all").unwrap();
-    let err = decompress_with_gz(&input, &tmp.path().join("out.img"), &state()).unwrap_err();
+    let err = decompress_with("gz", &input, &tmp.path().join("out.img"), &state()).unwrap_err();
     assert!(
         err.starts_with("[DECOMPRESS_FAILED] gz decompression error: "),
         "{err}"
@@ -38,7 +38,7 @@ fn cancel_is_tagged_and_still_says_cancelled() {
     std::fs::write(&input, b"x").unwrap();
     let st = state();
     st.is_cancelled.store(true, Ordering::SeqCst);
-    let err = decompress_with_gz(&input, &tmp.path().join("out.img"), &st).unwrap_err();
+    let err = decompress_with("gz", &input, &tmp.path().join("out.img"), &st).unwrap_err();
     assert_eq!(err, "[CANCELLED] Decompression cancelled");
 }
 
@@ -105,6 +105,29 @@ fn a_real_archive_still_decompresses() {
     let path = decompress_local_file_in(&input, &out, &state()).unwrap();
 
     assert_eq!(std::fs::read(path).unwrap(), vec![5u8; 4096]);
+}
+
+#[test]
+fn every_name_of_a_compressed_image_is_unpacked_before_a_write() {
+    for (name, ext) in [
+        ("a.img.xz", "xz"),
+        ("a.img.gz", "gz"),
+        ("a.img.gzip", "gz"),
+        ("a.img.bz2", "bz2"),
+        ("a.img.zst", "zst"),
+        ("a.img.zstd", "zst"),
+        ("A.IMG.ZSTD", "zst"),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let input = tmp.path().join(name);
+        std::fs::write(&input, compressed(&[5u8; 4096], ext)).unwrap();
+
+        assert!(needs_decompression(&input), "{name}");
+        let path = decompress_local_file_in(&input, &tmp.path().join("out"), &state()).unwrap();
+
+        assert_eq!(std::fs::read(path).unwrap(), [5u8; 4096], "{name}");
+    }
+    assert!(!needs_decompression(Path::new("a.img")));
 }
 
 #[test]

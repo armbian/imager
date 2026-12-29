@@ -90,7 +90,11 @@ pub async fn select_custom_image(window: tauri::Window) -> Result<Option<CustomI
         .file()
         .add_filter(
             "Disk Images",
-            &["img", "iso", "raw", "xz", "gz", "bz2", "zst", "tar"],
+            &[
+                &["img", "iso", "raw", "tar"],
+                config::images::COMPRESSED_EXTENSIONS,
+            ]
+            .concat(),
         )
         .add_filter("All Files", &["*"])
         .set_title("Select Disk Image")

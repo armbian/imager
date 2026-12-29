@@ -3,7 +3,7 @@
 
 use super::*;
 
-use crate::utils::test_archives::in_two_parts;
+use crate::utils::test_archives::{compressed, in_two_parts};
 use crate::utils::test_scratch_dir;
 
 // Arduino UNO Q: flash files in `arduino-images/flash/`, the rootfs one level up (`../disk-sdcard.img.root`).
@@ -123,5 +123,69 @@ fn a_board_archive_in_two_parts_is_read_to_its_end() {
 
         assert!(read == files, "{ext}: archive cut");
     }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_damaged_board_archive_is_refused_and_a_padded_one_is_not() {
+    // Bytes that do not compress: a changed one still unpacks, only the checksum at the end knows.
+    let mut seed = 1u32;
+    let rootfs: Vec<u8> = std::iter::repeat_with(|| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 24) as u8
+    })
+    .take(300_000)
+    .collect();
+    let mut header = tar::Header::new_gnu();
+    header.set_size(rootfs.len() as u64);
+    header.set_mode(0o644);
+    let mut files = tar::Builder::new(Vec::new());
+    files
+        .append_data(&mut header, "flash/rootfs.img", rootfs.as_slice())
+        .unwrap();
+    let files = files.into_inner().unwrap();
+
+    for ext in ["gz", "bz2", "xz"] {
+        let dir = test_scratch_dir("damaged");
+        let archive = dir.join(format!("board.tar.{ext}"));
+        let whole = compressed(&files, ext);
+        fs::write(&archive, &whole).unwrap();
+        safe_unpack(open_tar_reader(&archive).unwrap(), &dir).unwrap();
+
+        let mut padded = whole.clone();
+        padded.resize(whole.len() + 512, 0);
+        fs::write(&archive, padded).unwrap();
+        safe_unpack(open_tar_reader(&archive).unwrap(), &dir).unwrap();
+
+        let mut damaged = whole;
+        let middle = damaged.len() / 2;
+        damaged[middle] ^= 1;
+        fs::write(&archive, damaged).unwrap();
+
+        let unpacked = safe_unpack(open_tar_reader(&archive).unwrap(), &dir);
+
+        assert!(unpacked.is_err(), "{ext}: a damaged archive was accepted");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+#[test]
+fn an_unpacked_folder_does_not_take_the_date_of_the_archive() {
+    let dir = test_scratch_dir("folder-date");
+    let mut header = tar::Header::new_gnu();
+    header.set_entry_type(tar::EntryType::Directory);
+    header.set_size(0);
+    header.set_mode(0o755);
+    header.set_mtime(1_000_000_000);
+    let mut files = tar::Builder::new(Vec::new());
+    files
+        .append_data(&mut header, "flash/", std::io::empty())
+        .unwrap();
+
+    safe_unpack(files.into_inner().unwrap().as_slice(), &dir).unwrap();
+
+    let dated = fs::metadata(dir.join("flash")).unwrap().modified().unwrap();
+    let archive_date = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    assert!(dated > archive_date + std::time::Duration::from_secs(1));
     fs::remove_dir_all(&dir).unwrap();
 }

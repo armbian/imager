@@ -10,6 +10,7 @@ use std::path::{Component, Path, PathBuf};
 use tar::EntryType;
 
 use crate::config;
+use crate::utils::unpacker;
 use crate::{log_error, log_info};
 
 /// Partition instructions every QDL archive carries
@@ -186,29 +187,12 @@ fn validate_required_files(flash_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Return a boxed reader for the archive, picking a decompressor by extension
-/// (.tar, .tar.xz, .tar.gz, .tar.bz2, .tar.zst).
+/// The tar inside a board archive (.tar, .tar.xz, .tar.gz, .tar.bz2, .tar.zst).
 pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, String> {
     let file = fs::File::open(path).map_err(|e| format!("Failed to open archive: {}", e))?;
-    let filename = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("")
-        .to_lowercase();
-
-    if filename.ends_with(".tar.xz") {
-        Ok(Box::new(liblzma::read::XzDecoder::new_multi_decoder(file)))
-    } else if filename.ends_with(".tar.gz") || filename.ends_with(".tar.gzip") {
-        Ok(Box::new(flate2::read::MultiGzDecoder::new(file)))
-    } else if filename.ends_with(".tar.bz2") {
-        Ok(Box::new(bzip2::read::MultiBzDecoder::new(file)))
-    } else if filename.ends_with(".tar.zst") || filename.ends_with(".tar.zstd") {
-        let decoder = zstd::stream::Decoder::new(file)
-            .map_err(|e| format!("Failed to create zstd decoder: {}", e))?;
-        Ok(Box::new(decoder))
-    } else {
-        Ok(Box::new(file))
-    }
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    unpacker(ext, std::io::BufReader::new(file))
+        .map_err(|e| format!("Failed to open archive: {}", e))
 }
 
 /// Unpack only regular files and directories: no `..` (CWE-22 ZipSlip), links, devices or FIFOs.
@@ -216,6 +200,8 @@ fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), St
     let mut archive = tar::Archive::new(reader);
     archive.set_preserve_permissions(false);
     archive.set_unpack_xattrs(false);
+    // tar stops the whole extraction when it cannot date a folder.
+    archive.set_preserve_mtime(false);
 
     for entry in archive
         .entries()
@@ -260,6 +246,10 @@ fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), St
             .unpack_in(extract_dir)
             .map_err(|e| format!("Failed to extract {}: {}", full_path.display(), e))?;
     }
+
+    // tar stops at its own end mark: the checksum of a compressed archive comes after it.
+    std::io::copy(&mut archive.into_inner(), &mut std::io::sink())
+        .map_err(|e| format!("The archive is damaged: {}", e))?;
     Ok(())
 }
 
