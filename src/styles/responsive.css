@@ -108,7 +108,7 @@
     display: none;
   }
 
-  /* Stack: sidebar on top, focus panel below */
+  /* Stack: sidebar on top, panel below */
   .split {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
@@ -118,23 +118,10 @@
     border-right: none;
     border-bottom: 1px solid var(--border-light);
   }
-
-  .focus-visual {
-    height: 110px;
-    margin-bottom: 14px;
-  }
-
-  .focus-visual img {
-    max-height: 110px;
-  }
 }
 
 /* RESPONSIVE - Small screens (< 600px) */
 @media (max-width: 600px) {
-  .focus-title {
-    font-size: 19px;
-  }
-
   .modal {
     max-height: 95vh;
     max-width: 98vw;

@@ -628,12 +628,9 @@
   opacity: 0.8;
 }
 
-/* ---- Focus panel ---- */
+/* ---- Panel of the active step ---- */
 .split-main {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(20px, 4vw, 36px);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -643,160 +640,6 @@
   border: 1px solid var(--island-border);
   border-radius: 22px;
   box-shadow: var(--island-shadow), var(--island-highlight);
-}
-
-.focus {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: 100%;
-  max-width: 360px;
-}
-
-.focus-visual {
-  width: 100%;
-  height: 168px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 22px;
-}
-
-.focus-visual img {
-  max-width: 260px;
-  max-height: 168px;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.2));
-  animation: focusVisualIn 0.4s ease both;
-}
-
-.focus-visual__icon {
-  width: 116px;
-  height: 116px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  color: var(--accent);
-  box-shadow: var(--shadow-sm);
-  animation: focusVisualIn 0.4s ease both;
-}
-
-@keyframes focusVisualIn {
-  from { opacity: 0; transform: scale(0.94); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.focus-kicker {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: var(--accent);
-}
-
-.focus-title {
-  margin: 8px 0 0;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--text-primary);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.focus-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 11px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-.focus-cta:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-}
-
-.focus-cta:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.focus-cta.is-primary {
-  box-shadow: var(--shadow-accent-cta);
-}
-
-.focus-cta:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.focus-cta svg {
-  transition: transform 0.18s ease;
-}
-
-.focus-cta:hover:not(:disabled) svg {
-  transform: translateX(3px);
-}
-
-/* selected-so-far summary */
-.focus-summary {
-  list-style: none;
-  margin: 22px 0 0;
-  padding: 16px 0 0;
-  width: 100%;
-  border-top: 1px solid var(--border-light);
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.focus-summary li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  min-width: 0;
-}
-
-.focus-summary li svg {
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.focus-summary__label {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-muted);
-}
-
-.focus-summary__value {
-  margin-left: auto;
-  font-weight: 600;
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-/* ---- Inline selector panel (e.g. manufacturer grid) ---- */
-.split-main.is-panel {
-  align-items: stretch;
-  justify-content: stretch;
-  padding: 0;
 }
 
 .mfr-panel {
@@ -3013,14 +2856,8 @@
 
 /* Respect motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  .split,
-  .focus-visual img,
-  .focus-visual__icon {
+  .split {
     animation: none !important;
-  }
-  .focus-cta svg,
-  .focus-cta {
-    transition: none;
   }
 }
 
