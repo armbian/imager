@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { reportArguments, targetOf } from '../../../scripts/build/licenses/cargo-about.mjs';
+import { reportArguments, reportOf, targetOf } from '../../../scripts/build/licenses/cargo-about.mjs';
 import { holderIn, listOf, mitText, projectsOf, repositoryPage, rustLibraries, signed } from '../../../scripts/build/licenses/collect.mjs';
 
 const library = (name, more = {}) => ({ name, version: '1.0.0', license: 'MIT', text: 'MIT License', author: 'Ada', url: `https://github.com/ada/${name}`, ...more });
@@ -93,15 +96,29 @@ test('the list is made for the system of the package, and by hand for this compu
   assert.equal(targetOf({ TAURI_ENV_TARGET_TRIPLE: 'x86_64-pc-windows-msvc' }, rustc), 'x86_64-pc-windows-msvc');
   assert.equal(targetOf({}, rustc), 'aarch64-apple-darwin');
   assert.throws(() => targetOf({}, undefined), /is rustc installed/);
-  assert.deepEqual(reportArguments({ manifest: 'm', config: 'c', target: 'x86_64-pc-windows-msvc' }).slice(-2), ['--target', 'x86_64-pc-windows-msvc']);
+  assert.match(reportArguments({ manifest: 'm', config: 'c', target: 'x86_64-pc-windows-msvc', output: 'o' }).join(' '), /--target x86_64-pc-windows-msvc\b/);
 });
 
 test('a release can write its version in Cargo.toml before the list is made', () => {
   assert.ok(!reportArguments({ manifest: 'm', config: 'c', target: 't' }).includes('--locked'));
 });
 
-test('no package is built without making the list first', async () => {
-  const { readFileSync } = await import('node:fs');
+test('the report goes to a file, because cargo-about prints nothing when PowerShell started the build', () => {
+  assert.match(reportArguments({ manifest: 'm', config: 'c', target: 't', output: 'report.json' }).join(' '), /--output-file report\.json$/);
+});
+
+test('the report is made also where the cache folder does not exist yet', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'licenses-'));
+  try {
+    const cargoAbout = join(folder, 'cargo-about');
+    writeFileSync(cargoAbout, '#!/bin/sh\nfor output; do :; done\necho \'{"crates":[]}\' > "$output"\n', { mode: 0o755 });
+    assert.deepEqual(reportOf(cargoAbout, { cache: join(folder, 'missing', 'cache'), manifest: 'm', config: 'c', target: 't' }), { crates: [] });
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test('no package is built without making the list first', () => {
   for (const file of ['tauri.conf.json', 'tauri.debug.conf.json']) {
     const { build } = JSON.parse(readFileSync(new URL(`../../../src-tauri/${file}`, import.meta.url), 'utf8'));
     assert.match(build.beforeBuildCommand, /^npm run licenses && /, file);
