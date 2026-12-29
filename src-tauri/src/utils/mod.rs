@@ -19,3 +19,7 @@ pub use http::*;
 pub use path::*;
 pub use progress::*;
 pub use system::*;
+
+#[cfg(test)]
+#[path = "../../../tests/backend/support/archives.rs"]
+pub mod test_archives;

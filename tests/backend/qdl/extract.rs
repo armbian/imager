@@ -3,6 +3,7 @@
 
 use super::*;
 
+use crate::utils::test_archives::in_two_parts;
 use crate::utils::test_scratch_dir;
 
 // Arduino UNO Q: flash files in `arduino-images/flash/`, the rootfs one level up (`../disk-sdcard.img.root`).
@@ -103,5 +104,24 @@ fn only_files_and_directories_are_unpacked() {
         .join("flash")
         .join("disk-sdcard.img.root")
         .exists());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_board_archive_in_two_parts_is_read_to_its_end() {
+    let dir = test_scratch_dir("two-parts");
+    let files = tar_with(tar::EntryType::Regular, "flash/patch0.xml");
+    for ext in ["gz", "bz2", "xz", "zst"] {
+        let archive = dir.join(format!("board.tar.{ext}"));
+        fs::write(&archive, in_two_parts(&files, ext)).unwrap();
+        let mut read = Vec::new();
+
+        open_tar_reader(&archive)
+            .unwrap()
+            .read_to_end(&mut read)
+            .unwrap();
+
+        assert!(read == files, "{ext}: archive cut");
+    }
     fs::remove_dir_all(&dir).unwrap();
 }

@@ -197,11 +197,11 @@ pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, String> {
         .to_lowercase();
 
     if filename.ends_with(".tar.xz") {
-        Ok(Box::new(xz2::read::XzDecoder::new(file)))
+        Ok(Box::new(xz2::read::XzDecoder::new_multi_decoder(file)))
     } else if filename.ends_with(".tar.gz") || filename.ends_with(".tar.gzip") {
-        Ok(Box::new(flate2::read::GzDecoder::new(file)))
+        Ok(Box::new(flate2::read::MultiGzDecoder::new(file)))
     } else if filename.ends_with(".tar.bz2") {
-        Ok(Box::new(bzip2::read::BzDecoder::new(file)))
+        Ok(Box::new(bzip2::read::MultiBzDecoder::new(file)))
     } else if filename.ends_with(".tar.zst") || filename.ends_with(".tar.zstd") {
         let decoder = zstd::stream::Decoder::new(file)
             .map_err(|e| format!("Failed to create zstd decoder: {}", e))?;

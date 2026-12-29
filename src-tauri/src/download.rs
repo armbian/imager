@@ -16,7 +16,7 @@ use tokio::sync::Mutex;
 
 use crate::config;
 use crate::config::download::{FILE_BUSY_ERRORS, RENAME_ATTEMPTS, RENAME_RETRY_MS};
-use crate::decompress::decompress_with_rust_xz;
+use crate::decompress::decompress_with_xz;
 use crate::utils::{
     bytes_to_mb, discard_if_empty, tagged, validate_cache_path, validate_file_name,
     ProgressTracker, TAG_CANCELLED,
@@ -414,16 +414,13 @@ fn finish_image(
 
     if filename.ends_with(".xz") {
         state.is_decompressing.store(true, Ordering::SeqCst);
-        log_info!(
-            MODULE,
-            "Starting decompression with Rust lzma-rust2 (multi-threaded)..."
-        );
+        log_info!(MODULE, "Starting decompression");
         whole = temp_path.with_file_name(format!(
             "{}{}",
             decompressed_name(filename)?,
             config::images::DOWNLOAD_SUFFIX
         ));
-        let unpacked = decompress_with_rust_xz(temp_path, &whole, state);
+        let unpacked = decompress_with_xz(temp_path, &whole, state);
         let _ = std::fs::remove_file(temp_path);
         if let Err(e) = unpacked {
             let _ = std::fs::remove_file(&whole);

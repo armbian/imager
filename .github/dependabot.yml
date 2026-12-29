@@ -79,7 +79,6 @@ updates:
         exclude-patterns:
           - "bzip2"
           - "flate2"
-          - "lzma-rust2"
           - "nusb"
           - "tar"
           - "udisks2"

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-//! Decompressing image files (XZ, GZ, BZ2, ZST) using native Rust libraries,
-//! with multi-threading for XZ.
+//! Decompression of OS images in XZ, GZ, BZ2 and ZST.
 
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -10,17 +9,16 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use bzip2::read::BzDecoder;
-use flate2::read::GzDecoder;
-use lzma_rust2::XzReaderMt;
+use bzip2::read::MultiBzDecoder;
+use flate2::read::MultiGzDecoder;
 use xz2::read::XzDecoder;
 use zstd::stream::read::Decoder as ZstdDecoder;
 
 use crate::config;
 use crate::download::DownloadState;
 use crate::utils::{
-    discard_if_empty, ensure_regular_nonempty, get_recommended_threads, strip_compression_ext,
-    tagged, ProgressTracker, TAG_CANCELLED,
+    discard_if_empty, ensure_regular_nonempty, strip_compression_ext, tagged, ProgressTracker,
+    TAG_CANCELLED,
 };
 use crate::{log_info, log_warn};
 
@@ -46,8 +44,8 @@ pub fn read_image_head(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
     let reader: Box<dyn Read> = match ext.to_lowercase().as_str() {
         "xz" => Box::new(XzDecoder::new_multi_decoder(file)),
-        "gz" => Box::new(GzDecoder::new(file)),
-        "bz2" => Box::new(BzDecoder::new(file)),
+        "gz" => Box::new(MultiGzDecoder::new(file)),
+        "bz2" => Box::new(MultiBzDecoder::new(file)),
         "zst" => Box::new(ZstdDecoder::with_buffer(file)?),
         _ => Box::new(file),
     };
@@ -56,41 +54,16 @@ pub fn read_image_head(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
     Ok(head)
 }
 
-/// Decompress XZ files. Uses multi-threaded lzma-rust2 for single-stream files,
-/// falls back to xz2 (liblzma) for multi-stream files (e.g., Khadas OOWOW).
-pub fn decompress_with_rust_xz(
+/// Decompress XZ files. liblzma also checks the checksum of each block, and reads files made of several streams.
+pub fn decompress_with_xz(
     input_path: &Path,
     output_path: &Path,
     state: &Arc<DownloadState>,
 ) -> Result<(), String> {
-    // Multi-threaded decoder is faster but can't handle multi-stream XZ.
-    let threads = get_recommended_threads();
     let input_file = File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
-
-    match XzReaderMt::new(input_file, true, threads as u32) {
-        Ok(decoder) => {
-            log_info!(
-                MODULE,
-                "Using multi-threaded XZ decoder with {} threads",
-                threads
-            );
-            decompress_with_reader_mt(decoder, output_path, state, "xz")
-        }
-        Err(mt_err) => {
-            // Fall back to xz2 (liblzma), which handles multi-stream XZ natively.
-            log_info!(
-                MODULE,
-                "Multi-threaded decoder failed ({}), using liblzma multi-stream decoder",
-                mt_err
-            );
-            let input_file =
-                File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
-            let buf_reader =
-                BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
-            let decoder = XzDecoder::new_multi_decoder(buf_reader);
-            decompress_with_reader_mt(decoder, output_path, state, "xz")
-        }
-    }
+    let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
+    let decoder = XzDecoder::new_multi_decoder(buf_reader);
+    decompress_with_reader(decoder, output_path, state, "xz")
 }
 
 /// Decompress gzip files using flate2 (single-threaded)
@@ -101,8 +74,8 @@ pub fn decompress_with_gz(
 ) -> Result<(), String> {
     let input_file = File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
     let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
-    let decoder = GzDecoder::new(buf_reader);
-    decompress_with_reader_mt(decoder, output_path, state, "gz")
+    let decoder = MultiGzDecoder::new(buf_reader);
+    decompress_with_reader(decoder, output_path, state, "gz")
 }
 
 /// Decompress bzip2 files (single-threaded)
@@ -113,8 +86,8 @@ pub fn decompress_with_bz2(
 ) -> Result<(), String> {
     let input_file = File::open(input_path).map_err(|e| decompress_err(OPEN_INPUT_FAILED, e))?;
     let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
-    let decoder = BzDecoder::new(buf_reader);
-    decompress_with_reader_mt(decoder, output_path, state, "bz2")
+    let decoder = MultiBzDecoder::new(buf_reader);
+    decompress_with_reader(decoder, output_path, state, "bz2")
 }
 
 /// Decompress zstd files (single-threaded)
@@ -127,12 +100,10 @@ pub fn decompress_with_zstd(
     let buf_reader = BufReader::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, input_file);
     let decoder = ZstdDecoder::new(buf_reader)
         .map_err(|e| decompress_err("Failed to create zstd decoder", e))?;
-    decompress_with_reader_mt(decoder, output_path, state, "zstd")
+    decompress_with_reader(decoder, output_path, state, "zstd")
 }
 
-/// Generic decompression over any Read. Takes the decoder by value to support
-/// multi-threaded readers.
-fn decompress_with_reader_mt<R: Read>(
+fn decompress_with_reader<R: Read>(
     mut decoder: R,
     output_path: &Path,
     state: &Arc<DownloadState>,
@@ -241,11 +212,8 @@ fn decompress_local_file_in(
     );
 
     let result = if filename.ends_with(".xz") {
-        log_info!(
-            MODULE,
-            "Decompressing XZ format with Rust lzma-rust2 (multi-threaded)"
-        );
-        decompress_with_rust_xz(input_path, &output_path, state)
+        log_info!(MODULE, "Decompressing XZ format");
+        decompress_with_xz(input_path, &output_path, state)
     } else if filename.ends_with(".gz") {
         log_info!(MODULE, "Decompressing GZ format");
         decompress_with_gz(input_path, &output_path, state)
