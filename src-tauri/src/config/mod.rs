@@ -197,6 +197,9 @@ pub mod autoconfig {
     /// The one account above UID_MIN that a script without UID_MAX does not reuse
     pub const FIRSTLOGIN_IGNORED_USER: &str = "nobody";
 
+    /// The board writes `"NAME":` with nothing after it, and netplan refuses the whole file: this ends the line itself.
+    pub const OPEN_WIFI_SUFFIX: &str = r#"": {} #"#;
+
     pub const WIFI_NAME_MAX: usize = 32;
     pub const WIFI_KEY_MIN: usize = 8;
     pub const WIFI_KEY_MAX: usize = 63;

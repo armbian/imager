@@ -399,8 +399,17 @@ pub fn render_preset(
         push_bool(&mut out, "PRESET_NET_WIFI_ENABLED", config.wifi_enabled);
         // Gated so disabling Wi-Fi leaves no stale SSID/key/country behind.
         if config.wifi_enabled == Some(true) {
-            push_str(&mut out, "PRESET_NET_WIFI_SSID", &config.wifi_ssid);
-            push_str(&mut out, "PRESET_NET_WIFI_KEY", &config.wifi_key);
+            match (verbatim(&config.wifi_ssid), verbatim(&config.wifi_key)) {
+                (Some(ssid), None) => push_value(
+                    &mut out,
+                    "PRESET_NET_WIFI_SSID",
+                    Some(&format!("{ssid}{}", cfg::OPEN_WIFI_SUFFIX)),
+                ),
+                (ssid, key) => {
+                    push_value(&mut out, "PRESET_NET_WIFI_SSID", ssid);
+                    push_value(&mut out, "PRESET_NET_WIFI_KEY", key);
+                }
+            }
             push_trimmed(
                 &mut out,
                 "PRESET_NET_WIFI_COUNTRYCODE",
