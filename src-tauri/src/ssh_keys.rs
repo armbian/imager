@@ -27,7 +27,6 @@ pub const TAG_INVALID_KEY: &str = "[SSH_KEYS_INVALID_KEY]";
 #[serde(rename_all = "lowercase")]
 pub enum SshKeySource {
     Github,
-    Gitlab,
     Url,
 }
 
@@ -35,7 +34,6 @@ impl SshKeySource {
     fn log_label(self) -> &'static str {
         match self {
             SshKeySource::Github => "github",
-            SshKeySource::Gitlab => "gitlab",
             SshKeySource::Url => "link",
         }
     }
@@ -68,19 +66,6 @@ pub fn is_valid_github_username(name: &str) -> bool {
         && !name.starts_with('-')
         && !name.ends_with('-')
         && !name.contains("--")
-}
-
-/// GitLab usernames: ASCII alphanumerics plus `.`, `_`, `-`, starting alphanumeric, not ending in `.`.
-pub fn is_valid_gitlab_username(name: &str) -> bool {
-    name.len() <= cfg::GITLAB_USERNAME_MAX_CHARS
-        && name
-            .bytes()
-            .next()
-            .is_some_and(|b| b.is_ascii_alphanumeric())
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
-        && !name.ends_with('.')
 }
 
 /// Accept only an absolute https URL with a host and no credentials; browsers and curl disagree on a backslash.
@@ -118,8 +103,6 @@ pub fn source_url(source: SshKeySource, value: &str) -> Option<Url> {
     match source {
         SshKeySource::Github => is_valid_github_username(value)
             .then(|| format!("{}{value}{}", cfg::GITHUB_KEYS_BASE, cfg::KEYS_SUFFIX)),
-        SshKeySource::Gitlab => is_valid_gitlab_username(value)
-            .then(|| format!("{}{value}{}", cfg::GITLAB_KEYS_BASE, cfg::KEYS_SUFFIX)),
         SshKeySource::Url => return parse_key_url(value),
     }
     .and_then(|s| Url::parse(&s).ok())
@@ -392,8 +375,6 @@ pub fn url_kind(url: &str) -> &'static str {
     let url = url.trim();
     let source = if url.starts_with(cfg::GITHUB_KEYS_BASE) {
         SshKeySource::Github
-    } else if url.starts_with(cfg::GITLAB_KEYS_BASE) {
-        SshKeySource::Gitlab
     } else {
         SshKeySource::Url
     };

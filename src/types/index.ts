@@ -289,7 +289,7 @@ export interface ArmbianReleaseInfo {
 export type ArmbianDetectionOutcome = 'modal' | 'auto' | 'disabled' | 'notArmbian' | 'unknownBoard' | 'failed';
 
 /** Where a profile's public SSH keys come from (lookup_ssh_keys) */
-export type SshKeySource = 'github' | 'gitlab' | 'url';
+export type SshKeySource = 'github' | 'url';
 
 /** One public key served by a key source */
 export interface SshKeyInfo {

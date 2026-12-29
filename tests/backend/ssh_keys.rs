@@ -43,35 +43,12 @@ fn github_usernames() {
 }
 
 #[test]
-fn gitlab_usernames() {
-    for ok in ["gitlab-user", "j.doe", "a_b-c.d", "x_", "9lives"] {
-        assert!(is_valid_gitlab_username(ok), "{ok}");
-    }
-    for bad in [
-        "",
-        ".lead",
-        "_lead",
-        "end.",
-        "a/b",
-        "a b",
-        "a?b",
-        &"x".repeat(256),
-    ] {
-        assert!(!is_valid_gitlab_username(bad), "{bad}");
-    }
-}
-
-#[test]
 fn source_urls_are_built_from_constants() {
     assert_eq!(
         source_url(SshKeySource::Github, " octocat ")
             .unwrap()
             .as_str(),
         "https://github.com/octocat.keys"
-    );
-    assert_eq!(
-        source_url(SshKeySource::Gitlab, "j.doe").unwrap().as_str(),
-        "https://gitlab.com/j.doe.keys"
     );
     assert!(source_url(SshKeySource::Github, "a/b").is_none());
 }
@@ -329,7 +306,6 @@ fn a_body_without_any_key_says_whether_it_held_something_else() {
 #[test]
 fn url_kinds_never_echo_the_url() {
     assert_eq!(url_kind("https://github.com/octocat.keys"), "github");
-    assert_eq!(url_kind(" https://gitlab.com/j.doe.keys"), "gitlab");
     assert_eq!(url_kind("https://example.com/keys"), "link");
 }
 
@@ -349,7 +325,7 @@ async fn a_non_https_key_url_is_refused_before_any_request() {
 
 #[test]
 fn source_deserializes_lowercase() {
-    let s: SshKeySource = serde_json::from_str("\"gitlab\"").unwrap();
-    assert_eq!(s, SshKeySource::Gitlab);
+    let s: SshKeySource = serde_json::from_str("\"github\"").unwrap();
+    assert_eq!(s, SshKeySource::Github);
     assert!(serde_json::from_str::<SshKeySource>("\"GitHub\"").is_err());
 }

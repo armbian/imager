@@ -25,6 +25,9 @@ const DRAWINGS = {
   },
 };
 
+// Drawings copied into our own files: no package names them.
+const COPIED = [{ name: 'octicons', version: '19.44.0', license: 'MIT', author: 'GitHub Inc.', url: 'https://github.com/primer/octicons' }];
+
 const json = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 
 async function pageLibraries() {
@@ -51,7 +54,7 @@ function directNames() {
   const { status, stdout, stderr } = spawnSync('cargo', ['metadata', '--no-deps', '--format-version', '1', '--manifest-path', MANIFEST], { encoding: 'utf8' });
   if (status !== 0) throw new Error(stderr);
   const crates = JSON.parse(stdout).packages.flatMap(({ dependencies }) => dependencies.filter(({ kind }) => kind === null));
-  return new Set([...crates.map(({ name }) => name), ...Object.keys(json('package.json').dependencies)]);
+  return new Set([...crates.map(({ name }) => name), ...Object.keys(json('package.json').dependencies), ...COPIED.map(({ name }) => name)]);
 }
 
 const [report, page] = await Promise.all([
@@ -65,6 +68,7 @@ const [report, page] = await Promise.all([
 ]);
 const rust = rustLibraries(report, OURS);
 const standard = report.licenses.find(({ id, source_path: source }) => id === 'MIT' && !source)?.text;
+page.push(...COPIED.map((drawing) => ({ ...drawing, text: standard.replace(/^.*copyright.*$/im, `Copyright (c) 2026 ${drawing.author}`) })));
 for (const library of page) if (!library.text && library.license === 'MIT') library.text = standard;
 
 const list = listOf({ rust, page }, directNames());

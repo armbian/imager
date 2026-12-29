@@ -87,6 +87,24 @@ test('invalid primary links are visible and blocked rather than normalized into 
   strictEqual(profileNeedsFix(profile(config)), 'access');
 });
 
+test('a profile with keys from a service no longer offered opens as a link and saves the same address', () => {
+  const config = { userName: 'example', userPassword: 'example', userKeyUrl: 'https://gitlab.com/j.doe.keys' };
+  const model = editor(config);
+  strictEqual(model.access.source, 'link');
+  strictEqual(model.access.keyLink, config.userKeyUrl);
+  strictEqual(profileNeedsFix(profile(config)), null);
+  strictEqual(fromEditorModel(model).config.userKeyUrl, config.userKeyUrl);
+});
+
+test('a GitHub account is read back from its address, and nothing else is', () => {
+  const github = editor({ userName: 'example', userPassword: 'example', userKeyUrl: 'https://github.com/octo-cat.keys' });
+  deepStrictEqual([github.access.source, github.access.keyUser], ['github', 'octo-cat']);
+  strictEqual(fromEditorModel(github).config.userKeyUrl, 'https://github.com/octo-cat.keys');
+  for (const url of ['https://github.com/octocat', 'https://github.com/a/b.keys', 'https://github.com/.keys']) {
+    strictEqual(editor({ userName: 'example', userPassword: 'example', userKeyUrl: url }).access.source, 'link', url);
+  }
+});
+
 test('a saved extra root key can be repaired without losing or reassigning either source', () => {
   const userKeyUrl = 'https://example.invalid/user.keys';
   const config = { userName: 'example', userPassword: 'example', userKeyUrl, rootKeyUrl: 'http://example.invalid/root.keys' };
@@ -107,6 +125,17 @@ test('a saved extra root key can be repaired without losing or reassigning eithe
   strictEqual(fromEditorModel(editor(rootOnly)).config.userKeyUrl, undefined);
 });
 
+// The groups of base-passwd, cron and bluez: a user of the same name cannot be created at the first boot.
+test('no group every image already has is accepted as a user name', () => {
+  for (const name of [
+    'adm', 'audio', 'backup', 'bin', 'cdrom', 'daemon', 'dialout', 'dip', 'disk', 'fax', 'floppy', 'games', 'irc', 'kmem', 'list', 'lp', 'mail',
+    'man', 'news', 'nogroup', 'operator', 'plugdev', 'proxy', 'root', 'sasl', 'shadow', 'src', 'staff', 'sudo', 'sys', 'tape', 'tty', 'users',
+    'utmp', 'uucp', 'video', 'voice', 'www-data', 'crontab', 'bluetooth',
+  ]) {
+    strictEqual(userNameIssue(name), 'reserved', name);
+  }
+});
+
 test('the user name follows the first-boot script', () => {
   for (const name of ['my_user', 'my-user', 'MyUser', 'a', 'pi4', 'user_', ' my_user ', 'a'.repeat(32)]) {
     strictEqual(userNameIssue(name), null, JSON.stringify(name));
@@ -125,17 +154,6 @@ test('the Wi-Fi name and password each refuse only what breaks the first-boot ne
   const wifi = (wifiSsid: string, wifiKey?: string) => {
     const config = { applyNetwork: true, wifiEnabled: true, wifiSsid, wifiKey };
     return { issues: wifiIssues(editor(config).network), needsFix: profileNeedsFix(profile(config)) };
-// The groups of base-passwd, cron and bluez: a user of the same name cannot be created at the first boot.
-test('no group every image already has is accepted as a user name', () => {
-  for (const name of [
-    'adm', 'audio', 'backup', 'bin', 'cdrom', 'daemon', 'dialout', 'dip', 'disk', 'fax', 'floppy', 'games', 'irc', 'kmem', 'list', 'lp', 'mail',
-    'man', 'news', 'nogroup', 'operator', 'plugdev', 'proxy', 'root', 'sasl', 'shadow', 'src', 'staff', 'sudo', 'sys', 'tape', 'tty', 'users',
-    'utmp', 'uucp', 'video', 'voice', 'www-data', 'crontab', 'bluetooth',
-  ]) {
-    strictEqual(userNameIssue(name), 'reserved', name);
-  }
-});
-
   };
   for (const key of ['pass"word', '"quoted"', 'ends with ', "it's $HOME", undefined]) {
     deepStrictEqual(wifi('Home', key), { issues: { ssid: undefined, key: undefined }, needsFix: null }, JSON.stringify(key));

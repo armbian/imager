@@ -18,7 +18,7 @@ export const AUTOCONFIG_PLACEHOLDERS = {
   STATIC_MASK: '255.255.255.0',
   STATIC_GATEWAY: '192.168.1.1',
   STATIC_DNS: '8.8.8.8, 1.1.1.1',
-  SSH_KEYS_URL: 'https://github.com/username.keys',
+  SSH_KEYS_URL: 'https://example.com/username.keys',
   USER_NAME: 'armbian',
   USER_REAL_NAME: 'Armbian User',
   REMOTE_CONFIG_URL: 'https://example.com/config.txt',
@@ -216,39 +216,27 @@ export function presetIsEmpty(c: AutoconfigConfig): boolean {
   );
 }
 
-/** Where public SSH keys come from: a forge account the app turns into a URL, or any link. */
-export type SshKeySource = 'github' | 'gitlab' | 'link';
+/** Where public SSH keys come from: a GitHub account the app turns into a URL, or any link. */
+export type SshKeySource = 'github' | 'link';
 
-/** Forge key endpoints. Labels are brand names, never translated. */
-export const SSH_KEY_FORGES = {
-  github: { label: 'GitHub', prefix: 'https://github.com/', display: 'github.com/' },
-  gitlab: { label: 'GitLab', prefix: 'https://gitlab.com/', display: 'gitlab.com/' },
-} as const;
+/** The label is a brand name, never translated. */
+export const GITHUB_KEYS = { label: 'GitHub', prefix: 'https://github.com/', suffix: '.keys' } as const;
 
-const SSH_KEYS_SUFFIX = '.keys';
+const GITHUB_USER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-const KEY_USER_PATTERN: Record<keyof typeof SSH_KEY_FORGES, RegExp> = {
-  github: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/,
-  gitlab: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}$/,
-};
-
-export function isValidKeyUser(forge: keyof typeof SSH_KEY_FORGES, user: string): boolean {
-  return KEY_USER_PATTERN[forge].test(user.trim());
+export function isValidGitHubUser(user: string): boolean {
+  return GITHUB_USER_PATTERN.test(user.trim());
 }
 
-export function forgeKeysUrl(forge: keyof typeof SSH_KEY_FORGES, user: string): string {
-  return `${SSH_KEY_FORGES[forge].prefix}${user.trim()}${SSH_KEYS_SUFFIX}`;
+export function gitHubKeysUrl(user: string): string {
+  return `${GITHUB_KEYS.prefix}${user.trim()}${GITHUB_KEYS.suffix}`;
 }
 
-/** Inverse of forgeKeysUrl: the forge and a valid user, or null for any other link. */
-export function parseForgeKeysUrl(url: string): { forge: keyof typeof SSH_KEY_FORGES; user: string } | null {
-  for (const forge of Object.keys(SSH_KEY_FORGES) as (keyof typeof SSH_KEY_FORGES)[]) {
-    const prefix = SSH_KEY_FORGES[forge].prefix;
-    if (!url.startsWith(prefix) || !url.endsWith(SSH_KEYS_SUFFIX)) continue;
-    const user = url.slice(prefix.length, url.length - SSH_KEYS_SUFFIX.length);
-    if (isValidKeyUser(forge, user)) return { forge, user };
-  }
-  return null;
+/** Inverse of gitHubKeysUrl: a valid user, or null for any other link. */
+export function gitHubKeysUser(url: string): string | null {
+  if (!url.startsWith(GITHUB_KEYS.prefix) || !url.endsWith(GITHUB_KEYS.suffix)) return null;
+  const user = url.slice(GITHUB_KEYS.prefix.length, -GITHUB_KEYS.suffix.length);
+  return isValidGitHubUser(user) ? user : null;
 }
 
 export function keyLookupSource(source: SshKeySource): KeyLookupSource {

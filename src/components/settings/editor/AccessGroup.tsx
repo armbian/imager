@@ -2,17 +2,16 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import { useTranslation } from 'react-i18next';
-import { Github, Gitlab, KeyRound, Link2, Loader2, Lock } from 'lucide-react';
-import { AUTOCONFIG_PLACEHOLDERS, SSH_KEY_FORGES, type SshKeySource } from '../../../config/autoconfig';
+import { KeyRound, Link2, Loader2, Lock } from 'lucide-react';
+import { AUTOCONFIG_PLACEHOLDERS, GITHUB_KEYS, type SshKeySource } from '../../../config/autoconfig';
 import { createsUser, extraRootKeyError, keySourceError, rootPasswordCopy, type AccessMode } from '../../../config/profileEditorModel';
 import type { SshKeyCheck } from '../../../hooks/useSshKeyCheck';
 import { isSshKeysSourceError, translateSshKeysError } from '../../../utils/errorUtils';
+import { GitHubLogo } from '../../shared/GitHubLogo';
 import { PasswordInput } from '../../shared/PasswordInput';
 import { SegmentedControl, SettingsRow } from '../controls';
 import { EditorSection, FieldHint, MoreRow, TextField } from './EditorParts';
 import { fieldId, type AccessGroupProps } from './types';
-
-const FORGE_ICON = { github: Github, gitlab: Gitlab } as const;
 
 // Only a hint: Imager fetches the keys again when it flashes.
 export function KeyCheckHint({ check, forge }: { check: SshKeyCheck; forge: string | null }) {
@@ -44,8 +43,8 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
   const subId = fieldId(uid, 'access-more');
   const keyId = fieldId(uid, 'key');
   const rootKeyId = fieldId(uid, 'root-key');
-  const forge = a.source === 'link' ? null : SSH_KEY_FORGES[a.source];
-  const ForgeIcon = a.source === 'link' ? Link2 : FORGE_ICON[a.source];
+  const forge = a.source === 'link' ? null : GITHUB_KEYS.label;
+  const SourceIcon = forge ? GitHubLogo : Link2;
   const inputError = keySourceError(a);
   const rootKeyIssue = extraRootKeyError(model);
   const userNow = createsUser(model);
@@ -87,8 +86,7 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
                 value={a.source}
                 ariaLabel={t('settings.autoconfig.editor.keysFrom')}
                 options={[
-                  { value: 'github', label: SSH_KEY_FORGES.github.label, icon: <Github aria-hidden="true" /> },
-                  { value: 'gitlab', label: SSH_KEY_FORGES.gitlab.label, icon: <Gitlab aria-hidden="true" /> },
+                  { value: 'github', label: GITHUB_KEYS.label, icon: <GitHubLogo /> },
                   { value: 'link', label: t('settings.autoconfig.wizard.access.link'), icon: <Link2 aria-hidden="true" /> },
                 ]}
                 onChange={(source) => patch('access', { source })}
@@ -96,14 +94,14 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
             }
           />
           <SettingsRow
-            label={forge ? t('settings.autoconfig.wizard.access.forgeUser', { forge: forge.label }) : t('settings.autoconfig.wizard.access.linkLabel')}
+            label={forge ? t('settings.autoconfig.wizard.access.forgeUser', { forge }) : t('settings.autoconfig.wizard.access.linkLabel')}
             controlId={keyId}
             tall
             description={
               inputError ? (
                 <FieldHint id={`${keyId}-hint`} tone="warn">{t(inputError)}</FieldHint>
               ) : (
-                <KeyCheckHint check={keyCheck} forge={forge?.label ?? null} />
+                <KeyCheckHint check={keyCheck} forge={forge} />
               )
             }
             control={
@@ -111,7 +109,7 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
                 id={keyId}
                 mono={!forge}
                 value={forge ? a.keyUser : a.keyLink}
-                icon={<ForgeIcon size={16} className="pe-input__icon" aria-hidden="true" />}
+                icon={<SourceIcon size={16} className="pe-input__icon" aria-hidden="true" />}
                 placeholder={forge ? AUTOCONFIG_PLACEHOLDERS.USER_NAME : AUTOCONFIG_PLACEHOLDERS.SSH_KEYS_URL}
                 invalid={!!inputError}
                 describedBy={inputError ? `${keyId}-hint` : undefined}

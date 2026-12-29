@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getVersion } from '@tauri-apps/api/app';
 import {
@@ -11,7 +11,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Github,
   Globe,
   Heart,
   Loader2,
@@ -21,7 +20,6 @@ import {
   TriangleAlert,
   Upload,
   Users,
-  type LucideIcon,
 } from 'lucide-react';
 import { getSystemInfo, openExternal } from '../../hooks/useTauri';
 import { getDeveloperMode, setDeveloperMode } from '../../hooks/useSettings';
@@ -33,13 +31,14 @@ import { ChangelogModal, ErrorDisplay, UpdateProgressBar } from '../shared';
 import { SettingsGroup, SettingsRow, ToggleRow } from './controls';
 import { LicensesModal } from './LicensesModal';
 import { LogsModal } from './LogsModal';
+import { GitHubLogo } from '../shared/GitHubLogo';
 import { LogShareModal } from '../shared/LogShareModal';
 import { LINKS, PLATFORM_LABEL, SETTINGS, UI } from '../../config/constants';
 import { displayUrl } from '../../utils';
 import armbianLogo from '../../../src-tauri/icons/icon.png';
 
 interface AboutLink {
-  icon: LucideIcon;
+  icon: ComponentType<{ size?: number }>;
   labelKey: string;
   url: string;
   subKey?: string;
@@ -49,7 +48,7 @@ const ABOUT_LINKS: readonly AboutLink[] = [
   { icon: Globe, labelKey: 'settings.about.website', url: LINKS.WEBSITE },
   { icon: ScrollText, labelKey: 'settings.documentation', url: LINKS.DOCS },
   { icon: Users, labelKey: 'settings.community', url: LINKS.FORUM },
-  { icon: Github, labelKey: 'settings.githubRepo', url: LINKS.GITHUB_REPO },
+  { icon: GitHubLogo, labelKey: 'settings.githubRepo', url: LINKS.GITHUB_REPO },
   { icon: Bug, labelKey: 'settings.reportIssue', url: LINKS.ISSUES, subKey: 'settings.about.reportSub' },
   { icon: Heart, labelKey: 'settings.about.support', url: LINKS.DONATE },
 ];

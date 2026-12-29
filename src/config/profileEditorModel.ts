@@ -8,18 +8,18 @@ import { AUTOCONFIG, UI } from './constants';
 import {
   AUTOCONFIG_PLACEHOLDERS,
   RESERVED_USER_NAMES,
-  SSH_KEY_FORGES,
+  GITHUB_KEYS,
   SSH_KEY_LINK_ISSUE,
-  forgeKeysUrl,
+  gitHubKeysUrl,
   hasLocalUserSettings,
   hasUnsafeSsidChar,
   hasUnsafeWifiKeyChar,
-  isValidKeyUser,
+  isValidGitHubUser,
   isValidProfileLocale,
   isValidSshKeyLink,
   isValidWifiKey,
   isWifiNameTooLong,
-  parseForgeKeysUrl,
+  gitHubKeysUser,
   hasSecrets,
   isSetProfileValue,
   presetIsEmpty,
@@ -127,8 +127,8 @@ const hasCable = (mode: NetMode) => mode !== 'wifi';
 
 function splitKeyUrl(value: string): Pick<EditorModel['access'], 'source' | 'keyUser' | 'keyLink'> {
   const url = trimProfileValue(value);
-  const parsed = isValidSshKeyLink(url) ? parseForgeKeysUrl(url) : null;
-  if (parsed) return { source: parsed.forge, keyUser: parsed.user, keyLink: '' };
+  const user = isValidSshKeyLink(url) ? gitHubKeysUser(url) : null;
+  if (user) return { source: 'github', keyUser: user, keyLink: '' };
   return { source: url ? 'link' : 'github', keyUser: '', keyLink: url };
 }
 
@@ -187,7 +187,7 @@ const asTyped = (value: string) => (value ? value : undefined);
 function editorKeyUrl(access: EditorModel['access']): string | undefined {
   if (access.mode !== 'keys') return undefined;
   if (access.source === 'link') return trimProfileValue(access.keyLink) || undefined;
-  return access.keyUser.trim() ? forgeKeysUrl(access.source, access.keyUser) : undefined;
+  return access.keyUser.trim() ? gitHubKeysUrl(access.keyUser) : undefined;
 }
 
 function editorRootKeyUrl(access: EditorModel['access']): string | undefined {
@@ -248,7 +248,7 @@ export function keySourceError(access: EditorModel['access']): string | null {
     return isValidSshKeyLink(access.keyLink) ? null : SSH_KEY_LINK_ISSUE;
   }
   if (!access.keyUser.trim()) return hasRootKey ? null : 'settings.autoconfig.editor.keyUserRequired';
-  return isValidKeyUser(access.source, access.keyUser) ? null : 'settings.autoconfig.wizard.keyUserInvalid';
+  return isValidGitHubUser(access.keyUser) ? null : 'settings.autoconfig.wizard.keyUserInvalid';
 }
 
 export function extraRootKeyError(m: EditorModel): string | null {
@@ -428,7 +428,7 @@ export function profileFacts(m: EditorModel, keyCount: number | null, keyProblem
 
   const userNow = createsUser(m);
   const a = m.access;
-  const forge = a.source === 'link' || !editorKeyUrl(a) ? null : SSH_KEY_FORGES[a.source].label;
+  const forge = a.source === 'link' || !editorKeyUrl(a) ? null : GITHUB_KEYS.label;
   let access: ProfileFact;
   if (a.mode === 'password') access = { icon: 'lock', text: t('settings.autoconfig.wizard.access.passwordOnly'), tone: 'plain' };
   else if (keySourceError(a) || extraRootKeyError(m) || keyProblem) access = { icon: 'keys', text: t('settings.autoconfig.editor.factKeysMissing'), tone: 'off' };

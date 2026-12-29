@@ -5,7 +5,7 @@
 
 use crate::ssh_keys::{self, SshKeyLookup, SshKeySource};
 
-/// Public keys behind a GitHub/GitLab username or an https link; errors are `[SSH_KEYS_*]` codes only.
+/// Public keys behind a GitHub username or an https link; errors are `[SSH_KEYS_*]` codes only.
 #[tauri::command]
 pub async fn lookup_ssh_keys(source: SshKeySource, value: String) -> Result<SshKeyLookup, String> {
     ssh_keys::lookup(source, &value).await
