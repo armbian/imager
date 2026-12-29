@@ -51,7 +51,7 @@ Imager is the free, official app that writes it to an SD card, a USB drive, or t
 
 ## Privacy
 
-Armbian Imager has no accounts and no analytics. It contacts Armbian's servers for boards, images, and tips, GitHub for updates, and Google Fonts for its typeface. If a profile uses your SSH keys, it gets them from GitHub, GitLab, or the link you give. Your logs are uploaded only when you ask for it.
+Armbian Imager has no accounts and no analytics. It contacts Armbian's servers for boards, images, and tips, GitHub for updates, and Google Fonts for its typeface. If a profile uses your SSH keys, it gets them from GitHub or the link you give. Your logs are uploaded only when you ask for it.
 
 ## Code signing policy
 

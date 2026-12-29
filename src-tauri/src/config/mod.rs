@@ -288,11 +288,9 @@ pub mod http {
 pub mod ssh_keys {
     /// Keys URLs are {base}{username}{KEYS_SUFFIX}
     pub const GITHUB_KEYS_BASE: &str = "https://github.com/";
-    pub const GITLAB_KEYS_BASE: &str = "https://gitlab.com/";
     pub const KEYS_SUFFIX: &str = ".keys";
 
     pub const GITHUB_USERNAME_MAX_CHARS: usize = 39;
-    pub const GITLAB_USERNAME_MAX_CHARS: usize = 255;
     pub const URL_MAX_CHARS: usize = 2048;
 
     /// The only scheme accepted for a link and for every redirect hop
