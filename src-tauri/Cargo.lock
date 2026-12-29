@@ -110,7 +110,7 @@ name = "armbian-imager"
 version = "2.0.0"
 dependencies = [
  "armbian-write-conf",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bzip2",
  "core-foundation 0.10.1",
  "core-foundation-sys",
