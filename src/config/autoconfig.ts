@@ -186,12 +186,14 @@ export function remoteOverridesLocal(c: AutoconfigConfig): boolean {
 export const hasUnsafeSsidChar = (ssid: string): boolean => /["\\]/.test(ssid);
 export const hasUnsafeWifiKeyChar = (key: string): boolean => key.includes('\\');
 
-/** System users and groups of a stock Armbian image; the backend also refuses any name already in the image. */
+/** System users and groups of a stock Armbian image. The only guard for btrfs, LUKS and ISO, whose accounts the backend cannot read. */
 export const RESERVED_USER_NAMES: ReadonlySet<string> = new Set([
   'root', 'daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news', 'uucp', 'proxy', 'backup', 'list',
   'irc', 'gnats', 'nobody', 'sshd', 'messagebus', 'avahi', 'polkitd', 'ntp', 'chrony',
   'adm', 'tty', 'disk', 'kmem', 'dialout', 'cdrom', 'floppy', 'sudo', 'audio', 'dip', 'video', 'plugdev', 'users',
   'staff', 'input', 'render', 'kvm', 'netdev', 'lpadmin', 'sgx',
+  'fax', 'voice', 'tape', 'www-data', 'operator', 'src', 'shadow', 'utmp', 'sasl', 'nogroup',
+  'crontab', 'bluetooth',
 ]);
 
 // Twin of has_content in src-tauri/src/autoconfig.rs; render_preset appends its defaults only after that check.
