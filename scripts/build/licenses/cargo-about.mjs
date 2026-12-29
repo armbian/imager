@@ -18,7 +18,7 @@ const BUILDS = {
   'win32-x64': ['x86_64-pc-windows-msvc', '9e2942533ef1c592c4a70bdb384cae1550a3f5fc9ae40379b6662e3d2f16fe02'],
 };
 const ARCHIVE = 'archive.tar.gz';
-const OUTPUT_LIMIT = 64 * 1024 * 1024;
+const REPORT = 'report.json';
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 
 const isPinned = (program) => spawnSync(program, ['--version'], { encoding: 'utf8' }).stdout?.trim() === `cargo-about ${VERSION}`;
@@ -51,8 +51,12 @@ async function program(cache) {
   return join(folder, process.platform === 'win32' ? 'cargo-about.exe' : 'cargo-about');
 }
 
-/** Never --locked: a release writes its version in Cargo.toml just before the build, and Cargo.lock still holds the old one. */
-export const reportArguments = ({ manifest, config, target }) => ['generate', '--format', 'json', '--fail', '--config', config, '--manifest-path', manifest, '--target', target];
+/**
+ * Never --locked: a release writes its version in Cargo.toml just before the build, and Cargo.lock still holds the old one.
+ * Always a file: started from PowerShell, however far up, cargo-about refuses to print the report.
+ */
+export const reportArguments = ({ manifest, config, target, output }) =>
+  ['generate', '--format', 'json', '--fail', '--config', config, '--manifest-path', manifest, '--target', target, '--output-file', output];
 
 /** Tauri names the system it builds for. By hand it is this computer. */
 export function targetOf(environment, rustVersion) {
@@ -61,8 +65,12 @@ export function targetOf(environment, rustVersion) {
   return target;
 }
 
-export async function rustReport({ cache, ...options }) {
-  const { status, stdout, stderr, error } = spawnSync(await program(cache), reportArguments(options), { encoding: 'utf8', maxBuffer: OUTPUT_LIMIT });
+export function reportOf(cargoAbout, { cache, ...options }) {
+  mkdirSync(cache, { recursive: true });
+  const output = join(cache, REPORT);
+  const { status, stderr, error } = spawnSync(cargoAbout, reportArguments({ ...options, output }), { encoding: 'utf8' });
   if (error || status !== 0) throw new Error(`cargo-about failed\n${error?.message ?? stderr}`);
-  return JSON.parse(stdout);
+  return JSON.parse(readFileSync(output, 'utf8'));
 }
+
+export const rustReport = async (options) => reportOf(await program(options.cache), options);
