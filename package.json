@@ -48,7 +48,7 @@
     "@eslint/js": "^9.39.1",
     "@tauri-apps/cli": "~2.13",
     "@twemoji/svg": "^15.0.0",
-    "@types/node": "^24.10.3",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.2.0",
