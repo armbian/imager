@@ -115,7 +115,6 @@ dependencies = [
  "core-foundation 0.10.1",
  "core-foundation-sys",
  "dirs",
- "filetime",
  "flate2",
  "futures-util",
  "hex",
