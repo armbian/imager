@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::config::cache::STALE_TEMP_SECS;
+use crate::utils::test_files::set_modified;
 use std::time::Duration;
 
 struct Fixture {
@@ -27,7 +28,7 @@ fn fixture() -> Fixture {
 fn write_aged(path: &Path, len: usize, age_secs: u64) {
     fs::write(path, vec![0u8; len]).unwrap();
     let mtime = SystemTime::now() - Duration::from_secs(age_secs);
-    filetime::set_file_mtime(path, FileTime::from_system_time(mtime)).unwrap();
+    set_modified(path, mtime);
 }
 
 #[test]
@@ -43,6 +44,19 @@ fn a_lookup_drops_an_empty_entry_as_a_miss() {
         Some(f.images.join("full.img"))
     );
     assert_eq!(get_cached_image_internal(&f.images, "missing.img"), None);
+}
+
+#[test]
+fn an_image_that_is_used_counts_as_recent() {
+    let f = fixture();
+    let used = f.images.join("used.img");
+    write_aged(&used, 64, 3600);
+
+    get_cached_image_internal(&f.images, "used.img").unwrap();
+
+    let age = fs::metadata(&used).unwrap().modified().unwrap().elapsed();
+    assert!(age.unwrap_or_default() < Duration::from_secs(30));
+    assert_eq!(fs::read(&used).unwrap(), [0u8; 64]);
 }
 
 #[test]

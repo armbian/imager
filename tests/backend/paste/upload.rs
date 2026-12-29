@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 use super::*;
-use filetime::FileTime;
+use crate::utils::test_files::set_modified;
 use std::time::{Duration, SystemTime};
 
 fn write_log(dir: &Path, name: &str, body: &str, age_secs: u64) -> PathBuf {
     let path = dir.join(name);
     fs::write(&path, body).unwrap();
     let mtime = SystemTime::now() - Duration::from_secs(age_secs);
-    filetime::set_file_mtime(&path, FileTime::from_system_time(mtime)).unwrap();
+    set_modified(&path, mtime);
     path
 }
 

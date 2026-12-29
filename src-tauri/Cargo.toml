@@ -45,7 +45,6 @@ time = { version = "0.3.55", features = ["formatting", "local-offset", "macros"]
 sys-locale = "0.3"
 # Reads the host IANA time zone for autoconfig region defaults
 iana-time-zone = "0.1"
-filetime = "0.2"
 # In-repo crate: writes the first-boot autoconfig file into an image's ext4 rootfs
 armbian-write-conf = { path = "../crates/armbian-write-conf" }
 

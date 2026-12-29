@@ -9,7 +9,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-use filetime::FileTime;
 use once_cell::sync::Lazy;
 
 use crate::config::cache::UFS_PRESET_PURGE_MARKER;
@@ -354,10 +353,12 @@ fn get_cached_image_internal(cache_dir: &Path, filename: &str) -> Option<PathBuf
     }
 }
 
-/// Bump a file's mtime to now for LRU tracking (via the filetime crate)
+/// Bump a file's mtime to now for LRU tracking. Windows needs the file open for writing.
 fn update_file_mtime(path: &PathBuf) -> Result<(), String> {
-    let now = FileTime::now();
-    filetime::set_file_mtime(path, now)
+    fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|file| file.set_modified(SystemTime::now()))
         .map_err(|e| format!("Failed to update file mtime: {}", e))?;
 
     log_debug!(MODULE, "Updated mtime for: {}", path.display());

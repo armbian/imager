@@ -23,3 +23,7 @@ pub use system::*;
 #[cfg(test)]
 #[path = "../../../tests/backend/support/archives.rs"]
 pub mod test_archives;
+
+#[cfg(test)]
+#[path = "../../../tests/backend/support/files.rs"]
+pub mod test_files;
