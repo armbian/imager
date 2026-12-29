@@ -80,7 +80,6 @@ updates:
         update-types: ["version-update:semver-major"]
       # src-tauri/src/qdl/link.rs depends on how this version reacts to errors: read the source before updating
       - dependency-name: "qdl"
-    versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 10
     commit-message:
       prefix: "deps"
