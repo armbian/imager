@@ -658,7 +658,15 @@
         "selectionPages": "Pagine della selezione"
       }
     },
-    "backToFlashing": "Torna alla scrittura",
+    "backTo": {
+      "manufacturer": "Torna alla scelta del produttore",
+      "board": "Torna alla scelta della scheda",
+      "image": "Torna alla scelta del sistema",
+      "device": "Torna alla scelta dell'archiviazione",
+      "edlDevice": "Torna alla scelta del dispositivo",
+      "confirm": "Torna alla conferma",
+      "home": "Torna indietro"
+    },
     "nav": {
       "general": "Generali",
       "writing": "Scrittura",

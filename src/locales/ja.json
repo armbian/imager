@@ -658,7 +658,15 @@
         "selectionPages": "選択のページ"
       }
     },
-    "backToFlashing": "書き込みに戻る",
+    "backTo": {
+      "manufacturer": "メーカーの選択に戻る",
+      "board": "ボードの選択に戻る",
+      "image": "OSの選択に戻る",
+      "device": "ストレージの選択に戻る",
+      "edlDevice": "デバイスの選択に戻る",
+      "confirm": "確認画面に戻る",
+      "home": "戻る"
+    },
     "nav": {
       "general": "一般",
       "writing": "書き込み",

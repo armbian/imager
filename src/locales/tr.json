@@ -658,7 +658,15 @@
         "selectionPages": "Seçim sayfaları"
       }
     },
-    "backToFlashing": "Yazmaya dön",
+    "backTo": {
+      "manufacturer": "Üreticilere dön",
+      "board": "Kartlara dön",
+      "image": "İşletim sistemlerine dön",
+      "device": "Depolama seçimine dön",
+      "edlDevice": "Cihazlara dön",
+      "confirm": "Onaya dön",
+      "home": "Geri"
+    },
     "nav": {
       "general": "Genel",
       "writing": "Yazma",

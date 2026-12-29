@@ -658,7 +658,15 @@
         "selectionPages": "선택 항목 페이지"
       }
     },
-    "backToFlashing": "기록으로 돌아가기",
+    "backTo": {
+      "manufacturer": "제조사 선택으로 돌아가기",
+      "board": "보드 선택으로 돌아가기",
+      "image": "OS 선택으로 돌아가기",
+      "device": "저장 장치 선택으로 돌아가기",
+      "edlDevice": "장치 선택으로 돌아가기",
+      "confirm": "확인 화면으로 돌아가기",
+      "home": "뒤로"
+    },
     "nav": {
       "general": "일반",
       "writing": "기록",

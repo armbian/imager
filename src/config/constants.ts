@@ -319,14 +319,11 @@ export const UI = {
     MIN_WIDTH: 320,
     GAP: 6,
   },
-  /** Depth zoom-through page transition; twins of the --settings-* custom properties in settings-page.css */
+  /** Depth zoom-through page transition; twins of the --settings-* custom properties in theme.css */
   SETTINGS_PAGE: {
-    EXIT_MS: 200,
-    ENTER_DELAY_MS: 200,
-    ENTER_MS: 390,
-    HEADER_OUT_MS: 140,
-    HEADER_IN_MS: 260,
-    RING_DELAY_MS: 200,
+    EXIT_MS: 160,
+    ENTER_DELAY_MS: 110,
+    ENTER_MS: 340,
   },
   /** Share of the hero that must be visible before its entrance plays */
   SETTINGS_HERO: {

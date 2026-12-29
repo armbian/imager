@@ -1,0 +1,341 @@
+/* HEADER - slim, single accent */
+/* Transparent floating top bar: logo left, step pill right. */
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px 12px;
+  background: transparent;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.header-left.clickable {
+  cursor: pointer;
+}
+
+/* Push the header down so the macOS traffic lights don't overlap the logo. */
+.is-macos .header {
+  padding-top: var(--macos-titlebar-h);
+}
+
+.logo-main {
+  height: 42px;
+  width: auto;
+  display: block;
+  filter: var(--logo-filter, none);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.header-left.clickable:hover .logo-main {
+  transform: scale(1.04);
+  opacity: 0.9;
+}
+
+/* Theme-aware wordmark: black in light, white in dark, auto follows system. */
+.logo-main--dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .logo-main--light {
+    display: none;
+  }
+  .logo-main--dark {
+    display: block;
+  }
+}
+
+.theme-light .logo-main--light {
+  display: block;
+}
+
+.theme-light .logo-main--dark {
+  display: none;
+}
+
+.theme-dark .logo-main--light {
+  display: none;
+}
+
+.theme-dark .logo-main--dark {
+  display: block;
+}
+
+/* Right cluster: one pill under the steps, the gear beside it. In Settings the pill takes in the gear and becomes the way back */
+.header-right {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.header-pill::before,
+.header-pill::after,
+.header-pill__body {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--header-control-h);
+  height: var(--header-control-h);
+  background: var(--bg-secondary);
+  transition: transform var(--settings-pill) var(--settings-ease-pill);
+}
+
+.header-pill::before,
+.header-pill::after,
+.header-gear::before {
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--border-light), var(--shadow-sm);
+}
+
+/* Between the middles of the two caps. Clipped at the sides, or its shadow would mark the seam */
+.header-pill__body {
+  z-index: 1;
+  right: calc(var(--header-control-h) / 2);
+  transform-origin: 100% 50%;
+  clip-path: inset(-4px 0);
+  box-shadow: inset 0 1px 0 var(--border-light), inset 0 -1px 0 var(--border-light), var(--shadow-sm);
+}
+
+.header-pill::before {
+  transform: translateX(var(--home-left));
+}
+
+.header-pill::after {
+  transform: translateX(var(--home-right));
+}
+
+.header-pill__body {
+  transform: translateX(var(--home-right)) scaleX(var(--home-body));
+}
+
+.is-settings .header-pill::before {
+  transform: translateX(var(--back-left));
+}
+
+.is-settings .header-pill::after {
+  transform: translateX(0);
+}
+
+.is-settings .header-pill__body {
+  transform: translateX(0) scaleX(var(--back-body));
+}
+
+.header-right[data-still] *,
+.header-right[data-still] *::before,
+.header-right[data-still] *::after {
+  transition: none !important;
+}
+
+/* The window over the steps closes with the pill, and the steps move the other way inside it: on screen they stay still */
+.header-controls {
+  height: var(--header-control-h);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  transition: transform var(--settings-pill) var(--settings-ease-pill);
+}
+
+.is-settings .header-controls {
+  transform: translateX(var(--steps-cut));
+  pointer-events: none;
+}
+
+/* Step progress: connected segments */
+.header-steps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--header-control-h);
+  padding: 0 9px;
+  transition:
+    opacity var(--settings-words-in) var(--settings-ease-decel) var(--settings-steps-delay),
+    transform var(--settings-pill) var(--settings-ease-pill),
+    visibility 0s linear 0s;
+}
+
+.header-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  transition: background 0.2s ease;
+}
+
+.header-step-indicator {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: transparent;
+  border: 1.5px solid var(--border-color);
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+}
+
+.header-step.completed .header-step-indicator {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.header-step-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: color 0.2s ease;
+}
+
+.header-step.completed .header-step-label {
+  color: var(--text-secondary);
+}
+
+.header-step.clickable {
+  cursor: pointer;
+}
+
+.header-step.clickable:hover {
+  background: var(--bg-hover);
+}
+
+.header-step.clickable:hover .header-step-indicator {
+  transform: scale(1.08);
+}
+
+/* The words never travel: they fade where they are */
+.is-settings .header-steps {
+  opacity: 0;
+  transform: translateX(calc(var(--steps-cut) * -1));
+  visibility: hidden;
+  transition:
+    opacity var(--settings-words-out) linear,
+    transform var(--settings-pill) var(--settings-ease-pill),
+    visibility 0s linear var(--settings-words-out);
+}
+
+.header-back {
+  position: absolute;
+  top: 0;
+  right: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--settings-words-out) linear,
+    visibility 0s linear var(--settings-words-out);
+}
+
+.is-settings .header-back {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity var(--settings-words-in) var(--settings-ease-decel) var(--settings-back-delay),
+    visibility 0s linear 0s;
+}
+
+.header-back,
+.header-gear {
+  height: var(--header-control-h);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.header-back {
+  gap: 8px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.header-back svg {
+  color: var(--text-secondary);
+}
+
+.header-back:hover svg {
+  color: var(--accent);
+}
+
+.header-gear {
+  position: relative;
+  width: var(--header-control-h);
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  /* Visible at once: the focus comes back here as Settings closes, also when reduced motion gives every property a duration */
+  transition: none;
+}
+
+/* Its disc lies under the pill, which slides over it: opacity on the button itself would lift the disc above */
+.header-gear::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--bg-secondary);
+}
+
+.is-settings .header-gear {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear var(--settings-pill);
+}
+
+.header-gear:hover {
+  color: var(--accent);
+}
+
+.header-gear svg {
+  display: block;
+  transition:
+    opacity var(--settings-words-in) var(--settings-ease-decel) var(--settings-steps-delay),
+    transform var(--dur-slower) var(--ease-out-expo);
+}
+
+.is-settings .header-gear svg {
+  opacity: 0;
+  transition:
+    opacity var(--settings-words-out) linear,
+    transform var(--dur-slower) var(--ease-out-expo);
+}
+
+.header-gear:hover svg {
+  transform: rotate(180deg);
+}
+
+.header-back:focus-visible,
+.header-gear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

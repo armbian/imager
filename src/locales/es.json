@@ -658,7 +658,15 @@
         "selectionPages": "Páginas de la selección"
       }
     },
-    "backToFlashing": "Volver a la grabación",
+    "backTo": {
+      "manufacturer": "Volver a los fabricantes",
+      "board": "Volver a las placas",
+      "image": "Volver a los sistemas operativos",
+      "device": "Volver al almacenamiento",
+      "edlDevice": "Volver a los dispositivos",
+      "confirm": "Volver a la confirmación",
+      "home": "Volver"
+    },
     "nav": {
       "general": "General",
       "writing": "Escritura",

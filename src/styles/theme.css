@@ -195,15 +195,20 @@
   --action-bar-in: 200ms;
   --action-bar-out: 160ms;
   /* Page transition timings: twins of UI.SETTINGS_PAGE in src/config/constants.ts */
-  --settings-exit: 200ms;
-  --settings-enter-delay: 200ms;
-  --settings-enter: 390ms;
-  --settings-header-out: 140ms;
-  --settings-header-in: 260ms;
-  --settings-ring-delay: 200ms;
+  --settings-exit: 160ms;
+  --settings-enter-delay: 110ms;
+  --settings-enter: 340ms;
+  /* The header pill: its shape, then the words that leave and the ones that come */
+  --settings-pill: 450ms;
+  --settings-words-out: 70ms;
+  --settings-words-in: 220ms;
+  --settings-back-delay: 160ms;
+  --settings-steps-delay: 210ms;
   --settings-ease-accel: cubic-bezier(0.4, 0, 1, 1);
   --settings-ease-decel: cubic-bezier(0, 0, 0.2, 1);
   --settings-ease-emph: cubic-bezier(0.2, 0, 0, 1);
+  /* A spring without bounce, as one curve that every WebKit runs off the main thread */
+  --settings-ease-pill: cubic-bezier(0.24, 0.24, 0.12, 1);
   /* Settings sections stop widening here and centre in the island, like a system settings pane */
   --settings-content-max: 960px;
   --about-update-min-h: 57px;
