@@ -125,6 +125,17 @@ test('the Wi-Fi name and password each refuse only what breaks the first-boot ne
   const wifi = (wifiSsid: string, wifiKey?: string) => {
     const config = { applyNetwork: true, wifiEnabled: true, wifiSsid, wifiKey };
     return { issues: wifiIssues(editor(config).network), needsFix: profileNeedsFix(profile(config)) };
+// The groups of base-passwd, cron and bluez: a user of the same name cannot be created at the first boot.
+test('no group every image already has is accepted as a user name', () => {
+  for (const name of [
+    'adm', 'audio', 'backup', 'bin', 'cdrom', 'daemon', 'dialout', 'dip', 'disk', 'fax', 'floppy', 'games', 'irc', 'kmem', 'list', 'lp', 'mail',
+    'man', 'news', 'nogroup', 'operator', 'plugdev', 'proxy', 'root', 'sasl', 'shadow', 'src', 'staff', 'sudo', 'sys', 'tape', 'tty', 'users',
+    'utmp', 'uucp', 'video', 'voice', 'www-data', 'crontab', 'bluetooth',
+  ]) {
+    strictEqual(userNameIssue(name), 'reserved', name);
+  }
+});
+
   };
   for (const key of ['pass"word', '"quoted"', 'ends with ', "it's $HOME", undefined]) {
     deepStrictEqual(wifi('Home', key), { issues: { ssid: undefined, key: undefined }, needsFix: null }, JSON.stringify(key));
