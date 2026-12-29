@@ -122,7 +122,6 @@ dependencies = [
  "iana-time-zone",
  "indexmap 2.13.0",
  "libc",
- "lzma-rust2",
  "nusb",
  "once_cell",
  "qdl",
@@ -2247,16 +2246,6 @@ name = "lru-slab"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "112b39cec0b298b6c1999fee3e31427f74f676e4cb9879ed1a121b43661a4154"
-
-[[package]]
-name = "lzma-rust2"
-version = "0.15.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1670343e58806300d87950e3401e820b519b9384281bbabfb15e3636689ffd69"
-dependencies = [
- "crc",
- "sha2 0.10.9",
-]
 
 [[package]]
 name = "lzma-sys"

@@ -1,24 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-//! System utilities: CPU info, cache/data paths, and platform detection.
+//! System utilities: cache/data paths, and platform detection.
 
 use std::path::PathBuf;
 
 use crate::config;
-
-/// Get the number of CPU cores available on the system
-pub fn get_cpu_cores() -> usize {
-    std::thread::available_parallelism()
-        .map(|p| p.get())
-        .unwrap_or(2)
-}
-
-/// Recommended thread count for CPU-heavy work: half the cores, to avoid
-/// saturating the system.
-pub fn get_recommended_threads() -> usize {
-    std::cmp::max(1, get_cpu_cores() / 2)
-}
 
 /// Application cache directory. On Linux under pkexec/sudo, prefers the original user's cache.
 pub fn get_cache_dir(app_name: &str) -> PathBuf {
