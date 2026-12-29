@@ -14,7 +14,7 @@ fn a_live_image_is_known_by_its_content_not_its_name() {
     iso[ISO9660_HEAD_LEN - 5..ISO9660_HEAD_LEN].copy_from_slice(b"CD001");
     let disk = vec![0u8; iso.len()];
     let xz = |data: &[u8]| {
-        let mut out = xz2::write::XzEncoder::new(Vec::new(), 1);
+        let mut out = liblzma::write::XzEncoder::new(Vec::new(), 1);
         out.write_all(data).unwrap();
         out.finish().unwrap()
     };

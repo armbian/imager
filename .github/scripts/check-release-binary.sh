@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
 # Fail if a release binary carries the debug-only dev scenarios emulator.
+# Fail too if it needs a library that only the computer that built it has.
 #
 # The emulator (src-tauri/src/dev_scenarios, commands/dev_scenarios.rs) is compiled
 # only with debug_assertions. This checks two things:
@@ -36,11 +37,18 @@ readonly FORBIDDEN=(
     'armbianHost'
 )
 
+# A library is asked for by its path on macOS, by its name on Linux.
+readonly HOST_LIBRARIES=(
+    '/opt/homebrew/'
+    '/usr/local/opt/'
+    'liblzma.so'
+)
+
 log_info() { echo "[check-release-binary] $*"; }
 log_error() { echo "[check-release-binary] ERROR: $*" >&2; }
 
 usage() {
-    sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 contains() {
@@ -111,10 +119,17 @@ main() {
         fi
     done
 
+    for needle in "${HOST_LIBRARIES[@]}"; do
+        if contains "$needle" "$binary"; then
+            log_error "'${needle}' found in ${binary}: it needs a library that users may not have"
+            failed=1
+        fi
+    done
+
     if [[ "$failed" -ne 0 ]]; then
         exit 1
     fi
-    log_info "OK: ${binary} has no dev scenarios code"
+    log_info "OK: ${binary} has no dev scenarios code and needs no library of this computer"
 }
 
 main "$@"

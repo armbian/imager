@@ -26,17 +26,19 @@ tokio = { version = "1", features = ["full"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 futures-util = "0.3"
 url = "2"
-xz2 = "0.1"
+# Static: a build on a Mac with Homebrew would look for its copy, and not start on other Macs.
+liblzma = { version = "0.4.9", features = ["static"] }
 bzip2 = "0.6"
 flate2 = "1.0"
-zstd = "0.13"
+zstd = "0.14"
 sha2 = "0.10"
 hex = "0.4"
 base64 = "0.22"
 dirs = "7"
 # QDL (Qualcomm Device Loader) for EDL-based board flashing (e.g., Arduino UNO Q)
 qdl = { version = "0.1.1", features = ["usb"] }
-nusb = "0.2"
+# 0.2.10 can close the app on Windows while it lists devices
+nusb = ">=0.2.9, <0.2.10"
 tar = "0.4"
 xmltree = { version = "0.11", features = ["attribute-order"] }
 indexmap = "2"
@@ -73,6 +75,7 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Devices_Properties",
     "Win32_Foundation",
+    "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Ioctl",

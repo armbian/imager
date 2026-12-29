@@ -79,10 +79,10 @@ updates:
         exclude-patterns:
           - "bzip2"
           - "flate2"
+          - "liblzma"
           - "nusb"
           - "tar"
           - "udisks2"
-          - "xz2"
           - "zstd"
         update-types: ["minor", "patch"]
     ignore:
