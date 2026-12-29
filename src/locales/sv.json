@@ -716,7 +716,20 @@
       "sessionLogDesc": "Loggen för den här sessionen, att bifoga till felrapporter",
       "open": "Öppna",
       "upload": "Ladda upp",
-      "credits": "Armbian Imager är fri programvara under GPL-2.0-or-later. Byggt av Armbian-communityn med Tauri {{tauri}}. Flaggor från Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager är fri programvara under licensen GPL-2.0-or-later, skapad av Armbian-communityn."
+    },
+    "licenses": {
+      "title": "Bibliotekens licenser",
+      "search": "Sök bibliotek",
+      "main": "Huvudsakliga",
+      "others": "Övriga",
+      "source": "Källkod",
+      "license": "{{name}}-licens",
+      "appliesTo": "Gäller {{libraries}}",
+      "notFound": "Inget bibliotek hittades",
+      "loadError": "Det gick inte att öppna listan över licenser.",
+      "projects_one": "{{count}} projekt",
+      "projects_other": "{{count}} projekt"
     },
     "profiles": {
       "lead": "Inställningar för första uppstarten, tillämpas bara när du väljer en profil",

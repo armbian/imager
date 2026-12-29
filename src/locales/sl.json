@@ -716,7 +716,20 @@
       "sessionLogDesc": "Dnevnik te seje, ki ga priložite poročilom o napakah",
       "open": "Odpri",
       "upload": "Naloži",
-      "credits": "Armbian Imager je prosta programska oprema z licenco GPL-2.0-or-later. Ustvarila jo je skupnost Armbian s ogrodjem Tauri {{tauri}}. Zastave: Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager je prosta programska oprema z licenco GPL-2.0-or-later, ki jo je ustvarila skupnost Armbian."
+    },
+    "licenses": {
+      "title": "Licence knjižnic",
+      "search": "Išči knjižnice",
+      "main": "Glavne",
+      "others": "Druge",
+      "source": "Izvorna koda",
+      "license": "Licenca {{name}}",
+      "appliesTo": "Velja za {{libraries}}",
+      "notFound": "Ni najdene knjižnice",
+      "loadError": "Seznama licenc ni bilo mogoče odpreti.",
+      "projects_one": "{{count}} projekt",
+      "projects_other": "Projektov: {{count}}"
     },
     "profiles": {
       "lead": "Nastavitve za prvi zagon, uporabljene le, ko izberete profil",

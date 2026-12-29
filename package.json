@@ -22,6 +22,7 @@
     "build": "tsc -b && vite build",
     "tauri:build": "tauri build",
     "--other": "Other commands",
+    "licenses": "node scripts/build/licenses/index.mjs",
     "lint": "eslint .",
     "test": "node scripts/test.mjs",
     "preview": "vite preview",

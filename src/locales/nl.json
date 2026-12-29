@@ -716,7 +716,20 @@
       "sessionLogDesc": "Log van deze sessie, om bij bugmeldingen te voegen",
       "open": "Openen",
       "upload": "Uploaden",
-      "credits": "Armbian Imager is vrije software, gelicentieerd onder GPL-2.0-or-later. Gemaakt door de Armbian-community met Tauri {{tauri}}. Vlaggen van Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager is vrije software onder de GPL-2.0-or-later-licentie, gemaakt door de Armbian-community."
+    },
+    "licenses": {
+      "title": "Licenties van bibliotheken",
+      "search": "Zoek bibliotheken",
+      "main": "Belangrijkste",
+      "others": "Overige",
+      "source": "Broncode",
+      "license": "{{name}}-licentie",
+      "appliesTo": "Geldt voor {{libraries}}",
+      "notFound": "Geen bibliotheek gevonden",
+      "loadError": "Kan de lijst met licenties niet openen.",
+      "projects_one": "{{count}} project",
+      "projects_other": "{{count}} projecten"
     },
     "profiles": {
       "lead": "Instellingen voor de eerste start, alleen toegepast als je een profiel kiest",

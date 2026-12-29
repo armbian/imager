@@ -81,6 +81,33 @@
   color: var(--text-muted);
 }
 
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
 /* SKELETON LOADING */
 
 .skeleton {

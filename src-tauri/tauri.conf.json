@@ -4,7 +4,7 @@
   "version": "2.0.0",
   "identifier": "com.armbian.imager",
   "build": {
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run licenses && npm run build",
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:5173",
     "frontendDist": "../dist"

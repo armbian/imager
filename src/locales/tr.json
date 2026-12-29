@@ -716,7 +716,20 @@
       "sessionLogDesc": "Bu oturumun günlüğü, hata raporlarına eklemek için",
       "open": "Aç",
       "upload": "Yükle",
-      "credits": "Armbian Imager, GPL-2.0-or-later lisanslı özgür yazılımdır. Armbian topluluğu tarafından Tauri {{tauri}} ile geliştirilmiştir. Bayraklar: Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager, Armbian topluluğunun geliştirdiği, GPL-2.0-or-later lisanslı bir özgür yazılımdır."
+    },
+    "licenses": {
+      "title": "Kütüphane lisansları",
+      "search": "Kütüphane ara",
+      "main": "Başlıca",
+      "others": "Diğerleri",
+      "source": "Kaynak kodu",
+      "license": "{{name}} lisansı",
+      "appliesTo": "Geçerli olduğu kütüphaneler: {{libraries}}",
+      "notFound": "Kütüphane bulunamadı",
+      "loadError": "Lisans listesi açılamadı.",
+      "projects_one": "{{count}} proje",
+      "projects_other": "{{count}} proje"
     },
     "profiles": {
       "lead": "İlk açılış ayarları, yalnızca bir profil seçtiğinizde uygulanır",

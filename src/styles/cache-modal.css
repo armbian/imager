@@ -1,4 +1,5 @@
-/* CACHED IMAGES MODAL: boards on the left, the chosen board's images on the right */
+/* CACHED IMAGES MODAL: boards on the left, the chosen board's images on the right.
+   The licenses window has the same frame, header, rows and head: licenses-modal.css holds what differs. */
 
 .modal.cache-modal {
   width: 900px;

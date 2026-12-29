@@ -471,3 +471,26 @@ export interface DevTestImage {
   path: string;
   sizeBytes: number;
 }
+
+/** public/licenses.json, written by scripts/build/licenses */
+export interface LicenseList {
+  projects: LicensedProject[];
+  texts: string[];
+}
+
+export interface LicensedProject {
+  name: string;
+  author: string;
+  url: string;
+  /** Used by the app itself, not only by another library */
+  main: boolean;
+  licenses: ProjectLicense[];
+}
+
+export interface ProjectLicense {
+  name: string;
+  /** "name version" of each library this text is for */
+  libraries: string[];
+  /** Index in LicenseList.texts */
+  text: number;
+}

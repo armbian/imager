@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getVersion } from '@tauri-apps/api/app';
 import {
@@ -23,7 +23,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { getTauriVersion, getSystemInfo, openExternal } from '../../hooks/useTauri';
+import { getSystemInfo, openExternal } from '../../hooks/useTauri';
 import { getDeveloperMode, setDeveloperMode } from '../../hooks/useSettings';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useLogShare } from '../../hooks/useLogShare';
@@ -31,6 +31,7 @@ import { useSettingToggle } from '../../hooks/useSettingToggle';
 import { useUpdate } from '../../contexts/UpdateContext';
 import { ChangelogModal, ErrorDisplay, UpdateProgressBar } from '../shared';
 import { SettingsGroup, SettingsRow, ToggleRow } from './controls';
+import { LicensesModal } from './LicensesModal';
 import { LogsModal } from './LogsModal';
 import { LogShareModal } from '../shared/LogShareModal';
 import { LINKS, PLATFORM_LABEL, SETTINGS, UI } from '../../config/constants';
@@ -172,6 +173,8 @@ function UpdateStrip({ version }: { version: string }) {
 export function AboutSection() {
   const { t } = useTranslation();
   const [logsOpen, setLogsOpen] = useState(false);
+  const [licensesOpen, setLicensesOpen] = useState(false);
+  const licensesRef = useRef<HTMLButtonElement>(null);
   const { share, uploading, uploaded, error: uploadError, triggerRef, modalProps } = useLogShare();
   const developerMode = useSettingToggle(getDeveloperMode, setDeveloperMode, { fallback: SETTINGS.DEFAULTS.DEVELOPER_MODE });
   const titleId = useId();
@@ -184,10 +187,9 @@ export function AboutSection() {
       : t('settings.about.upload');
 
   const { data: appInfo, error, reload } = useAsyncData(async () => {
-    const [appVersion, tauriVersion, systemInfo] = await Promise.all([getVersion(), getTauriVersion(), getSystemInfo()]);
+    const [appVersion, systemInfo] = await Promise.all([getVersion(), getSystemInfo()]);
     return {
       appVersion,
-      tauriVersion,
       platform: PLATFORM_LABEL[systemInfo.platform] || systemInfo.platform,
       arch: systemInfo.arch,
     };
@@ -294,8 +296,15 @@ export function AboutSection() {
         </SettingsGroup>
       )}
 
-      {appInfo && <p className="about-page__credits">{t('settings.about.credits', { tauri: appInfo.tauriVersion })}</p>}
+      <footer className="about-page__credits">
+        <p>{t('settings.about.credits')}</p>
+        <button ref={licensesRef} type="button" className="about-page__notes-link" onClick={() => setLicensesOpen(true)}>
+          {t('settings.licenses.title')}
+          <ChevronRight size={UI.ICON_SIZE.CHEVRON} aria-hidden="true" />
+        </button>
+      </footer>
 
+      <LicensesModal isOpen={licensesOpen} onClose={() => setLicensesOpen(false)} returnFocusRef={licensesRef} />
       <LogsModal isOpen={logsOpen} onClose={() => setLogsOpen(false)} />
       <LogShareModal {...modalProps} />
     </div>

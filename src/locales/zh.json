@@ -716,7 +716,20 @@
       "sessionLogDesc": "本次会话的日志，可附在问题反馈中",
       "open": "打开",
       "upload": "上传",
-      "credits": "Armbian Imager 是以 GPL-2.0-or-later 许可的自由软件，由 Armbian 社区使用 Tauri {{tauri}} 构建。国旗来自 Twemoji，CC-BY 4.0。"
+      "credits": "Armbian Imager 是以 GPL-2.0-or-later 许可的自由软件，由 Armbian 社区开发。"
+    },
+    "licenses": {
+      "title": "库许可证",
+      "search": "搜索库",
+      "main": "主要",
+      "others": "其他",
+      "source": "源代码",
+      "license": "{{name}} 许可证",
+      "appliesTo": "适用于 {{libraries}}",
+      "notFound": "未找到任何库",
+      "loadError": "无法打开许可证列表。",
+      "projects_one": "{{count}} 个项目",
+      "projects_other": "{{count}} 个项目"
     },
     "profiles": {
       "lead": "首次启动的设置，仅在你选择配置文件时应用",

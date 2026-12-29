@@ -716,7 +716,20 @@
       "sessionLogDesc": "Log of this session, to attach to bug reports",
       "open": "Open",
       "upload": "Upload",
-      "credits": "Armbian Imager is free software, licensed under GPL-2.0-or-later. Built by the Armbian community with Tauri {{tauri}}. Flags by Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager is free software under the GPL-2.0-or-later license, made by the Armbian community."
+    },
+    "licenses": {
+      "title": "Library licenses",
+      "search": "Search libraries",
+      "main": "Main",
+      "others": "Others",
+      "source": "Source code",
+      "license": "{{name}} license",
+      "appliesTo": "Applies to {{libraries}}",
+      "notFound": "No library found",
+      "loadError": "The list of licenses could not be opened.",
+      "projects_one": "{{count}} project",
+      "projects_other": "{{count}} projects"
     },
     "profiles": {
       "lead": "Settings for the first boot, applied only when you pick a profile",

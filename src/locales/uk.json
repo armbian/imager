@@ -716,7 +716,20 @@
       "sessionLogDesc": "Лог цього сеансу, щоб додати до звіту про помилку",
       "open": "Відкрити",
       "upload": "Завантажити",
-      "credits": "Armbian Imager поширюється як вільне ПЗ за ліцензією GPL-2.0-or-later. Створений спільнотою Armbian на Tauri {{tauri}}. Прапори: Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager поширюється як вільне ПЗ за ліцензією GPL-2.0-or-later і створений спільнотою Armbian."
+    },
+    "licenses": {
+      "title": "Ліцензії бібліотек",
+      "search": "Пошук бібліотек",
+      "main": "Основні",
+      "others": "Інші",
+      "source": "Вихідний код",
+      "license": "Ліцензія {{name}}",
+      "appliesTo": "Стосується: {{libraries}}",
+      "notFound": "Бібліотек не знайдено",
+      "loadError": "Не вдалося відкрити список ліцензій.",
+      "projects_one": "{{count}} проєкт",
+      "projects_other": "Проєктів: {{count}}"
     },
     "profiles": {
       "lead": "Налаштування першого завантаження, застосовуються лише за вибору профілю",

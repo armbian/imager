@@ -220,7 +220,6 @@ fn main() {
             paste::upload::upload_logs,
             commands::settings::get_logs,
             commands::settings::get_system_info,
-            commands::settings::get_tauri_version,
             commands::settings::get_cache_size,
             commands::settings::get_cache_breakdown,
             commands::settings::clear_cache,

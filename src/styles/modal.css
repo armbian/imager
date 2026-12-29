@@ -413,10 +413,13 @@
 }
 
 /* CONFIRM MODAL */
-.confirm-overlay {
+.modal-overlay.is-blurred {
   background: var(--bg-overlay);
   -webkit-backdrop-filter: blur(var(--blur-md));
   backdrop-filter: blur(var(--blur-md));
+}
+
+.confirm-overlay {
   animation: modalOverlayFadeIn var(--dur-base) ease-out both;
 }
 
