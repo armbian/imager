@@ -658,7 +658,15 @@
         "selectionPages": "Stranice odabira"
       }
     },
-    "backToFlashing": "Natrag na zapisivanje",
+    "backTo": {
+      "manufacturer": "Natrag na proizvođače",
+      "board": "Natrag na ploče",
+      "image": "Natrag na operativne sustave",
+      "device": "Natrag na pohranu",
+      "edlDevice": "Natrag na uređaje",
+      "confirm": "Natrag na potvrdu",
+      "home": "Natrag"
+    },
     "nav": {
       "general": "Općenito",
       "writing": "Zapisivanje",

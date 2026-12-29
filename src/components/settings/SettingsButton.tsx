@@ -6,23 +6,24 @@ import { useTranslation } from 'react-i18next';
 import { Settings } from 'lucide-react';
 
 interface SettingsButtonProps {
-  active: boolean;
-  onClick: () => void;
+  /** The settings page is open and the way back lies over the gear. */
+  covered: boolean;
+  onClick?: () => void;
   ref?: Ref<HTMLButtonElement>;
 }
 
-/** Header gear: opens the settings page, closes it again while it shows. */
-export function SettingsButton({ active, onClick, ref }: SettingsButtonProps) {
+export function SettingsButton({ covered, onClick, ref }: SettingsButtonProps) {
   const { t } = useTranslation();
 
   return (
     <button
       ref={ref}
       type="button"
-      className={`header-gear${active ? ' is-active' : ''}`}
+      className="header-gear"
       onClick={onClick}
       aria-label={t('settings.title')}
-      aria-pressed={active}
+      aria-hidden={covered || undefined}
+      inert={covered || undefined}
     >
       <Settings size={20} strokeWidth={2} aria-hidden="true" />
     </button>

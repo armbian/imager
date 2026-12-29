@@ -658,7 +658,15 @@
         "selectionPages": "Selectiepagina's"
       }
     },
-    "backToFlashing": "Terug naar flashen",
+    "backTo": {
+      "manufacturer": "Terug naar fabrikanten",
+      "board": "Terug naar boards",
+      "image": "Terug naar besturingssystemen",
+      "device": "Terug naar opslag",
+      "edlDevice": "Terug naar apparaten",
+      "confirm": "Terug naar bevestiging",
+      "home": "Terug"
+    },
     "nav": {
       "general": "Algemeen",
       "writing": "Schrijven",

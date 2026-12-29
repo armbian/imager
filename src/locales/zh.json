@@ -658,7 +658,15 @@
         "selectionPages": "所选内容分页"
       }
     },
-    "backToFlashing": "返回烧录",
+    "backTo": {
+      "manufacturer": "返回选择制造商",
+      "board": "返回选择开发板",
+      "image": "返回选择系统",
+      "device": "返回选择存储设备",
+      "edlDevice": "返回选择设备",
+      "confirm": "返回确认页面",
+      "home": "返回"
+    },
     "nav": {
       "general": "常规",
       "writing": "写入",

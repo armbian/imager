@@ -658,7 +658,15 @@
         "selectionPages": "Urvalssidor"
       }
     },
-    "backToFlashing": "Tillbaka till flashning",
+    "backTo": {
+      "manufacturer": "Tillbaka till tillverkarna",
+      "board": "Tillbaka till korten",
+      "image": "Tillbaka till operativsystemen",
+      "device": "Tillbaka till lagringen",
+      "edlDevice": "Tillbaka till enheterna",
+      "confirm": "Tillbaka till bekräftelsen",
+      "home": "Tillbaka"
+    },
     "nav": {
       "general": "Allmänt",
       "writing": "Skrivning",

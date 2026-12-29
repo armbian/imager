@@ -658,7 +658,15 @@
         "selectionPages": "Selection pages"
       }
     },
-    "backToFlashing": "Back to flashing",
+    "backTo": {
+      "manufacturer": "Back to manufacturers",
+      "board": "Back to boards",
+      "image": "Back to operating systems",
+      "device": "Back to storage",
+      "edlDevice": "Back to devices",
+      "confirm": "Back to confirmation",
+      "home": "Back"
+    },
     "nav": {
       "general": "General",
       "writing": "Writing",

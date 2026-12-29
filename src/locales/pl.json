@@ -658,7 +658,15 @@
         "selectionPages": "Strony wyboru"
       }
     },
-    "backToFlashing": "Wróć do zapisu",
+    "backTo": {
+      "manufacturer": "Wróć do producentów",
+      "board": "Wróć do płytek",
+      "image": "Wróć do systemów operacyjnych",
+      "device": "Wróć do wyboru pamięci",
+      "edlDevice": "Wróć do urządzeń",
+      "confirm": "Wróć do potwierdzenia",
+      "home": "Wstecz"
+    },
     "nav": {
       "general": "Ogólne",
       "writing": "Zapis",

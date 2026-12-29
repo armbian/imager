@@ -9,6 +9,8 @@ import armbianLogoBlack from '../../assets/armbian-logo-black.png';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer } from '../../types';
 import { isEdlImage } from '../../types';
 import { isDetectedBoard } from '../../utils';
+import { returnPlace, type ReturnPlace } from '../../utils/headerBar';
+import { useHeaderPill } from '../../hooks/useHeaderPill';
 import { SettingsButton } from '../settings';
 
 interface HeaderProps {
@@ -28,11 +30,52 @@ interface HeaderProps {
   hideLogo?: boolean;
   /** True briefly after leaving the welcome screen to drive the one-shot entrance animation. */
   entering?: boolean;
-  /** The settings page shows: the step capsule gives way to the "Back to flashing" pill. */
+  /** The settings page shows: the pill of the steps takes in the gear and becomes the way back. */
   settingsOpen?: boolean;
   onOpenSettings?: () => void;
   onCloseSettings?: () => void;
   settingsButtonRef?: Ref<HTMLButtonElement>;
+}
+
+interface HeaderStepProps {
+  index: number;
+  label: string;
+  completed: boolean;
+  /** Absent while the step leads nowhere. */
+  onSelect?: () => void;
+}
+
+function HeaderStep({ index, label, completed, onSelect }: HeaderStepProps) {
+  const { t } = useTranslation();
+
+  return (
+    <div
+      className={`header-step ${completed ? 'completed' : ''} ${onSelect ? 'clickable' : ''}`}
+      onClick={onSelect}
+      title={onSelect ? t('header.stepTooltip', { step: label }) : undefined}
+    >
+      <span className="header-step-indicator">{completed ? <Check size={14} /> : index + 1}</span>
+      <span className="header-step-label">{label}</span>
+    </div>
+  );
+}
+
+interface BackButtonProps {
+  place: ReturnPlace;
+  shown: boolean;
+  onClick?: () => void;
+  ref?: Ref<HTMLButtonElement>;
+}
+
+function BackButton({ place, shown, onClick, ref }: BackButtonProps) {
+  const { t } = useTranslation();
+
+  return (
+    <button ref={ref} type="button" className="header-back" onClick={onClick} aria-hidden={!shown || undefined} inert={!shown || undefined}>
+      <ArrowLeft size={16} aria-hidden="true" />
+      {t(`settings.backTo.${place}`)}
+    </button>
+  );
 }
 
 export function Header({
@@ -54,6 +97,7 @@ export function Header({
   settingsButtonRef,
 }: HeaderProps) {
   const { t } = useTranslation();
+  const { barRef, pillRef, stepsRef, backRef } = useHeaderPill();
   const isCustomImage = selectedImage?.is_custom;
 
   // Detected-board images show all 4 steps; generic .img files show 2.
@@ -85,12 +129,6 @@ export function Header({
   const canNavigateSteps = !isFlashing && !settingsOpen && !!onNavigateToStep && isOnline;
   const showSteps = !hideSteps && (isOnline || !!selectedManufacturer);
 
-  function handleStepClick(step: SelectionStep, completed: boolean) {
-    if (canNavigateSteps && completed) {
-      onNavigateToStep!(step);
-    }
-  }
-
   return (
     <header className={`header ${entering ? 'is-entering' : ''}`} data-tauri-drag-region>
       {/* Wordmark hidden on the welcome landing, where the hero already brands the app. */}
@@ -107,45 +145,33 @@ export function Header({
           <img src={armbianLogoWhite} alt="" aria-hidden="true" className="logo-main logo-main--dark" />
         </div>
       )}
-      <div className="header-right">
-        <div className={`header-controls${settingsOpen ? ' is-settings' : ''}`}>
-          {/* Steps hidden on the welcome landing and the offline entry (banner already says it) */}
-          {showSteps && (
+      <div ref={barRef} className={`header-right${settingsOpen ? ' is-settings' : ''}`}>
+        {(showSteps || !hideSettings) && (
+          <span ref={pillRef} className="header-pill" aria-hidden="true">
+            <span className="header-pill__body" />
+          </span>
+        )}
+        {/* Steps hidden on the welcome landing and the offline entry (banner already says it) */}
+        {showSteps && (
+          <div ref={stepsRef} className="header-controls">
             <div className="header-steps" aria-hidden={settingsOpen || undefined} inert={settingsOpen || undefined}>
               {steps.map((step, index) => (
-                <div
+                <HeaderStep
                   key={step.key}
-                  className={`header-step ${step.completed ? 'completed' : ''} ${canNavigateSteps && step.completed ? 'clickable' : ''}`}
-                  onClick={() => handleStepClick(step.key, step.completed)}
-                  title={canNavigateSteps && step.completed ? t('header.stepTooltip', { step: step.label }) : undefined}
-                >
-                  <span className="header-step-indicator">
-                    {step.completed ? <Check size={14} /> : (index + 1)}
-                  </span>
-                  <span className="header-step-label">{step.label}</span>
-                </div>
+                  index={index}
+                  label={step.label}
+                  completed={step.completed}
+                  onSelect={canNavigateSteps && step.completed ? () => onNavigateToStep(step.key) : undefined}
+                />
               ))}
             </div>
-          )}
-          {!hideSettings && (
-            <button
-              type="button"
-              className="header-back"
-              onClick={onCloseSettings}
-              aria-hidden={!settingsOpen || undefined}
-              inert={!settingsOpen || undefined}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              {t('settings.backToFlashing')}
-            </button>
-          )}
-        </div>
+          </div>
+        )}
         {!hideSettings && (
-          <SettingsButton
-            ref={settingsButtonRef}
-            active={settingsOpen}
-            onClick={() => (settingsOpen ? onCloseSettings?.() : onOpenSettings?.())}
-          />
+          <>
+            <SettingsButton ref={settingsButtonRef} covered={settingsOpen} onClick={onOpenSettings} />
+            <BackButton ref={backRef} place={returnPlace(showSteps ? steps : [], isEdl)} shown={settingsOpen} onClick={onCloseSettings} />
+          </>
         )}
       </div>
     </header>

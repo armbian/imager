@@ -218,9 +218,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduced-motion='false']) .settings-page,
   :root:not([data-reduced-motion='false']) .home-layer,
-  :root:not([data-reduced-motion='false']) .header-steps,
-  :root:not([data-reduced-motion='false']) .header-back,
-  :root:not([data-reduced-motion='false']) .header-gear::after {
+  :root:not([data-reduced-motion='false']) .header-right * {
     animation-delay: 0s !important;
     transition-delay: 0s !important;
   }
@@ -228,9 +226,7 @@
 
 :root[data-reduced-motion='true'] .settings-page,
 :root[data-reduced-motion='true'] .home-layer,
-:root[data-reduced-motion='true'] .header-steps,
-:root[data-reduced-motion='true'] .header-back,
-:root[data-reduced-motion='true'] .header-gear::after {
+:root[data-reduced-motion='true'] .header-right * {
   animation-delay: 0s !important;
   transition-delay: 0s !important;
 }

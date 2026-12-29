@@ -658,7 +658,15 @@
         "selectionPages": "Strani izbora"
       }
     },
-    "backToFlashing": "Nazaj na zapisovanje",
+    "backTo": {
+      "manufacturer": "Nazaj na proizvajalce",
+      "board": "Nazaj na plošče",
+      "image": "Nazaj na operacijske sisteme",
+      "device": "Nazaj na shrambo",
+      "edlDevice": "Nazaj na naprave",
+      "confirm": "Nazaj na potrditev",
+      "home": "Nazaj"
+    },
     "nav": {
       "general": "Splošno",
       "writing": "Zapisovanje",
