@@ -6,7 +6,7 @@ How to run, understand, and build Armbian Imager. To send a change, read [CONTRI
 
 ## Set up
 
-You need **Node.js 22.12** or newer (we use 26), **Rust 1.92** or newer, and the libraries of your system. The setup script installs what is missing, but it doesn't upgrade the Node.js or Rust you already have.
+You need **Node.js 22.18** or newer (we use 26), **Rust 1.92** or newer, and the libraries of your system. The setup script installs what is missing, but it doesn't upgrade the Node.js or Rust you already have.
 
 ```bash
 git clone https://github.com/armbian/imager.git

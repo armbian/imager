@@ -25,32 +25,40 @@ async function getStore(): Promise<Store> {
       })
       .catch(error => {
         storePromise = null;
-        throw new Error(`Failed to initialize settings store: ${error}`);
+        throw new Error(`Failed to initialize settings store: ${error}`, { cause: error });
       });
   }
 
   return storePromise;
 }
 
-/** Get the theme preference ('auto', 'light', or 'dark') */
-export async function getTheme(): Promise<string> {
+async function read<T>(key: string, what: string): Promise<T | undefined> {
   try {
     const store = await getStore();
-    return (await store.get<string>(SETTINGS.KEYS.THEME)) || SETTINGS.DEFAULTS.THEME;
+    return await store.get<T>(key);
   } catch (error) {
-    throw new Error(`Failed to get theme: ${error}`);
+    throw new Error(`Failed to get ${what}: ${error}`, { cause: error });
   }
+}
+
+async function write(key: string, value: unknown, what: string): Promise<void> {
+  try {
+    const store = await getStore();
+    await store.set(key, value);
+    await store.save();
+  } catch (error) {
+    throw new Error(`Failed to set ${what}: ${error}`, { cause: error });
+  }
+}
+
+/** Get the theme preference ('auto', 'light', or 'dark') */
+export async function getTheme(): Promise<string> {
+  return (await read<string>(SETTINGS.KEYS.THEME, 'theme')) || SETTINGS.DEFAULTS.THEME;
 }
 
 /** Set the theme preference ('auto', 'light', or 'dark') */
 export async function setTheme(theme: string): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.THEME, theme);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set theme: ${error}`);
-  }
+  await write(SETTINGS.KEYS.THEME, theme, 'theme');
 }
 
 /** Open the settings store, rejecting when it is unavailable. */
@@ -78,236 +86,112 @@ export async function clearLanguage(): Promise<void> {
 
 /** Get the motion preference ('auto', 'reduce' or 'full') */
 export async function getReducedMotion(): Promise<string> {
-  try {
-    const store = await getStore();
-    return (await store.get<string>(SETTINGS.KEYS.REDUCED_MOTION)) || SETTINGS.DEFAULTS.REDUCED_MOTION;
-  } catch (error) {
-    throw new Error(`Failed to get motion preference: ${error}`);
-  }
+  return (await read<string>(SETTINGS.KEYS.REDUCED_MOTION, 'motion preference')) || SETTINGS.DEFAULTS.REDUCED_MOTION;
 }
 
 /** Set the motion preference ('auto', 'reduce' or 'full') */
 export async function setReducedMotion(mode: string): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.REDUCED_MOTION, mode);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set motion preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.REDUCED_MOTION, mode, 'motion preference');
 }
 
 /** Get the MOTD visibility preference */
 export async function getShowMotd(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.SHOW_MOTD);
-    return value ?? SETTINGS.DEFAULTS.SHOW_MOTD;
-  } catch (error) {
-    throw new Error(`Failed to get MOTD preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.SHOW_MOTD, 'MOTD preference')) ?? SETTINGS.DEFAULTS.SHOW_MOTD;
 }
 
 /** Set the MOTD visibility preference */
 export async function setShowMotd(show: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.SHOW_MOTD, show);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set MOTD preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.SHOW_MOTD, show, 'MOTD preference');
 }
 
 /** Get the welcome screen visibility preference */
 export async function getShowWelcome(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.SHOW_WELCOME);
-    return value ?? SETTINGS.DEFAULTS.SHOW_WELCOME;
-  } catch (error) {
-    throw new Error(`Failed to get welcome screen preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.SHOW_WELCOME, 'welcome screen preference')) ?? SETTINGS.DEFAULTS.SHOW_WELCOME;
 }
 
 /** Set the welcome screen visibility preference */
 export async function setShowWelcome(show: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.SHOW_WELCOME, show);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set welcome screen preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.SHOW_WELCOME, show, 'welcome screen preference');
 }
 
 /** Get the updater modal visibility preference */
 export async function getShowUpdaterModal(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.SHOW_UPDATER_MODAL);
-    return value ?? SETTINGS.DEFAULTS.SHOW_UPDATER_MODAL;
-  } catch (error) {
-    throw new Error(`Failed to get updater modal preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.SHOW_UPDATER_MODAL, 'updater modal preference')) ?? SETTINGS.DEFAULTS.SHOW_UPDATER_MODAL;
 }
 
 /** Set the updater modal visibility preference */
 export async function setShowUpdaterModal(show: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.SHOW_UPDATER_MODAL, show);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set updater modal preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.SHOW_UPDATER_MODAL, show, 'updater modal preference');
 }
 
 /** Get the developer mode preference */
 export async function getDeveloperMode(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.DEVELOPER_MODE);
-    return value ?? SETTINGS.DEFAULTS.DEVELOPER_MODE;
-  } catch (error) {
-    throw new Error(`Failed to get developer mode preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.DEVELOPER_MODE, 'developer mode preference')) ?? SETTINGS.DEFAULTS.DEVELOPER_MODE;
 }
 
 /** Set developer mode, which controls debug logging verbosity */
 export async function setDeveloperMode(enabled: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.DEVELOPER_MODE, enabled);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set developer mode preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.DEVELOPER_MODE, enabled, 'developer mode preference');
 }
 
 /** Get the skip-verification preference */
 export async function getSkipVerify(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.SKIP_VERIFY);
-    return value ?? SETTINGS.DEFAULTS.SKIP_VERIFY;
-  } catch (error) {
-    throw new Error(`Failed to get skip verify preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.SKIP_VERIFY, 'skip verify preference')) ?? SETTINGS.DEFAULTS.SKIP_VERIFY;
 }
 
 /** Set the skip-verification preference (skips the post-flash check for speed) */
 export async function setSkipVerify(skip: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.SKIP_VERIFY, skip);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set skip verify preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.SKIP_VERIFY, skip, 'skip verify preference');
 }
 
 /** Get the force-offline preference: behave as if there's no connectivity */
 export async function getForceOffline(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.FORCE_OFFLINE);
-    return value ?? SETTINGS.DEFAULTS.FORCE_OFFLINE;
-  } catch (error) {
-    throw new Error(`Failed to get force offline preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.FORCE_OFFLINE, 'force offline preference')) ?? SETTINGS.DEFAULTS.FORCE_OFFLINE;
 }
 
 /** Set the force-offline preference: behave as if there's no connectivity */
 export async function setForceOffline(value: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.FORCE_OFFLINE, value);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set force offline preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.FORCE_OFFLINE, value, 'force offline preference');
 }
 
 /** Get the allow-system-devices preference: show and allow flashing internal/system disks */
 export async function getAllowSystemDevices(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.ALLOW_SYSTEM_DEVICES);
-    return value ?? SETTINGS.DEFAULTS.ALLOW_SYSTEM_DEVICES;
-  } catch (error) {
-    throw new Error(`Failed to get allow system devices preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.ALLOW_SYSTEM_DEVICES, 'allow system devices preference')) ?? SETTINGS.DEFAULTS.ALLOW_SYSTEM_DEVICES;
 }
 
 /** Set the allow-system-devices preference: show and allow flashing internal/system disks */
 export async function setAllowSystemDevices(value: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.ALLOW_SYSTEM_DEVICES, value);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set allow system devices preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.ALLOW_SYSTEM_DEVICES, value, 'allow system devices preference');
 }
 
 // Cache settings: backend owns the canonical defaults; values here are fallbacks when it's unreachable.
 
 /** Get the cache enabled preference */
 export async function getCacheEnabled(): Promise<boolean> {
-  try {
-    const store = await getStore();
-    const value = await store.get<boolean>(SETTINGS.KEYS.CACHE_ENABLED);
-    return value ?? SETTINGS.DEFAULTS.CACHE_ENABLED;
-  } catch (error) {
-    throw new Error(`Failed to get cache enabled preference: ${error}`);
-  }
+  return (await read<boolean>(SETTINGS.KEYS.CACHE_ENABLED, 'cache enabled preference')) ?? SETTINGS.DEFAULTS.CACHE_ENABLED;
 }
 
 /** Set cache enabled; when on, downloaded images are kept for faster retry instead of deleted after flash */
 export async function setCacheEnabled(enabled: boolean): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.CACHE_ENABLED, enabled);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set cache enabled preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.CACHE_ENABLED, enabled, 'cache enabled preference');
 }
 
 /** Get the maximum cache size in bytes, falling back to the backend default when unset */
 export async function getCacheMaxSize(): Promise<number> {
-  try {
-    const store = await getStore();
-    const value = await store.get<number>(SETTINGS.KEYS.CACHE_MAX_SIZE);
-    return value ?? CACHE.DEFAULT_SIZE;
-  } catch (error) {
-    throw new Error(`Failed to get cache max size: ${error}`);
-  }
+  return (await read<number>(SETTINGS.KEYS.CACHE_MAX_SIZE, 'cache max size')) ?? CACHE.DEFAULT_SIZE;
 }
 
 /** Set the max cache size in bytes; older images are evicted past this limit */
 export async function setCacheMaxSize(size: number): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.CACHE_MAX_SIZE, size);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set cache max size: ${error}`);
-  }
+  await write(SETTINGS.KEYS.CACHE_MAX_SIZE, size, 'cache max size');
 }
 
 /** Get the Armbian board detection mode: "disabled", "modal" (confirm before auto-select), or "auto" (no confirmation) */
 export async function getArmbianBoardDetection(): Promise<string> {
-  try {
-    const store = await getStore();
-    return (
-      (await store.get<string>(SETTINGS.KEYS.ARMBIAN_BOARD_DETECTION)) ||
-      SETTINGS.DEFAULTS.ARMBIAN_BOARD_DETECTION
-    );
-  } catch (error) {
-    throw new Error(`Failed to get Armbian board detection preference: ${error}`);
-  }
+  return (
+    (await read<string>(SETTINGS.KEYS.ARMBIAN_BOARD_DETECTION, 'Armbian board detection preference')) ||
+    SETTINGS.DEFAULTS.ARMBIAN_BOARD_DETECTION
+  );
 }
 
 /** Set the Armbian board detection mode ('disabled', 'modal', or 'auto') */
@@ -320,13 +204,7 @@ export async function setArmbianBoardDetection(mode: string): Promise<void> {
     );
   }
 
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.ARMBIAN_BOARD_DETECTION, mode);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to set Armbian board detection preference: ${error}`);
-  }
+  await write(SETTINGS.KEYS.ARMBIAN_BOARD_DETECTION, mode, 'Armbian board detection preference');
 }
 
 // Autoconfig profiles: named first-boot presets stored client-side and applied only on explicit selection.
@@ -339,24 +217,12 @@ function emitProfilesChanged(): void {
 
 /** Get all stored autoconfig profiles, or an empty list when none exist */
 export async function getAutoconfigProfiles(): Promise<AutoconfigProfile[]> {
-  try {
-    const store = await getStore();
-    const value = await store.get<AutoconfigProfile[]>(SETTINGS.KEYS.AUTOCONFIG_PROFILES);
-    return value ?? [...SETTINGS.DEFAULTS.AUTOCONFIG_PROFILES];
-  } catch (error) {
-    throw new Error(`Failed to get autoconfig profiles: ${error}`);
-  }
+  return (await read<AutoconfigProfile[]>(SETTINGS.KEYS.AUTOCONFIG_PROFILES, 'autoconfig profiles')) ?? [...SETTINGS.DEFAULTS.AUTOCONFIG_PROFILES];
 }
 
 /** Persist the full profile list (callers broadcast the specific change) */
 export async function saveAutoconfigProfiles(list: AutoconfigProfile[]): Promise<void> {
-  try {
-    const store = await getStore();
-    await store.set(SETTINGS.KEYS.AUTOCONFIG_PROFILES, list);
-    await store.save();
-  } catch (error) {
-    throw new Error(`Failed to save autoconfig profiles: ${error}`);
-  }
+  await write(SETTINGS.KEYS.AUTOCONFIG_PROFILES, list, 'autoconfig profiles');
 }
 
 /** Insert or update a profile by id, returning the updated list */
