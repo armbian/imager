@@ -10,7 +10,7 @@ import { boardDisplayName, isDetectedBoard, formatImageIdentity, formatKernelLab
 import type { AutoconfigConfig, BoardInfo, ImageInfo, BlockDevice, Manufacturer, SelectionStep } from '../../types';
 import { deriveFlashMethod, isEdlImage } from '../../types';
 import { isGenericFile, isStepDone, selectionSteps, type StepStatus } from '../../utils/selectionSteps';
-import { MarqueeText, MotdTip, BoardImage, UpdateEntry } from '../shared';
+import { MarqueeText, MotdTip, UpdateEntry } from '../shared';
 import { ManufacturerPanel } from './ManufacturerPanel';
 import { BoardPanel } from './BoardPanel';
 import { OsPanel } from './OsPanel';
@@ -48,7 +48,7 @@ interface HomePageProps {
   entering?: boolean;
 }
 
-/** Descriptor for a single step, shared by the sidebar nav and the focus panel. */
+/** What the sidebar shows of a step, and the panel that opens beside it. */
 interface Step extends StepStatus {
   index: number;
   icon: ComponentType<{ size?: number }>;
@@ -56,11 +56,8 @@ interface Step extends StepStatus {
   cta: string;
   /** Selected value (already-localized node), absent when nothing chosen yet. */
   value?: ReactNode;
-  /** The final write action, rendered with accent styling. */
-  primary?: boolean;
   onClick?: () => void;
-  /** Inline selector shown full-panel when this step is active (e.g. manufacturer grid). */
-  panel?: ReactNode;
+  panel: ReactNode;
 }
 
 /** Sidebar navigation item. */
@@ -106,10 +103,8 @@ function deviceStepMeta(
     : { icon: HardDrive, label: t('home.storage'), cta: t('home.chooseStorage') };
 }
 
-/** Step sidebar + focus panel that highlights the active step and previews the board. */
 function SplitLayout({
   steps,
-  boardImage,
   footer,
   fullBleed = false,
   entering = false,
@@ -117,7 +112,6 @@ function SplitLayout({
   onOpenUpdate,
 }: {
   steps: Step[];
-  boardImage: string | null;
   footer?: ReactNode;
   /** Collapse the sidebar and expand the panel full-width (e.g. confirm view). */
   fullBleed?: boolean;
@@ -127,10 +121,8 @@ function SplitLayout({
   showMotd?: boolean;
   onOpenUpdate: () => void;
 }) {
-  // The active step drives the focus panel; fall back to the last step when done.
+  // With every step done the last one stays open: it holds the confirmation.
   const active = steps.find((s) => s.state === 'active') ?? steps[steps.length - 1];
-  const ActiveIcon = active.icon;
-  const completed = steps.filter((s) => isStepDone(s.state));
 
   return (
     <div className="home-page home-split">
@@ -149,53 +141,13 @@ function SplitLayout({
           </div>
         </aside>
 
-        <section className={`split-main${active.panel ? ' is-panel' : ''}`}>
-          {active.panel ? (
-            active.panel
-          ) : (
-          <div className="focus">
-            <div className="focus-visual">
-              {boardImage ? (
-                // BoardImage owns the logo watermark fallback when a photo fails.
-                <BoardImage src={boardImage} alt="" />
-              ) : (
-                <span className="focus-visual__icon"><ActiveIcon size={44} /></span>
-              )}
-            </div>
-
-            <span className="focus-kicker">{active.label}</span>
-            <h2 className="focus-title">{active.value ?? active.cta}</h2>
-
-            <button
-              type="button"
-              className={`focus-cta${active.primary ? ' is-primary' : ''}`}
-              onClick={active.onClick}
-              disabled={active.state === 'locked' || active.state === 'readonly'}
-            >
-              {active.cta}
-              <ArrowRight size={17} />
-            </button>
-
-            {completed.length > 0 && (
-              <ul className="focus-summary">
-                {completed.map((s) => (
-                  <li key={s.key}>
-                    <Check size={13} strokeWidth={3} />
-                    <span className="focus-summary__label">{s.label}</span>
-                    <span className="focus-summary__value">{s.value}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          )}
-        </section>
+        <section className="split-main">{active.panel}</section>
       </div>
     </div>
   );
 }
 
-/** Main selection page: step sidebar + focus panel, with offline/custom/detected variants. */
+/** Main selection page, with its offline variant. */
 export function HomePage({
   selectedManufacturer,
   selectedBoard,
@@ -335,7 +287,6 @@ export function HomePage({
     device: {
       ...deviceStepMeta(selectedImage, t),
       value: selectedDevice && <MarqueeText text={selectedDevice.model || selectedDevice.name} className="val-text" />,
-      primary: !!selectedImage && !selectedDevice,
       onClick: onChooseDevice,
       panel: selectedImage && renderDevicePanel(),
     },
@@ -350,7 +301,6 @@ export function HomePage({
   return (
     <SplitLayout
       steps={steps}
-      boardImage={boardImage}
       fullBleed={!!selectedDevice}
       entering={entering}
       showMotd={isOnline}
