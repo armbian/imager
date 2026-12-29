@@ -7,19 +7,19 @@ on:
   workflow_dispatch:
     inputs:
       build_linux:
-        description: 'Build Linux (x64 + ARM64)'
+        description: 'Build Linux (x64 + ARM64). Leave out only what the release already has'
         type: boolean
         default: true
       build_macos:
-        description: 'Build macOS (x64 + ARM64)'
+        description: 'Build macOS (x64 + ARM64). Leave out only what the release already has'
         type: boolean
         default: true
       build_windows_x64:
-        description: 'Build Windows x64'
+        description: 'Build Windows x64. Leave out only what the release already has'
         type: boolean
         default: true
       build_windows_arm64:
-        description: 'Build Windows ARM64'
+        description: 'Build Windows ARM64. Leave out only what the release already has'
         type: boolean
         default: true
 
@@ -726,6 +726,7 @@ jobs:
           allowUpdates: true
           omitBodyDuringUpdate: true
           omitNameDuringUpdate: true
+          omitDraftDuringUpdate: true
           replacesArtifacts: false
           artifacts: |
             signed-x64/**/*.sig
@@ -752,93 +753,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Download release assets and generate latest.json
+      - name: Generate latest.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.create-release.outputs.release_tag }}
-        run: |
-          set -euo pipefail
-
-          VERSION="${TAG#v}"
-          REPO="${{ github.repository }}"
-          BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
-          PUB_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-
-          # Function to get signature content from release
-          get_sig() {
-            local asset_name="$1"
-            gh release download "$TAG" --pattern "${asset_name}.sig" --output - 2>/dev/null || echo ""
-          }
-
-          # Wait for assets to be available
-          sleep 10
-
-          # Get list of assets
-          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name')
-
-          # Initialize platforms object
-          declare -A PLATFORMS
-
-          # macOS x64
-          MAC_X64_SIG=$(get_sig "Armbian.Imager.app-x64.tar.gz" || echo "")
-          if [[ -n "$MAC_X64_SIG" ]]; then
-            PLATFORMS["darwin-x86_64"]="{\"signature\": \"${MAC_X64_SIG}\", \"url\": \"${BASE_URL}/Armbian.Imager.app-x64.tar.gz\"}"
-          fi
-
-          # macOS ARM64
-          MAC_ARM_SIG=$(get_sig "Armbian.Imager.app-aarch64.tar.gz" || echo "")
-          if [[ -n "$MAC_ARM_SIG" ]]; then
-            PLATFORMS["darwin-aarch64"]="{\"signature\": \"${MAC_ARM_SIG}\", \"url\": \"${BASE_URL}/Armbian.Imager.app-aarch64.tar.gz\"}"
-          fi
-
-          # Linux x64
-          LINUX_X64_SIG=$(get_sig "Armbian.Imager_${VERSION}_amd64.AppImage" || echo "")
-          if [[ -n "$LINUX_X64_SIG" ]]; then
-            PLATFORMS["linux-x86_64"]="{\"signature\": \"${LINUX_X64_SIG}\", \"url\": \"${BASE_URL}/Armbian.Imager_${VERSION}_amd64.AppImage\"}"
-          fi
-
-          # Linux ARM64
-          LINUX_ARM_SIG=$(get_sig "Armbian.Imager_${VERSION}_aarch64.AppImage" || echo "")
-          if [[ -n "$LINUX_ARM_SIG" ]]; then
-            PLATFORMS["linux-aarch64"]="{\"signature\": \"${LINUX_ARM_SIG}\", \"url\": \"${BASE_URL}/Armbian.Imager_${VERSION}_aarch64.AppImage\"}"
-          fi
-
-          # Windows x64
-          WIN_X64_SIG=$(get_sig "Armbian.Imager_${VERSION}_x64-setup.exe" || echo "")
-          if [[ -n "$WIN_X64_SIG" ]]; then
-            PLATFORMS["windows-x86_64"]="{\"signature\": \"${WIN_X64_SIG}\", \"url\": \"${BASE_URL}/Armbian.Imager_${VERSION}_x64-setup.exe\"}"
-          fi
-
-          # Windows ARM64
-          WIN_ARM_SIG=$(get_sig "Armbian.Imager_${VERSION}_arm64-setup.exe" || echo "")
-          if [[ -n "$WIN_ARM_SIG" ]]; then
-            PLATFORMS["windows-aarch64"]="{\"signature\": \"${WIN_ARM_SIG}\", \"url\": \"${BASE_URL}/Armbian.Imager_${VERSION}_arm64-setup.exe\"}"
-          fi
-
-          # Build platforms JSON
-          PLATFORMS_JSON="{"
-          first=true
-          for key in "${!PLATFORMS[@]}"; do
-            if [[ "$first" == "true" ]]; then
-              first=false
-            else
-              PLATFORMS_JSON+=","
-            fi
-            PLATFORMS_JSON+="\"${key}\": ${PLATFORMS[$key]}"
-          done
-          PLATFORMS_JSON+="}"
-
-          # Generate latest.json
-          cat > latest.json <<EOF
-          {
-            "version": "${VERSION}",
-            "pub_date": "${PUB_DATE}",
-            "platforms": ${PLATFORMS_JSON}
-          }
-          EOF
-
-          # Pretty print for debugging
-          cat latest.json | jq .
+        run: ./.github/scripts/update-manifest.sh "$TAG" "$GITHUB_REPOSITORY" > latest.json
 
       - name: Upload latest.json to release
         uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
@@ -847,6 +766,7 @@ jobs:
           allowUpdates: true
           omitBodyDuringUpdate: true
           omitNameDuringUpdate: true
+          omitDraftDuringUpdate: true
           artifacts: latest.json
 
   finalize-release:
