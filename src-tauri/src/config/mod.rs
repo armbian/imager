@@ -336,6 +336,9 @@ pub mod images {
     /// Temporary download file suffix
     pub const DOWNLOAD_SUFFIX: &str = ".downloading";
 
+    /// What `unpacker` opens. Twin of COMPRESSION_EXTS in src/utils/index.ts
+    pub const COMPRESSED_EXTENSIONS: &[&str] = &["xz", "gz", "gzip", "bz2", "zst", "zstd"];
+
     /// Extension of a finished, decompressed image in the cache
     pub const CACHED_IMAGE_EXT: &str = ".img";
 

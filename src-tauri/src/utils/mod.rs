@@ -11,6 +11,7 @@ mod http;
 mod path;
 mod progress;
 mod system;
+mod unpack;
 
 pub use clock::*;
 pub use errors::*;
@@ -19,6 +20,7 @@ pub use http::*;
 pub use path::*;
 pub use progress::*;
 pub use system::*;
+pub use unpack::unpacker;
 
 #[cfg(test)]
 #[path = "../../../tests/backend/support/archives.rs"]

@@ -110,8 +110,8 @@ export interface ArmbianFilenameInfo {
   desktop: string | null;
 }
 
-/** Compression extensions an Armbian image can carry. */
-export const COMPRESSION_EXTS = ['.xz', '.gz', '.zst', '.bz2'] as const;
+/** Twin of COMPRESSED_EXTENSIONS in src-tauri/src/config/mod.rs. */
+export const COMPRESSION_EXTS = ['.xz', '.gz', '.gzip', '.bz2', '.zst', '.zstd'] as const;
 
 /** True when a filename or URL ends with a known compression extension (i.e. a decompress step runs). */
 export function isCompressedImage(nameOrUrl: string): boolean {

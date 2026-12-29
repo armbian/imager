@@ -157,14 +157,12 @@ pub fn discard_if_empty(path: &Path) -> Result<u64, String> {
     })
 }
 
-/// Strip a compression extension (.xz, .gz, .bz2, .zst), returning the original if none matches
+/// The name without its compression extension, or as it is when it has none
 pub fn strip_compression_ext(filename: &str) -> &str {
-    for ext in &[".xz", ".gz", ".bz2", ".zst"] {
-        if let Some(stripped) = filename.strip_suffix(ext) {
-            return stripped;
-        }
+    match filename.rsplit_once('.') {
+        Some((stem, ext)) if crate::config::images::COMPRESSED_EXTENSIONS.contains(&ext) => stem,
+        _ => filename,
     }
-    filename
 }
 
 /// `<pid>.<nanos>`, so concurrent and repeated runs never pick the same temp name.
