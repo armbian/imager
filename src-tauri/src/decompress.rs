@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use bzip2::read::MultiBzDecoder;
 use flate2::read::MultiGzDecoder;
-use xz2::read::XzDecoder;
+use liblzma::read::XzDecoder;
 use zstd::stream::read::Decoder as ZstdDecoder;
 
 use crate::config;

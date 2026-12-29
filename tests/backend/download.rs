@@ -53,7 +53,7 @@ fn decompressed_name_cannot_collapse_to_a_dot_entry() {
 }
 
 fn xz(data: &[u8]) -> Vec<u8> {
-    let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 0);
+    let mut encoder = liblzma::write::XzEncoder::new(Vec::new(), 0);
     std::io::Write::write_all(&mut encoder, data).unwrap();
     encoder.finish().unwrap()
 }

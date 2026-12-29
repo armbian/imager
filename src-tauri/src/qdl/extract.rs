@@ -197,7 +197,7 @@ pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, String> {
         .to_lowercase();
 
     if filename.ends_with(".tar.xz") {
-        Ok(Box::new(xz2::read::XzDecoder::new_multi_decoder(file)))
+        Ok(Box::new(liblzma::read::XzDecoder::new_multi_decoder(file)))
     } else if filename.ends_with(".tar.gz") || filename.ends_with(".tar.gzip") {
         Ok(Box::new(flate2::read::MultiGzDecoder::new(file)))
     } else if filename.ends_with(".tar.bz2") {

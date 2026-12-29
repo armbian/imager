@@ -21,7 +21,7 @@ pub fn compressed(part: &[u8], ext: &str) -> Vec<u8> {
             enc.finish().unwrap()
         }
         "xz" => {
-            let mut enc = xz2::write::XzEncoder::new(Vec::new(), 1);
+            let mut enc = liblzma::write::XzEncoder::new(Vec::new(), 1);
             enc.write_all(part).unwrap();
             enc.finish().unwrap()
         }
