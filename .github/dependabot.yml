@@ -53,7 +53,7 @@ updates:
     versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 3
     commit-message:
-      prefix: "deps"
+      prefix: "chore"
       prefix-development: "chore"
       include: "scope"
     labels:
@@ -98,7 +98,7 @@ updates:
       - dependency-name: "qdl"
     open-pull-requests-limit: 3
     commit-message:
-      prefix: "deps"
+      prefix: "chore"
       include: "scope"
     labels:
       - "dependencies"
