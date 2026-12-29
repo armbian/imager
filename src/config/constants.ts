@@ -303,6 +303,7 @@ export const UI = {
     UPDATE_ENTRY: 15,
     ERROR_HERO: 72,
     UPLOAD_ERROR: 14,
+    MODAL: 20,
   },
   /** Minimum margin between an anchored popover and the window edge */
   POPOVER_EDGE: 12,
@@ -446,4 +447,11 @@ export const IMAGE_VARIANT = {
 export const LOCAL_SOURCE_LABEL = {
   [IMAGE_VARIANT.CACHED]: 'Cached',
   [IMAGE_VARIANT.CUSTOM]: 'Custom',
+} as const;
+
+export const LICENSES = {
+  /** Made by scripts/build/licenses before each build, served by the app itself */
+  FILE: '/licenses.json',
+  /** A shorter line was ended by its author, a longer one was only wrapped */
+  WRAPPED_LINE_MIN: 55,
 } as const;

@@ -3,7 +3,7 @@
 
 // Reusable search input for modal dialogs
 
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { UI } from '../../config';
 
 interface SearchBoxProps {
@@ -17,6 +17,8 @@ interface SearchBoxProps {
   iconSize?: number;
   /** Auto focus the input */
   autoFocus?: boolean;
+  /** Shows the clear button, with this name, and lets Escape clear */
+  clearLabel?: string;
 }
 
 /** Search input with icon for filtering lists. */
@@ -26,6 +28,7 @@ export function SearchBox({
   placeholder,
   iconSize = UI.ICON_SIZE.SEARCH,
   autoFocus = true,
+  clearLabel,
 }: SearchBoxProps) {
   return (
     <div className="modal-search">
@@ -38,7 +41,18 @@ export function SearchBox({
           onChange={(e) => onChange(e.target.value)}
           className="search-input"
           autoFocus={autoFocus}
+          aria-label={placeholder}
+          onKeyDown={(e) => {
+            if (!clearLabel || e.key !== 'Escape' || !value) return;
+            e.preventDefault();
+            onChange('');
+          }}
         />
+        {clearLabel && value && (
+          <button type="button" className="search-clear" aria-label={clearLabel} onClick={() => onChange('')}>
+            <X size={UI.ICON_SIZE.CHEVRON} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   );

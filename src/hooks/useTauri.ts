@@ -162,11 +162,6 @@ export async function getSystemInfo(): Promise<{ platform: string; arch: string 
   return invoke('get_system_info');
 }
 
-/** Get the Tauri framework version */
-export async function getTauriVersion(): Promise<string> {
-  return invoke('get_tauri_version');
-}
-
 /** Get the log file contents (last 10k lines if over 5MB); ANSI colors preserved */
 export async function getLogs(): Promise<string> {
   return invoke('get_logs');

@@ -30,12 +30,6 @@ pub fn get_system_info() -> SystemInfo {
     SystemInfo { platform, arch }
 }
 
-/// Get the Tauri framework version (compile-time constant from build.rs)
-#[tauri::command]
-pub fn get_tauri_version() -> String {
-    env!("TAURI_VERSION").to_string()
-}
-
 /// Read only the last N lines of a file, to avoid loading large logs into memory
 fn read_last_lines(path: &std::path::PathBuf, lines: usize) -> Result<String, String> {
     use std::io::{BufRead, BufReader};

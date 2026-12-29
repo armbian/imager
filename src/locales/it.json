@@ -716,7 +716,20 @@
       "sessionLogDesc": "Log di questa sessione, da allegare alle segnalazioni di bug",
       "open": "Apri",
       "upload": "Carica",
-      "credits": "Armbian Imager è software libero, con licenza GPL-2.0-or-later. Creato dalla community Armbian con Tauri {{tauri}}. Bandiere di Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager è software libero con licenza GPL-2.0-or-later, creato dalla community Armbian."
+    },
+    "licenses": {
+      "title": "Licenze delle librerie",
+      "search": "Cerca una libreria",
+      "main": "Principali",
+      "others": "Altre",
+      "source": "Codice sorgente",
+      "license": "Licenza {{name}}",
+      "appliesTo": "Vale per {{libraries}}",
+      "notFound": "Nessuna libreria trovata",
+      "loadError": "Non è stato possibile aprire l'elenco delle licenze.",
+      "projects_one": "{{count}} progetto",
+      "projects_other": "{{count}} progetti"
     },
     "profiles": {
       "lead": "Impostazioni per il primo avvio, applicate solo quando scegli un profilo",

@@ -55,7 +55,7 @@ function OpenDialog({
   // Portal to <body> so the fixed overlay covers the whole viewport, escaping any
   // transformed ancestor (e.g. the animated settings shell) that would otherwise trap it.
   return createPortal(
-    <div className="modal-overlay confirm-overlay" onClick={onCancel}>
+    <div className="modal-overlay is-blurred confirm-overlay" onClick={onCancel}>
       <div
         ref={dialogRef}
         role="alertdialog"

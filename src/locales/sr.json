@@ -716,7 +716,20 @@
       "sessionLogDesc": "Запис ове сесије, за прилагање пријавама грешака",
       "open": "Отвори",
       "upload": "Отпреми",
-      "credits": "Armbian Imager је слободан софтвер, лиценциран под GPL-2.0-or-later. Направила га је Armbian заједница уз Tauri {{tauri}}. Заставе: Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager је слободан софтвер под лиценцом GPL-2.0-or-later, а направила га је Armbian заједница."
+    },
+    "licenses": {
+      "title": "Лиценце библиотека",
+      "search": "Претражи библиотеке",
+      "main": "Главне",
+      "others": "Остале",
+      "source": "Изворни код",
+      "license": "Лиценца {{name}}",
+      "appliesTo": "Односи се на {{libraries}}",
+      "notFound": "Није пронађена ниједна библиотека",
+      "loadError": "Списак лиценци није могуће отворити.",
+      "projects_one": "{{count}} пројекат",
+      "projects_other": "Пројеката: {{count}}"
     },
     "profiles": {
       "lead": "Подешавања за прво покретање, примењују се само када изаберете профил",

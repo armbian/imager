@@ -716,7 +716,20 @@
       "sessionLogDesc": "Journal de cette session, à joindre aux rapports de bogue",
       "open": "Ouvrir",
       "upload": "Envoyer",
-      "credits": "Armbian Imager est un logiciel libre, sous licence GPL-2.0-or-later. Développé par la communauté Armbian avec Tauri {{tauri}}. Drapeaux par Twemoji, CC-BY 4.0."
+      "credits": "Armbian Imager est un logiciel libre sous licence GPL-2.0-or-later, développé par la communauté Armbian."
+    },
+    "licenses": {
+      "title": "Licences des bibliothèques",
+      "search": "Rechercher...",
+      "main": "Principales",
+      "others": "Autres",
+      "source": "Code source",
+      "license": "Licence {{name}}",
+      "appliesTo": "S'applique à {{libraries}}",
+      "notFound": "Aucune bibliothèque trouvée",
+      "loadError": "Impossible d'ouvrir la liste des licences.",
+      "projects_one": "{{count}} projet",
+      "projects_other": "{{count}} projets"
     },
     "profiles": {
       "lead": "Réglages du premier démarrage, appliqués seulement si vous choisissez un profil",

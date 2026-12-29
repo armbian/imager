@@ -42,7 +42,10 @@ powershell -ExecutionPolicy Bypass -File scripts\setup\install.ps1
 | `npm run lint` | Checks the frontend with ESLint |
 | `npm test` | Runs the frontend tests |
 | `npm run tauri:build:dev` | Builds a debug version of the app |
+| `npm run licenses` | Makes the list of library licenses that `tauri:dev` shows in About. Packages make it by themselves |
 | `npm run clean` | Deletes `node_modules`, `dist`, and the Rust build |
+
+The list of licenses needs `cargo-about`, downloaded the first time. It has no build for Intel Macs, so there install it yourself: `cargo install --locked --features cli cargo-about@0.9.3`.
 
 The checks to run before a pull request are in [CONTRIBUTING.md](CONTRIBUTING.md#checks).
 

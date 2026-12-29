@@ -17,6 +17,7 @@ const CASES = [
   ['Rust libraries are searched for vulnerabilities', ['src-tauri/Cargo.lock'], 'rust packages audit'],
   ['npm libraries are searched for vulnerabilities', ['package-lock.json'], 'interface packages audit'],
   ['a script that only people run needs no check', ['scripts/build/build-linux.sh', 'scripts/lib/common.sh'], ''],
+  ['the list of licenses goes in every package', ['scripts/build/licenses/collect.mjs'], 'packages'],
   ['the permissions of the window need the tests of the interface', ['src-tauri/tauri.conf.json', 'src-tauri/capabilities/default.json'], 'interface rust packages'],
   ['two areas add up', ['src/App.tsx', 'tests/backend/cache.rs'], 'interface rust'],
   ['a guide does not hide the code changed with it', ['README.md', 'src-tauri/src/main.rs'], 'rust packages'],

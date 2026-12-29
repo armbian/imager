@@ -716,7 +716,20 @@
       "sessionLogDesc": "このセッションのログ。バグ報告に添付できます",
       "open": "開く",
       "upload": "アップロード",
-      "credits": "Armbian ImagerはGPL-2.0-or-laterでライセンスされたフリーソフトウェアです。Armbianコミュニティが Tauri {{tauri}} で開発しました。国旗は Twemoji、CC-BY 4.0。"
+      "credits": "Armbian Imagerは、Armbianコミュニティが開発した、GPL-2.0-or-laterライセンスのフリーソフトウェアです。"
+    },
+    "licenses": {
+      "title": "ライブラリのライセンス",
+      "search": "ライブラリを検索",
+      "main": "主要",
+      "others": "その他",
+      "source": "ソースコード",
+      "license": "{{name}} ライセンス",
+      "appliesTo": "対象: {{libraries}}",
+      "notFound": "ライブラリが見つかりません",
+      "loadError": "ライセンスの一覧を開けませんでした。",
+      "projects_one": "{{count}} 件のプロジェクト",
+      "projects_other": "{{count}} 件のプロジェクト"
     },
     "profiles": {
       "lead": "初回起動の設定。プロファイルを選んだときだけ適用されます",
