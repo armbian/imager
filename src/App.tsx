@@ -19,6 +19,7 @@ import { EVENTS, SLUGS, VENDOR, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, UI, SETTINGS,
 import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
 import { imageErrorKey } from './utils/errorUtils';
+import { SELECTION_STEPS } from './utils/selectionSteps';
 import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, FlashJob, LeaveGuard, SettingsView } from './types';
 import './styles/index.css';
@@ -253,8 +254,7 @@ function AppContent() {
   }, []);
 
   const resetSelectionsFrom = useCallback((step: SelectionStep) => {
-    const steps: SelectionStep[] = ['manufacturer', 'board', 'image', 'device'];
-    const stepIndex = steps.indexOf(step);
+    const stepIndex = SELECTION_STEPS.indexOf(step);
 
     if (stepIndex <= 0) setSelectedManufacturer(null);
     if (stepIndex <= 1) setSelectedBoard(null);

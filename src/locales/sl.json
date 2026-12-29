@@ -16,8 +16,6 @@
     "useCustomImage": "Uporabi sliko po meri",
     "changeCustomImage": "Spremeni sliko po meri",
     "changeCachedImage": "Spremeni predpomnjeno sliko",
-    "imageCount_one": "{{count}} slika",
-    "imageCount_other": "{{count}} slik",
     "boardCount_one": "{{count}} plošča",
     "boardCount_other": "{{count}} plošč",
     "connectionRestored": "Povezava vzpostavljena",

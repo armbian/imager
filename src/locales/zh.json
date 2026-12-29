@@ -16,8 +16,6 @@
     "useCustomImage": "使用自定义镜像",
     "changeCustomImage": "更换自定义镜像",
     "changeCachedImage": "更换缓存镜像",
-    "imageCount_one": "{{count}} 个镜像",
-    "imageCount_other": "{{count}} 个镜像",
     "boardCount_one": "{{count}} 款开发板",
     "boardCount_other": "{{count}} 款开发板",
     "connectionRestored": "已恢复连接",

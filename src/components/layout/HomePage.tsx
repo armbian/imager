@@ -7,8 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { getCachedBoardImage } from '../../hooks/useTauri';
 import { IMAGE_VARIANT } from '../../config';
 import { boardDisplayName, isDetectedBoard, formatImageIdentity, formatKernelLabel, imageTraits } from '../../utils';
-import type { AutoconfigConfig, BoardInfo, ImageInfo, BlockDevice, Manufacturer } from '../../types';
+import type { AutoconfigConfig, BoardInfo, ImageInfo, BlockDevice, Manufacturer, SelectionStep } from '../../types';
 import { deriveFlashMethod, isEdlImage } from '../../types';
+import { isGenericFile, isStepDone, selectionSteps, type StepStatus } from '../../utils/selectionSteps';
 import { MarqueeText, MotdTip, BoardImage, UpdateEntry } from '../shared';
 import { ManufacturerPanel } from './ManufacturerPanel';
 import { BoardPanel } from './BoardPanel';
@@ -47,21 +48,14 @@ interface HomePageProps {
   entering?: boolean;
 }
 
-/** Visual/interaction state of a step. */
-type StepState = 'done' | 'active' | 'locked' | 'readonly';
-
 /** Descriptor for a single step, shared by the sidebar nav and the focus panel. */
-interface Step {
-  key: string;
+interface Step extends StepStatus {
   index: number;
   icon: ComponentType<{ size?: number }>;
   label: string;
   cta: string;
   /** Selected value (already-localized node), absent when nothing chosen yet. */
   value?: ReactNode;
-  /** Secondary muted line (size, image count, kernel branch). */
-  meta?: ReactNode;
-  state: StepState;
   /** The final write action, rendered with accent styling. */
   primary?: boolean;
   onClick?: () => void;
@@ -72,7 +66,6 @@ interface Step {
 /** Sidebar navigation item. */
 function SideStep({ step }: { step: Step }) {
   const { index, icon: Icon, label, value, state, onClick } = step;
-  const isDone = state === 'done' || state === 'readonly';
   const clickable = (state === 'active' || state === 'done') && !!onClick;
 
   return (
@@ -83,7 +76,7 @@ function SideStep({ step }: { step: Step }) {
       disabled={!clickable}
       aria-current={state === 'active'}
     >
-      <span className="side-step__badge">{isDone ? <Check size={13} strokeWidth={3} /> : index}</span>
+      <span className="side-step__badge">{isStepDone(state) ? <Check size={13} strokeWidth={3} /> : index}</span>
       <span className="side-step__icon"><Icon size={18} /></span>
       <span className="side-step__text">
         <span className="side-step__label">{label}</span>
@@ -101,14 +94,6 @@ function SideStep({ step }: { step: Step }) {
 /** Branded OS identity string (e.g. "Armbian 26.5.1 GNOME"); shared with the flash header. */
 function osLabelText(image: ImageInfo, t: (key: string) => string): string {
   return formatImageIdentity(image, t).title;
-}
-
-/** OS title/meta builders, reused across branches. */
-function osTitle(image: ImageInfo, t: (key: string) => string): ReactNode {
-  return <MarqueeText text={osLabelText(image, t)} className="val-text" />;
-}
-function osMeta(image: ImageInfo, t: (key: string) => string): ReactNode {
-  return formatImageIdentity(image, t).meta;
 }
 
 /** Last step is a USB "device" (icon + wording) for EDL/QDL images, a "storage" drive otherwise. */
@@ -145,7 +130,7 @@ function SplitLayout({
   // The active step drives the focus panel; fall back to the last step when done.
   const active = steps.find((s) => s.state === 'active') ?? steps[steps.length - 1];
   const ActiveIcon = active.icon;
-  const completed = steps.filter((s) => s.state === 'done' || s.state === 'readonly');
+  const completed = steps.filter((s) => isStepDone(s.state));
 
   return (
     <div className="home-page home-split">
@@ -234,13 +219,12 @@ export function HomePage({
   entering = false,
 }: HomePageProps) {
   const { t } = useTranslation();
-  const isCustomImage = selectedImage?.is_custom;
-  const hasDetectedBoard = isDetectedBoard(selectedBoard);
-  const isGenericCustom = isCustomImage && !hasDetectedBoard;
+  const selection = { manufacturer: selectedManufacturer, board: selectedBoard, image: selectedImage, device: selectedDevice };
+  const isGeneric = isGenericFile(selection);
   const showOfflineLayout = !isOnline && !selectedManufacturer;
 
   // Preview the selected board's photo (real API slug only), with fallback.
-  const previewSlug = hasDetectedBoard ? selectedBoard?.slug ?? null : null;
+  const previewSlug = isDetectedBoard(selectedBoard) ? selectedBoard?.slug ?? null : null;
   const [boardImage, setBoardImage] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -256,12 +240,6 @@ export function HomePage({
       alive = false;
     };
   }, [previewSlug]);
-
-  const deviceValue = selectedDevice ? (
-    <MarqueeText text={selectedDevice.model || selectedDevice.name} className="val-text" />
-  ) : undefined;
-  const deviceMeta = selectedDevice ? selectedDevice.size_formatted : null;
-  const dStep = deviceStepMeta(selectedImage, t);
 
   // Upstream selections shown in the inline storage confirm summary.
   const deviceSummary = [
@@ -289,12 +267,9 @@ export function HomePage({
       onEditProfile={onEditProfile}
       onCancel={onClearDevice}
       imageTraits={imageTraits(selectedImage)}
-      supportsAutoconfig={selectedImage?.supports_autoconfig ?? !isGenericCustom}
+      supportsAutoconfig={selectedImage?.supports_autoconfig ?? !isGeneric}
     />
   );
-
-  // Sidebar footer: the optional custom/change-image link (settings now lives in the header).
-  const foot = (link?: ReactNode) => (link ? <div className="split-nav__actions">{link}</div> : null);
 
   // Offline entry point: pick a local source (no split, focused choice).
   if (showOfflineLayout) {
@@ -332,171 +307,45 @@ export function HomePage({
     );
   }
 
-  // Generic custom image (no detected board): OS (fixed) + Storage.
-  if (isGenericCustom && selectedImage) {
-    const steps: Step[] = [
-      {
-        key: 'image',
-        index: 1,
-        icon: Database,
-        label: t('home.operatingSystem'),
-        cta: t('home.operatingSystem'),
-        value: osTitle(selectedImage, t),
-        meta: osMeta(selectedImage, t),
-        state: 'readonly',
-      },
-      {
-        key: 'device',
-        index: 2,
-        icon: dStep.icon,
-        label: dStep.label,
-        cta: dStep.cta,
-        value: deviceValue,
-        meta: deviceMeta,
-        state: selectedDevice ? 'done' : 'active',
-        primary: !selectedDevice,
-        onClick: onChooseDevice,
-        panel: renderDevicePanel(),
-      },
-    ];
-    return (
-      <SplitLayout
-        steps={steps}
-        boardImage={boardImage}
-        fullBleed={!!selectedDevice}
-        entering={entering}
-        showMotd={isOnline}
-        onOpenUpdate={onOpenUpdate}
-        footer={foot(
-          <button type="button" className="split-link" onClick={onChooseCustomImage}>
-            <FolderOpen size={15} />
-            {t('home.changeCustomImage')}
-          </button>
-        )}
-      />
-    );
-  }
-
-  // Custom/cached Armbian image with detected board: read-only rows + change image.
-  if (isCustomImage && hasDetectedBoard && selectedImage && selectedBoard) {
-    const isCached = selectedImage.image_variant === IMAGE_VARIANT.CACHED;
-    const steps: Step[] = [
-      {
-        key: 'manufacturer',
-        index: 1,
-        icon: Factory,
-        label: t('home.manufacturer'),
-        cta: t('home.manufacturer'),
-        value: <MarqueeText text={selectedManufacturer?.name || ''} className="val-text" />,
-        state: 'readonly',
-      },
-      {
-        key: 'board',
-        index: 2,
-        icon: Cpu,
-        label: t('home.board'),
-        cta: t('home.board'),
-        value: <MarqueeText text={selectedBoard.name} className="val-text" />,
-        meta: t('home.imageCount', { count: selectedBoard.image_count }),
-        state: 'readonly',
-      },
-      {
-        key: 'image',
-        index: 3,
-        icon: Database,
-        label: t('home.operatingSystem'),
-        cta: t('home.operatingSystem'),
-        value: osTitle(selectedImage, t),
-        meta: osMeta(selectedImage, t),
-        state: 'readonly',
-      },
-      {
-        key: 'device',
-        index: 4,
-        icon: dStep.icon,
-        label: dStep.label,
-        cta: dStep.cta,
-        value: deviceValue,
-        meta: deviceMeta,
-        state: selectedDevice ? 'done' : 'active',
-        primary: !selectedDevice,
-        onClick: onChooseDevice,
-        panel: renderDevicePanel(),
-      },
-    ];
-    return (
-      <SplitLayout
-        steps={steps}
-        boardImage={boardImage}
-        fullBleed={!!selectedDevice}
-        entering={entering}
-        showMotd={isOnline}
-        onOpenUpdate={onOpenUpdate}
-        footer={foot(
-          <button
-            type="button"
-            className="split-link"
-            onClick={isCached ? onOpenCacheManager : onChooseCustomImage}
-          >
-            <FolderOpen size={15} />
-            {isCached ? t('home.changeCachedImage') : t('home.changeCustomImage')}
-          </button>
-        )}
-      />
-    );
-  }
-
-  // Normal flow: 4 interactive steps with cascade locking.
-  const steps: Step[] = [
-    {
-      key: 'manufacturer',
-      index: 1,
+  const content: Record<SelectionStep, Omit<Step, 'key' | 'state' | 'index'>> = {
+    manufacturer: {
       icon: Factory,
       label: t('home.manufacturer'),
       cta: t('home.chooseBrand'),
-      value: selectedManufacturer ? <MarqueeText text={selectedManufacturer.name} className="val-text" /> : undefined,
-      state: selectedManufacturer ? 'done' : 'active',
+      value: selectedManufacturer && <MarqueeText text={selectedManufacturer.name} className="val-text" />,
       onClick: onChooseManufacturer,
-      panel: selectedManufacturer ? undefined : <ManufacturerPanel onSelect={onSelectManufacturer} />,
+      panel: <ManufacturerPanel onSelect={onSelectManufacturer} />,
     },
-    {
-      key: 'board',
-      index: 2,
+    board: {
       icon: Cpu,
       label: t('home.board'),
       cta: t('home.chooseBoard'),
-      value: selectedBoard ? <MarqueeText text={selectedBoard.name} className="val-text" /> : undefined,
-      meta: selectedBoard ? t('home.imageCount', { count: selectedBoard.image_count }) : null,
-      state: !selectedManufacturer ? 'locked' : selectedBoard ? 'done' : 'active',
+      value: selectedBoard && <MarqueeText text={selectedBoard.name} className="val-text" />,
       onClick: onChooseBoard,
-      panel: selectedManufacturer && !selectedBoard ? <BoardPanel manufacturer={selectedManufacturer} onSelect={onSelectBoard} /> : undefined,
+      panel: selectedManufacturer && <BoardPanel manufacturer={selectedManufacturer} onSelect={onSelectBoard} />,
     },
-    {
-      key: 'image',
-      index: 3,
+    image: {
       icon: Database,
       label: t('home.operatingSystem'),
       cta: t('home.chooseOs'),
-      value: selectedImage ? osTitle(selectedImage, t) : undefined,
-      meta: selectedImage ? osMeta(selectedImage, t) : null,
-      state: !selectedBoard ? 'locked' : selectedImage ? 'done' : 'active',
+      value: selectedImage && <MarqueeText text={osLabelText(selectedImage, t)} className="val-text" />,
       onClick: onChooseImage,
-      panel: selectedBoard && !selectedImage ? <OsPanel board={selectedBoard} onSelect={onSelectImage} /> : undefined,
+      panel: selectedBoard && <OsPanel board={selectedBoard} onSelect={onSelectImage} />,
     },
-    {
-      key: 'device',
-      index: 4,
-      icon: dStep.icon,
-      label: dStep.label,
-      cta: dStep.cta,
-      value: deviceValue,
-      meta: deviceMeta,
-      state: !selectedImage ? 'locked' : selectedDevice ? 'done' : 'active',
+    device: {
+      ...deviceStepMeta(selectedImage, t),
+      value: selectedDevice && <MarqueeText text={selectedDevice.model || selectedDevice.name} className="val-text" />,
       primary: !!selectedImage && !selectedDevice,
       onClick: onChooseDevice,
-      panel: selectedImage ? renderDevicePanel() : undefined,
+      panel: selectedImage && renderDevicePanel(),
     },
-  ];
+  };
+  const isKnownCached = selectedImage?.image_variant === IMAGE_VARIANT.CACHED && !isGeneric;
+  const sourceLabel = selectedImage?.is_custom
+    ? t(isKnownCached ? 'home.changeCachedImage' : 'home.changeCustomImage')
+    : !selectedManufacturer && t('home.useCustomImage');
+
+  const steps = selectionSteps(selection).map((status, i) => ({ ...status, ...content[status.key], index: i + 1 }));
 
   return (
     <SplitLayout
@@ -506,14 +355,16 @@ export function HomePage({
       entering={entering}
       showMotd={isOnline}
       onOpenUpdate={onOpenUpdate}
-      footer={foot(
-        !selectedManufacturer ? (
-          <button type="button" className="split-link" onClick={onChooseCustomImage}>
-            <FolderOpen size={15} />
-            {t('home.useCustomImage')}
-          </button>
-        ) : undefined
-      )}
+      footer={
+        sourceLabel && (
+          <div className="split-nav__actions">
+            <button type="button" className="split-link" onClick={isKnownCached ? onOpenCacheManager : onChooseCustomImage}>
+              <FolderOpen size={15} />
+              {sourceLabel}
+            </button>
+          </div>
+        )
+      }
     />
   );
 }

@@ -16,8 +16,6 @@
     "useCustomImage": "カスタムイメージを使用",
     "changeCustomImage": "カスタムイメージを変更",
     "changeCachedImage": "キャッシュ済みイメージを変更",
-    "imageCount_one": "{{count}} 件のイメージ",
-    "imageCount_other": "{{count}} 件のイメージ",
     "boardCount_one": "{{count}} 件のボード",
     "boardCount_other": "{{count}} 件のボード",
     "connectionRestored": "オンラインに復帰しました",

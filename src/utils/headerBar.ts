@@ -2,13 +2,14 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import type { SelectionStep } from '../types';
+import { isStepDone, type StepStatus } from './selectionSteps';
 
 export type ReturnPlace = SelectionStep | 'edlDevice' | 'confirm' | 'home';
 
 /** Where the home is waiting: the first step still to do. */
-export function returnPlace(steps: { key: SelectionStep; completed: boolean }[], isEdl: boolean): ReturnPlace {
+export function returnPlace(steps: StepStatus[], isEdl: boolean): ReturnPlace {
   if (steps.length === 0) return 'home';
-  const next = steps.find(({ completed }) => !completed);
+  const next = steps.find(({ state }) => !isStepDone(state));
   if (!next) return 'confirm';
   return next.key === 'device' && isEdl ? 'edlDevice' : next.key;
 }

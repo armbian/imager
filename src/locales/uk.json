@@ -16,8 +16,6 @@
     "useCustomImage": "Використати власний образ",
     "changeCustomImage": "Змінити власний образ",
     "changeCachedImage": "Змінити кешований образ",
-    "imageCount_one": "{{count}} образ",
-    "imageCount_other": "{{count}} образів",
     "boardCount_one": "{{count}} плата",
     "boardCount_other": "{{count}} плат",
     "connectionRestored": "Знову онлайн",

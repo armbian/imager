@@ -16,8 +16,6 @@
     "useCustomImage": "Użyj własnego obrazu",
     "changeCustomImage": "Zmień własny obraz",
     "changeCachedImage": "Zmień obraz z pamięci podręcznej",
-    "imageCount_one": "{{count}} obraz",
-    "imageCount_other": "{{count}} obrazów",
     "boardCount_one": "{{count}} płytka",
     "boardCount_other": "{{count}} płytek",
     "connectionRestored": "Połączenie przywrócone",

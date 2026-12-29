@@ -16,8 +16,6 @@
     "useCustomImage": "Χρήση προσαρμοσμένης εικόνας",
     "changeCustomImage": "Αλλαγή προσαρμοσμένης εικόνας",
     "changeCachedImage": "Αλλαγή προσωρινά αποθηκευμένης εικόνας",
-    "imageCount_one": "{{count}} εικόνα",
-    "imageCount_other": "{{count}} εικόνες",
     "boardCount_one": "{{count}} πλακέτα",
     "boardCount_other": "{{count}} πλακέτες",
     "connectionRestored": "Ξανά συνδεδεμένοι",

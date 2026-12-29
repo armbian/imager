@@ -4,9 +4,9 @@ import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SelectionStep } from '../../src/types';
 import { pillVariables, returnPlace } from '../../src/utils/headerBar';
+import type { StepStatus } from '../../src/utils/selectionSteps';
 
-const board = (...done: SelectionStep[]) => (['manufacturer', 'board', 'image', 'device'] as const).map((key) => ({ key, completed: done.includes(key) }));
-const file = (...done: SelectionStep[]) => (['image', 'device'] as const).map((key) => ({ key, completed: done.includes(key) }));
+const board = (...done: SelectionStep[]) => (['manufacturer', 'board', 'image', 'device'] as const).map((key): StepStatus => ({ key, state: done.includes(key) ? 'done' : 'active' }));
 
 for (const [name, steps, isEdl, place] of [
   ['nothing chosen yet', board(), false, 'manufacturer'],
@@ -16,7 +16,7 @@ for (const [name, steps, isEdl, place] of [
   ['an image for a Qualcomm board', board('manufacturer', 'board', 'image'), true, 'edlDevice'],
   ['everything, only the confirmation is left', board('manufacturer', 'board', 'image', 'device'), false, 'confirm'],
   ['everything, on a Qualcomm board', board('manufacturer', 'board', 'image', 'device'), true, 'confirm'],
-  ['a file of the user', file('image'), false, 'device'],
+  ['a file of the user', [{ key: 'image', state: 'readonly' }, { key: 'device', state: 'active' }], false, 'device'],
   ['the page without steps', [], false, 'home'],
 ] as const) {
   test(`the way back from Settings after ${name} leads to ${place}`, () => strictEqual(returnPlace([...steps], isEdl), place));
