@@ -303,6 +303,9 @@ export function stripVendorPrefix(name: string, vendorName: string): string {
 const vendorPrefixPatterns = new Map<string, RegExp | null>();
 const LOCAL_VENDOR_IDS: readonly string[] = Object.values(SLUGS);
 
+/** A board known only from the file of the user, which no manufacturer of the catalog lists. */
+export const isLocalBoard = (board: Pick<BoardInfo, 'vendor'>): boolean => LOCAL_VENDOR_IDS.includes(board.vendor);
+
 function vendorPrefixPattern(vendorName: string): RegExp | null {
   let pattern = vendorPrefixPatterns.get(vendorName);
   if (pattern === undefined) {
@@ -326,7 +329,7 @@ export function withVendorPrefix(name: string, vendorName?: string | null): stri
 
 /** Full board label for places with no vendor kicker; local custom/cached entries keep their own name. */
 export function boardDisplayName(board: Pick<BoardInfo, 'name' | 'vendor' | 'vendor_name'>): string {
-  return LOCAL_VENDOR_IDS.includes(board.vendor) ? board.name : withVendorPrefix(board.name, board.vendor_name);
+  return isLocalBoard(board) ? board.name : withVendorPrefix(board.name, board.vendor_name);
 }
 
 /** How well `text` matches a lowercase needle: 0 at the start, 1 at a word start, 2 inside, -1 no match. */

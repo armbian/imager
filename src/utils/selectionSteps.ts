@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import type { BlockDevice, BoardInfo, ImageInfo, Manufacturer, SelectionStep } from '../types';
-import { isDetectedBoard } from './index';
+import { isDetectedBoard, isLocalBoard } from './index';
 
 export const SELECTION_STEPS: readonly SelectionStep[] = ['manufacturer', 'board', 'image', 'device'];
 
@@ -26,6 +26,11 @@ export const isStepDone = (state: StepState): boolean => state === 'done' || sta
 /** A file of the user that names no board we know. */
 export function isGenericFile({ image, board }: Selection): boolean {
   return !!image?.is_custom && !isDetectedBoard(board);
+}
+
+/** Where a click on a step leads. A board known only from its file is in no list, so its panels would open empty. */
+export function stepToReopen(step: SelectionStep, board: BoardInfo | null): SelectionStep {
+  return step !== 'device' && board && isLocalBoard(board) ? 'manufacturer' : step;
 }
 
 /** The steps the user goes through and where each one stands. The header and the home both draw these. */

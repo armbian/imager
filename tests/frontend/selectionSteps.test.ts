@@ -3,7 +3,7 @@
 import { strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BlockDevice, BoardInfo, ImageInfo, Manufacturer } from '../../src/types';
-import { selectionSteps, type Selection } from '../../src/utils/selectionSteps';
+import { selectionSteps, stepToReopen, type Selection } from '../../src/utils/selectionSteps';
 
 const manufacturer = { id: 'radxa' } as Manufacturer;
 const board = { slug: 'rock-5b' } as BoardInfo;
@@ -27,3 +27,18 @@ const rows: [string, Selection, string][] = [
 for (const [name, selection, expected] of rows) {
   test(`the steps with ${name}`, () => strictEqual(selectionSteps(selection).map(({ key, state }) => `${key} ${state}`).join(', '), expected));
 }
+
+test('going back to a board known only from its file starts over, because no list holds it', () => {
+  for (const vendor of ['custom', 'cached', 'detected']) {
+    for (const step of ['manufacturer', 'board', 'image'] as const) {
+      strictEqual(stepToReopen(step, { ...board, vendor }), 'manufacturer', `${vendor}, ${step}`);
+    }
+    strictEqual(stepToReopen('device', { ...board, vendor }), 'device', vendor);
+  }
+});
+
+test('going back to any step of a board of the catalog opens that step', () => {
+  for (const step of ['manufacturer', 'board', 'image', 'device'] as const) {
+    strictEqual(stepToReopen(step, { ...board, vendor: 'radxa' }), step);
+  }
+});

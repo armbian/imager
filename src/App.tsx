@@ -19,7 +19,7 @@ import { EVENTS, SLUGS, VENDOR, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, UI, SETTINGS,
 import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
 import { imageErrorKey } from './utils/errorUtils';
-import { SELECTION_STEPS } from './utils/selectionSteps';
+import { SELECTION_STEPS, stepToReopen } from './utils/selectionSteps';
 import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, FlashJob, LeaveGuard, SettingsView } from './types';
 import './styles/index.css';
@@ -595,8 +595,7 @@ function AppContent() {
   }
 
   function handleNavigateToStep(step: SelectionStep) {
-    // Reset from this step onward so it becomes the active inline panel
-    resetSelectionsFrom(step);
+    resetSelectionsFrom(stepToReopen(step, selectedBoard));
   }
 
   // Confirm the Armbian modal: auto-select the detected board (from cache, no refetch)
