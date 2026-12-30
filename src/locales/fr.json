@@ -753,6 +753,7 @@
     "ready": "Mise à jour prête",
     "error": "Échec de la mise à jour",
     "install": "Installer",
+    "download": "Télécharger",
     "restartNow": "Redémarrer maintenant",
     "restarting": "Redémarrage...",
     "railDownloading": "Téléchargement de la mise à jour",

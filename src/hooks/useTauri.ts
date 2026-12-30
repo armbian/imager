@@ -157,8 +157,8 @@ export async function isAppInApplications(): Promise<boolean> {
   return invoke('is_app_in_applications');
 }
 
-/** Get the real system platform and architecture */
-export async function getSystemInfo(): Promise<{ platform: string; arch: string }> {
+/** Get the real system platform and architecture, and whether the updater can replace this copy of the app */
+export async function getSystemInfo(): Promise<{ platform: string; arch: string; updates_itself: boolean }> {
   return invoke('get_system_info');
 }
 

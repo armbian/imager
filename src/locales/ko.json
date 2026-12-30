@@ -753,6 +753,7 @@
     "ready": "업데이트 준비됨",
     "error": "업데이트 실패",
     "install": "설치",
+    "download": "다운로드",
     "restartNow": "지금 다시 시작",
     "restarting": "다시 시작하는 중...",
     "railDownloading": "업데이트 다운로드 중",

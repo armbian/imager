@@ -753,6 +753,7 @@
     "ready": "Atualização pronta",
     "error": "Falha na atualização",
     "install": "Instalar",
+    "download": "Transferir",
     "restartNow": "Reiniciar agora",
     "restarting": "A reiniciar...",
     "railDownloading": "A transferir atualização",

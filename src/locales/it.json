@@ -753,6 +753,7 @@
     "ready": "Aggiornamento pronto",
     "error": "Aggiornamento non riuscito",
     "install": "Installa",
+    "download": "Scarica",
     "restartNow": "Riavvia ora",
     "restarting": "Riavvio...",
     "railDownloading": "Download aggiornamento",

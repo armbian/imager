@@ -753,6 +753,7 @@
     "ready": "Update bereit",
     "error": "Update fehlgeschlagen",
     "install": "Installieren",
+    "download": "Laden",
     "restartNow": "Jetzt neu starten",
     "restarting": "Neustart...",
     "railDownloading": "Update wird heruntergeladen",

@@ -12,6 +12,7 @@ const MODULE: &str = "commands::settings";
 pub struct SystemInfo {
     pub platform: String,
     pub arch: String,
+    pub updates_itself: bool,
 }
 
 /// Get the real system platform and architecture
@@ -27,7 +28,11 @@ pub fn get_system_info() -> SystemInfo {
     }
     .to_string();
 
-    SystemInfo { platform, arch }
+    SystemInfo {
+        platform,
+        arch,
+        updates_itself: crate::utils::updates_itself(),
+    }
 }
 
 /// Read only the last N lines of a file, to avoid loading large logs into memory

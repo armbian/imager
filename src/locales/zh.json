@@ -753,6 +753,7 @@
     "ready": "更新已就绪",
     "error": "更新失败",
     "install": "安装",
+    "download": "下载",
     "restartNow": "立即重启",
     "restarting": "正在重启……",
     "railDownloading": "正在下载更新",

@@ -753,6 +753,7 @@
     "ready": "Update Ready",
     "error": "Update Failed",
     "install": "Install",
+    "download": "Download",
     "restartNow": "Restart Now",
     "restarting": "Restarting...",
     "railDownloading": "Downloading update",
