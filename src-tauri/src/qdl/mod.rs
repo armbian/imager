@@ -60,6 +60,7 @@ pub const TAG_QDL_AUTOCONFIG_FAILED: &str = "[QDL_AUTOCONFIG_FAILED]";
 
 pub const SECTOR_SIZE_EMMC: usize = 512;
 pub const SECTOR_SIZE_UFS: usize = 4096;
+pub const UFS_MAX_LUNS: u8 = 8;
 
 /// Filename variant markers identifying a UFS build (vs the SD variant of the same board).
 pub const UFS_MARKERS: [&str; 2] = ["-ufs", "_ufs"];

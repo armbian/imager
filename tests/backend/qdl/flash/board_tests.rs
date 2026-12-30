@@ -296,7 +296,7 @@ fn write_partition(trouble: Trouble, attributes: &str, bytes: &[u8]) -> Outcome 
     device.fh_cfg.storage_sector_size = 512;
     device.fh_cfg.send_buffer_size = 512;
     device.rw.piece_bytes = 3 * 512;
-    let result = program_partitions(&mut device, &program, &state);
+    let result = program_partitions(&mut device, &program, &state).map_err(|e| e.to_string());
     drop(device);
     let seen = std::mem::take(&mut *seen.lock().unwrap());
     Outcome { result, seen }
@@ -779,7 +779,7 @@ fn a_cancel_between_partitions_resets_the_board() {
     program_partitions(&mut device, &program, &state).unwrap();
     state.is_cancelled.store(true, Ordering::SeqCst);
     let cancelled = program_partitions(&mut device, &program, &state);
-    assert_eq!(cancelled.unwrap_err(), QDL_CANCELLED_ERROR);
+    assert_eq!(cancelled.unwrap_err().to_string(), QDL_CANCELLED_ERROR);
     drop(device);
     let seen = seen.lock().unwrap();
     assert_eq!(seen.commands, ["program", "program", "power"]);
@@ -901,4 +901,84 @@ fn a_refused_loader_tells_the_code_of_the_board_and_where_it_stopped() {
         assert_eq!(device.rw.loader_refusal().as_deref(), want, "{name}");
         assert!(want.is_none_or(|text| error.contains(text)), "{name}");
     }
+}
+
+/// A UFS archive with the system on LUN 0 and the first boot stage on LUNs 1 and 2.
+fn ufs_archive(provision: bool) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for (lun, label, sectors) in [(0, "rootfs", 3), (1, "xbl_a", 1), (2, "xbl_a", 1)] {
+        fs::write(dir.path().join(label), numbered(sectors * SECTOR)).unwrap();
+        let program = format!(
+            r#"<data><program label="{label}" filename="{label}" SECTOR_SIZE_IN_BYTES="4096"
+            num_partition_sectors="8" physical_partition_number="{lun}" start_sector="{lun}0"/></data>"#
+        );
+        fs::write(dir.path().join(format!("rawprogram{lun}.xml")), program).unwrap();
+        let patch = format!(
+            r#"<patches><patch filename="DISK" physical_partition_number="{lun}" value="0"/></patches>"#
+        );
+        fs::write(dir.path().join(format!("patch{lun}.xml")), patch).unwrap();
+    }
+    if provision {
+        let layout =
+            r#"<data><ufs LUNum="0" bLUEnable="1"/><ufs LUNtoGrow="0" commit="1"/></data>"#;
+        fs::write(dir.path().join(PROVISION_XML), layout).unwrap();
+    }
+    dir
+}
+
+fn write_ufs_archive(trouble: Trouble, provision: bool) -> Outcome {
+    let dir = ufs_archive(provision);
+    let plan = TarProgram::read(dir.path(), dir.path()).unwrap();
+    assert_eq!(plan.storage, QdlStorage::Ufs);
+    let state = Arc::new(FlashState::new());
+    let (mut device, seen) = board_with(trouble, &state);
+    let result = write_archive(&mut device, dir.path(), &plan, &state);
+    drop(device);
+    let seen = std::mem::take(&mut *seen.lock().unwrap());
+    Outcome { result, seen }
+}
+
+const WHOLE_UFS_ARCHIVE: [&str; 8] = [
+    "program",
+    "program",
+    "program",
+    "patch",
+    "patch",
+    "patch",
+    "setbootablestoragedrive",
+    "power",
+];
+
+#[test]
+fn a_ufs_archive_fills_every_lun_and_the_system_comes_last() {
+    let Outcome { result, seen } = write_ufs_archive(Trouble::None, true);
+    result.unwrap();
+    assert_eq!(programs(&seen), [("10", 1), ("20", 1), ("0", 3)]);
+    assert_eq!(seen.commands, WHOLE_UFS_ARCHIVE);
+}
+
+#[test]
+fn a_blank_module_gets_the_layout_of_the_archive() {
+    let Outcome { result, seen } = write_ufs_archive(Trouble::RefusesProgram(1), true);
+    result.unwrap();
+    let setup = ["program", "configure", "ufs", "ufs", "configure"];
+    assert_eq!(seen.commands[..5], setup);
+    assert_eq!(seen.commands[5..], WHOLE_UFS_ARCHIVE);
+}
+
+#[test]
+fn a_module_is_never_set_up_without_a_layout_or_after_the_first_write() {
+    for (refused, provision) in [(1, false), (2, true), (3, true)] {
+        let Outcome { result, seen } =
+            write_ufs_archive(Trouble::RefusesProgram(refused), provision);
+        let blank = result.unwrap_err().contains(TAG_QDL_UFS_BLANK);
+        assert_eq!(blank, refused == 1);
+        assert!(!seen.commands.iter().any(|name| name == "ufs"), "{refused}");
+    }
+}
+
+#[test]
+fn a_board_without_a_bootable_lun_is_a_failed_flash() {
+    let trouble = Trouble::Refuses("setbootablestoragedrive");
+    assert!(write_ufs_archive(trouble, true).result.is_err());
 }

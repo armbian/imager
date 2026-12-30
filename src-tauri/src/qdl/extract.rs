@@ -3,6 +3,7 @@
 
 //! TAR archive extraction for QDL images. Archives contain flash/prog_firehose_ddr.elf (Sahara programmer),
 //! flash/rawprogram0.xml (partition instructions), flash/patch0.xml (post-flash patches), and partition images.
+//! A UFS archive has one pair of XML files for each LUN, and may bring a provision.xml.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -19,6 +20,9 @@ pub const RAWPROGRAM_XML: &str = "rawprogram0.xml";
 
 /// Optional post-flash patches beside `RAWPROGRAM_XML`
 pub const PATCH_XML: &str = "patch0.xml";
+
+/// Optional layout for a UFS module that has none yet
+pub const PROVISION_XML: &str = "provision.xml";
 
 /// Required files that must exist after extraction for QDL flashing
 pub const REQUIRED_FILES: &[&str] = &[RAWPROGRAM_XML];
