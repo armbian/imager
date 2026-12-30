@@ -85,6 +85,7 @@ function AppContent() {
   const [selectedManufacturer, setSelectedManufacturer] = useState<Manufacturer | null>(null);
   const [selectedBoard, setSelectedBoard] = useState<BoardInfo | null>(null);
   const [selectedImage, setSelectedImage] = useState<ImageInfo | null>(null);
+  const [selectedProfileId, setSelectedProfileId] = useState('');
   const [selectedDevice, setSelectedDevice] = useState<BlockDevice | null>(null);
   const pendingDeviceRef = useRef<BlockDevice | null>(null);
 
@@ -242,6 +243,12 @@ function AppContent() {
     return () => clearTimeout(timeoutId);
   }, [showWelcome]);
 
+  // A profile is chosen for one image: it outlives the device, so a cancelled write is not repeated without it.
+  const chooseImage = useCallback((image: ImageInfo | null) => {
+    setSelectedImage(image);
+    setSelectedProfileId('');
+  }, []);
+
   const handleClearDevice = useCallback(() => {
     pendingDeviceRef.current = null;
     setSelectedDevice(null);
@@ -258,9 +265,9 @@ function AppContent() {
 
     if (stepIndex <= 0) setSelectedManufacturer(null);
     if (stepIndex <= 1) setSelectedBoard(null);
-    if (stepIndex <= 2) setSelectedImage(null);
+    if (stepIndex <= 2) chooseImage(null);
     if (stepIndex <= 3) handleClearDevice();
-  }, [handleClearDevice]);
+  }, [handleClearDevice, chooseImage]);
 
   const handleDeviceInvalidated = useCallback((device: BlockDevice, error: DeviceSelectionError) => {
     if (!consumeDeviceSelection(pendingDeviceRef, device)) return;
@@ -311,14 +318,14 @@ function AppContent() {
       setSelectedManufacturer(manufacturer);
       setSelectedBoard(board);
 
-      setSelectedImage(null);
+      chooseImage(null);
       handleClearDevice();
 
       logInfo('app', `Auto-selected: ${manufacturer.name} → ${boardDisplayName(board)} (${board.slug})`);
     } catch (err) {
       logWarn('app', `Failed to auto-select board: ${err}`);
     }
-  }, [handleClearDevice]);
+  }, [handleClearDevice, chooseImage]);
 
   // A silent ('auto') detection waits for the welcome screen and for a running write, and never replaces a choice
   useEffect(() => {
@@ -481,12 +488,12 @@ function AppContent() {
 
       setSelectedManufacturer(localManufacturer(displayBoard));
       setSelectedBoard(displayBoard);
-      setSelectedImage(cachedImage);
+      chooseImage(cachedImage);
     };
 
     window.addEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
     return () => window.removeEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
-  }, [t, showError, resetSelectionsFrom, watchForFlash]);
+  }, [t, showError, resetSelectionsFrom, watchForFlash, chooseImage]);
 
   function handleManufacturerSelect(manufacturer: Manufacturer) {
     setSelectedManufacturer(manufacturer);
@@ -499,7 +506,7 @@ function AppContent() {
   }
 
   function handleImageSelect(image: ImageInfo) {
-    setSelectedImage(image);
+    chooseImage(image);
     resetSelectionsFrom('device');
   }
 
@@ -558,7 +565,7 @@ function AppContent() {
 
     setSelectedManufacturer(localManufacturer(displayBoard));
     setSelectedBoard(displayBoard);
-    setSelectedImage(customImage);
+    chooseImage(customImage);
     setShowWelcome(false);
   }
 
@@ -653,6 +660,7 @@ function AppContent() {
           <FlashProgress
             {...flashJob}
             onComplete={handleComplete}
+            onDropProfile={() => setSelectedProfileId('')}
             onBack={handleBackFromFlash}
             onSettledChange={DevScenarios ? handleFlashSettled : undefined}
           />
@@ -677,6 +685,7 @@ function AppContent() {
             selectedBoard={selectedBoard}
             selectedImage={selectedImage}
             selectedDevice={selectedDevice}
+            selectedProfileId={selectedProfileId}
             onChooseManufacturer={() => resetSelectionsFrom('manufacturer')}
             onChooseBoard={() => resetSelectionsFrom('board')}
             onChooseImage={() => resetSelectionsFrom('image')}
@@ -687,6 +696,7 @@ function AppContent() {
             onSelectBoard={handleBoardSelect}
             onSelectImage={handleImageSelect}
             onSelectDevice={handleDeviceSelect}
+            onSelectProfile={setSelectedProfileId}
             onConfirmDevice={handleConfirmFlash}
             onEditProfile={editProfile}
             onClearDevice={handleClearDevice}
