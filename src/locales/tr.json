@@ -176,7 +176,9 @@
     "openInBrowser": "Tarayıcıda aç"
   },
   "error": {
-    "downloadFailed": "İndirme başarısız",
+    "downloadFailed": "İmaj indirilemedi. İnternet bağlantısını kontrol edin veya daha sonra tekrar deneyin.",
+    "noSpace": "Bu bilgisayarda imajı hazırlamak için yeterli boş alan yok. Yer açıp tekrar deneyin.",
+    "imageNotSaved": "İmaj bu bilgisayara kaydedilemedi. Antivirüs gibi başka bir program dosyayı kullanıyor olabilir. Biraz bekleyip tekrar deneyin.",
     "flashFailed": "Yazma başarısız",
     "authFailed": "Yetkilendirme başarısız",
     "authCancelled": "Yetkilendirme iptal edildi",

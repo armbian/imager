@@ -176,7 +176,9 @@
     "openInBrowser": "Abrir no navegador"
   },
   "error": {
-    "downloadFailed": "Falha na transferência",
+    "downloadFailed": "Não foi possível transferir a imagem. Verifique a ligação à internet ou tente novamente mais tarde.",
+    "noSpace": "Não há espaço livre suficiente neste computador para preparar a imagem. Liberte espaço e tente novamente.",
+    "imageNotSaved": "Não foi possível guardar a imagem neste computador. Outro programa, como um antivírus, pode estar a usar o ficheiro. Aguarde um momento e tente novamente.",
     "flashFailed": "Falha na gravação",
     "authFailed": "Falha na autorização",
     "authCancelled": "Autorização cancelada",

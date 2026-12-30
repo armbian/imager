@@ -813,7 +813,7 @@ fn an_unreadable_script_gets_the_older_rules() {
 
 #[test]
 fn a_full_disk_has_its_own_tag() {
-    let full = || std::io::Error::from(ErrorKind::StorageFull);
+    let full = || std::io::Error::from(std::io::ErrorKind::StorageFull);
     for failure in [
         io_failed("copy", full()),
         injection_error(WriteConfError::Io(full())),

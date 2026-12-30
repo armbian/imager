@@ -176,7 +176,9 @@
     "openInBrowser": "Im Browser öffnen"
   },
   "error": {
-    "downloadFailed": "Download fehlgeschlagen",
+    "downloadFailed": "Das Image konnte nicht heruntergeladen werden. Prüfe die Internetverbindung oder versuche es später erneut.",
+    "noSpace": "Auf diesem Computer ist nicht genug Speicherplatz frei, um das Image vorzubereiten. Gib Speicherplatz frei und versuche es erneut.",
+    "imageNotSaved": "Das Image konnte nicht auf diesem Computer gespeichert werden. Möglicherweise verwendet ein anderes Programm, etwa ein Virenscanner, die Datei. Warte einen Moment und versuche es erneut.",
     "flashFailed": "Flashen fehlgeschlagen",
     "authFailed": "Autorisierung fehlgeschlagen",
     "authCancelled": "Autorisierung abgebrochen",

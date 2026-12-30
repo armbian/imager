@@ -176,7 +176,9 @@
     "openInBrowser": "Otwórz w przeglądarce"
   },
   "error": {
-    "downloadFailed": "Pobieranie nie powiodło się",
+    "downloadFailed": "Nie udało się pobrać obrazu. Sprawdź połączenie z internetem lub spróbuj ponownie później.",
+    "noSpace": "Na tym komputerze jest za mało wolnego miejsca, aby przygotować obraz. Zwolnij miejsce i spróbuj ponownie.",
+    "imageNotSaved": "Nie udało się zapisać obrazu na tym komputerze. Być może z pliku korzysta inny program, na przykład antywirus. Poczekaj chwilę i spróbuj ponownie.",
     "flashFailed": "Zapis nie powiódł się",
     "authFailed": "Autoryzacja nie powiodła się",
     "authCancelled": "Autoryzacja anulowana",

@@ -176,7 +176,9 @@
     "openInBrowser": "Ouvrir dans le navigateur"
   },
   "error": {
-    "downloadFailed": "Échec du téléchargement",
+    "downloadFailed": "L'image n'a pas pu être téléchargée. Vérifiez la connexion Internet ou réessayez plus tard.",
+    "noSpace": "Il n'y a pas assez d'espace libre sur cet ordinateur pour préparer l'image. Libérez de l'espace et réessayez.",
+    "imageNotSaved": "L'image n'a pas pu être enregistrée sur cet ordinateur. Un autre programme, par exemple un antivirus, utilise peut-être le fichier. Patientez un instant et réessayez.",
     "flashFailed": "Échec du flash",
     "authFailed": "Échec de l'autorisation",
     "authCancelled": "Autorisation annulée",

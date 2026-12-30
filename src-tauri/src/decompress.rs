@@ -12,8 +12,8 @@ use std::sync::Arc;
 use crate::config;
 use crate::download::DownloadState;
 use crate::utils::{
-    discard_if_empty, ensure_regular_nonempty, strip_compression_ext, tagged, unpacker,
-    ProgressTracker, TAG_CANCELLED,
+    discard_if_empty, ensure_regular_nonempty, save_failed, strip_compression_ext, tagged,
+    unpacker, ProgressTracker, TAG_CANCELLED,
 };
 use crate::{log_info, log_warn};
 
@@ -57,7 +57,7 @@ pub fn decompress_with(
         unpacker(ext, buf_reader).map_err(|e| decompress_err("Failed to create decoder", e))?;
 
     let output_file =
-        File::create(output_path).map_err(|e| decompress_err("Failed to create output file", e))?;
+        File::create(output_path).map_err(|e| save_failed("Failed to create output file", &e))?;
 
     let mut buf_writer =
         BufWriter::with_capacity(config::download::DECOMPRESS_BUFFER_SIZE, output_file);
@@ -89,14 +89,14 @@ pub fn decompress_with(
 
         buf_writer
             .write_all(&buffer[..bytes_read])
-            .map_err(|e| decompress_err("Failed to write decompressed data", e))?;
+            .map_err(|e| save_failed("Failed to write decompressed data", &e))?;
 
         tracker.update(bytes_read as u64);
     }
 
     buf_writer
         .flush()
-        .map_err(|e| decompress_err("Failed to flush output", e))?;
+        .map_err(|e| save_failed("Failed to flush output", &e))?;
 
     tracker.finish();
 
@@ -135,7 +135,7 @@ fn decompress_local_file_in(
     let output_filename = format!("{}-{}", base_filename, timestamp);
 
     std::fs::create_dir_all(out_dir)
-        .map_err(|e| format!("Failed to create cache directory: {}", e))?;
+        .map_err(|e| save_failed("Failed to create cache directory", &e))?;
 
     let output_path = out_dir.join(&output_filename);
 

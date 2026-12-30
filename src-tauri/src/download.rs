@@ -18,7 +18,7 @@ use crate::config;
 use crate::config::download::{FILE_BUSY_ERRORS, RENAME_ATTEMPTS, RENAME_RETRY_MS};
 use crate::decompress::decompress_with;
 use crate::utils::{
-    bytes_to_mb, discard_if_empty, tagged, validate_cache_path, validate_file_name,
+    bytes_to_mb, discard_if_empty, save_failed, tagged, validate_cache_path, validate_file_name,
     ProgressTracker, TAG_CANCELLED,
 };
 use crate::{log_debug, log_error, log_info, log_warn};
@@ -26,7 +26,9 @@ use crate::{log_debug, log_error, log_info, log_warn};
 const MODULE: &str = "download";
 
 pub(crate) const TAG_SHA_MISMATCH: &str = "[SHA_MISMATCH]";
+pub(crate) const TAG_DOWNLOAD_FAILED: &str = "[DOWNLOAD_FAILED]";
 const SHA_CANCELLED: &str = "SHA256 verification cancelled";
+const DOWNLOAD_CANCELLED: &str = "Download cancelled";
 
 pub(crate) fn sha_mismatch_err(expected: &str, actual: impl std::fmt::Display) -> String {
     tagged(
@@ -164,7 +166,7 @@ fn calculate_file_sha256(path: &Path, state: &Arc<DownloadState>) -> Result<Stri
         path.metadata().ok().map(|m| m.len())
     );
 
-    let mut file = File::open(path).map_err(|e| format!("Failed to open file for SHA: {}", e))?;
+    let mut file = File::open(path).map_err(|e| save_failed("Failed to open file for SHA", &e))?;
     let mut hasher = Sha256::new();
     let mut buffer = [0u8; config::logging::SHA_BUFFER_SIZE];
     let mut bytes_processed = 0u64;
@@ -177,7 +179,7 @@ fn calculate_file_sha256(path: &Path, state: &Arc<DownloadState>) -> Result<Stri
 
         let bytes_read = file
             .read(&mut buffer)
-            .map_err(|e| format!("Failed to read file for SHA: {}", e))?;
+            .map_err(|e| save_failed("Failed to read file for SHA", &e))?;
         if bytes_read == 0 {
             break;
         }
@@ -261,17 +263,25 @@ pub async fn download_image(
     crate::dev_scenarios::network::check_download_start()?;
 
     std::fs::create_dir_all(output_dir)
-        .map_err(|e| format!("Failed to create output directory: {}", e))?;
+        .map_err(|e| save_failed("Failed to create output directory", &e))?;
 
     let client = Client::builder()
         .user_agent(config::app::USER_AGENT)
         .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+        .map_err(|e| {
+            tagged(
+                TAG_DOWNLOAD_FAILED,
+                format!("Failed to create HTTP client: {e}"),
+            )
+        })?;
 
     log_info!(MODULE, "Starting download...");
     let response = client.get(url).send().await.map_err(|e| {
         log_error!(MODULE, "Failed to start download: {}", e);
-        format!("Failed to start download: {}", e)
+        tagged(
+            TAG_DOWNLOAD_FAILED,
+            format!("Failed to start download: {e}"),
+        )
     })?;
 
     // Post-redirect URL reveals which mirror is being used.
@@ -282,9 +292,9 @@ pub async fn download_image(
 
     if !response.status().is_success() {
         log_error!(MODULE, "Download failed with status: {}", response.status());
-        return Err(format!(
-            "Download failed with status: {}",
-            response.status()
+        return Err(tagged(
+            TAG_DOWNLOAD_FAILED,
+            format!("Download failed with status: {}", response.status()),
         ));
     }
 
@@ -301,7 +311,7 @@ pub async fn download_image(
     remove_refused_image(&output_path)?;
     let temp_path = output_dir.join(format!("{}{}", filename, config::images::DOWNLOAD_SUFFIX));
     let mut temp_file =
-        File::create(&temp_path).map_err(|e| format!("Failed to create temp file: {}", e))?;
+        File::create(&temp_path).map_err(|e| save_failed("Failed to create temp file", &e))?;
 
     let mut stream = response.bytes_stream();
     let mut downloaded: u64 = 0;
@@ -320,7 +330,7 @@ pub async fn download_image(
             log_info!(MODULE, "Download cancelled by user");
             drop(temp_file);
             let _ = std::fs::remove_file(&temp_path);
-            return Err("Download cancelled".to_string());
+            return Err(tagged(TAG_CANCELLED, DOWNLOAD_CANCELLED));
         }
 
         let chunk = match chunk {
@@ -328,13 +338,13 @@ pub async fn download_image(
             Err(e) => {
                 drop(temp_file);
                 let _ = std::fs::remove_file(&temp_path);
-                return Err(format!("Download error: {}", e));
+                return Err(tagged(TAG_DOWNLOAD_FAILED, format!("Download error: {e}")));
             }
         };
         if let Err(e) = temp_file.write_all(&chunk) {
             drop(temp_file);
             let _ = std::fs::remove_file(&temp_path);
-            return Err(format!("Failed to write chunk: {}", e));
+            return Err(save_failed("Failed to write chunk", &e));
         }
 
         downloaded += chunk.len() as u64;
@@ -364,7 +374,7 @@ pub async fn download_image(
 
                 if state.is_cancelled.load(Ordering::SeqCst) {
                     let _ = std::fs::remove_file(&temp_path);
-                    return Err("Download cancelled".to_string());
+                    return Err(tagged(TAG_CANCELLED, DOWNLOAD_CANCELLED));
                 }
 
                 // SHA unavailable: keep the file so the user can choose to proceed.
@@ -398,7 +408,7 @@ pub async fn download_image(
 fn remove_refused_image(output_path: &Path) -> Result<(), String> {
     if output_path.exists() {
         std::fs::remove_file(output_path)
-            .map_err(|e| format!("Failed to remove unusable cached image: {}", e))?;
+            .map_err(|e| save_failed("Failed to remove unusable cached image", &e))?;
     }
     Ok(())
 }
@@ -433,7 +443,7 @@ fn finish_image(
     state.is_decompressing.store(false, Ordering::SeqCst);
     if let Err(e) = moved {
         let _ = std::fs::remove_file(&whole);
-        return Err(format!("Failed to move file: {}", e));
+        return Err(save_failed("Failed to move file", &e));
     }
     discard_if_empty(output_path).map(|_| ())
 }

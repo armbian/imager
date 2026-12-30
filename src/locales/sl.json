@@ -176,7 +176,9 @@
     "openInBrowser": "Odpri v brskalniku"
   },
   "error": {
-    "downloadFailed": "Prenos ni uspel",
+    "downloadFailed": "Slike ni bilo mogoče prenesti. Preverite internetno povezavo ali poskusite znova pozneje.",
+    "noSpace": "V tem računalniku ni dovolj prostora za pripravo slike. Sprostite prostor in poskusite znova.",
+    "imageNotSaved": "Slike ni bilo mogoče shraniti v ta računalnik. Morda datoteko uporablja drug program, na primer protivirusni. Počakajte trenutek in poskusite znova.",
     "flashFailed": "Zapisovanje ni uspelo",
     "authFailed": "Avtorizacija ni uspela",
     "authCancelled": "Avtorizacija preklicana",

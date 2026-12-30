@@ -5,12 +5,13 @@
 //! flash/rawprogram0.xml (partition instructions), flash/patch0.xml (post-flash patches), and partition images.
 
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
 use tar::EntryType;
 
 use crate::config;
-use crate::utils::unpacker;
+use crate::utils::{is_disk_full, save_failed, tagged, unpacker, TAG_IMAGE_INVALID};
 use crate::{log_error, log_info};
 
 /// Partition instructions every QDL archive carries
@@ -29,7 +30,7 @@ pub fn validate_extraction_paths(output_dir: &Path, extract_dir: &Path) -> Resul
     for path in [output_dir, extract_dir] {
         match fs::symlink_metadata(path) {
             Ok(meta) if meta.is_dir() => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
             Ok(_) => {
                 return Err(format!(
                     "Refusing non-directory QDL extraction path {}",
@@ -60,10 +61,10 @@ pub fn extract_qdl_archive(tar_path: &Path, output_dir: &Path) -> Result<PathBuf
     let extract_dir = extraction_dir(output_dir);
     if extract_dir.exists() {
         fs::remove_dir_all(&extract_dir)
-            .map_err(|e| format!("Failed to clean existing extraction directory: {}", e))?;
+            .map_err(|e| save_failed("Failed to clean existing extraction directory", &e))?;
     }
     fs::create_dir_all(&extract_dir)
-        .map_err(|e| format!("Failed to create extraction directory: {}", e))?;
+        .map_err(|e| save_failed("Failed to create extraction directory", &e))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -71,7 +72,7 @@ pub fn extract_qdl_archive(tar_path: &Path, output_dir: &Path) -> Result<PathBuf
             &extract_dir,
             fs::Permissions::from_mode(config::autoconfig::DIR_MODE),
         )
-        .map_err(|e| format!("Failed to protect extraction directory: {e}"))?;
+        .map_err(|e| save_failed("Failed to protect extraction directory", &e))?;
     }
 
     let reader = open_tar_reader(tar_path)?;
@@ -111,11 +112,10 @@ fn find_flash_dir(extract_dir: &Path) -> Result<PathBuf, String> {
         return Ok(parent);
     }
 
-    Err(
+    Err(bad_archive(
         "Could not find flash directory or rawprogram0.xml in the extracted archive. \
-         The archive may be corrupt or in an unsupported format."
-            .to_string(),
-    )
+         The archive may be corrupt or in an unsupported format.",
+    ))
 }
 
 /// Recursively search for a directory with a given name, up to max_depth levels
@@ -168,19 +168,19 @@ fn validate_required_files(flash_dir: &Path) -> Result<(), String> {
             "Missing firehose programmer: {}",
             FIREHOSE_ELF
         );
-        return Err(format!(
+        return Err(bad_archive(format!(
             "Missing required file: {}. The archive may be incomplete.",
             FIREHOSE_ELF
-        ));
+        )));
     }
 
     for filename in REQUIRED_FILES {
         if !flash_dir.join(filename).exists() {
             log_error!("qdl::extract", "Missing required file: {}", filename);
-            return Err(format!(
+            return Err(bad_archive(format!(
                 "Missing required file: {}. The archive may be incomplete.",
                 filename
-            ));
+            )));
         }
     }
 
@@ -189,10 +189,15 @@ fn validate_required_files(flash_dir: &Path) -> Result<(), String> {
 
 /// The tar inside a board archive (.tar, .tar.xz, .tar.gz, .tar.bz2, .tar.zst).
 pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, String> {
-    let file = fs::File::open(path).map_err(|e| format!("Failed to open archive: {}", e))?;
+    let file =
+        fs::File::open(path).map_err(|e| bad_archive(format!("Failed to open archive: {e}")))?;
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
     unpacker(ext, std::io::BufReader::new(file))
-        .map_err(|e| format!("Failed to open archive: {}", e))
+        .map_err(|e| bad_archive(format!("Failed to open archive: {e}")))
+}
+
+fn bad_archive(detail: impl std::fmt::Display) -> String {
+    tagged(TAG_IMAGE_INVALID, detail)
 }
 
 /// Unpack only regular files and directories: no `..` (CWE-22 ZipSlip), links, devices or FIFOs.
@@ -205,17 +210,18 @@ fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), St
 
     for entry in archive
         .entries()
-        .map_err(|e| format!("Failed to read archive entries: {}", e))?
+        .map_err(|e| bad_archive(format!("Failed to read archive entries: {e}")))?
     {
-        let mut entry = entry.map_err(|e| format!("Failed to read archive entry: {}", e))?;
+        let mut entry =
+            entry.map_err(|e| bad_archive(format!("Failed to read archive entry: {e}")))?;
         let path = entry
             .path()
-            .map_err(|e| format!("Failed to read entry path: {}", e))?
+            .map_err(|e| bad_archive(format!("Failed to read entry path: {e}")))?
             .into_owned();
 
         for component in path.components() {
             if matches!(component, Component::ParentDir) {
-                return Err("Archive contains path traversal entry (../)".to_string());
+                return Err(bad_archive("Archive contains path traversal entry (../)"));
             }
         }
 
@@ -233,23 +239,29 @@ fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), St
                     other,
                     path.display()
                 );
-                return Err(format!(
+                return Err(bad_archive(format!(
                     "Archive contains an unsupported entry ({:?}): {}",
                     other,
                     path.display()
-                ));
+                )));
             }
         }
 
         let full_path = extract_dir.join(&path);
-        entry
-            .unpack_in(extract_dir)
-            .map_err(|e| format!("Failed to extract {}: {}", full_path.display(), e))?;
+        entry.unpack_in(extract_dir).map_err(|e| {
+            let what = format!("Failed to extract {}", full_path.display());
+            // The rest comes from reading the archive.
+            if is_disk_full(&e) || e.kind() == ErrorKind::PermissionDenied {
+                save_failed(&what, &e)
+            } else {
+                bad_archive(format!("{what}: {e}"))
+            }
+        })?;
     }
 
     // tar stops at its own end mark: the checksum of a compressed archive comes after it.
     std::io::copy(&mut archive.into_inner(), &mut std::io::sink())
-        .map_err(|e| format!("The archive is damaged: {}", e))?;
+        .map_err(|e| bad_archive(format!("The archive is damaged: {e}")))?;
     Ok(())
 }
 
@@ -297,7 +309,7 @@ pub fn resolve_flash_file(
     match resolved.canonicalize() {
         Ok(real) if real.starts_with(&root) => Ok(resolved),
         Ok(_) => Err(outside()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(resolved),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(resolved),
         Err(e) => Err(format!("Failed to resolve {:?}: {}", filename, e)),
     }
 }
