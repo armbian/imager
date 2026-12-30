@@ -176,7 +176,9 @@
     "openInBrowser": "在浏览器中打开"
   },
   "error": {
-    "downloadFailed": "下载失败",
+    "downloadFailed": "无法下载镜像。请检查网络连接，或稍后重试。",
+    "noSpace": "这台电脑的可用空间不足，无法准备镜像。请释放一些空间后重试。",
+    "imageNotSaved": "无法将镜像保存到这台电脑。其他程序（例如杀毒软件）可能正在使用该文件。请稍等片刻后重试。",
     "flashFailed": "烧录失败",
     "authFailed": "授权失败",
     "authCancelled": "授权已取消",

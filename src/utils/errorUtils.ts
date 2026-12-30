@@ -28,7 +28,7 @@ const DEVICE_ERROR_KEYS = {
   '[DEVICE_OPEN_FAILED]': 'error.flashFailed',
 } as const;
 
-/** Twins of TAG_SHA_MISMATCH (download.rs), TAG_VERIFY_* (flash/verify.rs), TAG_DECOMPRESS_FAILED (decompress.rs), TAG_CANCELLED and TAG_IMAGE_INVALID (utils/errors.rs) */
+/** Twins of TAG_SHA_MISMATCH and TAG_DOWNLOAD_FAILED (download.rs), TAG_VERIFY_* (flash/verify.rs), TAG_DECOMPRESS_FAILED (decompress.rs), the others in utils/errors.rs */
 const IMAGE_ERROR_KEYS = {
   // Only an EDL flash keeps its screen after Cancel, so a cancelled download or decompress lands here
   '[CANCELLED]': 'error.qdlCancelled',
@@ -37,6 +37,9 @@ const IMAGE_ERROR_KEYS = {
   '[VERIFY_READ_FAILED]': 'error.verifyReadFailed',
   '[DECOMPRESS_FAILED]': 'error.imageDecompressFailed',
   '[IMAGE_INVALID]': 'error.imageInvalid',
+  '[NO_SPACE]': 'error.noSpace',
+  '[IMAGE_NOT_SAVED]': 'error.imageNotSaved',
+  '[DOWNLOAD_FAILED]': 'error.downloadFailed',
 } as const;
 
 /** Twins of the TAG_* consts in autoconfig.rs and ssh_keys.rs: the flash refused the profile */

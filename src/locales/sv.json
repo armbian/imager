@@ -176,7 +176,9 @@
     "openInBrowser": "Öppna i webbläsaren"
   },
   "error": {
-    "downloadFailed": "Nedladdningen misslyckades",
+    "downloadFailed": "Avbildningen kunde inte laddas ner. Kontrollera internetanslutningen eller försök igen senare.",
+    "noSpace": "Det finns inte tillräckligt med ledigt utrymme på den här datorn för att förbereda avbildningen. Frigör utrymme och försök igen.",
+    "imageNotSaved": "Avbildningen kunde inte sparas på den här datorn. Ett annat program, till exempel ett antivirusprogram, kanske använder filen. Vänta en stund och försök igen.",
     "flashFailed": "Flashningen misslyckades",
     "authFailed": "Behörigheten misslyckades",
     "authCancelled": "Behörigheten avbröts",

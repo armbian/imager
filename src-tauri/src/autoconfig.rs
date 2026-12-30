@@ -6,7 +6,6 @@
 
 use std::collections::HashSet;
 use std::future::Future;
-use std::io::ErrorKind;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -23,7 +22,7 @@ use serde::Deserialize;
 use crate::config;
 use crate::config::autoconfig as cfg;
 use crate::flash::FlashState;
-use crate::utils::{leftover_is_stale, sweep_dir, tagged, unique_suffix};
+use crate::utils::{is_disk_full, leftover_is_stale, sweep_dir, tagged, unique_suffix};
 use crate::{log_error, log_info, log_warn};
 
 /// A profile was requested for a custom image without Armbian's first-login script (twin in errorUtils.ts).
@@ -831,9 +830,10 @@ fn failed(what: &str, e: impl std::fmt::Display) -> String {
 }
 
 fn io_failed(what: &str, e: std::io::Error) -> String {
-    let tag = match e.kind() {
-        ErrorKind::StorageFull => TAG_NO_SPACE,
-        _ => TAG_FAILED,
+    let tag = if is_disk_full(&e) {
+        TAG_NO_SPACE
+    } else {
+        TAG_FAILED
     };
     tagged(tag, format!("{what}: {e}"))
 }

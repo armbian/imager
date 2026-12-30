@@ -176,7 +176,9 @@
     "openInBrowser": "Otvori u pregledniku"
   },
   "error": {
-    "downloadFailed": "Preuzimanje nije uspjelo",
+    "downloadFailed": "Sliku nije bilo moguće preuzeti. Provjerite internetsku vezu ili pokušajte ponovno kasnije.",
+    "noSpace": "Na ovom računalu nema dovoljno slobodnog prostora za pripremu slike. Oslobodite prostor i pokušajte ponovno.",
+    "imageNotSaved": "Sliku nije bilo moguće spremiti na ovo računalo. Možda datoteku koristi drugi program, primjerice antivirus. Pričekajte trenutak i pokušajte ponovno.",
     "flashFailed": "Snimanje nije uspjelo",
     "authFailed": "Autorizacija nije uspjela",
     "authCancelled": "Autorizacija je otkazana",

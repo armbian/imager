@@ -176,7 +176,9 @@
     "openInBrowser": "Openen in browser"
   },
   "error": {
-    "downloadFailed": "Download mislukt",
+    "downloadFailed": "De image kon niet worden gedownload. Controleer de internetverbinding of probeer het later opnieuw.",
+    "noSpace": "Er is niet genoeg vrije ruimte op deze computer om de image voor te bereiden. Maak ruimte vrij en probeer het opnieuw.",
+    "imageNotSaved": "De image kon niet op deze computer worden opgeslagen. Mogelijk gebruikt een ander programma, zoals een virusscanner, het bestand. Wacht even en probeer het opnieuw.",
     "flashFailed": "Flash mislukt",
     "authFailed": "Autorisatie mislukt",
     "authCancelled": "Autorisatie geannuleerd",

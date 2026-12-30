@@ -9,9 +9,9 @@ use super::model::{ApiFault, DownloadFault, NetworkSim};
 use super::state;
 use super::MODULE;
 use crate::config::dev::SIM_EXPECTED_SHA;
-use crate::download::sha_mismatch_err;
+use crate::download::{sha_mismatch_err, TAG_DOWNLOAD_FAILED};
 use crate::log_warn;
-use crate::utils::KB;
+use crate::utils::{tagged, KB};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ApiAction {
@@ -52,7 +52,10 @@ fn download_bytes_per_sec(net: &NetworkSim) -> Option<u64> {
 pub fn check_download_start() -> Result<(), String> {
     if download_offline(&state::view().scenario.network) {
         log_warn!(MODULE, "Simulated offline download");
-        return Err("Failed to start download: error sending request (simulated offline)".into());
+        return Err(tagged(
+            TAG_DOWNLOAD_FAILED,
+            "Failed to start download: error sending request (simulated offline)",
+        ));
     }
     Ok(())
 }

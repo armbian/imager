@@ -176,7 +176,9 @@
     "openInBrowser": "Open in browser"
   },
   "error": {
-    "downloadFailed": "Download failed",
+    "downloadFailed": "The image couldn't be downloaded. Check the internet connection, or try again later.",
+    "noSpace": "There isn't enough free space on this computer to prepare the image. Free some space and try again.",
+    "imageNotSaved": "The image couldn't be saved on this computer. Another program, such as an antivirus, may be using the file. Wait a moment and try again.",
     "flashFailed": "Flash failed",
     "authFailed": "Authorization failed",
     "authCancelled": "Authorization cancelled",

@@ -164,7 +164,8 @@ fn a_damaged_board_archive_is_refused_and_a_padded_one_is_not() {
 
         let unpacked = safe_unpack(open_tar_reader(&archive).unwrap(), &dir);
 
-        assert!(unpacked.is_err(), "{ext}: a damaged archive was accepted");
+        let refused = unpacked.expect_err("a damaged archive was accepted");
+        assert!(refused.starts_with(TAG_IMAGE_INVALID), "{ext}: {refused}");
         fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -176,7 +176,9 @@
     "openInBrowser": "Apri nel browser"
   },
   "error": {
-    "downloadFailed": "Download non riuscito",
+    "downloadFailed": "Non è stato possibile scaricare l'immagine. Controlla la connessione a Internet o riprova più tardi.",
+    "noSpace": "Su questo computer non c'è abbastanza spazio libero per preparare l'immagine. Libera spazio e riprova.",
+    "imageNotSaved": "Non è stato possibile salvare l'immagine su questo computer. Il file potrebbe essere in uso da un altro programma, per esempio un antivirus. Aspetta un momento e riprova.",
     "flashFailed": "Scrittura non riuscita",
     "authFailed": "Autorizzazione non riuscita",
     "authCancelled": "Autorizzazione annullata",
