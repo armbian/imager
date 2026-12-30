@@ -9,7 +9,7 @@ export function devicesChanged(prev: BlockDevice[] | null, next: BlockDevice[]):
   const prevByPath = new Map(prev.map((device) => [device.path, device]));
   return next.some((device) => {
     const previous = prevByPath.get(device.path);
-    return !previous || previous.size !== device.size ||
+    return !previous || previous.size !== device.size || previous.model !== device.model ||
       Boolean(previous.is_read_only) !== Boolean(device.is_read_only) ||
       (previous.obstacle ?? null) !== (device.obstacle ?? null) ||
       previous.is_system !== device.is_system;
@@ -27,7 +27,7 @@ export async function getDeviceSelectionError(
   }
   if (current.obstacle === 'driver') return 'error.qdlDriverMissing';
   if (current.obstacle) return 'error.qdlPermissionDenied';
-  if (current.size !== selected.size) return 'error.deviceChanged';
+  if (current.size !== selected.size || current.model !== selected.model) return 'error.deviceChanged';
   if (current.is_read_only) return 'error.deviceReadOnly';
   if (current.is_system && !(await getAllowSystemDevices().catch(() => false))) {
     return 'error.deviceSystemBlocked';

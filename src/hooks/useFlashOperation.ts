@@ -22,15 +22,17 @@ import {
   requestWriteAuthorization,
   checkNeedsDecompression,
   decompressCustomImage,
+  getTargetDevices,
   isTargetConnected,
   logWarn,
   continueDownloadWithoutSha,
   cleanupFailedDownload,
   listCachedImages,
 } from './useTauri';
-import { getCacheEnabled, getSkipVerify } from './useSettings';
+import { getAllowSystemDevices, getCacheEnabled, getSkipVerify } from './useSettings';
 import { POLLING, CACHE, STORAGE_KEYS, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
 import { getErrorMessage, armbianIdentityKey, isCompressedImage } from '../utils';
+import { getDeviceSelectionError } from '../utils/deviceUtils';
 import { canRetryFlash, isDeviceRefusalError, isProfileRefusalError, isShaUnavailableError, qdlErrorKey, tagEdlError, translateFlashError } from '../utils/errorUtils';
 
 interface UseFlashOperationProps {
@@ -367,7 +369,9 @@ export function useFlashOperation({
 
   /** Start flash with progress polling */
   async function startFlash(path: string) {
-    if (isAborted()) return;
+    if (isAborted() || (await refuseSwappedDevice())) return;
+    // The device monitor runs during that scan, and its cancel only stops a flash already sent.
+    if (isAborted() || deviceDisconnectedRef.current) return;
     const awaitPrep = isQdlMode || hasProfile;
     let prepTracking: PrepTracking = awaitPrep ? 'pending' : 'none';
     setStage(awaitPrep || isEdlFlash ? 'preparing' : 'flashing');
@@ -519,6 +523,23 @@ export function useFlashOperation({
     }
   }
 
+  /** Refuse a device swapped since it was confirmed. Asked right before the write: the password and the download can take long */
+  async function refuseSwappedDevice(): Promise<boolean> {
+    try {
+      const devices = await getTargetDevices(isEdlFlash);
+      const current = devices.find((candidate) => candidate.path === device.path);
+      // One scan can miss a disk: the backend scans again before it says the disk is gone.
+      if (!current) return false;
+      const refusal = await getDeviceSelectionError(device, current, getAllowSystemDevices, isEdlFlash);
+      if (!refusal) return false;
+      failFlash(t(refusal));
+      setRetryHelps(false);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Authorization flow - entry point for the operation */
   async function handleAuthorization() {
     setStage(isEdlFlash ? 'preparing' : 'authorizing');
@@ -654,6 +675,7 @@ export function useFlashOperation({
       // re-extracts (prepare), but a UFS .img is already decompressed and ready.
       if (isEdlFlash) {
         setPhases(buildPhases({ download: false, prepare: isQdlMode || hasProfile, verify: false }));
+        setStage('preparing');
         await startFlash(imagePath);
         return;
       }
