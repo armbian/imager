@@ -186,7 +186,7 @@ export function remoteOverridesLocal(c: AutoconfigConfig): boolean {
 export const hasUnsafeSsidChar = (ssid: string): boolean => /["\\]/.test(ssid);
 export const hasUnsafeWifiKeyChar = (key: string): boolean => key.includes('\\');
 
-/** System users and groups of a stock Armbian image. The only guard for btrfs, LUKS and ISO, whose accounts the backend cannot read. */
+/** System users and groups of the Armbian images, minimal and desktop. The only guard for btrfs, LUKS and ISO, whose accounts the backend cannot read. */
 export const RESERVED_USER_NAMES: ReadonlySet<string> = new Set([
   'root', 'daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news', 'uucp', 'proxy', 'backup', 'list',
   'irc', 'gnats', 'nobody', 'sshd', 'messagebus', 'avahi', 'polkitd', 'ntp', 'chrony',
@@ -194,6 +194,10 @@ export const RESERVED_USER_NAMES: ReadonlySet<string> = new Set([
   'staff', 'input', 'render', 'kvm', 'netdev', 'lpadmin', 'sgx',
   'fax', 'voice', 'tape', 'www-data', 'operator', 'src', 'shadow', 'utmp', 'sasl', 'nogroup',
   'crontab', 'bluetooth',
+  'avahi-autoipd', 'clock', 'colord', 'cups-pk-helper', 'dhcpcd', 'docker', 'fwupd-refresh', 'gdm', 'geoclue',
+  'gnome-remote-desktop', 'gpio', 'i2c', 'iperf3', 'lightdm', 'nm-openvpn', 'nopasswdlogin', 'pipewire', 'pulse',
+  'pulse-access', 'rdma', 'scanner', 'sddm', 'spi', 'ssl-cert', 'statd', 'syslog', 'systemd-journal',
+  'systemd-network', 'systemd-resolve', 'systemd-timesync', 'tss', 'vnstat',
 ]);
 
 // Twin of has_content in src-tauri/src/autoconfig.rs; render_preset appends its defaults only after that check.
