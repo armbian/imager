@@ -85,6 +85,8 @@
   --dur-slow: 0.4s;
   --dur-slower: 0.6s;
   --dur-loop: 1.5s;
+  /* How often a decorative movement repeats, unlike a progress bar */
+  --ambient-loops: infinite;
 
   /* Pill radius and blur scale (theme-agnostic) */
   --radius-pill: 999px;
@@ -375,4 +377,9 @@
     --menu-row-active: rgba(255, 255, 255, 0.065);
     --match-bg: rgba(var(--accent-rgb), 0.24);
   }
+}
+
+/* WebKitGTK gives one endless movement a whole processor core, so on Linux only the Full motion setting plays them. */
+.is-linux:not([data-reduced-motion="false"]) {
+  --ambient-loops: 0;
 }

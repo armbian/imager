@@ -339,7 +339,7 @@
   );
   filter: blur(16px);
   z-index: 0;
-  animation: confirmGlow 6s ease-in-out infinite;
+  animation: confirmGlow 6s ease-in-out var(--ambient-loops);
 }
 
 .armbian-board-modal .armbian-board-image {
@@ -355,7 +355,7 @@
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 26px 40px rgba(0, 0, 0, 0.45));
-  animation: confirmFloat 5.5s ease-in-out infinite;
+  animation: confirmFloat 5.5s ease-in-out var(--ambient-loops);
 }
 
 /* Shown when no board image is available */
@@ -369,7 +369,7 @@
   border: 1px dashed var(--border-color);
   border-radius: var(--radius-xl);
   color: var(--text-muted);
-  animation: confirmFloat 5.5s ease-in-out infinite;
+  animation: confirmFloat 5.5s ease-in-out var(--ambient-loops);
 }
 
 .armbian-board-name {
