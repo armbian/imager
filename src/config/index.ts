@@ -55,7 +55,6 @@ export {
   LOCAL_SOURCE_LABEL,
   PLATFORM,
   PLATFORM_UA,
-  PLATFORM_CLASS,
   PLATFORM_LABEL,
   type DeviceType,
 } from './constants';

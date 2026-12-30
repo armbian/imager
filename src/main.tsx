@@ -7,13 +7,10 @@ import App from './App';
 import { initI18n } from './i18n';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { MotionProvider } from './contexts/MotionContext';
-import { PLATFORM, PLATFORM_CLASS } from './config';
 import { uiPlatform } from './utils';
 
-// Tag the platform so the layout can reserve space for the overlay traffic lights (macOS)
-if (uiPlatform() === PLATFORM.MACOS) {
-  document.documentElement.classList.add(PLATFORM_CLASS.MACOS);
-}
+// The styles tell the systems apart by it: is-linux, is-macos, is-windows
+document.documentElement.classList.add(`is-${uiPlatform()}`);
 
 // Disable context menu in production
 if (import.meta.env.PROD) {

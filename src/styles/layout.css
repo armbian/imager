@@ -36,7 +36,7 @@
     radial-gradient(40% 40% at 92% 96%, rgba(var(--accent-rgb), 0.14), transparent 60%),
     radial-gradient(34% 34% at 4% 98%, rgba(228, 66, 96, 0.11), transparent 60%);
   filter: var(--blur-xl);
-  animation: bgDrift 38s ease-in-out infinite alternate;
+  animation: bgDrift 38s ease-in-out var(--ambient-loops) alternate;
 }
 
 @keyframes bgDrift {
@@ -1564,7 +1564,7 @@
   );
   filter: blur(14px);
   z-index: 0;
-  animation: confirmGlow 6s ease-in-out infinite;
+  animation: confirmGlow 6s ease-in-out var(--ambient-loops);
 }
 
 .device-confirm__board img {
@@ -1575,7 +1575,7 @@
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 30px 44px rgba(0, 0, 0, 0.5));
-  animation: confirmFloat 5.5s ease-in-out infinite;
+  animation: confirmFloat 5.5s ease-in-out var(--ambient-loops);
 }
 
 /* Gentle vertical drift so the board appears to hover over the glow. */
@@ -2627,7 +2627,7 @@
   );
   filter: blur(16px);
   z-index: 0;
-  animation: confirmGlow 6s ease-in-out infinite;
+  animation: confirmGlow 6s ease-in-out var(--ambient-loops);
 }
 
 /* Concentric "lost signal" rings rippling outward (staggered). */
@@ -2641,7 +2641,7 @@
   border: 1.5px solid rgba(var(--accent-rgb), 0.35);
   opacity: 0;
   z-index: 0;
-  animation: offlineRipple 3.4s var(--ease-out-expo) infinite;
+  animation: offlineRipple 3.4s var(--ease-out-expo) var(--ambient-loops);
 }
 .offline__ring:nth-child(2) {
   animation-delay: 1.7s;
@@ -2653,7 +2653,7 @@
   width: clamp(64px, 8vw, 104px);
   height: auto;
   color: var(--accent);
-  animation: confirmFloat 5.5s ease-in-out infinite;
+  animation: confirmFloat 5.5s ease-in-out var(--ambient-loops);
   filter: drop-shadow(0 14px 26px rgba(var(--accent-rgb), 0.3));
 }
 

@@ -190,10 +190,6 @@ export const PLATFORM_UA = {
   WINDOWS: 'Windows',
 } as const;
 
-export const PLATFORM_CLASS = {
-  MACOS: 'is-macos',
-} as const;
-
 export const PLATFORM_LABEL: Record<string, string> = {
   [PLATFORM.MACOS]: 'macOS',
   [PLATFORM.WINDOWS]: 'Windows',
