@@ -39,6 +39,7 @@ test('detects an insertion, removal, or same-slot size change', () => {
   strictEqual(devicesChanged([], [card]), true);
   strictEqual(devicesChanged([card], []), true);
   strictEqual(devicesChanged([card], [{ ...card, size: 16_000_000_000 }]), true);
+  strictEqual(devicesChanged([card], [{ ...card, model: 'Another stick' }]), true);
 });
 
 test('ignores reordering and equivalent writable flags', () => {
@@ -70,6 +71,7 @@ test('invalidates confirmation for known media changes without reading system po
   strictEqual(await getDeviceSelectionError(card, undefined, unexpectedRead, false), 'error.deviceNotFound');
   strictEqual(await getDeviceSelectionError(card, smallerSystem, unexpectedRead, false), 'error.deviceChanged');
   strictEqual(await getDeviceSelectionError(card, card, unexpectedRead, false), null);
+  strictEqual(await getDeviceSelectionError(card, { ...card, model: 'Another stick' }, unexpectedRead, false), 'error.deviceChanged');
   strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'permission' }, unexpectedRead, true), 'error.qdlPermissionDenied');
   strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'driver' }, unexpectedRead, true), 'error.qdlDriverMissing');
 });
