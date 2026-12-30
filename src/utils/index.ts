@@ -322,9 +322,15 @@ export function hasVendorPrefix(name: string, vendorName?: string | null): boole
   return !pattern || pattern.test(name);
 }
 
-/** A board name led by its vendor, unless the name already carries it. */
+const saysWord = (text: string, word: string) => ` ${text.toLowerCase()} `.includes(` ${word.toLowerCase()} `);
+
+/** A board name led by its vendor, without what the name already says: "Hardkernel / Odroid" and "Odroid M1" give "Hardkernel Odroid M1". */
 export function withVendorPrefix(name: string, vendorName?: string | null): string {
-  return hasVendorPrefix(name, vendorName) ? name : `${(vendorName ?? '').trim()} ${name}`;
+  if (hasVendorPrefix(name, vendorName)) return name;
+  const vendor = (vendorName ?? '').split('/').map((part) => part.trim())
+    .filter((part) => part && !saysWord(name, part))
+    .join(' / ');
+  return `${vendor} ${name}`.trim();
 }
 
 /** Full board label for places with no vendor kicker; local custom/cached entries keep their own name. */
