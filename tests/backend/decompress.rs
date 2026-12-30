@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 use super::*;
-use crate::utils::test_archives::{compressed, in_two_parts};
+use crate::utils::test_archives::{compressed, in_two_parts, noise};
 
 fn state() -> Arc<DownloadState> {
     Arc::new(DownloadState::new())
@@ -179,14 +179,7 @@ fn an_archive_cut_in_its_second_part_is_refused() {
 
 #[test]
 fn a_damaged_archive_is_refused() {
-    // Bytes that do not compress: a changed one still unpacks, only the checksum knows.
-    let mut seed = 1u32;
-    let image: Vec<u8> = std::iter::repeat_with(|| {
-        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        (seed >> 24) as u8
-    })
-    .take(300_000)
-    .collect();
+    let image = noise(300_000);
     for ext in ["gz", "bz2", "xz"] {
         let tmp = tempfile::tempdir().unwrap();
         let input = tmp.path().join(format!("a.img.{ext}"));

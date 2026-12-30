@@ -12,8 +12,8 @@ use std::sync::Arc;
 use crate::config;
 use crate::download::DownloadState;
 use crate::utils::{
-    discard_if_empty, ensure_regular_nonempty, save_failed, strip_compression_ext, tagged,
-    unpacker, ProgressTracker, TAG_CANCELLED,
+    discard_if_empty, ensure_regular_nonempty, head_unpacker, save_failed, strip_compression_ext,
+    tagged, unpacker, ProgressTracker, TAG_CANCELLED,
 };
 use crate::{log_info, log_warn};
 
@@ -38,7 +38,7 @@ pub fn read_image_head(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
     let file = BufReader::new(File::open(path)?);
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
     let mut head = Vec::with_capacity(len);
-    unpacker(ext, file)?
+    head_unpacker(ext, file)?
         .take(len as u64)
         .read_to_end(&mut head)?;
     Ok(head)

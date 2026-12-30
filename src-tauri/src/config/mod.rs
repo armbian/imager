@@ -64,6 +64,12 @@ pub mod download {
     /// Chunk size for streaming writes (4 MB)
     pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 
+    /// Part of the memory left on the computer that the xz threads may take: half stays to the other programs
+    pub const XZ_MEMORY_SHARE: u64 = 2;
+
+    /// Under this only one block of a catalog image fits: no time is gained and the memory is spent
+    pub const XZ_MEMORY_WORTH_IT: u64 = 400 * 1024 * 1024;
+
     /// ERROR_ACCESS_DENIED and ERROR_SHARING_VIOLATION: on Windows another program, such as an antivirus, holds the file
     pub const FILE_BUSY_ERRORS: [i32; 2] = [5, 32];
 

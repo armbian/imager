@@ -8,6 +8,7 @@ mod clock;
 mod errors;
 mod format;
 mod http;
+mod memory;
 mod path;
 mod progress;
 mod system;
@@ -17,10 +18,11 @@ pub use clock::*;
 pub use errors::*;
 pub use format::*;
 pub use http::*;
+pub use memory::available_memory;
 pub use path::*;
 pub use progress::*;
 pub use system::*;
-pub use unpack::unpacker;
+pub use unpack::{head_unpacker, unpacker};
 
 #[cfg(test)]
 #[path = "../../../tests/backend/support/archives.rs"]
