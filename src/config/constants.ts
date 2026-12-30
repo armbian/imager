@@ -41,6 +41,7 @@ export const LINKS = {
   GITHUB,
   GITHUB_REPO,
   ISSUES: `${GITHUB_REPO}/issues`,
+  LATEST_RELEASE: `${GITHUB_REPO}/releases/latest`,
   DOCS: 'https://docs.armbian.com',
   FORUM: 'https://forum.armbian.com',
   MOTD: 'https://github.armbian.com/featured.json',

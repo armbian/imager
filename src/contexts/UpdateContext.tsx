@@ -5,10 +5,10 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo, u
 import { useTranslation } from 'react-i18next';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch as relaunchProcess } from '@tauri-apps/plugin-process';
-import { isAppInApplications, logInfo, logWarn } from '../hooks/useTauri';
+import { getSystemInfo, isAppInApplications, logInfo, logWarn, openExternal } from '../hooks/useTauri';
 import { getShowUpdaterModal } from '../hooks/useSettings';
 import { useToasts } from '../hooks/useToasts';
-import { UPDATER, type UpdateFailure } from '../config/constants';
+import { LINKS, UPDATER, type UpdateFailure } from '../config/constants';
 
 export type UpdateCheckState = 'unchecked' | 'done' | 'failed';
 export type UpdateStatus = 'available' | 'downloading' | 'ready' | 'installing' | 'error';
@@ -33,6 +33,8 @@ interface UpdateContextType {
   /** True while a flash runs: restart and install retries are refused */
   restartBlocked: boolean;
   setRestartBlocked: (blocked: boolean) => void;
+  offerKey: string;
+  /** On a Linux package, which the app cannot replace, it opens the page of the release */
   download: () => Promise<void>;
   restart: () => Promise<void>;
   retry: () => Promise<void>;
@@ -59,6 +61,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const [restartBlocked, setRestartBlockedState] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checkState, setCheckState] = useState<UpdateCheckState>('unchecked');
+  // False until the backend answers: a wrong yes would install over a copy that isn't ours to replace
+  const [updatesItself, setUpdatesItself] = useState(false);
   const hasCheckedRef = useRef(false);
   const simulatedRef = useRef(false);
   const updateRef = useRef<Update | null>(null);
@@ -114,6 +118,11 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     hasCheckedRef.current = true;
 
     const run = async () => {
+      try {
+        setUpdatesItself((await getSystemInfo()).updates_itself);
+      } catch (err) {
+        logWarn('updater', `Failed to read the system info: ${err}`);
+      }
       const notify = await getShowUpdaterModal();
       if (!notify) {
         logInfo('updater', 'Update notifications disabled in settings, skipping check');
@@ -133,6 +142,10 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const download = useCallback(async () => {
     const target = updateRef.current;
     if (!target || downloadingRef.current === target) return;
+    if (!updatesItself) {
+      await openExternal(LINKS.LATEST_RELEASE);
+      return;
+    }
     const canStart =
       statusRef.current === 'available' || (statusRef.current === 'error' && failedAtRef.current === 'download');
     if (!canStart) return;
@@ -179,7 +192,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     } finally {
       if (downloadingRef.current === target) downloadingRef.current = null;
     }
-  }, [changeStatus, showSuccess, showError, t]);
+  }, [updatesItself, changeStatus, showSuccess, showError, t]);
 
   const installFailure = useCallback(async (): Promise<Failure> => {
     if (!simulatedRef.current) {
@@ -272,6 +285,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       failedAt: failure?.step ?? null,
       restartBlocked,
       setRestartBlocked,
+      offerKey: updatesItself ? 'update.install' : 'update.download',
       download,
       restart,
       retry,
@@ -288,6 +302,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       failure,
       restartBlocked,
       setRestartBlocked,
+      updatesItself,
       download,
       restart,
       retry,

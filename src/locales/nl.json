@@ -753,6 +753,7 @@
     "ready": "Update gereed",
     "error": "Update mislukt",
     "install": "Installeren",
+    "download": "Downloaden",
     "restartNow": "Nu herstarten",
     "restarting": "Herstarten...",
     "railDownloading": "Update downloaden",

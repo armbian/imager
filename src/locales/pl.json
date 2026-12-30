@@ -753,6 +753,7 @@
     "ready": "Aktualizacja gotowa",
     "error": "Błąd aktualizacji",
     "install": "Zainstaluj",
+    "download": "Pobierz",
     "restartNow": "Uruchom ponownie",
     "restarting": "Ponowne uruchamianie...",
     "railDownloading": "Pobieranie aktualizacji",

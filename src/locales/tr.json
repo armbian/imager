@@ -753,6 +753,7 @@
     "ready": "Güncelleme hazır",
     "error": "Güncelleme başarısız",
     "install": "Yükle",
+    "download": "İndir",
     "restartNow": "Şimdi yeniden başlat",
     "restarting": "Yeniden başlatılıyor...",
     "railDownloading": "Güncelleme indiriliyor",

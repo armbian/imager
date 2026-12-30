@@ -753,6 +753,7 @@
     "ready": "Posodobitev pripravljena",
     "error": "Posodobitev ni uspela",
     "install": "Namesti",
+    "download": "Prenesi",
     "restartNow": "Znova zaženi",
     "restarting": "Ponovni zagon...",
     "railDownloading": "Prenašanje posodobitve",

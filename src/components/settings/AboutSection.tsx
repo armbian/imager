@@ -96,7 +96,7 @@ function UpdateStatus() {
 
 function UpdateStrip({ version }: { version: string }) {
   const { t } = useTranslation();
-  const { status, progress, errorMessage, failedAt, restartBlocked, download, restart, retry } = useUpdate();
+  const { status, progress, errorMessage, failedAt, restartBlocked, offerKey, download, restart, retry } = useUpdate();
   const [notesOpen, setNotesOpen] = useState(false);
 
   const notesLink = (
@@ -155,7 +155,7 @@ function UpdateStrip({ version }: { version: string }) {
         {notesLink}
         <button type="button" className="btn btn-primary btn-pill" onClick={download}>
           <Download size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
-          {t('update.install')}
+          {t(offerKey)}
         </button>
       </>
     );

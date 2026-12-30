@@ -753,6 +753,7 @@
     "ready": "Actualización lista",
     "error": "Error de actualización",
     "install": "Instalar",
+    "download": "Descargar",
     "restartNow": "Reiniciar ahora",
     "restarting": "Reiniciando...",
     "railDownloading": "Descargando actualización",

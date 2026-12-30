@@ -753,6 +753,7 @@
     "ready": "更新の準備ができました",
     "error": "更新に失敗しました",
     "install": "インストール",
+    "download": "ダウンロード",
     "restartNow": "今すぐ再起動",
     "restarting": "再起動しています...",
     "railDownloading": "更新をダウンロード中",

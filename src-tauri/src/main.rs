@@ -108,12 +108,6 @@ fn cleanup_custom_decompress_cache() {
     }
 }
 
-/// Returns true if running as AppImage (APPIMAGE env var is set by AppImage runtime)
-#[cfg(target_os = "linux")]
-fn is_appimage() -> bool {
-    std::env::var("APPIMAGE").is_ok()
-}
-
 fn main() {
     logging::init();
 
@@ -148,36 +142,21 @@ fn main() {
         utils::leftover_is_stale(name, meta.modified().ok())
     });
 
-    let mut builder = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(settings_opener());
-
-    // Enable updater only for AppImage on Linux (other formats like .deb don't support it)
-    #[cfg(target_os = "linux")]
-    {
-        if is_appimage() {
-            builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
-        } else {
-            log_info!("main", "Updater disabled (not running as AppImage)");
-        }
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
-    }
 
     // Lets an MCP client drive dev builds; localhost only, never in release.
     #[cfg(debug_assertions)]
-    {
-        builder = builder.plugin(
-            tauri_plugin_mcp_bridge::Builder::new()
-                .bind_address("127.0.0.1")
-                .build(),
-        );
-    }
+    let builder = builder.plugin(
+        tauri_plugin_mcp_bridge::Builder::new()
+            .bind_address("127.0.0.1")
+            .build(),
+    );
 
     builder
         .manage(AppState::default())

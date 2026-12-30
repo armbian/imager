@@ -753,6 +753,7 @@
     "ready": "Uppdatering klar",
     "error": "Uppdateringen misslyckades",
     "install": "Installera",
+    "download": "Ladda ner",
     "restartNow": "Starta om nu",
     "restarting": "Startar om...",
     "railDownloading": "Laddar ner uppdatering",

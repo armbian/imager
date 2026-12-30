@@ -12,7 +12,7 @@ import { formatTransfer, percentOf } from '../../utils';
 // Sidebar entry under the MOTD tip: follows the update from offer to restart; the row opens Settings > About.
 export function UpdateEntry({ onOpenDetails }: { onOpenDetails: () => void }) {
   const { t } = useTranslation();
-  const { available, update, status, progress, failedAt, restartBlocked, download, restart, retry } = useUpdate();
+  const { available, update, status, progress, failedAt, restartBlocked, offerKey, download, restart, retry } = useUpdate();
 
   if (!available || !update) return null;
 
@@ -28,7 +28,7 @@ export function UpdateEntry({ onOpenDetails }: { onOpenDetails: () => void }) {
   if (status === 'available') {
     action = (
       <button type="button" className="rail-update__cta" onClick={download}>
-        {t('update.install')}
+        {t(offerKey)}
       </button>
     );
   } else if (isReady) {

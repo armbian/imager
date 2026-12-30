@@ -113,6 +113,15 @@ fn get_original_user_home() -> Option<String> {
     None
 }
 
+/// Whether the updater can replace this copy of the app; a Linux package belongs to the package manager.
+pub fn updates_itself() -> bool {
+    replaces_its_own_file(std::env::consts::OS, std::env::var_os("APPIMAGE").is_some())
+}
+
+fn replaces_its_own_file(os: &str, appimage: bool) -> bool {
+    os != "linux" || appimage
+}
+
 #[cfg(test)]
 #[path = "../../../tests/backend/utils/system.rs"]
 mod tests;
