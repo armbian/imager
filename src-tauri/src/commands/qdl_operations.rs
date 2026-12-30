@@ -24,6 +24,7 @@ use crate::{log_error, log_info, log_warn};
 use super::state::AppState;
 
 fn tag_join_error(e: tokio::task::JoinError) -> String {
+    log_error!("qdl_operations", "QDL task stopped: {}", e);
     format!("{} {e}", qdl::TAG_QDL_ERROR)
 }
 
@@ -335,15 +336,14 @@ pub async fn flash_qdl_ufs_image(
     })?;
 
     if resolved.storage != qdl::QdlStorage::Ufs {
-        return Err(format!(
-            "{} Board '{board_slug}' is not a UFS QDL target",
-            qdl::TAG_QDL_ERROR
-        ));
+        let msg = format!("Board '{board_slug}' is not a UFS QDL target");
+        log_error!("qdl_operations", "{}", msg);
+        return Err(format!("{} {msg}", qdl::TAG_QDL_ERROR));
     }
 
     let loader_path = qdl::loader::ensure_loader(&resolved).await.map_err(|e| {
         log_error!("qdl_operations", "Firehose loader unavailable: {}", e);
-        e
+        tagged(qdl::TAG_QDL_LOADER_UNAVAILABLE, e)
     })?;
 
     // Provisioning descriptor for setting up a brand-new (unprovisioned) module.

@@ -258,8 +258,8 @@ test('legacy empty profiles cannot be selected as if they apply settings', () =>
 });
 
 test('Retry is offered only where a second try can end differently', () => {
-  for (const error of ['write failed', '[AUTOCONFIG_NO_SPACE] x', '[QDL_AUTOCONFIG_FAILED] [SSH_KEYS_NETWORK] x', '[QDL_ERROR] x', '[QDL_MULTIPLE_DEVICES] x']) strictEqual(canRetryFlash(error), true, error);
-  for (const error of ['[AUTOCONFIG_USER_NAME_OLD_IMAGE] x', '[AUTOCONFIG_FAILED] x', '[QDL_DISCONNECTED] x', '[QDL_DEVICE_NOT_FOUND] x', '[QDL_CONNECTION_FAILED] x', '[QDL_DRIVER_MISSING] x', '[QDL_PERMISSION_DENIED] x']) strictEqual(canRetryFlash(error), false, error);
+  for (const error of ['write failed', '[AUTOCONFIG_NO_SPACE] x', '[QDL_AUTOCONFIG_FAILED] [SSH_KEYS_NETWORK] x', '[NO_SPACE] x', '[QDL_MULTIPLE_DEVICES] x']) strictEqual(canRetryFlash(error), true, error);
+  for (const error of ['[AUTOCONFIG_USER_NAME_OLD_IMAGE] x', '[AUTOCONFIG_FAILED] x', '[QDL_DISCONNECTED] x', '[QDL_DEVICE_NOT_FOUND] x', '[QDL_CONNECTION_FAILED] x', '[QDL_DRIVER_MISSING] x', '[QDL_PERMISSION_DENIED] x', '[QDL_ERROR] x', '[QDL_UFS_BLANK] x']) strictEqual(canRetryFlash(error), false, error);
 });
 
 test('a board silent before the write asks to be selected again, whatever step it stopped at', () => {

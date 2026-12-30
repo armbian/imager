@@ -23,6 +23,7 @@ import {
   checkNeedsDecompression,
   decompressCustomImage,
   isTargetConnected,
+  logWarn,
   continueDownloadWithoutSha,
   cleanupFailedDownload,
   listCachedImages,
@@ -30,7 +31,7 @@ import {
 import { getCacheEnabled, getSkipVerify } from './useSettings';
 import { POLLING, CACHE, STORAGE_KEYS, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
 import { getErrorMessage, armbianIdentityKey, isCompressedImage } from '../utils';
-import { canRetryFlash, isDeviceRefusalError, isProfileRefusalError, isShaUnavailableError, qdlErrorKey, translateFlashError } from '../utils/errorUtils';
+import { canRetryFlash, isDeviceRefusalError, isProfileRefusalError, isShaUnavailableError, qdlErrorKey, tagEdlError, translateFlashError } from '../utils/errorUtils';
 
 interface UseFlashOperationProps {
   image: ImageInfo;
@@ -478,7 +479,10 @@ export function useFlashOperation({
     } catch (err) {
       stopProgressPolling(polling);
 
-      const rawError = getErrorMessage(err, String(err));
+      const message = getErrorMessage(err, String(err));
+      const rawError = isEdlFlash ? tagEdlError(message) : message;
+      // The screen no longer shows these words.
+      if (rawError !== message) logWarn('flash', `Untagged board error: ${message}`);
       // User-initiated cancel: handleCancel owns navigation/messaging.
       if (userCancelledRef.current) return;
       // Cancel-shaped rejection triggered by the disconnect handler's own cancelOperation:
