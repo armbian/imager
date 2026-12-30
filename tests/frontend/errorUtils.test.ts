@@ -3,7 +3,7 @@
 import { ok, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Translate } from '../../src/types/i18n';
-import { canRetryFlash, imageErrorKey, isDeviceRefusalError, translateFlashError } from '../../src/utils/errorUtils';
+import { canRetryFlash, imageErrorKey, isDeviceRefusalError, qdlErrorKey, tagEdlError, translateFlashError } from '../../src/utils/errorUtils';
 
 const translate: Translate = (key: string) => key;
 
@@ -38,4 +38,23 @@ test('an image that could not be prepared says why, and Retry is offered', () =>
     strictEqual(imageErrorKey(error), key);
     ok(canRetryFlash(error), key);
   }
+});
+
+test('a board that refuses a command never shows its raw words, and a known reason inside them wins', () => {
+  const refused = tagEdlError('Failed to program partition boot: firehose NAKed');
+  strictEqual(translateFlashError(refused, translate), 'error.qdlFailed');
+  strictEqual(tagEdlError(refused), refused);
+  // It can still be the image: the failure must count against the cached one.
+  strictEqual(qdlErrorKey(refused), undefined);
+  // No loader: the board is untouched and the image is good, so Retry works and nothing is counted.
+  strictEqual(qdlErrorKey('[QDL_LOADER_UNAVAILABLE] x'), 'error.qdlLoaderUnavailable');
+  ok(canRetryFlash('[QDL_LOADER_UNAVAILABLE] x'));
+  for (const [error, key] of [
+    ['Failed to program partition boot: [QDL_DISCONNECTED] gone', 'error.qdlDisconnected'],
+    ['Failed to write UFS image: [IMAGE_INVALID] cut', 'error.imageInvalid'],
+    ['[QDL_ERROR] x: [QDL_CANCELLED] y', 'error.qdlCancelled'],
+    ['[QDL_LOADER_UNAVAILABLE] Failed to fetch https://example.invalid/loader.elf', 'error.qdlLoaderUnavailable'],
+    ['Failed to read /home/anna/[ISO]/boot.img', 'error.qdlFailed'],
+    ['[QDL_UFS_BLANK] Failed to write UFS image: [QDL_ERROR] refused', 'error.qdlUfsBlank'],
+  ]) strictEqual(translateFlashError(tagEdlError(error), translate), key);
 });

@@ -74,6 +74,8 @@ const QDL_ERROR_KEYS = {
   '[QDL_DEVICE_NOT_FOUND]': 'error.qdlDeviceNotFound',
   '[QDL_DRIVER_MISSING]': 'error.qdlDriverMissing',
   '[QDL_MULTIPLE_DEVICES]': 'error.qdlMultipleDevices',
+  '[QDL_LOADER_UNAVAILABLE]': 'error.qdlLoaderUnavailable',
+  '[QDL_UFS_BLANK]': 'error.qdlUfsBlank',
 } as const;
 
 function findTaggedKey(error: string, keys: Record<string, string>): string | undefined {
@@ -97,8 +99,8 @@ export function isProfileRefusalError(error: string): boolean {
 
 const PROFILE_RETRY_TAGS = ['[AUTOCONFIG_NO_SPACE]', '[SSH_KEYS_NETWORK]', '[SSH_KEYS_NOT_FOUND]', '[SSH_KEYS_NONE]'];
 
-/** An EDL board is known only by its USB address, which a replug can change or give to another board */
-const RESELECT_BOARD_TAGS = ['[QDL_DISCONNECTED]', '[QDL_DEVICE_NOT_FOUND]', '[QDL_CONNECTION_FAILED]', '[QDL_DRIVER_MISSING]', '[QDL_PERMISSION_DENIED]'];
+/** An EDL board is known only by its USB address, which a replug or the restart after a failed write can change or give to another board */
+const RESELECT_BOARD_TAGS = ['[QDL_DISCONNECTED]', '[QDL_DEVICE_NOT_FOUND]', '[QDL_CONNECTION_FAILED]', '[QDL_DRIVER_MISSING]', '[QDL_PERMISSION_DENIED]', '[QDL_UFS_BLANK]', QDL_ERROR_TAG];
 
 /** False when a second run would be refused again or the board must be selected again: the way out is back, not Retry */
 export function canRetryFlash(error: string): boolean {
@@ -137,11 +139,17 @@ export function qdlErrorKey(error: string): string | undefined {
   return findTaggedKey(error, QDL_ERROR_KEYS);
 }
 
+/** An EDL flash error with no text of its own gets the general one */
+export function tagEdlError(error: string): string {
+  return translateFlashError(error, (key) => key) === error ? `${QDL_ERROR_TAG} ${error}` : error;
+}
+
 /** Map QDL backend error tags to translated user-facing messages */
 export function translateQdlError(error: string, t: TranslateKey): string {
   const key = qdlErrorKey(error);
   if (key) return t(key);
-  if (error.includes(QDL_ERROR_TAG)) return error.replace(`${QDL_ERROR_TAG} `, '');
+  // Not in QDL_ERROR_KEYS: the image may be at fault, so it still counts against the cached one.
+  if (error.includes(QDL_ERROR_TAG)) return t('error.qdlFailed');
   return error;
 }
 

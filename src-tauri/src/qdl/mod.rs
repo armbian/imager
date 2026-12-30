@@ -37,6 +37,10 @@ pub const TAG_QDL_PERMISSION_DENIED: &str = "[QDL_PERMISSION_DENIED]";
 pub const TAG_QDL_CONNECTION_FAILED: &str = "[QDL_CONNECTION_FAILED]";
 pub const TAG_QDL_DISCONNECTED: &str = "[QDL_DISCONNECTED]";
 pub const TAG_QDL_ERROR: &str = "[QDL_ERROR]";
+/// The board is untouched: its loader could not be fetched.
+pub const TAG_QDL_LOADER_UNAVAILABLE: &str = "[QDL_LOADER_UNAVAILABLE]";
+/// The module has no LUN 0 and could not be given one.
+pub const TAG_QDL_UFS_BLANK: &str = "[QDL_UFS_BLANK]";
 
 pub const QDL_CANCELLED_ERROR: &str = "[QDL_CANCELLED] Flash cancelled by user";
 

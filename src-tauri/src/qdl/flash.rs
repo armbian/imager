@@ -29,7 +29,7 @@ use super::{
     QdlStorage, QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING,
     STAGE_FIREHOSE, STAGE_PARTITION_PREFIX, STAGE_PATCHING, STAGE_PROVISIONING, STAGE_RESETTING,
     STAGE_SAHARA, TAG_QDL_AUTOCONFIG_FAILED, TAG_QDL_CONNECTION_FAILED, TAG_QDL_ERROR,
-    TAG_QDL_PERMISSION_DENIED, UFS_PARTITION_LABEL,
+    TAG_QDL_PERMISSION_DENIED, TAG_QDL_UFS_BLANK, UFS_PARTITION_LABEL,
 };
 use crate::config::flash::QDL_MAX_BLOCK_BYTES;
 use crate::flash::FlashState;
@@ -132,10 +132,10 @@ pub fn qdl_flash_ufs(
                     })?;
                 }
                 ProvisionSource::Absent => {
-                    return Err(format!("Failed to write UFS image: {e} The UFS module is likely unprovisioned (no LUN 0); provision it before flashing."));
+                    return Err(tagged(TAG_QDL_UFS_BLANK, format!("Failed to write UFS image: {e} The UFS module is likely unprovisioned (no LUN 0); provision it before flashing.")));
                 }
                 ProvisionSource::Unavailable(reason) => {
-                    return Err(format!("Failed to write UFS image: {e} The module looks unprovisioned and auto-provisioning could not run: {reason}"));
+                    return Err(tagged(TAG_QDL_UFS_BLANK, format!("Failed to write UFS image: {e} The module looks unprovisioned and auto-provisioning could not run: {reason}")));
                 }
             }
         } else {
