@@ -93,6 +93,11 @@ textarea {
   font-family: inherit;
 }
 
+/* Chromium aligns the children of a button to its start: in a column they shrink to nothing */
+button {
+  align-items: normal;
+}
+
 /* SCROLLBAR */
 ::-webkit-scrollbar {
   width: 8px;
