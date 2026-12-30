@@ -85,6 +85,14 @@ body {
   overflow: hidden;
 }
 
+/* Browsers give these a font of their own */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 /* SCROLLBAR */
 ::-webkit-scrollbar {
   width: 8px;
