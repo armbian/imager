@@ -43,6 +43,9 @@ interface DevicePanelProps {
   /** Selected board slug; profiles scoped to other boards are not offered */
   boardSlug?: string | null;
   boardName?: string | null;
+  /** The profile to write into the image, '' for none */
+  selectedProfileId: string;
+  onSelectProfile: (id: string) => void;
   /** Open the editor on a saved profile */
   onEditProfile: (id: string) => void;
   /** Whether autoconfig profiles apply (Armbian images only; hidden for generic custom images). */
@@ -56,7 +59,9 @@ export function DevicePanel({
   onConfirm,
   onCancel,
   onEditProfile,
+  onSelectProfile,
   selectedDevice,
+  selectedProfileId,
   flashMethod,
   edlEntry,
   summary = [],
@@ -91,7 +96,6 @@ export function DevicePanel({
 
   // Opt-in autoconfig profile picker (flash-time only, Armbian images).
   const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedProfileId, setSelectedProfileId] = useState('');
   const [wizardOpen, setWizardOpen] = useState(false);
   const profileRowRef = useRef<HTMLButtonElement>(null);
   const wizardBoard = useMemo(
@@ -124,7 +128,7 @@ export function DevicePanel({
     profileRowRef.current?.focus({ preventScroll: true });
   };
   const handleProfileChange = (id: string) => {
-    setSelectedProfileId(id);
+    onSelectProfile(id);
     closePicker();
   };
 
@@ -200,7 +204,6 @@ export function DevicePanel({
 
   function handleDeviceClick(device: BlockDevice) {
     if (isBlocked(device) || device.obstacle) return;
-    setSelectedProfileId('');
     setWizardOpen(false);
     setMenuOpen(false);
     onSelect(device);
@@ -364,7 +367,7 @@ export function DevicePanel({
                   returnFocusRef={profileRowRef}
                   onClose={() => setWizardOpen(false)}
                   onCreated={(profile) => {
-                    if (isProfileOfferedFor(profile, boardSlug)) setSelectedProfileId(profile.id);
+                    if (isProfileOfferedFor(profile, boardSlug)) onSelectProfile(profile.id);
                   }}
                 />
               )}

@@ -21,6 +21,7 @@ interface HomePageProps {
   selectedBoard: BoardInfo | null;
   selectedImage: ImageInfo | null;
   selectedDevice: BlockDevice | null;
+  selectedProfileId: string;
   onChooseManufacturer: () => void;
   onChooseBoard: () => void;
   onChooseImage: () => void;
@@ -35,6 +36,8 @@ interface HomePageProps {
   onSelectImage: (image: ImageInfo) => void;
   /** Pick a storage device (populates the steps, shows the confirm summary). */
   onSelectDevice: (device: BlockDevice) => void;
+  /** Pick the first-boot profile of the image, '' for none. */
+  onSelectProfile: (id: string) => void;
   /** Confirm the inline storage summary and start flashing. */
   onConfirmDevice: (autoconfig: AutoconfigConfig | null) => void;
   /** Open Settings on a saved profile to fix it, then come back here. */
@@ -153,6 +156,7 @@ export function HomePage({
   selectedBoard,
   selectedImage,
   selectedDevice,
+  selectedProfileId,
   onChooseManufacturer,
   onChooseBoard,
   onChooseImage,
@@ -163,6 +167,7 @@ export function HomePage({
   onSelectBoard,
   onSelectImage,
   onSelectDevice,
+  onSelectProfile,
   onConfirmDevice,
   onEditProfile,
   onClearDevice,
@@ -215,6 +220,8 @@ export function HomePage({
       boardName={selectedBoard && isDetectedBoard(selectedBoard) ? boardDisplayName(selectedBoard) : null}
       selectedDevice={selectedDevice}
       onSelect={onSelectDevice}
+      selectedProfileId={selectedProfileId}
+      onSelectProfile={onSelectProfile}
       onConfirm={onConfirmDevice}
       onEditProfile={onEditProfile}
       onCancel={onClearDevice}

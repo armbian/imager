@@ -21,6 +21,8 @@ import { ErrorDisplay, MarqueeText, ConfirmationDialog, BoardImage, DeviceIcon }
 
 interface FlashProgressProps extends FlashJob {
   onComplete: () => void;
+  /** The written card took the profile: the next one chooses its own */
+  onDropProfile: () => void;
   onBack: () => void;
   onSettledChange?: (exit: FlashExit | null) => void;
 }
@@ -31,6 +33,7 @@ export function FlashProgress({
   device,
   autoconfig,
   onComplete,
+  onDropProfile,
   onBack,
   onSettledChange,
 }: FlashProgressProps) {
@@ -60,6 +63,11 @@ export function FlashProgress({
         /* fall back to placeholder image */
       });
   }, [board.slug]);
+
+  function handleAnother() {
+    onDropProfile();
+    void handleBack();
+  }
 
   /** Branded OS identity, matching the sidebar/OS card (e.g. "Armbian 26.2.0 GNOME"). */
   function getImageDisplayText(): string {
@@ -194,6 +202,7 @@ export function FlashProgress({
             <FlashActions
               stage={stage}
               onComplete={onComplete}
+              onAnother={handleAnother}
               onBack={handleBack}
               onRetry={handleRetry}
               onCancel={handleCancel}
@@ -219,6 +228,7 @@ export function FlashProgress({
           <FlashActions
             stage={stage}
             onComplete={onComplete}
+            onAnother={handleAnother}
             onBack={handleBack}
             onRetry={handleRetry}
             onCancel={handleCancel}

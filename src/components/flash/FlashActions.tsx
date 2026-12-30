@@ -8,6 +8,7 @@ import type { FlashStage } from './FlashStageIcon';
 interface FlashActionsProps {
   stage: FlashStage;
   onComplete: () => void;
+  onAnother: () => void;
   onBack: () => void;
   onRetry: () => void;
   onCancel: () => void;
@@ -16,6 +17,7 @@ interface FlashActionsProps {
 export function FlashActions({
   stage,
   onComplete,
+  onAnother,
   onBack,
   onRetry,
   onCancel,
@@ -25,7 +27,7 @@ export function FlashActions({
   if (stage === 'complete') {
     return (
       <div className="flash-actions-inline">
-        <button className="btn btn-secondary" onClick={onBack}>
+        <button className="btn btn-secondary" onClick={onAnother}>
           {t('flash.flashAnother')}
         </button>
         <button className="btn btn-primary" onClick={onComplete}>
