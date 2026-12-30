@@ -136,6 +136,17 @@ test('no group every image already has is accepted as a user name', () => {
   }
 });
 
+// Read inside real images: minimal, Xfce, GNOME and KDE, on Debian 13, Ubuntu 24.04 and 26.04.
+test('no account a real Armbian image brings along is accepted as a user name', () => {
+  for (const name of [
+    'avahi-autoipd', 'clock', 'colord', 'cups-pk-helper', 'dhcpcd', 'docker', 'fwupd-refresh', 'gdm', 'geoclue', 'gnome-remote-desktop', 'gpio',
+    'i2c', 'iperf3', 'lightdm', 'nm-openvpn', 'nopasswdlogin', 'pipewire', 'pulse', 'pulse-access', 'rdma', 'scanner', 'sddm', 'spi', 'ssl-cert',
+    'statd', 'syslog', 'systemd-journal', 'systemd-network', 'systemd-resolve', 'systemd-timesync', 'tss', 'vnstat',
+  ]) {
+    strictEqual(userNameIssue(name), 'reserved', name);
+  }
+});
+
 test('the user name follows the first-boot script', () => {
   for (const name of ['my_user', 'my-user', 'MyUser', 'a', 'pi4', 'user_', ' my_user ', 'a'.repeat(32)]) {
     strictEqual(userNameIssue(name), null, JSON.stringify(name));
