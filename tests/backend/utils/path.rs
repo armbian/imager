@@ -82,8 +82,42 @@ fn leftover_without_a_pid_goes_only_once_old() {
     assert!(!leftover_is_stale("qdl-extract", Some(now)));
     assert!(leftover_is_stale("qdl-extract", Some(old)));
     assert!(leftover_is_stale("qdl-extract", None));
+}
+
+#[test]
+fn what_a_process_left_goes_once_it_ends_whatever_its_age() {
+    let now = Some(std::time::SystemTime::now());
+    let old = Some(std::time::SystemTime::UNIX_EPOCH);
     let ours = format!("{}.1.img", std::process::id());
-    assert!(!leftover_is_stale(&ours, Some(old)));
+    assert!(!leftover_is_stale(&ours, old), "this process is running");
+
+    // The test program itself, told to wait on its input.
+    let mut other = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--ignored",
+            "--exact",
+            "utils::path::tests::waits_for_its_input",
+        ])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let theirs = format!("{}.1.img", other.id());
+    assert!(!leftover_is_stale(&theirs, old), "that process is running");
+
+    drop(other.stdin.take());
+    other.wait().unwrap();
+    // `other` still holds the process open here: on Windows it can be found, and has ended.
+    assert!(leftover_is_stale(&theirs, now), "that process has ended");
+    drop(other);
+    assert!(leftover_is_stale(&theirs, now), "nobody knows it any more");
+    assert!(leftover_is_stale(&format!("{}.1.img", i32::MAX), now));
+}
+
+#[test]
+#[ignore = "started by what_a_process_left_goes_once_it_ends_whatever_its_age"]
+fn waits_for_its_input() {
+    std::io::copy(&mut std::io::stdin(), &mut std::io::sink()).unwrap();
 }
 
 #[test]

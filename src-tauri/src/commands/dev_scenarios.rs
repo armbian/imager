@@ -9,7 +9,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::AppHandle;
 
-use crate::autoconfig::{prepare_flash_copy, AutoconfigConfig, PrepError};
+use crate::autoconfig::AutoconfigConfig;
 use crate::commands::system::ArmbianReleaseInfo;
 use crate::config::dev;
 #[cfg(target_os = "macos")]
@@ -19,12 +19,14 @@ use crate::dev_scenarios::network::{self, ApiAction};
 #[cfg(target_os = "macos")]
 use crate::dev_scenarios::vdisk;
 use crate::dev_scenarios::{devices, flash_sim, presets, state, test_image, MODULE};
-use crate::devices::target::check_target;
+use crate::devices::target::{check_target, device_not_found_error, DiskIdentity};
 use crate::devices::BlockDevice;
-use crate::flash::{check_capacity, FlashState};
+use crate::flash::FlashState;
 use crate::qdl::{EdlObstacle, QdlDevice};
-use crate::utils::{app_cache_dir, autoconfig_temp_dir, ensure_regular_nonempty};
+use crate::utils::{app_cache_dir, ensure_regular_nonempty, working_copies_dir};
 use crate::{log_error, log_info, log_warn};
+
+use super::prepare::{prepare_and_write, ImageJob};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -254,6 +256,18 @@ pub(crate) async fn intercept_authorization(
     )
 }
 
+struct SimulatedDisk {
+    device: FakeDevice,
+    identity: DiskIdentity,
+}
+
+impl AsRef<DiskIdentity> for SimulatedDisk {
+    fn as_ref(&self) -> &DiskIdentity {
+        &self.identity
+    }
+}
+
+/// Everything before the write is the real thing: only the disk is not there.
 pub(crate) async fn intercept_flash(
     app: &AppHandle,
     image_path: &Path,
@@ -263,44 +277,32 @@ pub(crate) async fn intercept_flash(
     autoconfig: Option<&AutoconfigConfig>,
     flash_state: Arc<FlashState>,
 ) -> Option<Result<(), String>> {
-    let routed = route_write(device_path)?;
-    let result = async {
-        let (device, block) = routed?;
-        check_target(
-            &block,
-            expected_size,
-            super::operations::allow_system_devices(app),
-        )?;
-        check_capacity(ensure_regular_nonempty(image_path)?, block.size)?;
-
-        let working_copy = match autoconfig {
-            Some(profile) => Some(
-                prepare_flash_copy(
-                    image_path.to_path_buf(),
-                    autoconfig_temp_dir(),
-                    profile.clone(),
-                    true,
-                    flash_state.clone(),
-                )
-                .await
-                .map_err(PrepError::into_flash_error)?,
-            ),
-            None => None,
-        };
-        let flash_path = working_copy.as_ref().map_or(image_path, |copy| copy.path());
+    let _ = route_write(device_path)?;
+    let find_disk = || async {
+        let (device, block) =
+            route_write(device_path).unwrap_or_else(|| Err(device_not_found_error(device_path)))?;
+        let allow_system = super::operations::allow_system_devices(app);
+        check_target(&block, expected_size, allow_system)?;
+        let identity = DiskIdentity::of(&block);
+        Ok(SimulatedDisk { device, identity })
+    };
+    let job = ImageJob {
+        image: image_path.to_path_buf(),
+        copies: working_copies_dir(),
+        profile: autoconfig.cloned(),
+        state: flash_state.clone(),
+    };
+    let result = prepare_and_write(job, find_disk, |image, disk| async move {
         log_info!(
             MODULE,
             "Simulated flash: {} -> {} (verify: {}, outcome: {:?})",
-            flash_path.display(),
+            image.path().display(),
             device_path,
             verify,
             state::view().scenario.flash.outcome
         );
-
-        let result = simulated_write(&device, flash_path, verify, flash_state).await;
-        drop(working_copy);
-        result
-    }
+        simulated_write(&disk.device, image.path(), verify, flash_state).await
+    })
     .await;
 
     match &result {
@@ -330,47 +332,40 @@ async fn simulated_write(
     .await
 }
 
-pub(crate) async fn intercept_qdl_flash(
+/// None lets a real path through.
+pub(crate) fn simulated_board(device_path: &str) -> Option<Result<QdlDevice, String>> {
+    let board = devices::route_edl(&state::view(), device_path).transpose()?;
+    Some(board.inspect_err(|e| {
+        log_error!(MODULE, "Refusing board {:?}: {}", device_path, e);
+    }))
+}
+
+pub(crate) async fn write_board(
+    board: QdlDevice,
     kind: flash_sim::QdlKind,
-    image_path: &Path,
-    device_path: &str,
+    image_size: u64,
     flash_state: Arc<FlashState>,
-) -> Option<Result<(), String>> {
-    let view = state::view();
-    let routed = match devices::route_edl(&view, device_path) {
-        Ok(None) => return None,
-        Ok(Some(device)) => Ok(device),
-        Err(e) => Err(e),
-    };
-    let result = async {
-        let device = routed?;
-        let image_size = ensure_regular_nonempty(image_path)?;
-        log_info!(
-            MODULE,
-            "Simulated QDL {:?} flash: {} -> {} (outcome: {:?})",
-            kind,
-            image_path.display(),
-            device.path,
-            view.scenario.flash.outcome
-        );
-        let id = devices::parse_sim_path(&device.path)?;
-        flash_sim::simulate_qdl_flash(kind, image_size, &view.scenario.flash, flash_state, || {
-            state::mark_unplugged(id)
-        })
-        .await
-    }
+) -> Result<(), String> {
+    let cfg = state::view().scenario.flash;
+    log_info!(
+        MODULE,
+        "Simulated QDL {:?} flash: {} bytes -> {} (outcome: {:?})",
+        kind,
+        image_size,
+        board.path,
+        cfg.outcome
+    );
+    let id = devices::parse_sim_path(&board.path)?;
+    let result = flash_sim::simulate_qdl_flash(kind, image_size, &cfg, flash_state, || {
+        state::mark_unplugged(id)
+    })
     .await;
 
     match &result {
-        Ok(()) => log_info!(MODULE, "Simulated QDL flash completed: {}", device_path),
-        Err(e) => log_error!(
-            MODULE,
-            "Simulated QDL flash refused or failed for {:?}: {}",
-            device_path,
-            e
-        ),
+        Ok(()) => log_info!(MODULE, "Simulated QDL flash completed: {}", board.path),
+        Err(e) => log_error!(MODULE, "Simulated QDL flash failed: {}: {}", board.path, e),
     }
-    Some(result)
+    result
 }
 
 /// The scenario's flash outcome does not apply to a virtual disk write.

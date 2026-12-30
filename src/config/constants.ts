@@ -6,6 +6,7 @@
 /** `prep_stage` values from get_flash_progress; twin of config::flash::PREP_STAGE_* in Rust */
 export const FLASH_PREP_STAGE = {
   COPYING: 'copying',
+  DECOMPRESSING: 'decompressing',
   EXTRACTING: 'extracting',
   APPLYING_PROFILE: 'applying_profile',
   FETCHING_KEYS: 'fetching_keys',

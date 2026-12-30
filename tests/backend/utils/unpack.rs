@@ -270,3 +270,63 @@ fn the_start_of_an_xz_is_read_without_the_blocks_after_it() {
 
     assert!(taken <= first_block, "{taken} of {first_block} bytes");
 }
+
+#[test]
+fn an_xz_says_how_long_it_is_before_it_is_unpacked() {
+    let image = image();
+    let len = image.len() as u64;
+    for (what, archive, expected) in [
+        ("one block", compressed(&image, "xz"), Some(len)),
+        ("many blocks", xz_in_blocks(&image, 4096), Some(len)),
+        (
+            "two streams, the last",
+            in_two_parts(&image, "xz"),
+            Some(len - len / 3),
+        ),
+        (
+            "zeros at the end",
+            [compressed(&image, "xz"), vec![0; 512]].concat(),
+            None,
+        ),
+        ("cut", compressed(&image, "xz")[..1000].to_vec(), None),
+        ("shorter than a footer", b"YZ".to_vec(), None),
+        (
+            "a footer that points before the file",
+            b"abcd\x10\0\0\0\0\x04YZ".to_vec(),
+            None,
+        ),
+        (
+            "a footer that asks for gigabytes",
+            b"abcd\xff\xff\xff\xff\0\x04YZ".to_vec(),
+            None,
+        ),
+        ("a gzip", compressed(&image, "gz"), None),
+    ] {
+        let mut file = Cursor::new(archive);
+        assert_eq!(xz_unpacked_size(&mut file), expected, "{what}");
+        assert_eq!(file.position(), 0, "{what}: the unpack starts here");
+    }
+}
+
+#[test]
+fn an_index_with_a_wrong_checksum_gives_no_size() {
+    let mut archive = compressed(&[7; 4096], "xz");
+    // Footer 12, checksum 4: the last byte before them is padding or a length.
+    let changed = archive.len() - 17;
+    archive[changed] ^= 1;
+    assert_eq!(xz_unpacked_size(&mut Cursor::new(archive)), None);
+}
+
+#[test]
+fn an_index_that_makes_no_sense_gives_no_size() {
+    for index in [
+        &b""[..],
+        b"\x01\x01\x05\x05",
+        b"\0\x02\x05\x05",
+        b"\0\x01\x05\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01",
+        b"\0\x03\x05\xff\xff\xff\xff\xff\xff\xff\xff\x7f\x05\xff\xff\xff\xff\xff\xff\xff\xff\x7f\x05\x7f",
+    ] {
+        assert_eq!(xz_index_total(index), None, "{index:?}");
+    }
+    assert_eq!(xz_index_total(b"\0\x02\x05\x80\x01\x05\x03\0"), Some(131));
+}

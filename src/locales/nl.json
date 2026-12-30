@@ -182,7 +182,6 @@
     "flashFailed": "Flash mislukt",
     "authFailed": "Autorisatie mislukt",
     "authCancelled": "Autorisatie geannuleerd",
-    "decompressionFailed": "Uitpakken mislukt",
     "uploadFailed": "Upload mislukt",
     "deviceDisconnected": "Apparaat is losgekoppeld",
     "writeFailed": "Schrijven naar het apparaat is mislukt bij {{offset}}. Het apparaat is mogelijk te klein, defect, of de lezer is losgekoppeld. Probeer een andere kaart, lezer of poort.",

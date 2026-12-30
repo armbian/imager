@@ -88,7 +88,7 @@ pub fn qdl_flash_ufs(
     state: Arc<FlashState>,
 ) -> Result<(), String> {
     // Refused before connecting, so an empty image can never reach the NAK-means-provision path.
-    let img_len = crate::utils::ensure_regular_nonempty(image_path)?;
+    let img_len = crate::utils::ensure_raw_image(image_path)?;
     check_cancelled(&state)?;
 
     state.qdl.is_active.store(true, Ordering::SeqCst);

@@ -182,7 +182,6 @@
     "flashFailed": "Scrittura non riuscita",
     "authFailed": "Autorizzazione non riuscita",
     "authCancelled": "Autorizzazione annullata",
-    "decompressionFailed": "Decompressione non riuscita",
     "uploadFailed": "Caricamento non riuscito",
     "deviceDisconnected": "Dispositivo disconnesso",
     "writeFailed": "La scrittura sul dispositivo è fallita a {{offset}}. Il dispositivo potrebbe essere troppo piccolo, difettoso, oppure il lettore è stato scollegato. Prova un'altra scheda, lettore o porta.",

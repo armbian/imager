@@ -286,9 +286,9 @@ pub(crate) fn reject_simulated(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Open the image and take its length from the handle, refusing anything but a non-empty regular file.
+/// Open the image and take its length from the handle, refusing anything but a non-empty regular file, unpacked.
 pub(crate) fn open_image(path: &Path) -> Result<(File, u64), String> {
-    crate::utils::ensure_regular_nonempty(path)?;
+    crate::utils::ensure_raw_image(path)?;
     let file = File::open(path).map_err(|e| {
         let e = format!("Failed to open image {path:?}: {e}");
         log_error!(MODULE, "{}", e);

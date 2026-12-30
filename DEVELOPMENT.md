@@ -82,13 +82,13 @@ flowchart LR
 
 ### From click to finished card
 
-1. The image is downloaded, checked against its SHA256, and decompressed. If it's already in the cache, all of this is skipped.
-2. The backend looks for the device again and stops if it isn't the one you confirmed.
-3. If you picked a first-boot profile, it is written into a copy of the image.
-4. The image is written and flushed to the device.
-5. It is read back and compared byte by byte, unless you turned verification off.
+1. The image is downloaded and checked against its SHA256. It stays compressed in the cache, and next time this step is skipped.
+2. The image is decompressed into a temporary copy. If you picked a first-boot profile, it is written into that copy.
+3. The backend looks for the device again and stops if it isn't the one you confirmed.
+4. The copy is written and flushed to the device.
+5. The device is read back and compared byte by byte, unless you turned verification off. Then the copy is deleted.
 
-Your own image files can be XZ, GZ, BZ2, or ZST. They are decompressed when the flash starts.
+Your own image files can be XZ, GZ, BZ2, or ZST. They are decompressed when the flash starts, and the file you picked never changes.
 
 Qualcomm boards in EDL mode skip the disk steps: `src-tauri/src/qdl/` talks to them over USB.
 
@@ -141,6 +141,7 @@ src-tauri/src/              Backend, Rust
 ├── autoconfig.rs           First-boot profiles
 ├── download.rs
 ├── decompress.rs
+├── working_copy.rs         The temporary copy of one flash
 └── cache.rs
 
 crates/armbian-write-conf/  Edits files inside an image without mounting it

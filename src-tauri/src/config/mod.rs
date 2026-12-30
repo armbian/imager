@@ -70,6 +70,9 @@ pub mod download {
     /// Under this only one block of a catalog image fits: no time is gained and the memory is spent
     pub const XZ_MEMORY_WORTH_IT: u64 = 400 * 1024 * 1024;
 
+    /// Longest xz index read to know the size of an image: a catalog image needs a few kilobytes
+    pub const XZ_INDEX_MAX_BYTES: u64 = 1024 * 1024;
+
     /// ERROR_ACCESS_DENIED and ERROR_SHARING_VIOLATION: on Windows another program, such as an antivirus, holds the file
     pub const FILE_BUSY_ERRORS: [i32; 2] = [5, 32];
 
@@ -112,7 +115,7 @@ pub mod flash {
     /// Delay between those rescans (milliseconds)
     pub const TARGET_RESCAN_INTERVAL_MS: u64 = 100;
 
-    /// Subdirectory of the QDL temp dir a TAR archive is extracted into
+    /// A TAR archive is extracted into `<pid>.` and this, in the QDL temp dir
     pub const QDL_EXTRACT_DIR: &str = "qdl-extract";
 
     /// USB read timeouts (10 s each in the qdl crate) before a board that owes an answer counts as lost: 120 s, as in Qualcomm's tools
@@ -135,6 +138,7 @@ pub mod flash {
     pub const BUSY_POLL_MS: u64 = 100;
 
     /// `prep_stage` values; twin of `FLASH_PREP_STAGE` in src/config/constants.ts
+    pub const PREP_STAGE_DECOMPRESSING: &str = "decompressing";
     pub const PREP_STAGE_EXTRACTING: &str = "extracting";
     pub const PREP_STAGE_COPYING: &str = "copying";
     pub const PREP_STAGE_APPLYING_PROFILE: &str = "applying_profile";
@@ -157,15 +161,12 @@ pub mod autoconfig {
     /// Script that consumes the preset on first boot; a custom image without it cannot take a profile
     pub const FIRSTLOGIN_MARKER: &str = "/usr/lib/armbian/armbian-firstlogin";
 
-    /// Cache subdirectory for per-flash copies with the preset injected
+    /// Cache subdirectory of every working copy, named by the releases that made one only for a profile
     pub const TEMP_DIR: &str = "autoconfig-temp";
 
     /// Unix modes of that directory and of each copy: they hold the preset, passwords included
     pub const DIR_MODE: u32 = 0o700;
     pub const FILE_MODE: u32 = 0o600;
-
-    /// Working copy name when the source path has no file name
-    pub const COPY_FALLBACK_NAME: &str = "image.img";
 
     /// Root's SSH directory and key file, written at flash time instead of a PRESET_ROOT_KEY fetch at first boot
     pub const ROOT_SSH_DIR: &str = "/root/.ssh";
@@ -345,10 +346,13 @@ pub mod images {
     /// What `unpacker` opens. Twin of COMPRESSION_EXTS in src/utils/index.ts
     pub const COMPRESSED_EXTENSIONS: &[&str] = &["xz", "gz", "gzip", "bz2", "zst", "zstd"];
 
-    /// Extension of a finished, decompressed image in the cache
+    /// The one compressed form a download is kept in and may be deleted for when damaged
+    pub const CACHED_ARCHIVE_EXT: &str = ".xz";
+
+    /// Extension of an image that releases up to 2.6.0 kept unpacked in the cache
     pub const CACHED_IMAGE_EXT: &str = ".img";
 
-    /// Longest cache file name accepted, leaving room for DOWNLOAD_SUFFIX under the usual 255-byte limit
+    /// Longest cache file name accepted, leaving room for a process id and DOWNLOAD_SUFFIX under the usual 255-byte limit
     pub const MAX_FILE_NAME_LEN: usize = 200;
 
     /// Windows device names refused as a file stem (before the first dot), compared case-insensitively

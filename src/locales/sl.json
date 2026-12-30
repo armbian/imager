@@ -182,7 +182,6 @@
     "flashFailed": "Zapisovanje ni uspelo",
     "authFailed": "Avtorizacija ni uspela",
     "authCancelled": "Avtorizacija preklicana",
-    "decompressionFailed": "Razširjanje ni uspelo",
     "uploadFailed": "Nalaganje ni uspelo",
     "deviceDisconnected": "Naprava je bila odklopljena",
     "writeFailed": "Zapisovanje na napravo ni uspelo pri {{offset}}. Naprava je morda premajhna, okvarjena ali pa je bil čitalnik odklopljen. Poskusite z drugo kartico, čitalnikom ali vrati.",

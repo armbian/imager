@@ -9,18 +9,19 @@ use std::sync::Arc;
 
 use tauri::State;
 
-use crate::autoconfig::{
-    prepare_flash_copy, resolve_profile, AutoconfigConfig, PrepError, PrepStageGuard,
-    ResolvedProfile,
-};
+use crate::autoconfig::{resolve_profile, AutoconfigConfig, ResolvedProfile};
 use crate::config::flash as cfg;
+#[cfg(debug_assertions)]
+use crate::dev_scenarios::flash_sim::QdlKind;
 use crate::flash::{reject_simulated, FlashSession, FlashState, SessionRefusal};
 use crate::qdl;
 use crate::qdl::flash::{InjectableRootfs, TarProgram};
 use crate::qdl::QdlDevice;
-use crate::utils::{autoconfig_temp_dir, ensure_regular_nonempty, qdl_temp_dir, tagged};
+use crate::utils::{ensure_regular_nonempty, qdl_temp_dir, tagged, working_copies_dir};
+use crate::working_copy::{PrepError, PrepStageGuard};
 use crate::{log_error, log_info, log_warn};
 
+use super::prepare::{discard_if_damaged, prepare_image, ImageJob};
 use super::state::AppState;
 
 fn tag_join_error(e: tokio::task::JoinError) -> String {
@@ -92,6 +93,7 @@ async fn allow_connected_boards() -> Result<bool, String> {
 fn qdl_prep_error(e: PrepError) -> String {
     match e {
         PrepError::Cancelled => qdl::QDL_CANCELLED_ERROR.to_string(),
+        PrepError::Image(message) => message,
         PrepError::Failed(message) => tagged(qdl::TAG_QDL_AUTOCONFIG_FAILED, message),
     }
 }
@@ -140,11 +142,13 @@ impl ExtractedTar {
         }
         // Keep the cleanup ahead of the session release on early return or unwind.
         let cleanup = ExtractionCleanup(extract_root.clone());
-        let flash_dir = {
+        let extracted = {
             let _stage = PrepStageGuard::start(flash_state, cfg::PREP_STAGE_EXTRACTING);
-            qdl::extract::extract_qdl_archive(tar_path, extract_dir)?
+            qdl::extract::extract_qdl_archive(tar_path, extract_dir, &flash_state.is_cancelled)
         };
+        // A cancel ends the extraction with an error of its own, which must not be told as a bad archive.
         qdl::flash::check_cancelled(flash_state)?;
+        let flash_dir = extracted.inspect_err(|e| discard_if_damaged(tar_path, e))?;
         let program = TarProgram::read(&flash_dir, &extract_root)?;
         Ok(Self {
             _extraction: cleanup,
@@ -181,7 +185,7 @@ fn preflight_tar_profile(
 }
 
 async fn resolve_tar_profile<F: Future<Output = Result<ResolvedProfile, PrepError>>>(
-    preflight: Option<(AutoconfigConfig, InjectableRootfs)>,
+    preflight: Option<Preflight>,
     flash_state: Arc<FlashState>,
     resolve: impl FnOnce(AutoconfigConfig, Arc<FlashState>) -> F,
 ) -> Result<Option<TarProfile>, String> {
@@ -237,33 +241,16 @@ async fn flash_tar(
     flash_state: Arc<FlashState>,
     session: FlashSession,
 ) -> Result<(), String> {
+    let tar_path = PathBuf::from(tar_path);
     #[cfg(debug_assertions)]
-    if let Some(result) = super::dev_scenarios::intercept_qdl_flash(
-        crate::dev_scenarios::flash_sim::QdlKind::Tar,
-        Path::new(&tar_path),
-        &device_path,
-        flash_state.clone(),
-    )
-    .await
-    {
-        return result;
+    if let Some(board) = super::dev_scenarios::simulated_board(&device_path) {
+        let (board, size) = (board?, ensure_regular_nonempty(&tar_path)?);
+        let _extracted = extract_tar(tar_path, None, session, flash_state.clone()).await?;
+        return super::dev_scenarios::write_board(board, QdlKind::Tar, size, flash_state).await;
     }
 
     check_edl_target(&device_path)?;
-    let tar_path = PathBuf::from(tar_path);
-    ensure_regular_nonempty(&tar_path)?;
-    let preflight_state = flash_state.clone();
-    let (tar, preflight) = tokio::task::spawn_blocking(move || {
-        let tar = ExtractedTar::open(&tar_path, &qdl_temp_dir(), session, &preflight_state)?;
-        let preflight = autoconfig
-            .map(|config| {
-                preflight_tar_profile(&tar.program, &config).map(|rootfs| (config, rootfs))
-            })
-            .transpose()?;
-        Ok::<_, String>((tar, preflight))
-    })
-    .await
-    .map_err(tag_join_error)??;
+    let (tar, preflight) = extract_tar(tar_path, autoconfig, session, flash_state.clone()).await?;
 
     let profile = resolve_tar_profile(preflight, flash_state.clone(), resolve_profile).await?;
     tokio::task::spawn_blocking(move || tar.flash(profile, &device_path, flash_state))
@@ -271,7 +258,29 @@ async fn flash_tar(
         .map_err(tag_join_error)?
 }
 
-/// Flash a UFS image (a downloaded + decompressed `.img`) to the EDL device at `device_path`
+type Preflight = (AutoconfigConfig, InjectableRootfs);
+
+async fn extract_tar(
+    tar_path: PathBuf,
+    autoconfig: Option<AutoconfigConfig>,
+    session: FlashSession,
+    flash_state: Arc<FlashState>,
+) -> Result<(ExtractedTar, Option<Preflight>), String> {
+    ensure_regular_nonempty(&tar_path)?;
+    tokio::task::spawn_blocking(move || {
+        let tar = ExtractedTar::open(&tar_path, &qdl_temp_dir(), session, &flash_state)?;
+        let preflight = autoconfig
+            .map(|config| {
+                preflight_tar_profile(&tar.program, &config).map(|rootfs| (config, rootfs))
+            })
+            .transpose()?;
+        Ok((tar, preflight))
+    })
+    .await
+    .map_err(tag_join_error)?
+}
+
+/// Flash a UFS image, unpacked first when it is compressed, to the EDL device at `device_path`
 /// via a single raw Firehose write. The loader is resolved from `soc`, then from `board_slug`,
 /// since the Armbian API reports `soc` as null for these boards.
 #[tauri::command]
@@ -293,39 +302,29 @@ pub async fn flash_qdl_ufs_image(
     let flash_state = state.flash_state.clone();
     let session = begin_qdl_session(&flash_state).await?;
 
-    let image_path = PathBuf::from(&image_path);
+    let job = ImageJob {
+        image: PathBuf::from(&image_path),
+        copies: working_copies_dir(),
+        profile: autoconfig,
+        state: flash_state.clone(),
+    };
 
     #[cfg(debug_assertions)]
-    if let Some(result) = super::dev_scenarios::intercept_qdl_flash(
-        crate::dev_scenarios::flash_sim::QdlKind::Ufs,
-        std::path::Path::new(&image_path),
-        &device_path,
-        flash_state.clone(),
-    )
-    .await
-    {
-        return result;
+    if let Some(board) = super::dev_scenarios::simulated_board(&device_path) {
+        let board = board?;
+        // A test image is often empty and could not take a profile.
+        let job = ImageJob {
+            profile: None,
+            ..job
+        };
+        let image = prepare_image(job, None).await.map_err(qdl_prep_error)?;
+        let size = ensure_regular_nonempty(image.path())?;
+        return super::dev_scenarios::write_board(board, QdlKind::Ufs, size, flash_state).await;
     }
 
     check_edl_target(&device_path)?;
-    ensure_regular_nonempty(&image_path)?;
 
-    // Inject into a per-flash copy before connecting, so the cached image stays pristine.
-    let working_copy = match autoconfig {
-        Some(cfg) => Some(
-            // Catalog images always carry the script, so the marker probe only refuses custom images built without it.
-            prepare_flash_copy(
-                image_path.clone(),
-                autoconfig_temp_dir(),
-                cfg,
-                true,
-                flash_state.clone(),
-            )
-            .await
-            .map_err(qdl_prep_error)?,
-        ),
-        None => None,
-    };
+    let image = prepare_image(job, None).await.map_err(qdl_prep_error)?;
     qdl::flash::check_cancelled(&flash_state)?;
     // Resolve the board's QDL facts from the API (bundled fallback), then fetch the
     // loader and provisioning descriptor from the API blob proxy with digest checks.
@@ -355,12 +354,9 @@ pub async fn flash_qdl_ufs_image(
 
     let result = tokio::task::spawn_blocking(move || {
         let _session = session;
-        let copy = working_copy;
-        let write_path = copy
-            .as_ref()
-            .map_or(image_path.as_path(), |copy| copy.path());
+        let image = image;
         qdl::flash::qdl_flash_ufs(
-            write_path,
+            image.path(),
             &loader_path,
             &device_path,
             provision,

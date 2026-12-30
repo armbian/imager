@@ -3,16 +3,16 @@
 
 //! Opens a file compressed with xz, gzip, bzip2 or zstd, whole: also when it is made of several streams.
 
-use std::io::{BufRead, ErrorKind, Read, Result};
+use std::io::{BufRead, Error, ErrorKind, Read, Result, Seek, SeekFrom};
 use std::thread::available_parallelism;
 
 use bzip2::bufread::BzDecoder;
-use flate2::bufread::GzDecoder;
+use flate2::{bufread::GzDecoder, Crc};
 use liblzma::{bufread::XzDecoder, stream::MtStreamBuilder};
 use zstd::stream::read::Decoder as ZstdDecoder;
 
 use super::available_memory;
-use crate::config::download::{XZ_MEMORY_SHARE, XZ_MEMORY_WORTH_IT};
+use crate::config::download::{XZ_INDEX_MAX_BYTES, XZ_MEMORY_SHARE, XZ_MEMORY_WORTH_IT};
 
 /// A reader of the unpacked content; any other extension is read as it is.
 pub fn unpacker(ext: &str, input: impl BufRead + 'static) -> Result<Box<dyn Read>> {
@@ -70,6 +70,70 @@ fn xz_stream<R: BufRead>(input: R, threads: u32, memory: u64) -> Result<XzDecode
         .memlimit_stop(u64::MAX)
         .decoder()?;
     Ok(XzDecoder::new_stream(input, decoder))
+}
+
+/// Whether a reader above failed because of what the file holds, not of the computer that reads it.
+pub fn says_damaged(e: &Error) -> bool {
+    e.raw_os_error().is_none()
+        && matches!(e.kind(), ErrorKind::InvalidData | ErrorKind::UnexpectedEof)
+}
+
+/// How long the last stream of an xz file says it is once unpacked, from its index; `None` when it cannot be read.
+pub fn xz_unpacked_size(file: &mut (impl Read + Seek)) -> Option<u64> {
+    let size = xz_index(file).and_then(|index| xz_index_total(&index));
+    file.seek(SeekFrom::Start(0)).ok()?;
+    size
+}
+
+/// The index ends with its own checksum and sits before a footer of 12 bytes: checksum, length of the index, flags, "YZ".
+fn xz_index(file: &mut (impl Read + Seek)) -> Option<Vec<u8>> {
+    let mut footer = [0u8; 12];
+    file.seek(SeekFrom::End(-12)).ok()?;
+    file.read_exact(&mut footer).ok()?;
+    if !footer.ends_with(b"YZ") {
+        return None;
+    }
+    let words = u32::from_le_bytes(footer[4..8].try_into().ok()?);
+    let len = (u64::from(words) + 1) * 4;
+    if len > XZ_INDEX_MAX_BYTES {
+        return None;
+    }
+    file.seek(SeekFrom::End(-12 - i64::try_from(len).ok()?))
+        .ok()?;
+    let mut index = vec![0u8; usize::try_from(len).ok()?];
+    file.read_exact(&mut index).ok()?;
+    let checksum = index.split_off(index.len() - 4);
+    let mut crc = Crc::new();
+    crc.update(&index);
+    (crc.sum().to_le_bytes() == checksum[..]).then_some(index)
+}
+
+/// A zero, the number of blocks, then for each block its length in the file and its length unpacked.
+fn xz_index_total(index: &[u8]) -> Option<u64> {
+    let (0, mut rest) = index.split_first().map(|(first, rest)| (*first, rest))? else {
+        return None;
+    };
+    let blocks = xz_number(&mut rest)?;
+    let mut total = 0u64;
+    for _ in 0..blocks {
+        xz_number(&mut rest)?;
+        total = total.checked_add(xz_number(&mut rest)?)?;
+    }
+    Some(total)
+}
+
+/// Seven bits for each byte, the lowest first; the high bit says that another byte follows.
+fn xz_number(bytes: &mut &[u8]) -> Option<u64> {
+    let mut number = 0u64;
+    for shift in (0..63).step_by(7) {
+        let (byte, rest) = bytes.split_first()?;
+        *bytes = rest;
+        number |= u64::from(byte & 0x7f) << shift;
+        if byte & 0x80 == 0 {
+            return Some(number);
+        }
+    }
+    None
 }
 
 /// One stream after the other. The libraries' own multi decoders refuse the zeros some tools pad a file with.

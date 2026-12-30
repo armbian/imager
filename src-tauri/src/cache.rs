@@ -12,11 +12,11 @@ use std::time::SystemTime;
 use once_cell::sync::Lazy;
 
 use crate::config::cache::UFS_PRESET_PURGE_MARKER;
-use crate::config::images::{CACHED_IMAGE_EXT, DOWNLOAD_SUFFIX};
+use crate::config::images::{CACHED_ARCHIVE_EXT, CACHED_IMAGE_EXT, DOWNLOAD_SUFFIX};
 use crate::qdl::boards::is_ufs_build_filename;
 use crate::utils::{
-    app_cache_dir, assets_dir, discard_if_empty, images_dir, older_than_stale_limit,
-    parse_armbian_filename, sweep_dir, validate_file_name, validate_path_in_cache,
+    app_cache_dir, assets_dir, discard_if_empty, images_dir, older_than_stale_limit, owner_is_gone,
+    parse_armbian_filename, save_failed, sweep_dir, validate_file_name, validate_path_in_cache,
 };
 use crate::{log_debug, log_error, log_info, log_warn};
 
@@ -138,7 +138,7 @@ fn get_cached_files_by_age_internal(cache_dir: &Path) -> Result<Vec<CacheEntry>,
 
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.is_file() {
+        if path.is_file() && !is_download_of_another_copy(&entry.file_name().to_string_lossy()) {
             if let Ok(metadata) = fs::metadata(&path) {
                 let modified = metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH);
                 files.push(CacheEntry {
@@ -236,7 +236,7 @@ fn clear_dir_contents(dir: &Path) -> (u32, u32) {
             if let Err(e) = fs::remove_dir(&path) {
                 log_warn!(MODULE, "Failed to remove dir {}: {}", path.display(), e);
             }
-        } else {
+        } else if !is_download_of_another_copy(&entry.file_name().to_string_lossy()) {
             match fs::remove_file(&path) {
                 Ok(()) => {
                     removed += 1;
@@ -301,7 +301,7 @@ fn clear_cache_internal(images: &Path, assets: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Return a cached image's path if present, bumping its mtime to mark it recently used
+/// The cached file of a download, as it came or as older releases unpacked it, marked as recently used
 pub fn get_cached_image(filename: &str) -> Option<PathBuf> {
     let _lock = match CACHE_LOCK.lock() {
         Ok(guard) => guard,
@@ -312,6 +312,32 @@ pub fn get_cached_image(filename: &str) -> Option<PathBuf> {
     };
 
     get_cached_image_internal(&get_images_cache_dir(), filename)
+}
+
+/// Name of a file still being downloaded: two open copies of the app never write the same one.
+pub fn partial_name(filename: &str) -> String {
+    format!("{filename}.{}{DOWNLOAD_SUFFIX}", std::process::id())
+}
+
+/// The file a partial name stands for and the process that writes it; releases up to 2.6.0 named no process.
+pub fn split_partial(name: &str) -> Option<(&str, Option<u32>)> {
+    let download = name.strip_suffix(DOWNLOAD_SUFFIX)?;
+    let owned = download
+        .rsplit_once('.')
+        .and_then(|(file, pid)| Some((file, Some(pid.parse().ok()?))));
+    Some(owned.unwrap_or((download, None)))
+}
+
+/// Another open copy of the app is still downloading this file.
+fn is_download_of_another_copy(name: &str) -> bool {
+    matches!(split_partial(name), Some((_, Some(pid))) if pid != std::process::id() && !owner_is_gone(pid))
+}
+
+/// The same image as releases up to 2.6.0 kept it, unpacked.
+fn unpacked_name(filename: &str) -> Option<&str> {
+    let name = filename.strip_suffix(CACHED_ARCHIVE_EXT)?;
+    // Checked again once stripped: "...xz" is a valid name and ".." is not.
+    validate_file_name(name).ok()
 }
 
 /// Up to 2.5.1 images were unpacked under their final name: one still beside its own archive was cut short.
@@ -327,29 +353,61 @@ fn get_cached_image_internal(cache_dir: &Path, filename: &str) -> Option<PathBuf
         return None;
     }
 
-    let cached_path = cache_dir.join(filename);
-
-    if cached_path.is_file() && !is_cut(cache_dir, filename) {
-        // An empty entry can never be flashed, so it goes and the image is fetched again.
-        if discard_if_empty(&cached_path).is_err() {
-            log_warn!(
-                MODULE,
-                "Treating unusable cached image as a miss: {}",
-                cached_path.display()
-            );
-            return None;
-        }
-        log_info!(MODULE, "Found cached image: {}", cached_path.display());
-
-        // Bump mtime so LRU treats this as recently used.
-        if let Err(e) = update_file_mtime(&cached_path) {
-            log_warn!(MODULE, "Failed to update mtime for cached file: {}", e);
-        }
-
-        Some(cached_path)
-    } else {
+    let found = [Some(filename), unpacked_name(filename)]
+        .into_iter()
+        .flatten()
+        .filter(|name| !is_cut(cache_dir, name))
+        .find_map(|name| usable_file(cache_dir.join(name)));
+    let Some(cached_path) = found else {
         log_debug!(MODULE, "Image not in cache: {}", filename);
-        None
+        return None;
+    };
+    log_info!(MODULE, "Found cached image: {}", cached_path.display());
+
+    // Bump mtime so LRU treats this as recently used.
+    if let Err(e) = update_file_mtime(&cached_path) {
+        log_warn!(MODULE, "Failed to update mtime for cached file: {}", e);
+    }
+    Some(cached_path)
+}
+
+/// An empty entry can never be flashed, so it goes and the image is fetched again.
+fn usable_file(path: PathBuf) -> Option<PathBuf> {
+    (path.is_file() && discard_if_empty(&path).is_ok()).then_some(path)
+}
+
+/// Remove the cut image an older release left for this download: only its own archive tells it is not whole.
+pub fn remove_cut_image(images: &Path, filename: &str) -> Result<(), String> {
+    let Some(name) = unpacked_name(filename).filter(|name| is_cut(images, name)) else {
+        return Ok(());
+    };
+    match fs::remove_file(images.join(name)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(save_failed("Failed to remove unusable cached image", &e))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Delete an archive found damaged, only when it is one of the cache. A file of the user stays where it is.
+pub fn remove_damaged_archive(path: &Path) {
+    match CACHE_LOCK.lock() {
+        Ok(_lock) => remove_damaged_archive_internal(&images_dir(), path),
+        Err(e) => log_error!(MODULE, "Failed to acquire cache lock: {}", e),
+    }
+}
+
+fn remove_damaged_archive_internal(images: &Path, path: &Path) {
+    let (Ok(images), Ok(file)) = (images.canonicalize(), path.canonicalize()) else {
+        return;
+    };
+    let is_archive = file.to_string_lossy().ends_with(CACHED_ARCHIVE_EXT) && file.is_file();
+    if !is_archive || file.parent() != Some(images.as_path()) {
+        return;
+    }
+    match fs::remove_file(&file) {
+        Ok(()) => log_warn!(MODULE, "Removed damaged archive: {}", file.display()),
+        Err(e) => log_error!(MODULE, "Failed to remove {}: {}", file.display(), e),
     }
 }
 
@@ -547,14 +605,16 @@ fn sweep_cut_downloads_internal(images: &Path) {
 }
 
 fn is_leftover(images: &Path, name: &str, modified: Option<SystemTime>) -> bool {
-    let Some(download) = name.strip_suffix(DOWNLOAD_SUFFIX) else {
-        return false;
-    };
-    // An image that could not be removed is known as cut only by its archive.
-    let marks_a_cut_image = download
-        .strip_suffix(".xz")
-        .is_some_and(|image| images.join(image).exists());
-    !marks_a_cut_image && older_than_stale_limit(modified)
+    match split_partial(name) {
+        None => false,
+        Some((_, Some(pid))) => owner_is_gone(pid),
+        Some((download, None)) => {
+            // An image that could not be removed is known as cut only by its archive.
+            let marks_a_cut_image =
+                unpacked_name(download).is_some_and(|image| images.join(image).exists());
+            !marks_a_cut_image && older_than_stale_limit(modified)
+        }
+    }
 }
 
 /// Drop cached UFS builds once per install: v2.0.2 to v2.0.4 injected the autoconfig preset into them in place (#196).

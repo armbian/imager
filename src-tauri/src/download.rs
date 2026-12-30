@@ -14,9 +14,9 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Mutex;
 
+use crate::cache;
 use crate::config;
 use crate::config::download::{FILE_BUSY_ERRORS, RENAME_ATTEMPTS, RENAME_RETRY_MS};
-use crate::decompress::decompress_with;
 use crate::utils::{
     bytes_to_mb, discard_if_empty, save_failed, tagged, validate_cache_path, validate_file_name,
     ProgressTracker, TAG_CANCELLED,
@@ -51,7 +51,6 @@ pub struct DownloadState {
     pub total_bytes: AtomicU64,
     pub downloaded_bytes: AtomicU64,
     pub is_verifying_sha: AtomicBool,
-    pub is_decompressing: AtomicBool,
     pub is_cancelled: AtomicBool,
     pub error: Mutex<Option<String>>,
     pub output_path: Mutex<Option<PathBuf>>,
@@ -65,7 +64,6 @@ impl DownloadState {
             total_bytes: AtomicU64::new(0),
             downloaded_bytes: AtomicU64::new(0),
             is_verifying_sha: AtomicBool::new(false),
-            is_decompressing: AtomicBool::new(false),
             is_cancelled: AtomicBool::new(false),
             error: Mutex::new(None),
             output_path: Mutex::new(None),
@@ -77,7 +75,6 @@ impl DownloadState {
         self.total_bytes.store(0, Ordering::SeqCst);
         self.downloaded_bytes.store(0, Ordering::SeqCst);
         self.is_verifying_sha.store(false, Ordering::SeqCst);
-        self.is_decompressing.store(false, Ordering::SeqCst);
         self.is_cancelled.store(false, Ordering::SeqCst);
     }
 }
@@ -90,11 +87,6 @@ impl Default for DownloadState {
 
 fn cache_file_name(name: &str) -> Result<&str, String> {
     validate_file_name(name).inspect_err(|e| log_warn!(MODULE, "{}", e))
-}
-
-// Re-checked after stripping: "...xz" is a valid name whose stem is "..".
-fn decompressed_name(filename: &str) -> Result<&str, String> {
-    cache_file_name(filename.trim_end_matches(".xz"))
 }
 
 /// Extract filename from URL
@@ -234,7 +226,7 @@ async fn verify_sha256(
     }
 }
 
-/// Download and decompress an Armbian image; when sha_url is given, verifies the compressed file first.
+/// Download an Armbian image and keep it as it comes; when sha_url is given, only once verified.
 pub async fn download_image(
     url: &str,
     sha_url: Option<&str>,
@@ -247,13 +239,12 @@ pub async fn download_image(
 
     let filename = extract_filename(url)?;
 
-    let output_filename = decompressed_name(filename)?;
-    let output_path = output_dir.join(output_filename);
+    let output_path = output_dir.join(filename);
 
     log_info!(MODULE, "Download requested: {}", url);
     log_debug!(MODULE, "Output path: {}", output_path.display());
 
-    if let Some(cached_path) = crate::cache::get_cached_image(output_filename) {
+    if let Some(cached_path) = cache::get_cached_image(filename) {
         log_info!(MODULE, "Using cached image: {}", cached_path.display());
         *state.output_path.lock().await = Some(cached_path.clone());
         return Ok(cached_path);
@@ -308,8 +299,8 @@ pub async fn download_image(
         bytes_to_mb(total_size)
     );
 
-    remove_refused_image(&output_path)?;
-    let temp_path = output_dir.join(format!("{}{}", filename, config::images::DOWNLOAD_SUFFIX));
+    cache::remove_cut_image(output_dir, filename)?;
+    let temp_path = output_dir.join(cache::partial_name(filename));
     let mut temp_file =
         File::create(&temp_path).map_err(|e| save_failed("Failed to create temp file", &e))?;
 
@@ -398,51 +389,16 @@ pub async fn download_image(
         log_warn!(MODULE, "No SHA URL provided, skipping verification");
     }
 
-    finish_image(&temp_path, filename, &output_path, &state)?;
+    finish_image(&temp_path, &output_path)?;
     log_info!(MODULE, "Image ready: {}", output_path.display());
     *state.output_path.lock().await = Some(output_path.clone());
     Ok(output_path)
 }
 
-/// Remove an image the cache refused as cut. Its archive is the only sign of that, and a new download replaces it.
-fn remove_refused_image(output_path: &Path) -> Result<(), String> {
-    if output_path.exists() {
-        std::fs::remove_file(output_path)
-            .map_err(|e| save_failed("Failed to remove unusable cached image", &e))?;
-    }
-    Ok(())
-}
-
-/// Unpack and rename. The final name appears only on a whole image, because the cache trusts it.
-fn finish_image(
-    temp_path: &Path,
-    filename: &str,
-    output_path: &Path,
-    state: &Arc<DownloadState>,
-) -> Result<(), String> {
-    let mut whole = temp_path.to_path_buf();
-
-    if filename.ends_with(".xz") {
-        state.is_decompressing.store(true, Ordering::SeqCst);
-        log_info!(MODULE, "Starting decompression");
-        whole = temp_path.with_file_name(format!(
-            "{}{}",
-            decompressed_name(filename)?,
-            config::images::DOWNLOAD_SUFFIX
-        ));
-        let unpacked = decompress_with("xz", temp_path, &whole, state);
+/// The final name appears only on a whole file, because the cache trusts it.
+fn finish_image(temp_path: &Path, output_path: &Path) -> Result<(), String> {
+    if let Err(e) = flush_and_rename(temp_path, output_path) {
         let _ = std::fs::remove_file(temp_path);
-        if let Err(e) = unpacked {
-            let _ = std::fs::remove_file(&whole);
-            return Err(e);
-        }
-        log_info!(MODULE, "Decompression complete");
-    }
-
-    let moved = flush_and_rename(&whole, output_path);
-    state.is_decompressing.store(false, Ordering::SeqCst);
-    if let Err(e) = moved {
-        let _ = std::fs::remove_file(&whole);
         return Err(save_failed("Failed to move file", &e));
     }
     discard_if_empty(output_path).map(|_| ())
@@ -508,15 +464,12 @@ pub async fn continue_without_sha(
         .and_then(|n| n.to_str())
         .ok_or("Invalid temp path")?;
 
-    // temp_path is "<name>.downloading"; strip that, then the .xz if present.
-    let original_filename =
-        cache_file_name(filename.trim_end_matches(config::images::DOWNLOAD_SUFFIX))?;
-    let output_filename = decompressed_name(original_filename)?;
-    let output_path = output_dir.join(output_filename);
+    let (original_filename, _) = cache::split_partial(filename).ok_or("Invalid temp path")?;
+    let output_path = output_dir.join(cache_file_name(original_filename)?);
 
     log_info!(MODULE, "Output path: {}", output_path.display());
 
-    finish_image(&temp_path, original_filename, &output_path, &state)?;
+    finish_image(&temp_path, &output_path)?;
     log_info!(MODULE, "Image ready: {}", output_path.display());
     *state.output_path.lock().await = Some(output_path.clone());
     Ok(output_path)

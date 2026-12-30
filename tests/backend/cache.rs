@@ -47,6 +47,40 @@ fn a_lookup_drops_an_empty_entry_as_a_miss() {
 }
 
 #[test]
+fn the_compressed_file_wins_and_an_old_unpacked_one_still_counts() {
+    let (archive, image, cut) = ("a.img.xz", "a.img", "a.img.xz.downloading");
+    for (there, found) in [
+        (&[archive, image][..], Some(archive)),
+        (&[archive], Some(archive)),
+        (&[image], Some(image)),
+        (&[image, cut], None),
+        (&[archive, image, cut], Some(archive)),
+        (&[], None),
+    ] {
+        let f = fixture();
+        for name in there {
+            fs::write(f.images.join(name), [1u8; 64]).unwrap();
+        }
+        assert_eq!(
+            get_cached_image_internal(&f.images, archive),
+            found.map(|name| f.images.join(name)),
+            "{there:?}"
+        );
+    }
+}
+
+#[test]
+fn an_unpacked_board_archive_and_an_iso_are_found_too() {
+    let f = fixture();
+    for name in ["board.tar", "live.iso"] {
+        fs::write(f.images.join(name), [1u8; 64]).unwrap();
+    }
+    assert!(get_cached_image_internal(&f.images, "board.tar.xz").is_some());
+    assert!(get_cached_image_internal(&f.images, "live.iso").is_some());
+    assert!(get_cached_image_internal(&f.images, "...xz").is_none());
+}
+
+#[test]
 fn an_image_that_is_used_counts_as_recent() {
     let f = fixture();
     let used = f.images.join("used.img");
@@ -87,7 +121,7 @@ fn names_in(dir: &Path) -> Vec<String> {
 #[test]
 fn a_download_in_progress_is_not_listed() {
     let f = fixture();
-    for name in ["a.img", "b.iso.downloading", "c.img.downloading"] {
+    for name in ["a.img", "b.iso.downloading", "c.img.xz.4242.downloading"] {
         fs::write(f.images.join(name), [1u8; 64]).unwrap();
     }
     let listed = list_cached_images_internal(&f.images).unwrap();
@@ -103,6 +137,107 @@ fn an_image_beside_its_own_archive_is_never_used() {
 
     assert_eq!(get_cached_image_internal(&f.images, "cut.img"), None);
     assert!(list_cached_images_internal(&f.images).unwrap().is_empty());
+}
+
+#[test]
+fn only_a_cut_image_is_removed_before_its_download() {
+    let f = fixture();
+    let (cut, whole) = (f.images.join("cut.img"), f.images.join("whole.img"));
+    for path in [&cut, &whole] {
+        fs::write(path, [1u8; 64]).unwrap();
+    }
+    fs::write(f.images.join("cut.img.xz.downloading"), [1u8; 64]).unwrap();
+
+    for name in [
+        "cut.img.xz",
+        "cut.img.xz",
+        "whole.img.xz",
+        "live.iso",
+        "...xz",
+    ] {
+        assert_eq!(remove_cut_image(&f.images, name), Ok(()), "{name}");
+    }
+    assert!(!cut.exists());
+    assert!(whole.exists());
+
+    fs::create_dir(&cut).unwrap();
+    let error = remove_cut_image(&f.images, "cut.img.xz").unwrap_err();
+    assert!(error.starts_with("[IMAGE_NOT_SAVED] "), "{error}");
+}
+
+#[test]
+fn a_partial_name_carries_the_file_and_its_process() {
+    let ours = partial_name("a.img.xz");
+    assert_eq!(
+        split_partial(&ours),
+        Some(("a.img.xz", Some(std::process::id())))
+    );
+    assert_ne!(ours, "a.img.xz.downloading", "the mark of a cut image");
+    for (name, expected) in [
+        ("a.img.xz.downloading", Some(("a.img.xz", None))),
+        ("a_26.11.3.iso.downloading", Some(("a_26.11.3.iso", None))),
+        ("a.img.xz", None),
+    ] {
+        assert_eq!(split_partial(name), expected);
+    }
+}
+
+#[test]
+fn only_a_damaged_archive_of_the_cache_is_removed() {
+    let f = fixture();
+    let mine = f._root.path().join("mine.img.xz");
+    let nested = f.images.join("sub").join("deep.img.xz");
+    fs::create_dir(f.images.join("sub")).unwrap();
+    let raw = f.images.join("raw.img");
+    let archive = f.images.join("a.img.xz");
+    for path in [&mine, &nested, &raw, &archive] {
+        fs::write(path, b"x").unwrap();
+    }
+    #[cfg(unix)]
+    let link = {
+        let link = f.images.join("link.img.xz");
+        std::os::unix::fs::symlink(&mine, &link).unwrap();
+        link
+    };
+
+    for path in [&mine, &nested, &raw, &f.images.join("missing.img.xz")] {
+        remove_damaged_archive_internal(&f.images, path);
+    }
+    #[cfg(unix)]
+    {
+        remove_damaged_archive_internal(&f.images, &link);
+        assert!(link.exists());
+    }
+    assert!(mine.exists() && nested.exists() && raw.exists() && archive.exists());
+
+    remove_damaged_archive_internal(&f.images, &f.images.join("sub").join("..").join("a.img.xz"));
+    assert!(!archive.exists());
+}
+
+#[test]
+fn a_download_of_another_open_copy_is_left_alone() {
+    let f = fixture();
+    // The process that started this test is alive for as long as it runs.
+    #[cfg(unix)]
+    let other = std::os::unix::process::parent_id();
+    #[cfg(windows)]
+    let other = 4;
+    let theirs = format!("a.img.xz.{other}{DOWNLOAD_SUFFIX}");
+    let dead = format!("b.img.xz.{}{DOWNLOAD_SUFFIX}", i32::MAX);
+    let old = STALE_TEMP_SECS + 60;
+    for name in [&theirs, &partial_name("c.img.xz")] {
+        write_aged(&f.images.join(name), 10, old);
+    }
+    write_aged(&f.images.join(&dead), 10, 1);
+
+    sweep_cut_downloads_internal(&f.images);
+    assert!(!f.images.join(&dead).exists(), "its process is gone");
+    assert_eq!(names_in(&f.images).len(), 2);
+
+    evict_to_size_internal(&f.images, &f.assets, 0).unwrap();
+    assert_eq!(names_in(&f.images), [theirs.as_str()]);
+    clear_cache_internal(&f.images, &f.assets).unwrap();
+    assert_eq!(names_in(&f.images), [theirs]);
 }
 
 #[test]

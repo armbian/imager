@@ -182,7 +182,6 @@
     "flashFailed": "Flashningen misslyckades",
     "authFailed": "Behörigheten misslyckades",
     "authCancelled": "Behörigheten avbröts",
-    "decompressionFailed": "Uppackningen misslyckades",
     "uploadFailed": "Uppladdningen misslyckades",
     "deviceDisconnected": "Enheten kopplades bort",
     "writeFailed": "Skrivningen till enheten misslyckades vid {{offset}}. Enheten kan vara för liten, trasig eller så kopplades läsaren bort. Prova ett annat kort, en annan läsare eller port.",

@@ -75,7 +75,7 @@ export async function forceDeleteCachedImage(imagePath: string): Promise<void> {
   return invoke('force_delete_cached_image', { imagePath });
 }
 
-/** Continue a download without SHA verification, returning the decompressed image path */
+/** Continue a download without SHA verification, returning the image path */
 export async function continueDownloadWithoutSha(): Promise<string> {
   return invoke('continue_download_without_sha');
 }
@@ -83,10 +83,6 @@ export async function continueDownloadWithoutSha(): Promise<string> {
 /** Clean up the temp file left by a failed/cancelled download */
 export async function cleanupFailedDownload(): Promise<void> {
   return invoke('cleanup_failed_download');
-}
-
-export async function deleteDecompressedCustomImage(imagePath: string): Promise<void> {
-  return invoke('delete_decompressed_custom_image', { imagePath });
 }
 
 /** Classify a picked or cached image in one call: matched board, QDL TAR flag, and UFS build slug */
@@ -99,14 +95,6 @@ export type { CustomImageInfo } from '../types';
 
 export async function selectCustomImage(): Promise<CustomImageInfo | null> {
   return invoke('select_custom_image');
-}
-
-export async function checkNeedsDecompression(imagePath: string): Promise<boolean> {
-  return invoke('check_needs_decompression', { imagePath });
-}
-
-export async function decompressCustomImage(imagePath: string): Promise<string> {
-  return invoke('decompress_custom_image', { imagePath });
 }
 
 export interface UploadResult {
@@ -272,7 +260,7 @@ export async function flashQdlImage(
   return invoke('flash_qdl_image', { tarPath, devicePath, autoconfig });
 }
 
-/** Flash a decompressed UFS .img to an EDL device via a raw Firehose write; the loader is
+/** Flash a UFS image, compressed or not, to an EDL device via a raw Firehose write; the loader is
  * resolved from `soc`, then `boardSlug` (the API leaves `soc` null for these boards). */
 export async function flashQdlUfsImage(
   imagePath: string,

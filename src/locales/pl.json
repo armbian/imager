@@ -182,7 +182,6 @@
     "flashFailed": "Zapis nie powiódł się",
     "authFailed": "Autoryzacja nie powiodła się",
     "authCancelled": "Autoryzacja anulowana",
-    "decompressionFailed": "Rozpakowywanie nie powiodło się",
     "uploadFailed": "Przesyłanie nie powiodło się",
     "deviceDisconnected": "Urządzenie zostało odłączone",
     "writeFailed": "Zapis na urządzenie nie powiódł się przy {{offset}}. Urządzenie może być za małe, uszkodzone lub czytnik został odłączony. Spróbuj innej karty, czytnika lub portu.",

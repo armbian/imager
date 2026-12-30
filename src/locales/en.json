@@ -182,7 +182,6 @@
     "flashFailed": "Flash failed",
     "authFailed": "Authorization failed",
     "authCancelled": "Authorization cancelled",
-    "decompressionFailed": "Decompression failed",
     "uploadFailed": "Upload failed",
     "deviceDisconnected": "Device disconnected",
     "writeFailed": "Writing to the device failed at {{offset}}. The device may be too small, failing, or the reader was disconnected. Try another card, reader, or port.",

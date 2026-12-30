@@ -8,6 +8,7 @@ pub mod custom_image;
 #[cfg(debug_assertions)]
 pub mod dev_scenarios;
 pub mod operations;
+mod prepare;
 pub mod progress;
 pub mod qdl_operations;
 pub mod scraping;

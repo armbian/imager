@@ -182,7 +182,6 @@
     "flashFailed": "Flashen fehlgeschlagen",
     "authFailed": "Autorisierung fehlgeschlagen",
     "authCancelled": "Autorisierung abgebrochen",
-    "decompressionFailed": "Entpacken fehlgeschlagen",
     "uploadFailed": "Hochladen fehlgeschlagen",
     "deviceDisconnected": "Gerät getrennt",
     "writeFailed": "Das Schreiben auf das Gerät ist bei {{offset}} fehlgeschlagen. Das Gerät ist möglicherweise zu klein, defekt oder der Kartenleser wurde getrennt. Versuche eine andere Karte, einen anderen Leser oder Port.",

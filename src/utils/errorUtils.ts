@@ -10,6 +10,8 @@ import { formatBytes, getErrorMessage } from './index';
 const WRITE_FAILED_PATTERN = /\[WRITE_FAILED:(\d+)\]/;
 const DEVICE_TOO_SMALL_PATTERN = /\[DEVICE_TOO_SMALL:(\d+):(\d+)\]/;
 const QDL_ERROR_TAG = '[QDL_ERROR]';
+/** Twin of TAG_IMAGE_DAMAGED in src-tauri/src/utils/errors.rs */
+const IMAGE_DAMAGED_TAG = '[IMAGE_DAMAGED]';
 /** Twin of autoconfig::TAG_NOT_ARMBIAN in src-tauri/src/autoconfig.rs */
 const AUTOCONFIG_NOT_ARMBIAN_TAG = '[AUTOCONFIG_NOT_ARMBIAN]';
 
@@ -30,12 +32,13 @@ const DEVICE_ERROR_KEYS = {
 
 /** Twins of TAG_SHA_MISMATCH and TAG_DOWNLOAD_FAILED (download.rs), TAG_VERIFY_* (flash/verify.rs), TAG_DECOMPRESS_FAILED (decompress.rs), the others in utils/errors.rs */
 const IMAGE_ERROR_KEYS = {
-  // Only an EDL flash keeps its screen after Cancel, so a cancelled download or decompress lands here
+  // Only an EDL flash keeps its screen after Cancel, so a cancelled download lands here
   '[CANCELLED]': 'error.qdlCancelled',
   '[SHA_MISMATCH]': 'error.shaMismatch',
   '[VERIFY_MISMATCH]': 'error.verifyMismatch',
   '[VERIFY_READ_FAILED]': 'error.verifyReadFailed',
   '[DECOMPRESS_FAILED]': 'error.imageDecompressFailed',
+  '[IMAGE_DAMAGED]': 'error.imageDecompressFailed',
   '[IMAGE_INVALID]': 'error.imageInvalid',
   '[NO_SPACE]': 'error.noSpace',
   '[IMAGE_NOT_SAVED]': 'error.imageNotSaved',
@@ -102,8 +105,14 @@ const PROFILE_RETRY_TAGS = ['[AUTOCONFIG_NO_SPACE]', '[SSH_KEYS_NETWORK]', '[SSH
 /** An EDL board is known only by its USB address, which a replug or the restart after a failed write can change or give to another board */
 const RESELECT_BOARD_TAGS = ['[QDL_DISCONNECTED]', '[QDL_DEVICE_NOT_FOUND]', '[QDL_CONNECTION_FAILED]', '[QDL_DRIVER_MISSING]', '[QDL_PERMISSION_DENIED]', '[QDL_UFS_BLANK]', QDL_ERROR_TAG];
 
+/** True when a file of the computer turned out damaged: nothing can fetch it again, so another one must be chosen */
+export function isLocalImageLost(error: string, isLocal: boolean): boolean {
+  return isLocal && error.includes(IMAGE_DAMAGED_TAG);
+}
+
 /** False when a second run would be refused again or the board must be selected again: the way out is back, not Retry */
-export function canRetryFlash(error: string): boolean {
+export function canRetryFlash(error: string, isLocalImage: boolean): boolean {
+  if (isLocalImageLost(error, isLocalImage)) return false;
   if (RESELECT_BOARD_TAGS.some((tag) => error.includes(tag))) return false;
   return !isProfileRefusalError(error) || PROFILE_RETRY_TAGS.some((tag) => error.includes(tag));
 }
