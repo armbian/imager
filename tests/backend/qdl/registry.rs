@@ -15,6 +15,7 @@ fn known_boards_resolve_offline() {
     for (slug, family, storage) in [
         ("radxa-dragon-q6a", "Kodiak", QdlStorage::Ufs),
         ("radxa-dragon-q8b", "Makena", QdlStorage::Ufs),
+        ("radxa-airbox-q900", "Lemans", QdlStorage::Ufs),
         ("arduino-uno-q", "Agatti", QdlStorage::Emmc),
     ] {
         let board = bundled(slug).expect(slug);
