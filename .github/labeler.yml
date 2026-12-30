@@ -49,16 +49,16 @@ security:
   - all:
       - changed-files:
           - any-glob-to-any-file: ["src-tauri/src/*/linux/**", "tests/backend/*/linux/**", "scripts/build/build-linux.sh", "scripts/lib/linux.sh"]
-          - all-globs-to-all-files: ["!src-tauri/src/*/windows/**", "!tests/backend/*/windows/**", "!scripts/setup/install.ps1", "!src-tauri/src/*/macos/**", "!tests/backend/*/macos/**", "!scripts/build/build-macos.sh", "!scripts/lib/macos.sh"]
+          - all-globs-to-all-files: ["!src-tauri/src/*/windows/**", "!src-tauri/windows/**", "!tests/backend/*/windows/**", "!scripts/setup/install.ps1", "!src-tauri/src/*/macos/**", "!tests/backend/*/macos/**", "!scripts/build/build-macos.sh", "!scripts/lib/macos.sh"]
 
 "platform: windows":
   - all:
       - changed-files:
-          - any-glob-to-any-file: ["src-tauri/src/*/windows/**", "tests/backend/*/windows/**", "scripts/setup/install.ps1"]
+          - any-glob-to-any-file: ["src-tauri/src/*/windows/**", "src-tauri/windows/**", "tests/backend/*/windows/**", "scripts/setup/install.ps1"]
           - all-globs-to-all-files: ["!src-tauri/src/*/linux/**", "!tests/backend/*/linux/**", "!scripts/build/build-linux.sh", "!scripts/lib/linux.sh", "!src-tauri/src/*/macos/**", "!tests/backend/*/macos/**", "!scripts/build/build-macos.sh", "!scripts/lib/macos.sh"]
 
 "platform: macos":
   - all:
       - changed-files:
           - any-glob-to-any-file: ["src-tauri/src/*/macos/**", "tests/backend/*/macos/**", "scripts/build/build-macos.sh", "scripts/lib/macos.sh"]
-          - all-globs-to-all-files: ["!src-tauri/src/*/linux/**", "!tests/backend/*/linux/**", "!scripts/build/build-linux.sh", "!scripts/lib/linux.sh", "!src-tauri/src/*/windows/**", "!tests/backend/*/windows/**", "!scripts/setup/install.ps1"]
+          - all-globs-to-all-files: ["!src-tauri/src/*/linux/**", "!tests/backend/*/linux/**", "!scripts/build/build-linux.sh", "!scripts/lib/linux.sh", "!src-tauri/src/*/windows/**", "!src-tauri/windows/**", "!tests/backend/*/windows/**", "!scripts/setup/install.ps1"]
