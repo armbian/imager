@@ -24,13 +24,12 @@ mod picture_cache;
 mod qdl;
 mod ssh_keys;
 mod utils;
+mod working_copy;
 
 use commands::AppState;
 #[allow(unused_imports)] // Used by get_webview_window in debug builds
 use tauri::Manager;
 use tauri_plugin_store::StoreExt;
-
-use crate::utils::custom_decompress_dir;
 
 /// The page may use the settings but open no file itself. Windows are created before `setup` runs, plugins start earlier.
 fn settings_opener<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
@@ -85,27 +84,12 @@ fn manage_download_cache(app: &tauri::App) {
     }
 }
 
-/// Clean up orphaned decompressed custom images from previous sessions
-fn cleanup_custom_decompress_cache() {
-    let custom_dir = custom_decompress_dir();
-
-    if custom_dir.exists() {
-        if let Ok(entries) = std::fs::read_dir(&custom_dir) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.is_file() {
-                    log_info!(
-                        "main",
-                        "Cleaning up orphaned decompressed file: {}",
-                        path.display()
-                    );
-                    let _ = std::fs::remove_file(&path);
-                }
-            }
-        }
-
-        let _ = std::fs::remove_dir(&custom_dir);
-    }
+/// By age, because the 2.6.0 that wrote them may still be open. The folder goes with the last one.
+fn sweep_old_unpacked_images(dir: &std::path::Path) {
+    utils::sweep_dir("main", dir, |_, meta| {
+        utils::older_than_stale_limit(meta.modified().ok())
+    });
+    let _ = std::fs::remove_dir(dir);
 }
 
 fn main() {
@@ -131,13 +115,13 @@ fn main() {
     images::cleanup_legacy_cache();
 
     // Image cache management happens later in setup, where settings are available.
-    cleanup_custom_decompress_cache();
+    sweep_old_unpacked_images(&utils::custom_decompress_dir());
 
     cache::sweep_cut_downloads();
     cache::purge_tainted_ufs_images();
 
     // Release builds abort on panic, so a crashed flash never ran the Drop that deletes these plaintext presets.
-    autoconfig::sweep_stale_working_copies(&utils::autoconfig_temp_dir());
+    working_copy::sweep_stale_working_copies(&utils::working_copies_dir());
     utils::sweep_dir("main", &utils::qdl_temp_dir(), |name, meta| {
         utils::leftover_is_stale(name, meta.modified().ok())
     });
@@ -182,9 +166,6 @@ fn main() {
             commands::qdl_operations::flash_qdl_image,
             commands::qdl_operations::flash_qdl_ufs_image,
             commands::custom_image::select_custom_image,
-            commands::custom_image::check_needs_decompression,
-            commands::custom_image::decompress_custom_image,
-            commands::custom_image::delete_decompressed_custom_image,
             commands::custom_image::classify_custom_image,
             commands::system::open_url,
             commands::system::get_system_locale,

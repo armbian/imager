@@ -5,20 +5,57 @@
 
 use super::BlockDevice;
 
-/// A block device that passed `select_flash_target`; writers accept nothing else.
-#[derive(Debug)]
-pub struct FlashTarget {
+/// What tells one disk from another between two scans.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiskIdentity {
     path: String,
     size: u64,
+    model: String,
+    is_system: bool,
 }
 
-impl FlashTarget {
-    pub fn path(&self) -> &str {
-        &self.path
+impl DiskIdentity {
+    pub fn of(device: &BlockDevice) -> Self {
+        Self {
+            path: device.path.clone(),
+            size: device.size,
+            model: device.model.clone(),
+            is_system: device.is_system,
+        }
     }
 
     pub fn size(&self) -> u64 {
         self.size
+    }
+
+    /// Refuses another disk under the same path, and one the system has started to use meanwhile.
+    pub fn check_unchanged(&self, now: &Self) -> Result<(), String> {
+        if self == now {
+            return Ok(());
+        }
+        Err(format!(
+            "{TAG_CHANGED} the disk was {self:?} when it was confirmed and is now {now:?}"
+        ))
+    }
+}
+
+/// A block device that passed `select_flash_target`; writers accept nothing else.
+#[derive(Debug)]
+pub struct FlashTarget(DiskIdentity);
+
+impl FlashTarget {
+    pub fn path(&self) -> &str {
+        &self.0.path
+    }
+
+    pub fn size(&self) -> u64 {
+        self.0.size
+    }
+}
+
+impl AsRef<DiskIdentity> for FlashTarget {
+    fn as_ref(&self) -> &DiskIdentity {
+        &self.0
     }
 }
 
@@ -149,10 +186,7 @@ pub fn select_flash_target(
 
     check_target(device, expected_size, allow_system).map_err(TargetRefusal::Refused)?;
 
-    Ok(FlashTarget {
-        path: device.path.clone(),
-        size: device.size,
-    })
+    Ok(FlashTarget(DiskIdentity::of(device)))
 }
 
 #[cfg(test)]

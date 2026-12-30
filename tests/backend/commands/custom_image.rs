@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-use super::{
-    autoconfig_rule, check_tar_for_qdl, is_live_image, remove_decompressed_image, AutoconfigRule,
-    ISO9660_HEAD_LEN, OUTSIDE_DECOMPRESS_DIR,
-};
+use super::{autoconfig_rule, check_tar_for_qdl, is_live_image, AutoconfigRule, ISO9660_HEAD_LEN};
 use std::io::Write;
 
 #[test]
@@ -52,89 +49,6 @@ fn a_live_image_is_known_by_its_content_not_its_name() {
             assert_eq!(is_live_image(&path), expected, "{name}");
         }
     }
-}
-
-fn decompress_fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
-    let root = tempfile::tempdir().unwrap();
-    let dir = root.path().join("custom-decompress");
-    std::fs::create_dir_all(&dir).unwrap();
-    let outside = root.path().join("victim.img");
-    std::fs::write(&outside, b"keep").unwrap();
-    (root, dir, outside)
-}
-
-#[test]
-fn decompressed_delete_refuses_a_parent_escape() {
-    let (_root, dir, outside) = decompress_fixture();
-    let escape = dir.join("..").join("victim.img");
-    assert_eq!(
-        remove_decompressed_image(&escape, &dir),
-        Err(OUTSIDE_DECOMPRESS_DIR.to_string())
-    );
-    assert!(outside.exists());
-}
-
-#[test]
-fn decompressed_delete_refuses_an_absolute_path_outside() {
-    let (_root, dir, outside) = decompress_fixture();
-    assert_eq!(
-        remove_decompressed_image(&outside, &dir),
-        Err(OUTSIDE_DECOMPRESS_DIR.to_string())
-    );
-    assert!(outside.exists());
-}
-
-#[cfg(unix)]
-#[test]
-fn decompressed_delete_refuses_a_symlink_out() {
-    let (_root, dir, outside) = decompress_fixture();
-    let link = dir.join("link.img");
-    std::os::unix::fs::symlink(&outside, &link).unwrap();
-    assert_eq!(
-        remove_decompressed_image(&link, &dir),
-        Err(OUTSIDE_DECOMPRESS_DIR.to_string())
-    );
-    assert!(outside.exists());
-    assert!(link.symlink_metadata().is_ok());
-}
-
-#[test]
-fn decompressed_delete_refuses_a_directory() {
-    let (_root, dir, _outside) = decompress_fixture();
-    let sub = dir.join("sub");
-    std::fs::create_dir_all(&sub).unwrap();
-    assert_eq!(
-        remove_decompressed_image(&sub, &dir),
-        Err(OUTSIDE_DECOMPRESS_DIR.to_string())
-    );
-    assert!(sub.exists());
-}
-
-#[cfg(unix)]
-#[test]
-fn decompressed_delete_refuses_a_file_behind_a_linked_dir() {
-    let (root, dir, _outside) = decompress_fixture();
-    let outside_dir = root.path().join("outside");
-    std::fs::create_dir_all(&outside_dir).unwrap();
-    let victim = outside_dir.join("victim.img");
-    std::fs::write(&victim, b"keep").unwrap();
-    std::os::unix::fs::symlink(&outside_dir, dir.join("sub")).unwrap();
-    assert_eq!(
-        remove_decompressed_image(&dir.join("sub/victim.img"), &dir),
-        Err(OUTSIDE_DECOMPRESS_DIR.to_string())
-    );
-    assert!(victim.exists());
-}
-
-#[test]
-fn decompressed_delete_removes_a_file_inside() {
-    let (_root, dir, outside) = decompress_fixture();
-    let image = dir.join("board.img");
-    std::fs::write(&image, b"x").unwrap();
-    assert_eq!(remove_decompressed_image(&image, &dir), Ok(true));
-    assert!(!image.exists());
-    assert_eq!(remove_decompressed_image(&image, &dir), Ok(false));
-    assert!(outside.exists());
 }
 
 #[test]

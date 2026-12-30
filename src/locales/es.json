@@ -182,7 +182,6 @@
     "flashFailed": "Error de flash",
     "authFailed": "Error de autorización",
     "authCancelled": "Autorización cancelada",
-    "decompressionFailed": "Error de descompresión",
     "uploadFailed": "Error al subir",
     "deviceDisconnected": "Dispositivo desconectado",
     "writeFailed": "La escritura en el dispositivo falló en {{offset}}. El dispositivo puede ser demasiado pequeño, estar fallando o el lector se desconectó. Prueba con otra tarjeta, lector o puerto.",

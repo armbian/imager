@@ -44,7 +44,7 @@ pub fn assets_dir() -> PathBuf {
     app_cache_dir().join("assets")
 }
 
-/// Directory holding decompressed custom images.
+/// Where releases up to 2.6.0 unpacked the images picked by hand. Only cleaned now.
 pub fn custom_decompress_dir() -> PathBuf {
     app_cache_dir().join("custom-decompress")
 }
@@ -54,8 +54,8 @@ pub fn qdl_temp_dir() -> PathBuf {
     app_cache_dir().join("qdl-temp")
 }
 
-/// Directory holding per-flash image copies with an autoconfig preset injected.
-pub fn autoconfig_temp_dir() -> PathBuf {
+/// Directory holding the copies made for one write: unpacked, with a profile, or both.
+pub fn working_copies_dir() -> PathBuf {
     app_cache_dir().join(config::autoconfig::TEMP_DIR)
 }
 

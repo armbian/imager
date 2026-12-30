@@ -7,11 +7,14 @@
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tar::EntryType;
 
 use crate::config;
-use crate::utils::{is_disk_full, save_failed, tagged, unpacker, TAG_IMAGE_INVALID};
+use crate::utils::{
+    is_disk_full, save_failed, says_damaged, tagged, unpacker, TAG_IMAGE_DAMAGED, TAG_IMAGE_INVALID,
+};
 use crate::{log_error, log_info};
 
 /// Partition instructions every QDL archive carries
@@ -49,8 +52,12 @@ pub fn validate_extraction_paths(output_dir: &Path, extract_dir: &Path) -> Resul
 }
 
 /// Extract a QDL TAR archive under `output_dir`, validate the required flash
-/// files are present, and return the directory holding them.
-pub fn extract_qdl_archive(tar_path: &Path, output_dir: &Path) -> Result<PathBuf, String> {
+/// files are present, and return the directory holding them. Stops with an error once `cancelled` is set.
+pub fn extract_qdl_archive(
+    tar_path: &Path,
+    output_dir: &Path,
+    cancelled: &AtomicBool,
+) -> Result<PathBuf, String> {
     log_info!(
         "qdl::extract",
         "Extracting QDL archive: {} -> {}",
@@ -75,8 +82,15 @@ pub fn extract_qdl_archive(tar_path: &Path, output_dir: &Path) -> Result<PathBuf
         .map_err(|e| save_failed("Failed to protect extraction directory", &e))?;
     }
 
-    let reader = open_tar_reader(tar_path)?;
-    safe_unpack(reader, &extract_dir)?;
+    let mut reader = ArchiveReader {
+        inner: open_tar_reader(tar_path)?,
+        cancelled,
+        delivered: 0,
+    };
+    safe_unpack(&mut reader, &extract_dir)?;
+    if reader.delivered == 0 {
+        return Err(tagged(TAG_IMAGE_DAMAGED, "the archive holds nothing"));
+    }
 
     let flash_dir = find_flash_dir(&extract_dir)?;
     validate_required_files(&flash_dir)?;
@@ -90,8 +104,30 @@ pub fn extract_qdl_archive(tar_path: &Path, output_dir: &Path) -> Result<PathBuf
     Ok(flash_dir)
 }
 
+/// One for each running copy of the app: two of them never write a board from the same folder.
 pub fn extraction_dir(output_dir: &Path) -> PathBuf {
-    output_dir.join(config::flash::QDL_EXTRACT_DIR)
+    output_dir.join(format!(
+        "{}.{}",
+        std::process::id(),
+        config::flash::QDL_EXTRACT_DIR
+    ))
+}
+
+struct ArchiveReader<'a> {
+    inner: Box<dyn std::io::Read>,
+    cancelled: &'a AtomicBool,
+    delivered: u64,
+}
+
+impl std::io::Read for ArchiveReader<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Err(std::io::Error::other("cancelled"));
+        }
+        let read = self.inner.read(buf)?;
+        self.delivered += read as u64;
+        Ok(read)
+    }
 }
 
 /// Find the flash-files directory in the extracted archive (a "flash" dir or
@@ -193,11 +229,21 @@ pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, String> {
         fs::File::open(path).map_err(|e| bad_archive(format!("Failed to open archive: {e}")))?;
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
     unpacker(ext, std::io::BufReader::new(file))
-        .map_err(|e| bad_archive(format!("Failed to open archive: {e}")))
+        .map_err(|e| unreadable_archive("Failed to open archive", &e))
 }
 
 fn bad_archive(detail: impl std::fmt::Display) -> String {
     tagged(TAG_IMAGE_INVALID, detail)
+}
+
+/// The archive itself is wrong only when its decoder says so.
+fn unreadable_archive(what: &str, e: &std::io::Error) -> String {
+    let tag = if says_damaged(e) {
+        TAG_IMAGE_DAMAGED
+    } else {
+        TAG_IMAGE_INVALID
+    };
+    tagged(tag, format!("{what}: {e}"))
 }
 
 /// Unpack only regular files and directories: no `..` (CWE-22 ZipSlip), links, devices or FIFOs.
@@ -210,10 +256,10 @@ fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), St
 
     for entry in archive
         .entries()
-        .map_err(|e| bad_archive(format!("Failed to read archive entries: {e}")))?
+        .map_err(|e| unreadable_archive("Failed to read archive entries", &e))?
     {
         let mut entry =
-            entry.map_err(|e| bad_archive(format!("Failed to read archive entry: {e}")))?;
+            entry.map_err(|e| unreadable_archive("Failed to read archive entry", &e))?;
         let path = entry
             .path()
             .map_err(|e| bad_archive(format!("Failed to read entry path: {e}")))?
@@ -254,14 +300,14 @@ fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), St
             if is_disk_full(&e) || e.kind() == ErrorKind::PermissionDenied {
                 save_failed(&what, &e)
             } else {
-                bad_archive(format!("{what}: {e}"))
+                unreadable_archive(&what, &e)
             }
         })?;
     }
 
     // tar stops at its own end mark: the checksum of a compressed archive comes after it.
     std::io::copy(&mut archive.into_inner(), &mut std::io::sink())
-        .map_err(|e| bad_archive(format!("The archive is damaged: {e}")))?;
+        .map_err(|e| unreadable_archive("The archive is damaged", &e))?;
     Ok(())
 }
 

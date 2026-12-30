@@ -182,7 +182,6 @@
     "flashFailed": "Yazma başarısız",
     "authFailed": "Yetkilendirme başarısız",
     "authCancelled": "Yetkilendirme iptal edildi",
-    "decompressionFailed": "Açma başarısız",
     "uploadFailed": "Yükleme başarısız",
     "deviceDisconnected": "Cihaz bağlantısı kesildi",
     "writeFailed": "{{offset}} konumunda cihaza yazma başarısız oldu. Cihaz çok küçük veya arızalı olabilir ya da okuyucunun bağlantısı kesilmiş olabilir. Başka bir kart, okuyucu veya bağlantı noktası deneyin.",

@@ -182,7 +182,6 @@
     "flashFailed": "Échec du flash",
     "authFailed": "Échec de l'autorisation",
     "authCancelled": "Autorisation annulée",
-    "decompressionFailed": "Échec de la décompression",
     "uploadFailed": "Échec du téléversement",
     "deviceDisconnected": "Appareil déconnecté",
     "writeFailed": "L'écriture sur le périphérique a échoué à {{offset}}. Le périphérique est peut-être trop petit, défaillant, ou le lecteur a été déconnecté. Essayez une autre carte, un autre lecteur ou un autre port.",

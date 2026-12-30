@@ -31,6 +31,29 @@ fn removable() -> Vec<BlockDevice> {
 }
 
 #[test]
+fn only_the_very_same_disk_is_unchanged() {
+    let picked = device(HOST_PATH, SIZE, false, false);
+    let identity = DiskIdentity::of(&picked);
+    assert_eq!(identity.check_unchanged(&DiskIdentity::of(&picked)), Ok(()));
+
+    let other = |change: fn(&mut BlockDevice)| {
+        let mut now = picked.clone();
+        change(&mut now);
+        identity
+            .check_unchanged(&DiskIdentity::of(&now))
+            .unwrap_err()
+    };
+    for refusal in [
+        other(|d| d.path.push('1')),
+        other(|d| d.size -= 512),
+        other(|d| d.model = "Another".into()),
+        other(|d| d.is_system = true),
+    ] {
+        assert!(refusal.starts_with(TAG_CHANGED), "{refusal}");
+    }
+}
+
+#[test]
 fn linux_path_forms() {
     assert!(is_linux_device_path("/dev/sdb"));
     assert!(is_linux_device_path("/dev/mmcblk0"));

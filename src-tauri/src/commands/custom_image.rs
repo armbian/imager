@@ -5,17 +5,14 @@
 
 use armbian_write_conf::{is_iso9660, ISO9660_HEAD_LEN};
 use serde::{Deserialize, Serialize};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use tauri::State;
 
 use crate::config;
-use crate::decompress::{decompress_local_file, needs_decompression, read_image_head};
+use crate::decompress::read_image_head;
 use crate::images::{fetch_boards, map_board, BoardInfo};
 use crate::qdl::extract::open_tar_reader;
-use crate::utils::{
-    custom_decompress_dir, ensure_regular_nonempty, normalize_slug, parse_armbian_filename,
-    validate_path_in_cache,
-};
+use crate::utils::{ensure_regular_nonempty, normalize_slug, parse_armbian_filename};
 use crate::{log_debug, log_error, log_info, log_warn};
 
 use super::state::AppState;
@@ -26,56 +23,6 @@ pub struct CustomImageInfo {
     pub path: String,
     pub name: String,
     pub size: u64,
-}
-
-/// Check if a custom image needs decompression
-#[tauri::command]
-pub async fn check_needs_decompression(image_path: String) -> Result<bool, String> {
-    let path = PathBuf::from(&image_path);
-    let needs = needs_decompression(&path);
-    log_debug!(
-        "custom_image",
-        "Check decompression for {}: {}",
-        image_path,
-        needs
-    );
-    Ok(needs)
-}
-
-/// Decompress a custom image file, returning the decompressed path.
-#[tauri::command]
-pub async fn decompress_custom_image(
-    image_path: String,
-    state: State<'_, AppState>,
-) -> Result<String, String> {
-    log_info!("custom_image", "Starting decompression: {}", image_path);
-    let path = PathBuf::from(&image_path);
-    let download_state = state.download_state.clone();
-
-    download_state.reset();
-
-    // Decompression is CPU-bound, so run it off the async runtime.
-    let result = tokio::task::spawn_blocking(move || decompress_local_file(&path, &download_state))
-        .await
-        .map_err(|e| {
-            log_error!("custom_image", "Decompression task failed: {}", e);
-            format!("Task failed: {}", e)
-        })?;
-
-    match &result {
-        Ok(path) => {
-            log_info!(
-                "custom_image",
-                "Decompression completed: {}",
-                path.display()
-            );
-        }
-        Err(e) => {
-            log_error!("custom_image", "Decompression failed: {}", e);
-        }
-    }
-
-    result.map(|p| p.to_string_lossy().to_string())
 }
 
 /// Select a custom image file using native file picker
@@ -132,72 +79,6 @@ pub async fn select_custom_image(window: tauri::Window) -> Result<Option<CustomI
             Ok(None)
         }
     }
-}
-
-const OUTSIDE_DECOMPRESS_DIR: &str = "Cannot delete files outside custom-decompress directory";
-
-/// Delete a decompressed custom image file
-#[tauri::command]
-pub async fn delete_decompressed_custom_image(image_path: String) -> Result<(), String> {
-    log_info!(
-        "custom_image",
-        "Deleting decompressed custom image: {}",
-        image_path
-    );
-    let custom_dir = custom_decompress_dir();
-
-    if remove_decompressed_image(Path::new(&image_path), &custom_dir)? {
-        log_info!("custom_image", "Deleted decompressed image: {}", image_path);
-    }
-
-    // Best-effort removal of the now-empty directory.
-    let _ = std::fs::remove_dir(&custom_dir);
-
-    Ok(())
-}
-
-/// Remove a regular file confined to `dir`; Ok(false) when it is already gone.
-fn remove_decompressed_image(path: &Path, dir: &Path) -> Result<bool, String> {
-    let refuse = |why: &str| {
-        log_warn!(
-            "custom_image",
-            "Refused to delete {} ({}): not inside {}",
-            path.display(),
-            why,
-            dir.display()
-        );
-        Err(OUTSIDE_DECOMPRESS_DIR.to_string())
-    };
-
-    if path.components().any(|c| c == Component::ParentDir) {
-        return refuse("parent component");
-    }
-    if !path.starts_with(dir) {
-        return refuse("outside prefix");
-    }
-    let meta = match path.symlink_metadata() {
-        Ok(meta) => meta,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(e) => return Err(format!("Failed to inspect decompressed image: {}", e)),
-    };
-    if !meta.file_type().is_file() {
-        return refuse("not a regular file");
-    }
-    let canonical = match validate_path_in_cache(path, dir) {
-        Ok(p) => p,
-        Err(e) => return refuse(&e),
-    };
-
-    std::fs::remove_file(&canonical).map_err(|e| {
-        log_error!(
-            "custom_image",
-            "Failed to delete decompressed image {}: {}",
-            path.display(),
-            e
-        );
-        format!("Failed to delete decompressed image: {}", e)
-    })?;
-    Ok(true)
 }
 
 /// Whether a file is a QDL TAR archive (needs both rawprogram0.xml and prog_firehose_ddr.elf,
@@ -273,7 +154,11 @@ pub async fn classify_custom_image(
         .await
         .unwrap_or(None);
 
-    let is_qdl = is_qdl_image_path(&path);
+    let archive = path.clone();
+    // The loader can be the last file of a large archive.
+    let is_qdl = tokio::task::spawn_blocking(move || is_qdl_image_path(&archive))
+        .await
+        .unwrap_or(false);
     let supports_autoconfig = match autoconfig_rule(filename, is_qdl, board.is_some()) {
         AutoconfigRule::Allowed => true,
         AutoconfigRule::Refused => false,

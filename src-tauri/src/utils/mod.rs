@@ -22,7 +22,7 @@ pub use memory::available_memory;
 pub use path::*;
 pub use progress::*;
 pub use system::*;
-pub use unpack::{head_unpacker, unpacker};
+pub use unpack::{head_unpacker, says_damaged, unpacker, xz_unpacked_size};
 
 #[cfg(test)]
 #[path = "../../../tests/backend/support/archives.rs"]

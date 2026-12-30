@@ -8,20 +8,19 @@ use std::sync::Arc;
 use tauri::{AppHandle, State};
 use tauri_plugin_store::StoreExt;
 
-use crate::autoconfig::{prepare_flash_copy, AutoconfigConfig, PrepError};
+use crate::autoconfig::AutoconfigConfig;
 use crate::config;
 use crate::devices::target::TAG_NOT_FOUND;
 use crate::devices::{get_block_devices, select_flash_target, FlashTarget, TargetRefusal};
 use crate::download::download_image as do_download;
 use crate::flash::{
-    check_capacity, discard_saved_authorization, flash_image as do_flash, reject_simulated,
-    request_authorization, FlashState,
+    discard_saved_authorization, flash_image as do_flash, reject_simulated, request_authorization,
+    FlashState,
 };
-use crate::utils::{
-    app_cache_dir, autoconfig_temp_dir, ensure_regular_nonempty, images_dir, validate_cache_path,
-};
+use crate::utils::{app_cache_dir, images_dir, validate_cache_path, working_copies_dir};
 use crate::{log_debug, log_error, log_info, log_warn};
 
+use super::prepare::{prepare_and_write, ImageJob};
 use super::state::AppState;
 
 /// The system-disk unlock; anything but an explicit `true` keeps system disks refused.
@@ -172,8 +171,7 @@ pub async fn download_image(
     }
 }
 
-/// Start flashing an image to a device. With `autoconfig` Some, injects the Armbian first-boot preset
-/// into a per-flash copy (original never mutated) and flashes that; None flashes the original directly.
+/// The file at `image_path` never changes: unpacking and the first-boot preset go in a copy made for this write.
 #[tauri::command]
 pub async fn flash_image(
     image_path: String,
@@ -268,38 +266,18 @@ async fn prepare_and_flash(
     autoconfig: Option<AutoconfigConfig>,
     flash_state: Arc<FlashState>,
 ) -> Result<(), String> {
-    let image_size = ensure_regular_nonempty(&path)?;
-    let target = resolve_flash_target(app, device_path, expected_size).await?;
-
-    if let Err(e) = check_capacity(image_size, target.size()) {
-        log_error!("operations", "Refusing target {:?}: {}", device_path, e);
-        return Err(e);
-    }
-
-    // The preset goes into a per-flash copy (removed on drop) so the cached image stays pristine.
-    let working_copy = match autoconfig {
-        Some(profile) => Some(
-            // The marker probe is for custom images and older ISOs of the catalog, which would ignore the profile.
-            prepare_flash_copy(
-                path.clone(),
-                autoconfig_temp_dir(),
-                profile,
-                true,
-                flash_state.clone(),
-            )
-            .await
-            .map_err(PrepError::into_flash_error)?,
-        ),
-        None => None,
+    let job = ImageJob {
+        image: path,
+        copies: working_copies_dir(),
+        profile: autoconfig,
+        state: flash_state.clone(),
     };
-    flash_state.ensure_not_cancelled()?;
-    let flash_path = working_copy
-        .as_ref()
-        .map_or(path, |copy| copy.path().to_path_buf());
-
-    let result = do_flash(&flash_path, &target, flash_state, verify).await;
-    drop(working_copy);
-    result
+    prepare_and_write(
+        job,
+        || resolve_flash_target(app, device_path, expected_size),
+        |image, target| async move { do_flash(image.path(), &target, flash_state, verify).await },
+    )
+    .await
 }
 
 /// Force-delete a cached image (bypasses cache_enabled), for when a file looks corrupted

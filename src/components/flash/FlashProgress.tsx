@@ -23,7 +23,8 @@ interface FlashProgressProps extends FlashJob {
   onComplete: () => void;
   /** The written card took the profile: the next one chooses its own */
   onDropProfile: () => void;
-  onBack: () => void;
+  /** `imageLost` when the chosen file cannot be used again */
+  onBack: (imageLost: boolean) => void;
   onSettledChange?: (exit: FlashExit | null) => void;
 }
 

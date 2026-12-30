@@ -165,7 +165,41 @@ fn a_damaged_board_archive_is_refused_and_a_padded_one_is_not() {
         let unpacked = safe_unpack(open_tar_reader(&archive).unwrap(), &dir);
 
         let refused = unpacked.expect_err("a damaged archive was accepted");
-        assert!(refused.starts_with(TAG_IMAGE_INVALID), "{ext}: {refused}");
+        // Only an xz is ever kept in the cache, so only there the difference counts.
+        let tag = if ext == "xz" {
+            TAG_IMAGE_DAMAGED
+        } else {
+            TAG_IMAGE_INVALID
+        };
+        assert!(refused.starts_with(tag), "{ext}: {refused}");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+#[test]
+fn a_cut_archive_is_damaged_and_a_wrong_or_cancelled_one_is_not() {
+    let files = tar_with(tar::EntryType::Regular, "flash/patch0.xml");
+    let whole = compressed(&files, "xz");
+    for (what, content, cancelled, damaged) in [
+        ("cut", &whole[..whole.len() - 20], false, true),
+        ("empty", &compressed(b"", "xz")[..], false, true),
+        ("whole, without the loader", &whole[..], false, false),
+        ("not a tar", &compressed(&[7; 5000], "xz")[..], false, false),
+        ("cancelled", &whole[..], true, false),
+    ] {
+        let dir = test_scratch_dir("board-damage");
+        let archive = dir.join("board.tar.xz");
+        fs::write(&archive, content).unwrap();
+
+        let error = extract_qdl_archive(&archive, &dir, &AtomicBool::new(cancelled)).unwrap_err();
+
+        let extracted = extraction_dir(&dir).join("flash/rawprogram0.xml").exists();
+        assert!(!(cancelled && extracted), "{what}: it went on");
+        assert_eq!(
+            error.starts_with(TAG_IMAGE_DAMAGED),
+            damaged,
+            "{what}: {error}"
+        );
         fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -22,7 +22,10 @@ use serde::Deserialize;
 use crate::config;
 use crate::config::autoconfig as cfg;
 use crate::flash::FlashState;
-use crate::utils::{is_disk_full, leftover_is_stale, sweep_dir, tagged, unique_suffix};
+use crate::utils::{is_disk_full, tagged};
+use crate::working_copy::{
+    cancel_check, restrict_to_owner, ImageSource, PrepError, PrepStageGuard, WorkingCopy,
+};
 use crate::{log_error, log_info, log_warn};
 
 /// A profile was requested for a custom image without Armbian's first-login script (twin in errorUtils.ts).
@@ -326,7 +329,7 @@ fn valid_wifi_key(key: &str) -> bool {
         || key.len() == cfg::WIFI_PSK_HEX_LENGTH && key.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-fn validate_profile(config: &AutoconfigConfig) -> Result<Option<String>, String> {
+pub fn validate_profile(config: &AutoconfigConfig) -> Result<Option<String>, String> {
     let user_name = preset_user_name(config)?;
     if sets_wifi(config) {
         let ssid = config.wifi_ssid.as_deref().unwrap_or_default();
@@ -546,22 +549,6 @@ impl ResolvedProfile {
     }
 }
 
-/// Clears the published prep stage when the step it covers ends, errors and panics included.
-pub(crate) struct PrepStageGuard<'a>(&'a FlashState);
-
-impl<'a> PrepStageGuard<'a> {
-    pub(crate) fn start(state: &'a FlashState, stage: &'static str) -> Self {
-        state.set_prep_stage(Some(stage));
-        Self(state)
-    }
-}
-
-impl Drop for PrepStageGuard<'_> {
-    fn drop(&mut self) {
-        self.0.set_prep_stage(None);
-    }
-}
-
 async fn cancelled(state: &FlashState) {
     while state.ensure_not_cancelled().is_ok() {
         tokio::time::sleep(Duration::from_millis(config::flash::CANCEL_POLL_MS)).await;
@@ -602,10 +589,8 @@ pub async fn resolve_profile(
     let root_url = trimmed(&config.root_key_url);
     let user_url = trimmed(&config.user_key_url);
 
-    let _stage = PrepStageGuard(&state);
-    if root_url.is_some() || user_url.is_some() {
-        state.set_prep_stage(Some(config::flash::PREP_STAGE_FETCHING_KEYS));
-    }
+    let _stage = (root_url.is_some() || user_url.is_some())
+        .then(|| PrepStageGuard::start(&state, config::flash::PREP_STAGE_FETCHING_KEYS));
     let root_keys = match root_url {
         Some(url) => Some(fetch_keys(cfg::KEYS_ACCOUNT_ROOT, url, &state).await?),
         None => None,
@@ -898,12 +883,13 @@ fn inject_with(
     }
 }
 
-/// `image_path` must be a raw, decompressed copy: it is changed in place.
+/// Changes the copy in place, so it takes nothing but a copy: a file of the cache keeps no profile.
 fn inject_into_image(
-    image_path: &Path,
+    copy: &WorkingCopy,
     profile: &ResolvedProfile,
     destination: Destination,
 ) -> Result<(), String> {
+    let image_path = copy.path();
     match destination {
         Destination::Rootfs => {
             check_raw_target(image_path, &profile.config, profile.user_name())?;
@@ -950,42 +936,6 @@ pub fn inject_into_bare_ext4_image(
     restrict_to_owner(image_path, config::autoconfig::FILE_MODE)
         .map_err(|e| io_failed("Failed to protect the rootfs image", e))?;
     inject_with(image_path, profile, write_entries_into_bare_ext4_image)
-}
-
-#[cfg(unix)]
-fn restrict_to_owner(path: &Path, mode: u32) -> std::io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
-}
-
-// Elsewhere the per-user cache directory's ACL applies.
-#[cfg(not(unix))]
-fn restrict_to_owner(_path: &Path, _mode: u32) -> std::io::Result<()> {
-    Ok(())
-}
-
-/// A per-flash copy of an image with the preset injected; the file is removed on drop.
-pub struct WorkingCopy {
-    path: PathBuf,
-}
-
-impl WorkingCopy {
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-}
-
-impl Drop for WorkingCopy {
-    fn drop(&mut self) {
-        if let Err(e) = std::fs::remove_file(&self.path) {
-            log_warn!(
-                MODULE,
-                "Failed to remove autoconfig working copy {}: {}",
-                self.path.display(),
-                e
-            );
-        }
-    }
 }
 
 /// Where a profile goes: the ext4 rootfs, or the boot partition of an image whose rootfs is btrfs, LUKS or an ISO.
@@ -1068,64 +1018,6 @@ pub fn find_destination(image_path: &Path) -> Result<Destination, String> {
     marker_verdict(probe).map(|()| Destination::Rootfs)
 }
 
-fn create_private_copy(source: &Path, temp_dir: &Path) -> Result<WorkingCopy, String> {
-    // set_permissions follows links, so a linked dir would hand the chmod to its target.
-    if std::fs::symlink_metadata(temp_dir).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err(tagged(
-            TAG_FAILED,
-            "The autoconfig temp directory is a link; refusing to use it",
-        ));
-    }
-    std::fs::create_dir_all(temp_dir)
-        .map_err(|e| io_failed("Failed to create autoconfig temp directory", e))?;
-    restrict_to_owner(temp_dir, config::autoconfig::DIR_MODE)
-        .map_err(|e| io_failed("Failed to protect autoconfig temp directory", e))?;
-
-    let stem = source.file_name().map_or_else(
-        || config::autoconfig::COPY_FALLBACK_NAME.into(),
-        |n| n.to_string_lossy(),
-    );
-    let copy = WorkingCopy {
-        path: temp_dir.join(format!("{}.{}", unique_suffix(), stem)),
-    };
-
-    log_info!(
-        MODULE,
-        "Copying image for autoconfig injection: {} -> {}",
-        source.display(),
-        copy.path.display()
-    );
-    // fs::copy carries the source's permission bits over.
-    std::fs::copy(source, &copy.path)
-        .map_err(|e| io_failed("Failed to copy image for autoconfig", e))?;
-    restrict_to_owner(&copy.path, config::autoconfig::FILE_MODE)
-        .map_err(|e| io_failed("Failed to protect the autoconfig working copy", e))?;
-    Ok(copy)
-}
-
-/// Why a flash-time preparation produced no copy.
-#[derive(Debug, PartialEq, Eq)]
-pub enum PrepError {
-    Cancelled,
-    Failed(String),
-}
-
-impl PrepError {
-    /// The error a block-device flash returns for this outcome.
-    pub fn into_flash_error(self) -> String {
-        match self {
-            PrepError::Cancelled => crate::flash::cancelled_err(),
-            PrepError::Failed(message) => message,
-        }
-    }
-}
-
-fn cancel_check(state: &FlashState) -> Result<(), PrepError> {
-    state
-        .ensure_not_cancelled()
-        .map_err(|_| PrepError::Cancelled)
-}
-
 fn check_raw_target(
     image_path: &Path,
     config: &AutoconfigConfig,
@@ -1168,21 +1060,28 @@ fn check_source(
 }
 
 fn copy_and_inject(
-    source: &Path,
+    source: ImageSource,
     temp_dir: &Path,
     profile: &ResolvedProfile,
     require_marker: bool,
     state: &FlashState,
 ) -> Result<WorkingCopy, PrepError> {
     cancel_check(state)?;
-    let stage = PrepStageGuard::start(state, config::flash::PREP_STAGE_COPYING);
-    let copy = create_private_copy(source, temp_dir).map_err(PrepError::Failed)?;
-    drop(stage);
+    let copy = match source {
+        ImageSource::Copy(copy) => copy,
+        ImageSource::File(path) => {
+            let _stage = PrepStageGuard::start(state, config::flash::PREP_STAGE_COPYING);
+            log_info!(MODULE, "Copying {} for the profile", path.display());
+            WorkingCopy::of(&path, temp_dir).map_err(|e| {
+                PrepError::Failed(io_failed("Failed to copy image for autoconfig", e))
+            })?
+        }
+    };
     cancel_check(state)?;
     let _stage = PrepStageGuard::start(state, config::flash::PREP_STAGE_APPLYING_PROFILE);
     let destination = destination_of(copy.path(), require_marker)?;
     cancel_check(state)?;
-    inject_into_image(copy.path(), profile, destination).map_err(PrepError::Failed)?;
+    inject_into_image(&copy, profile, destination).map_err(PrepError::Failed)?;
     cancel_check(state)?;
     Ok(copy)
 }
@@ -1204,61 +1103,46 @@ async fn blocking<T: Send + 'static>(
 }
 
 async fn prepare_steps<F: Future<Output = Result<ResolvedProfile, PrepError>>>(
-    source: PathBuf,
+    source: ImageSource,
     temp_dir: PathBuf,
     config: AutoconfigConfig,
     require_marker: bool,
     state: Arc<FlashState>,
     resolve: impl FnOnce(AutoconfigConfig, Arc<FlashState>) -> F,
 ) -> Result<WorkingCopy, PrepError> {
-    let (checked, check_state) = (source.clone(), state.clone());
-    let config = blocking(move || {
-        check_source(&checked, require_marker, &config, &check_state)?;
-        Ok(config)
+    let check_state = state.clone();
+    let (source, config) = blocking(move || {
+        check_source(source.path(), require_marker, &config, &check_state)?;
+        Ok((source, config))
     })
     .await?;
     cancel_check(&state)?;
     let profile = resolve(config, state.clone()).await?;
-    blocking(move || copy_and_inject(&source, &temp_dir, &profile, require_marker, &state)).await
+    blocking(move || copy_and_inject(source, &temp_dir, &profile, require_marker, &state)).await
 }
 
-/// Everything the source alone can refuse comes before the key download and the copy.
+/// Everything the image alone can refuse comes before the key download and the copy.
 pub async fn prepare_flash_copy(
-    source: PathBuf,
+    source: ImageSource,
     temp_dir: PathBuf,
     config: AutoconfigConfig,
-    require_marker: bool,
     state: Arc<FlashState>,
 ) -> Result<WorkingCopy, PrepError> {
-    log_info!(MODULE, "Preparing autoconfig copy of {}", source.display());
+    log_info!(MODULE, "Adding the profile to {}", source.path().display());
     let started = Instant::now();
-    let result = prepare_steps(
-        source,
-        temp_dir,
-        config,
-        require_marker,
-        state,
-        resolve_profile,
-    )
-    .await;
+    // The marker probe is for custom images and older ISOs of the catalog, which would ignore the profile.
+    let result = prepare_steps(source, temp_dir, config, true, state, resolve_profile).await;
     let secs = started.elapsed().as_secs_f64();
     match &result {
         Ok(_) => log_info!(MODULE, "Autoconfig prep done in {:.1} s", secs),
         Err(PrepError::Cancelled) => {
             log_info!(MODULE, "Flash cancelled during autoconfig prep")
         }
-        Err(PrepError::Failed(e)) => {
+        Err(PrepError::Image(e) | PrepError::Failed(e)) => {
             log_error!(MODULE, "Autoconfig prep failed after {:.1} s: {}", secs, e)
         }
     }
     result
-}
-
-/// Remove the working copies a crashed or killed session left in `temp_dir`; subdirectories are kept.
-pub fn sweep_stale_working_copies(temp_dir: &Path) -> usize {
-    sweep_dir(MODULE, temp_dir, |name, meta| {
-        !meta.is_dir() && leftover_is_stale(name, meta.modified().ok())
-    })
 }
 
 #[cfg(test)]

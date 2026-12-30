@@ -178,6 +178,17 @@ fn open_image_refuses_an_empty_file_and_a_directory() {
 }
 
 #[test]
+fn a_writer_never_opens_an_image_still_compressed() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["a.img.xz", "A.IMG.ZST"] {
+        let path = dir.path().join(name);
+        std::fs::write(&path, [1u8; 700]).unwrap();
+        let err = open_image(&path).unwrap_err();
+        assert!(err.starts_with(TAG_IMAGE_INVALID), "{name}: {err}");
+    }
+}
+
+#[test]
 fn capacity_refuses_one_byte_over() {
     let err = check_capacity(1025, 1024).unwrap_err();
     assert!(err.starts_with("[DEVICE_TOO_SMALL:1025:1024]"));

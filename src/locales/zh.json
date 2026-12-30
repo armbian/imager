@@ -182,7 +182,6 @@
     "flashFailed": "烧录失败",
     "authFailed": "授权失败",
     "authCancelled": "授权已取消",
-    "decompressionFailed": "解压失败",
     "uploadFailed": "上传失败",
     "deviceDisconnected": "设备已断开连接",
     "writeFailed": "在 {{offset}} 处写入设备失败。设备可能容量不足、已损坏，或读卡器已断开。请尝试更换卡、读卡器或接口。",

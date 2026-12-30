@@ -182,7 +182,6 @@
     "flashFailed": "Falha na gravação",
     "authFailed": "Falha na autorização",
     "authCancelled": "Autorização cancelada",
-    "decompressionFailed": "Falha na descompressão",
     "uploadFailed": "Falha no envio",
     "deviceDisconnected": "Dispositivo desligado",
     "writeFailed": "A escrita no dispositivo falhou em {{offset}}. O dispositivo pode ser demasiado pequeno, estar com defeito ou o leitor foi desligado. Tente outro cartão, leitor ou porta.",

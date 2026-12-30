@@ -182,7 +182,6 @@
     "flashFailed": "Snimanje nije uspjelo",
     "authFailed": "Autorizacija nije uspjela",
     "authCancelled": "Autorizacija je otkazana",
-    "decompressionFailed": "Raspakiravanje nije uspjelo",
     "uploadFailed": "Slanje nije uspjelo",
     "deviceDisconnected": "Uređaj je isključen",
     "writeFailed": "Zapisivanje na uređaj nije uspjelo pri {{offset}}. Uređaj je možda premalen, neispravan ili je čitač odspojen. Pokušajte s drugom karticom, čitačem ili priključkom.",

@@ -7,7 +7,7 @@ import { Header, HomePage, WelcomePage } from './components/layout';
 import { ArmbianBoardModal } from './components/modals';
 import { FlashProgress } from './components/flash';
 import { CacheManagerModal, SettingsPage } from './components/settings';
-import { selectCustomImage, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage, checkNeedsDecompression, decompressCustomImage, deleteDecompressedCustomImage } from './hooks/useTauri';
+import { selectCustomImage, classifyCustomImage, logInfo, logWarn, getArmbianRelease, getBoards, getSystemInfo, getCachedBoardImage } from './hooks/useTauri';
 import { useDeviceMonitor } from './hooks/useDeviceMonitor';
 import { useConnectivity } from './hooks/useConnectivity';
 import { ToastProvider, useToasts } from './hooks/useToasts';
@@ -435,34 +435,13 @@ function AppContent() {
     const handler = async (e: Event) => {
       const { path, filename, size, boardSlug, boardName } = (e as CustomEvent).detail;
       const flashStarted = watchForFlash();
-      const logDropped = () => logInfo('app', `A write started meanwhile, dropping cached image: ${filename}`);
 
       logInfo('app', `Reusing cached image: ${filename}`);
 
       const { board: matchedBoard, ufsBoardSlug, target } = await classifyLocalImage(path, filename);
 
-      let imagePath = path;
-      try {
-        // A QDL archive is unpacked by the flash itself.
-        const compressed = target.format !== IMAGE_FORMAT.QDL && await checkNeedsDecompression(path);
-        // Unpacking resets the download state, which a running write uses too
-        if (flashStarted()) return logDropped();
-        if (compressed) {
-          logInfo('app', `Cached image needs decompression: ${filename}`);
-          imagePath = await decompressCustomImage(path);
-        }
-      } catch (err) {
-        logWarn('app', `Failed to check/decompress cached image: ${err}`);
-        if (flashStarted()) return;
-        showError(t(imageErrorKey(err) ?? 'error.imageDecompressFailed'));
-        return;
-      }
-
       if (flashStarted()) {
-        logDropped();
-        if (imagePath !== path) {
-          await deleteDecompressedCustomImage(imagePath).catch((err) => logWarn('app', `Failed to delete the dropped image: ${err}`));
-        }
+        logInfo('app', `A write started meanwhile, dropping cached image: ${filename}`);
         return;
       }
 
@@ -470,7 +449,7 @@ function AppContent() {
         variant: IMAGE_VARIANT.CACHED,
         name: filename,
         size,
-        path: imagePath,
+        path,
         ...target,
       });
 
@@ -493,7 +472,7 @@ function AppContent() {
 
     window.addEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
     return () => window.removeEventListener(EVENTS.CACHE_IMAGE_REUSE, handler);
-  }, [t, showError, resetSelectionsFrom, watchForFlash, chooseImage]);
+  }, [t, resetSelectionsFrom, watchForFlash, chooseImage]);
 
   function handleManufacturerSelect(manufacturer: Manufacturer) {
     setSelectedManufacturer(manufacturer);
@@ -579,9 +558,9 @@ function AppContent() {
     resetSelectionsFrom('manufacturer');
   }
 
-  function handleBackFromFlash() {
+  function handleBackFromFlash(imageLost: boolean) {
     endFlash();
-    handleClearDevice();
+    resetSelectionsFrom(imageLost ? stepToReopen('image', selectedBoard) : 'device');
   }
 
   function handleReset() {

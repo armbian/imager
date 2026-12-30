@@ -13,7 +13,11 @@ fn prepare_tracked(
     state: &FlashState,
 ) -> Result<WorkingCopy, PrepError> {
     check_source(source, require_marker, &profile.config, state)?;
-    copy_and_inject(source, temp_dir, profile, require_marker, state)
+    copy_and_inject(file(source), temp_dir, profile, require_marker, state)
+}
+
+fn file(path: &Path) -> ImageSource {
+    ImageSource::File(path.into())
 }
 
 fn empty() -> AutoconfigConfig {
@@ -967,6 +971,17 @@ fn disk_around(dir: &Path, rootfs: &Path, name: &str) -> (PathBuf, Vec<u8>) {
     (path, disk)
 }
 
+/// A whole Armbian disk that takes a profile; None without e2fsprogs.
+pub(crate) fn armbian_disk(dir: &Path) -> Option<Vec<u8>> {
+    let rootfs = fixture_rootfs(dir, ROOT_PASSWD, ROOT_GROUP, Some(NEW_FIRSTLOGIN))?;
+    Some(disk_around(dir, &rootfs, "whole.img").1)
+}
+
+pub(crate) fn preset_in(image: &Path) -> String {
+    let preset = read_rootfs_file_capped(image, cfg::PRESET_PATH, 4096).unwrap();
+    String::from_utf8(preset).unwrap()
+}
+
 fn with_keys(user: &str) -> AutoconfigConfig {
     let mut config = empty();
     config.user_name = s(user);
@@ -980,7 +995,7 @@ const FAKE_RESOLVER_CALLED: &str = "fake resolver called";
 async fn prep_error(source: &Path, temp_dir: &Path, config: AutoconfigConfig) -> String {
     let state = Arc::new(FlashState::new());
     let result = prepare_steps(
-        source.into(),
+        file(source),
         temp_dir.into(),
         config,
         true,
@@ -1045,7 +1060,7 @@ async fn account_preflight_is_repeated_on_the_private_copy() {
     let (replacement, _) = disk_around(dir.path(), &occupied, "replacement.img");
     let work = dir.path().join("work");
     let result = prepare_steps(
-        source.clone(),
+        file(&source),
         work.clone(),
         with_keys("john"),
         true,
@@ -1084,10 +1099,9 @@ async fn prepare_opt_in_qemu_fixture() {
     config.locale = s("C.UTF-8");
     config.timezone = s("Etc/UTC");
     let copy = prepare_flash_copy(
-        source,
+        file(&source),
         temp.path().join("prep"),
         config,
-        true,
         Arc::new(FlashState::new()),
     )
     .await
@@ -1167,7 +1181,7 @@ async fn a_rejected_raw_layout_never_resolves_keys_or_opens_a_working_copy() {
     let state = Arc::new(FlashState::new());
 
     let result = prepare_steps(
-        source,
+        file(&source),
         temp_dir.clone(),
         with_keys("pi"),
         false,
@@ -1179,78 +1193,6 @@ async fn a_rejected_raw_layout_never_resolves_keys_or_opens_a_working_copy() {
     assert!(matches!(result, Err(PrepError::Failed(_))));
     assert_eq!(state.prep_stage(), None);
     assert!(!temp_dir.exists());
-}
-
-#[cfg(unix)]
-#[test]
-fn working_copy_is_owner_only_before_the_preset_lands() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::tempdir().unwrap();
-    let source = dir.path().join("source.img");
-    std::fs::write(&source, b"image").unwrap();
-    std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o644)).unwrap();
-    let temp_dir = dir.path().join("work");
-
-    let copy = create_private_copy(&source, &temp_dir).unwrap();
-    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode(copy.path()), config::autoconfig::FILE_MODE);
-    assert_eq!(mode(&temp_dir), config::autoconfig::DIR_MODE);
-    assert_eq!(mode(&source), 0o644, "the source keeps its own mode");
-    drop(copy);
-    assert_eq!(std::fs::read_dir(&temp_dir).unwrap().count(), 0);
-}
-
-#[cfg(unix)]
-#[test]
-fn a_linked_temp_dir_is_refused() {
-    let dir = tempfile::tempdir().unwrap();
-    let source = dir.path().join("source.img");
-    std::fs::write(&source, b"image").unwrap();
-    let elsewhere = dir.path().join("elsewhere");
-    std::fs::create_dir_all(&elsewhere).unwrap();
-    let link = dir.path().join("work");
-    std::os::unix::fs::symlink(&elsewhere, &link).unwrap();
-    let linked = create_private_copy(&source, &link).err().unwrap();
-    assert!(linked.starts_with("[AUTOCONFIG_FAILED] "), "{linked}");
-    assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
-}
-
-#[test]
-fn the_startup_sweep_removes_only_stale_copies_in_its_dir() {
-    let dir = tempfile::tempdir().unwrap();
-    let temp_dir = dir.path().join("work");
-    std::fs::create_dir_all(temp_dir.join("nested")).unwrap();
-    let ours = temp_dir.join(format!("{}.1.img", std::process::id()));
-    let junk = temp_dir.join("leftover.img");
-    let fresh = temp_dir.join("fresh.img");
-    let nested = temp_dir.join("nested").join("1.1.img");
-    let outside = dir.path().join("1.1.img");
-    for path in [&ours, &junk, &fresh, &nested, &outside] {
-        std::fs::write(path, b"PRESET_USER_PASSWORD=x").unwrap();
-    }
-    crate::utils::test_files::set_modified(&junk, std::time::SystemTime::UNIX_EPOCH);
-    #[cfg(unix)]
-    let dead = {
-        let dead = temp_dir.join(format!("{}.1.img", i32::MAX));
-        std::fs::write(&dead, b"x").unwrap();
-        dead
-    };
-
-    let removed = sweep_stale_working_copies(&temp_dir);
-    assert!(ours.exists(), "a copy of this process is in use");
-    assert!(!junk.exists());
-    assert!(fresh.exists(), "no owner pid and still recent");
-    assert!(
-        nested.exists() && outside.exists(),
-        "nothing outside the dir itself"
-    );
-    #[cfg(unix)]
-    {
-        assert!(!dead.exists(), "the process that made it is gone");
-        assert_eq!(removed, 2);
-    }
-    #[cfg(not(unix))]
-    assert_eq!(removed, 1);
 }
 
 #[test]
@@ -1421,6 +1363,13 @@ fn marker_verdicts_keep_missing_apart_from_read_errors() {
     assert!(io.contains("Failed to read"), "{io}");
 }
 
+fn copy_failure(source: &Path, temp_dir: &Path) -> String {
+    let source = ImageSource::File(source.into());
+    copy_and_inject(source, temp_dir, &resolved(), false, &FlashState::new())
+        .unwrap_err()
+        .into_flash_error()
+}
+
 #[tokio::test]
 async fn every_other_preparation_failure_carries_the_general_tag() {
     let dir = tempfile::tempdir().unwrap();
@@ -1429,10 +1378,8 @@ async fn every_other_preparation_failure_carries_the_general_tag() {
     let missing = dir.path().join("missing.img");
     let work = dir.path().join("work");
     for failure in [
-        create_private_copy(&missing, &work).err().unwrap(),
-        create_private_copy(&file, &file.join("work"))
-            .err()
-            .unwrap(),
+        copy_failure(&missing, &work),
+        copy_failure(&file, &file.join("work")),
         injection_error(WriteConfError::Ext4("boom".into())),
         injection_error(WriteConfError::ValidationFailed("boom".into())),
         blocking::<()>(|| panic!("boom"))

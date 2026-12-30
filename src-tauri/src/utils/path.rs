@@ -165,6 +165,25 @@ pub fn strip_compression_ext(filename: &str) -> &str {
     }
 }
 
+/// Whether a write must unpack this file first, by its extension.
+pub fn needs_decompression(path: &Path) -> bool {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    crate::config::images::COMPRESSED_EXTENSIONS.contains(&ext.to_lowercase().as_str())
+}
+
+/// Length of an image a writer may send as it is: an archive would replace what the disk holds with itself.
+pub fn ensure_raw_image(path: &Path) -> Result<u64, String> {
+    if needs_decompression(path) {
+        let e = tagged(
+            TAG_IMAGE_INVALID,
+            format!("image {path:?} is still compressed"),
+        );
+        log_error!(MODULE, "Refusing image: {}", e);
+        return Err(e);
+    }
+    ensure_regular_nonempty(path)
+}
+
 /// `<pid>.<nanos>`, so concurrent and repeated runs never pick the same temp name.
 pub fn unique_suffix() -> String {
     let nanos = std::time::SystemTime::now()
@@ -189,29 +208,43 @@ fn process_alive(pid: u32) -> bool {
     exists || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
 
+#[cfg(windows)]
+fn process_alive(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{
+        CloseHandle, GetLastError, ERROR_INVALID_PARAMETER, WAIT_OBJECT_0,
+    };
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+    };
+
+    // SAFETY: the handle is checked, used here only and closed once.
+    unsafe {
+        let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if process.is_null() {
+            // Any other refusal, such as the process of another user, means that it exists.
+            return GetLastError() != ERROR_INVALID_PARAMETER;
+        }
+        // A process that ended can still be opened while somebody holds it, but its handle is signaled.
+        let ended = WaitForSingleObject(process, 0) == WAIT_OBJECT_0;
+        CloseHandle(process);
+        !ended
+    }
+}
+
+/// Whether what process `pid` left can go: never while it runs, nor when it is this one.
+pub fn owner_is_gone(pid: u32) -> bool {
+    pid != std::process::id() && !process_alive(pid)
+}
+
 pub fn older_than_stale_limit(modified: Option<std::time::SystemTime>) -> bool {
     modified
         .and_then(|m| m.elapsed().ok())
         .is_none_or(|age| age.as_secs() >= crate::config::cache::STALE_TEMP_SECS)
 }
 
-/// Whether a temp leftover can go at startup: never while its owner pid runs, else by pid death or age.
+/// Whether a temp leftover can go at startup: once its owner is gone, or by age when the name has no owner.
 pub fn leftover_is_stale(name: &str, modified: Option<std::time::SystemTime>) -> bool {
-    let Some(pid) = owner_pid(name) else {
-        return older_than_stale_limit(modified);
-    };
-    if pid == std::process::id() {
-        return false;
-    }
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    {
-        let _ = modified;
-        !process_alive(pid)
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    {
-        older_than_stale_limit(modified)
-    }
+    owner_pid(name).map_or_else(|| older_than_stale_limit(modified), owner_is_gone)
 }
 
 /// Remove the entries directly inside `dir` that `is_stale(name, metadata)` accepts, never following a link.

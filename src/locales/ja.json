@@ -182,7 +182,6 @@
     "flashFailed": "書き込みに失敗しました",
     "authFailed": "認証に失敗しました",
     "authCancelled": "認証がキャンセルされました",
-    "decompressionFailed": "展開に失敗しました",
     "uploadFailed": "アップロードに失敗しました",
     "deviceDisconnected": "デバイスが切断されました",
     "writeFailed": "{{offset}} の位置でデバイスへの書き込みに失敗しました。デバイスの容量不足や故障、またはリーダーの切断が原因の可能性があります。別のカード・リーダー・ポートをお試しください。",

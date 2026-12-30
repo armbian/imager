@@ -164,7 +164,6 @@ export interface DownloadProgress {
   total_bytes: number;
   downloaded_bytes: number;
   is_verifying_sha: boolean;
-  is_decompressing: boolean;
   progress_percent: number;
   error: string | null;
 }
@@ -184,11 +183,14 @@ export interface FlashProgress {
   partitions_total: number;
   /** Number of partitions programmed so far in QDL mode */
   partitions_written: number;
-  /** Autoconfig work before the write (image copy, then profile injection); null otherwise */
+  /** Work before the write (unpacking, image copy, profile); null otherwise */
   prep_stage: FlashPrepStage | null;
   /** A flash waits for the previous one to finish; the other fields still describe that one */
   is_waiting: boolean;
 }
+
+/** Macro phases shown as progress dots: Download · Prepare · Write · Verify. */
+export type FlashPhase = 'download' | 'prepare' | 'write' | 'verify';
 
 export type FlashPrepStage = (typeof FLASH_PREP_STAGE)[keyof typeof FLASH_PREP_STAGE];
 

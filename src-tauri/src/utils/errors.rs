@@ -9,6 +9,8 @@ use std::io::{Error, ErrorKind};
 pub const TAG_CANCELLED: &str = "[CANCELLED]";
 pub const TAG_FLASH_BUSY: &str = "[FLASH_BUSY]";
 pub const TAG_IMAGE_INVALID: &str = "[IMAGE_INVALID]";
+/// What the file holds is wrong or cut short. In the cache it costs the file, so nothing else may carry it.
+pub const TAG_IMAGE_DAMAGED: &str = "[IMAGE_DAMAGED]";
 pub const TAG_DISK_FULL: &str = "[NO_SPACE]";
 pub const TAG_IMAGE_NOT_SAVED: &str = "[IMAGE_NOT_SAVED]";
 
