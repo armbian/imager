@@ -1661,7 +1661,6 @@ button.list-item:disabled:hover {
   background: transparent;
   border: none;
   cursor: pointer;
-  font-family: inherit;
 }
 
 .changelog-link:hover {
