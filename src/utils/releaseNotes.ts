@@ -5,7 +5,8 @@ const GITHUB_ISSUE_URL = / https:\/\/github\.com\/[^/]+\/[^/]+\/(?:pull|issues)\
 const GITHUB_ISSUE_LINK = /\[[^\]]+\]\(https:\/\/github\.com\/[^/]+\/[^/]+\/(?:pull|issues)\/(\d+)\)/g;
 const FULL_CHANGELOG = /\*{0,2}Full Changelog\*{0,2}: https:\/\/github\.com\/[^\s]+/gi;
 const LIST_ITEM = /^\s*[-*]\s+/;
-const MENTION = /@([a-zA-Z0-9_-]+)/g;
+// A library is written the same way, `@types/node`, and so is the end of an address.
+const MENTION = /(?:^|[^\w`/.@-])@([a-z\d][a-z\d-]*)(?![\w/-])/gi;
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -79,9 +80,8 @@ export function releaseNotesHtml(body: string): string {
   return html;
 }
 
-/** Unique @mentions in a release body, sorted */
+/** The people a release body mentions, each once, sorted */
 export function releaseContributors(body: string | null): string[] {
-  const mentions = body?.match(MENTION);
-  if (!mentions) return [];
-  return Array.from(new Set(mentions.map((m) => m.substring(1)))).sort();
+  const names = [...(body ?? '').matchAll(MENTION)].map(([, name]) => name);
+  return [...new Set(names)].sort();
 }
