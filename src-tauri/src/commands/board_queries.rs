@@ -11,6 +11,7 @@ use tauri::State;
 
 use crate::config;
 use crate::devices::{get_block_devices as devices_get_block_devices, BlockDevice};
+use crate::errors::{AppError, ErrorCode};
 use crate::images::{
     fetch_boards, fetch_images_for_board, fetch_vendors, map_board, map_images, ApiVendor,
     BoardInfo, ImageInfo,
@@ -24,7 +25,7 @@ static PREV_DEVICE_PATHS: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new
 
 /// Get list of available boards from the Armbian REST API
 #[tauri::command]
-pub async fn get_boards(state: State<'_, AppState>) -> Result<Vec<BoardInfo>, String> {
+pub async fn get_boards(state: State<'_, AppState>) -> Result<Vec<BoardInfo>, AppError> {
     log_debug!("board_queries", "Fetching boards list");
 
     #[cfg(debug_assertions)]
@@ -35,16 +36,18 @@ pub async fn get_boards(state: State<'_, AppState>) -> Result<Vec<BoardInfo>, St
     let mut boards_guard = state.boards.lock().await;
     if boards_guard.is_none() {
         log_debug!("board_queries", "Cache miss - fetching from API");
-        let api_boards = fetch_boards().await.map_err(|e| {
+        let api_boards = fetch_boards().await.inspect_err(|e| {
             log_error!("board_queries", "Failed to fetch boards: {}", e);
-            e
         })?;
         *boards_guard = Some(api_boards);
     }
 
-    let api_boards = boards_guard
-        .as_ref()
-        .ok_or_else(|| "Boards cache was not populated after fetch".to_string())?;
+    let api_boards = boards_guard.as_ref().ok_or_else(|| {
+        AppError::new(
+            ErrorCode::Unknown,
+            "Boards cache was not populated after fetch",
+        )
+    })?;
     let boards: Vec<BoardInfo> = api_boards.iter().map(map_board).collect();
     log_debug!("board_queries", "Found {} boards", boards.len());
     Ok(boards)
@@ -58,7 +61,7 @@ pub async fn get_images_for_board(
     kernel_filter: Option<String>,
     variant_filter: Option<String>,
     stability: Option<String>,
-) -> Result<Vec<ImageInfo>, String> {
+) -> Result<Vec<ImageInfo>, AppError> {
     log_debug!(
         "board_queries",
         "Getting images for board: {} (stability: {:?}, preapp: {:?}, kernel: {:?}, variant: {:?})",
@@ -83,14 +86,13 @@ pub async fn get_images_for_board(
         None, // promoted filter not used directly
     )
     .await
-    .map_err(|e| {
+    .inspect_err(|e| {
         log_error!(
             "board_queries",
             "Failed to fetch images for board {}: {}",
             board_slug,
             e
         );
-        e
     })?;
 
     let mut images = map_images(api_images);
@@ -119,7 +121,7 @@ pub async fn get_images_for_board(
 
 /// Get list of vendors/manufacturers from the Armbian REST API
 #[tauri::command]
-pub async fn get_vendors(state: State<'_, AppState>) -> Result<Vec<ApiVendor>, String> {
+pub async fn get_vendors(state: State<'_, AppState>) -> Result<Vec<ApiVendor>, AppError> {
     log_debug!("board_queries", "Fetching vendors list");
 
     #[cfg(debug_assertions)]
@@ -130,16 +132,20 @@ pub async fn get_vendors(state: State<'_, AppState>) -> Result<Vec<ApiVendor>, S
     let mut vendors_guard = state.vendors.lock().await;
     if vendors_guard.is_none() {
         log_debug!("board_queries", "Vendors cache miss - fetching from API");
-        let api_vendors = fetch_vendors().await.map_err(|e| {
+        let api_vendors = fetch_vendors().await.inspect_err(|e| {
             log_error!("board_queries", "Failed to fetch vendors: {}", e);
-            e
         })?;
         *vendors_guard = Some(api_vendors);
     }
 
     let vendors = vendors_guard
         .as_ref()
-        .ok_or_else(|| "Vendors cache was not populated after fetch".to_string())?
+        .ok_or_else(|| {
+            AppError::new(
+                ErrorCode::Unknown,
+                "Vendors cache was not populated after fetch",
+            )
+        })?
         .clone();
     log_debug!("board_queries", "Found {} vendors", vendors.len());
     Ok(vendors)
@@ -147,15 +153,14 @@ pub async fn get_vendors(state: State<'_, AppState>) -> Result<Vec<ApiVendor>, S
 
 /// Get available block devices
 #[tauri::command]
-pub async fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
+pub async fn get_block_devices() -> Result<Vec<BlockDevice>, AppError> {
     #[cfg(debug_assertions)]
     let scanned = super::dev_scenarios::list_block_devices(devices_get_block_devices);
     #[cfg(not(debug_assertions))]
     let scanned = devices_get_block_devices();
 
-    let devices = scanned.map_err(|e| {
+    let devices = scanned.inspect_err(|e| {
         log_error!("board_queries", "Failed to get block devices: {}", e);
-        e
     })?;
 
     // Log only when the device set changes, to avoid flooding the polling loop.

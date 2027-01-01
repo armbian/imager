@@ -10,6 +10,7 @@ import { useBoardPhotos } from '../../hooks/useBoardPhotos';
 import { useFitCount } from '../../hooks/useFitCount';
 import type { BoardInfo } from '../../types';
 import { stripVendorPrefix } from '../../utils';
+import { errorText } from '../../utils/appError';
 import { opaqueFitTransform } from '../../utils/imageFit';
 import { VendorLogo } from './VendorLogo';
 import { BoardImage, EmptyState, ErrorDisplay, GridPager, HighlightText, PageSwap } from '../shared';
@@ -118,8 +119,8 @@ export function BoardSearch({ picker, inputRef }: BoardSearchProps) {
         ref={inputRef}
         type="text"
         value={query}
-        placeholder={t('settings.autoconfig.boardSheet.searchPlaceholder')}
-        aria-label={t('settings.autoconfig.boardSheet.searchPlaceholder')}
+        placeholder={t('profiles:boardPicker.placeholder')}
+        aria-label={t('profiles:boardPicker.placeholder')}
         autoFocus
         spellCheck={false}
         autoComplete="off"
@@ -138,7 +139,7 @@ export function BoardSearch({ picker, inputRef }: BoardSearchProps) {
         <button
           type="button"
           className="bps-search__clear"
-          aria-label={t('modal.clearSearch')}
+          aria-label={t('common:search.actions.clear')}
           onClick={() => {
             setQuery('');
             inputRef.current?.focus();
@@ -168,12 +169,12 @@ function BrandHits({ picker, onMoreBrands, menu }: BrowseBarProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const candidates = brandHits.slice(0, SHEET.BRAND_HITS);
-  const label = t('settings.autoconfig.boardSheet.brandsLabel');
+  const label = t('profiles:foundBrands.label');
   const fit = useFitCount(
     rowRef,
     copyRef,
     brandHits.length > candidates.length,
-    `${label}\x1f${t('settings.autoconfig.boardSheet.moreBrands', { count: brandHits.length })}\x1f${candidates.map((v) => v.id).join('\x1f')}`
+    `${label}\x1f${t('profiles:foundBrands.more', { count: brandHits.length })}\x1f${candidates.map((v) => v.id).join('\x1f')}`
   );
   const hits = candidates.slice(0, fit);
   const extra = brandHits.length - hits.length;
@@ -181,7 +182,7 @@ function BrandHits({ picker, onMoreBrands, menu }: BrowseBarProps) {
   return (
     <div ref={rowRef} className="bps-bar__hits">
       <span className="bps-bar__label">{label}</span>
-      {brandHits.length === 0 && <span className="bps-bar__none">{t('settings.autoconfig.boardSheet.noBrandMatch')}</span>}
+      {brandHits.length === 0 && <span className="bps-bar__none">{t('profiles:foundBrands.empty')}</span>}
       {hits.map((v) => (
         <button key={v.id} type="button" className="bps-hit" onClick={() => picker.pickVendor(v.id)}>
           <VendorLogo name={v.name} src={v.logo} size="xs" />
@@ -193,7 +194,7 @@ function BrandHits({ picker, onMoreBrands, menu }: BrowseBarProps) {
       ))}
       {extra > 0 && (
         <button type="button" className="bps-hit is-more" aria-haspopup="dialog" aria-expanded={!!menu} onClick={onMoreBrands}>
-          {t('settings.autoconfig.boardSheet.moreBrands', { count: extra })}
+          {t('profiles:foundBrands.more', { count: extra })}
         </button>
       )}
       <div ref={copyRef} className="bps-bar__hits bps-bar__measure" aria-hidden="true">
@@ -207,7 +208,7 @@ function BrandHits({ picker, onMoreBrands, menu }: BrowseBarProps) {
             <span className="bps-hit__count">{v.boards.length}</span>
           </span>
         ))}
-        <span className="bps-hit is-more">{t('settings.autoconfig.boardSheet.moreBrands', { count: brandHits.length })}</span>
+        <span className="bps-hit is-more">{t('profiles:foundBrands.more', { count: brandHits.length })}</span>
       </div>
     </div>
   );
@@ -224,7 +225,7 @@ export function BrowseBar({ picker, onMoreBrands, menu }: BrowseBarProps) {
       <div className="bps-bar">
         <BrandHits picker={picker} onMoreBrands={onMoreBrands} menu={menu} />
         <span className="bps-bar__info">
-          <Trans i18nKey="settings.autoconfig.boardSheet.matchCount" count={shown.length} components={{ b: <b /> }} />
+          <Trans i18nKey="profiles:boardPicker.found" count={shown.length} components={{ b: <b /> }} />
         </span>
         {menu}
       </div>
@@ -242,8 +243,8 @@ export function BrowseBar({ picker, onMoreBrands, menu }: BrowseBarProps) {
           <button
             type="button"
             className="bps-hit__clear"
-            aria-label={t('settings.autoconfig.boardSheet.showAllBrands')}
-            title={t('settings.autoconfig.boardSheet.showAllBrands')}
+            aria-label={t('profiles:foundBrands.actions.clear')}
+            title={t('profiles:foundBrands.actions.clear')}
             onClick={() => picker.pickVendor('')}
           >
             <X size={12} strokeWidth={2.8} aria-hidden="true" />
@@ -251,7 +252,7 @@ export function BrowseBar({ picker, onMoreBrands, menu }: BrowseBarProps) {
         </span>
         <span className="bps-bar__info">
           <Trans
-            i18nKey="settings.autoconfig.boardSheet.brandTally"
+            i18nKey="profiles:boardPicker.inBrand"
             count={shown.length}
             values={{ selected: on }}
             components={{ b: <b /> }}
@@ -260,8 +261,8 @@ export function BrowseBar({ picker, onMoreBrands, menu }: BrowseBarProps) {
         {shown.length > 0 && (
           <button type="button" className="bps-link" onClick={() => picker.setMany(shown, !all)}>
             {all
-              ? t('settings.autoconfig.boardSheet.deselectAll')
-              : t('settings.autoconfig.boardSheet.selectAll', { count: shown.length })}
+              ? t('profiles:boardPicker.actions.deselectAll')
+              : t('profiles:boardPicker.actions.selectAll', { count: shown.length })}
           </button>
         )}
       </div>
@@ -272,7 +273,7 @@ export function BrowseBar({ picker, onMoreBrands, menu }: BrowseBarProps) {
     <div className="bps-bar">
       <span className="bps-bar__info">
         <Trans
-          i18nKey="settings.autoconfig.boardSheet.catalogSummary"
+          i18nKey="profiles:boardPicker.count"
           count={shown.length}
           values={{ brands: picker.vendorCount }}
           components={{ b: <b /> }}
@@ -289,7 +290,7 @@ export function BrowseGrid({ picker, onClearSearch }: { picker: BoardPickerState
 
   let body;
   if (error) {
-    body = <ErrorDisplay error={error} onRetry={reload} compact />;
+    body = <ErrorDisplay error={errorText(error, t)} onRetry={reload} />;
   } else if (showSkeleton || !boards) {
     body = (
       <div className="bps__grid">
@@ -300,20 +301,20 @@ export function BrowseGrid({ picker, onClearSearch }: { picker: BoardPickerState
     body = needle ? (
       <EmptyState
         icon={SearchX}
-        title={t('settings.autoconfig.boardSheet.noMatchTitle', { query: picker.query.trim() })}
+        title={t('profiles:boardPicker.empty.title', { query: picker.query.trim() })}
         hint={
           vendor
-            ? t('settings.autoconfig.boardSheet.noMatchInBrand', { brand: vendor.name })
-            : t('settings.autoconfig.boardSheet.noMatchHint')
+            ? t('profiles:boardPicker.empty.hintInBrand', { brand: vendor.name })
+            : t('profiles:boardPicker.empty.hint')
         }
-        action={{ label: t('modal.clearSearch'), icon: X, onClick: onClearSearch }}
+        action={{ label: t('common:search.actions.clear'), icon: X, onClick: onClearSearch }}
       />
     ) : (
       <EmptyState
         icon={SearchX}
-        title={t('modal.noBoards')}
-        hint={t('modal.listEmptyHint')}
-        action={{ label: t('device.refresh'), icon: RefreshCw, onClick: reload }}
+        title={t('select:board.empty')}
+        hint={t('common:list.empty')}
+        action={{ label: t('common:actions.refresh'), icon: RefreshCw, onClick: reload }}
       />
     );
   } else {
@@ -323,7 +324,7 @@ export function BrowseGrid({ picker, onClearSearch }: { picker: BoardPickerState
         motion={picker.motion}
         className="bps__grid"
         role="group"
-        aria-label={t('settings.autoconfig.editor.chooseBoards')}
+        aria-label={t('profiles:boardPicker.title')}
       >
         {pageItems.map((b) => (
           <SheetCard
@@ -350,7 +351,7 @@ export function BrowseGrid({ picker, onClearSearch }: { picker: BoardPickerState
           pageCount={picker.pageCount}
           page={picker.page}
           onChange={picker.setPage}
-          ariaLabel={t('settings.autoconfig.editor.boardPages')}
+          ariaLabel={t('profiles:boards.pages')}
         />
       )}
     </div>
@@ -385,19 +386,19 @@ export function BoardLedger({ picker }: { picker: BoardPickerState }) {
       <span className="bps-ledger__text">
         <span className="bps-ledger__count" aria-live="polite">
           {count
-            ? t('settings.autoconfig.boardSheet.selectedBoards', { count })
-            : t('settings.autoconfig.boardSheet.noneSelected')}
+            ? t('profiles:selection.count', { count })
+            : t('profiles:selection.empty')}
         </span>
         {count === 0 ? (
-          <span className="bps-ledger__link is-warn">{t('settings.autoconfig.editor.saveNeedsBoard')}</span>
+          <span className="bps-ledger__link is-warn">{t('profiles:blocked.save.board')}</span>
         ) : review ? (
           <span className="bps-ledger__link">
             <ChevronLeft size={12} strokeWidth={2.6} aria-hidden="true" />
-            {t('settings.autoconfig.boardSheet.backToAll')}
+            {t('profiles:selection.actions.back')}
           </span>
         ) : (
           <span className="bps-ledger__link">
-            {t('settings.autoconfig.boardSheet.showSelection')}
+            {t('profiles:selection.actions.review')}
             <ChevronRight size={12} strokeWidth={2.6} aria-hidden="true" />
           </span>
         )}

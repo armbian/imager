@@ -8,6 +8,7 @@ use std::io::{self, BufReader};
 use std::path::{Path, PathBuf};
 
 use crate::config;
+use crate::errors::AppError;
 use crate::flash::FlashState;
 use crate::utils::{leftover_is_stale, older_than_stale_limit, sweep_dir, unique_suffix};
 use crate::{log_info, log_warn};
@@ -17,18 +18,18 @@ const MODULE: &str = "working_copy";
 #[derive(Debug, PartialEq, Eq)]
 pub enum PrepError {
     Cancelled,
-    /// The message has a tag of its own.
-    Image(String),
+    /// The chosen file, or the disk it does not fit on.
+    Image(AppError),
     /// The profile could not be added.
-    Failed(String),
+    Failed(AppError),
 }
 
 impl PrepError {
     /// The error a block-device flash returns for this outcome.
-    pub fn into_flash_error(self) -> String {
+    pub fn into_flash_error(self) -> AppError {
         match self {
             PrepError::Cancelled => crate::flash::cancelled_err(),
-            PrepError::Image(message) | PrepError::Failed(message) => message,
+            PrepError::Image(error) | PrepError::Failed(error) => error,
         }
     }
 }

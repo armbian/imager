@@ -35,6 +35,7 @@ use super::types::{
     DISK_GEOMETRY_EX_SIZE_OFFSET, DISK_GEOMETRY_MEDIA_TYPE_OFFSET,
 };
 use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
+use crate::errors::AppError;
 use crate::utils::format_size;
 use crate::{log_error, log_info, log_warn};
 
@@ -81,7 +82,7 @@ const _: () = {
 
 static LAST_CLASSIFICATION_LOG: Mutex<Option<String>> = Mutex::new(None);
 
-pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
+pub fn get_block_devices() -> Result<Vec<BlockDevice>, AppError> {
     #[cfg(target_os = "windows")]
     {
         let mut devices = Vec::new();
@@ -234,11 +235,6 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
         log_classification_if_changed(&system_disks, &classification_lines);
 
         Ok(devices)
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        Err("Windows device enumeration is only available on Windows".to_string())
     }
 }
 

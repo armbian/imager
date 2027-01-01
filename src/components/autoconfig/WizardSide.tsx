@@ -34,12 +34,12 @@ export function WizardSide({ wizard, boardImage }: WizardSideProps) {
           <BoardImage src={boardImage} alt="" />
         </div>
       )}
-      <span className="pw-side__eyebrow">{t('settings.autoconfig.wizard.eyebrow')}</span>
+      <span className="pw-side__eyebrow">{t('profiles:new.title')}</span>
       <div className={`pw-side__name${name ? '' : ' is-empty'}`}>
-        {name || t('settings.autoconfig.wizard.unnamed')}
+        {name || t('profiles:wizard.unnamed')}
       </div>
       <div className="pw-side__for">{model.scope === 'some' && model.boards.length === 0
-          ? t('settings.autoconfig.editor.noBoardPicked')
+          ? t('profiles:boards.none')
           : profileScopeLabel(model.scope === 'some' ? model.boards : [], t)}</div>
       <ol className="pw-items">
         {WIZARD_ITEMS.map((item) => {
@@ -55,7 +55,7 @@ export function WizardSide({ wizard, boardImage }: WizardSideProps) {
                 <WizardItemIcon item={item} cable={model.network.apply && model.network.mode === 'cable'} />
               </span>
               <span className="pw-item__text">
-                {t(`settings.autoconfig.wizard.steps.${item}`)}
+                {t(`profiles:step.${item}.label`)}
                 {state === 'done' || state === 'skip' ? (
                   <small className={`is-${fact.tone}`}>{fact.text}</small>
                 ) : (
@@ -71,9 +71,9 @@ export function WizardSide({ wizard, boardImage }: WizardSideProps) {
       <div className="pw-progress">
         <div className="pw-progress__label">
           <span>
-            <Trans i18nKey="settings.autoconfig.wizard.stepOf" values={{ current: stepIndex + 1, total: WIZARD_STEPS.length }} components={{ b: <b /> }} />
+            <Trans i18nKey="profiles:wizard.progress" values={{ current: stepIndex + 1, total: WIZARD_STEPS.length }} components={{ b: <b /> }} />
           </span>
-          <span>{t(`settings.autoconfig.wizard.steps.${step}`)}</span>
+          <span>{t(`profiles:step.${step}.label`)}</span>
         </div>
         <div className="pw-progress__bar" aria-hidden="true">
           {WIZARD_STEPS.map((s, i) => (

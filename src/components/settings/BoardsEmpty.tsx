@@ -23,7 +23,7 @@ export function BoardsEmpty({ title, text, action, warn = false }: BoardsEmptyPr
         <img className="boards-empty__art" src={ALL_BOARDS_ART} alt="" />
       </span>
       <span className="boards-empty__text">
-        <span className="boards-empty__eyebrow">{t('settings.autoconfig.editor.boardsEmptyEyebrow')}</span>
+        <span className="boards-empty__eyebrow">{t('profiles:boards.empty.label')}</span>
         <span className="boards-empty__title">{title}</span>
         <span className="boards-empty__line">{text}</span>
         {action && <span className="boards-empty__actions">{action}</span>}

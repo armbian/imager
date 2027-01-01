@@ -3,19 +3,28 @@
 
 // Global toast system via React Context: one shared container, accessed through useToasts()
 
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Toast } from '../components/shared/Toast';
+import { Toast, type ToastType } from '../components/shared/Toast';
 
 interface ToastItem {
+  /** Changes when another message takes the place of this one, so its time starts again */
   id: number;
+  /** Stays with the place, so a replaced toast does not come in twice */
+  place: number;
   message: string;
-  type: 'success' | 'error';
+  type: ToastType;
+  isLeaving: boolean;
 }
 
+/** Shows a message in place of the toast `replaces` while it is still there, and returns the id of the new one */
+type ShowToast = (message: string, replaces?: number) => number;
+
 interface ToastContextValue {
-  showSuccess: (message: string) => void;
-  showError: (message: string) => void;
+  showSuccess: ShowToast;
+  showError: ShowToast;
+  /** Sends one toast away with its own exit */
+  dismiss: (id: number) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -23,45 +32,77 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 // Provider that manages and renders all toasts; wrap the app so children can use useToasts()
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const lastIdRef = useRef(0);
 
-  const removeToast = useCallback((id: number) => {
-    setToasts(prev => prev.filter(toast => toast.id !== id));
+  const show = useCallback((type: ToastType, message: string, replaces?: number) => {
+    const id = ++lastIdRef.current;
+    setToasts((shown) => {
+      const taken = shown.find((toast) => toast.id === replaces && !toast.isLeaving);
+      if (!taken) return [...shown, { id, place: id, message, type, isLeaving: false }];
+      return shown.map((toast) => (toast === taken ? { ...taken, id, message, type } : toast));
+    });
+    return id;
   }, []);
 
-  const showSuccess = useCallback((message: string) => {
-    const id = Date.now();
-    setToasts(prev => [...prev, { id, message, type: 'success' }]);
+  const dismiss = useCallback((id: number) => {
+    setToasts((shown) => shown.map((toast) => (toast.id === id ? { ...toast, isLeaving: true } : toast)));
   }, []);
 
-  const showError = useCallback((message: string) => {
-    const id = Date.now();
-    setToasts(prev => [...prev, { id, message, type: 'error' }]);
+  const remove = useCallback((id: number) => {
+    setToasts((shown) => shown.filter((toast) => toast.id !== id));
   }, []);
+
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      showSuccess: (message, replaces) => show('success', message, replaces),
+      showError: (message, replaces) => show('error', message, replaces),
+      dismiss,
+    }),
+    [show, dismiss]
+  );
 
   return (
-    <ToastContext.Provider value={{ showSuccess, showError }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div className="toast-container">
-        {toasts.map(toast => (
-          <Toast
-            key={toast.id}
-            message={toast.message}
-            type={toast.type}
-            onClose={() => removeToast(toast.id)}
-          />
+        {toasts.map(({ id, place, message, type, isLeaving }) => (
+          <Toast key={place} id={id} message={message} type={type} isLeaving={isLeaving} onDismiss={dismiss} onGone={remove} />
         ))}
       </div>
     </ToastContext.Provider>
   );
 }
 
-/** Access the toast functions (showSuccess/showError); must be inside a ToastProvider */
+/** Access the toast functions; must be inside a ToastProvider */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useToasts(): ToastContextValue {
   const context = useContext(ToastContext);
   if (!context) {
     console.warn('useToasts must be used within a ToastProvider');
-    return { showSuccess: () => {}, showError: () => {} };
+    return { showSuccess: () => 0, showError: () => 0, dismiss: () => {} };
   }
   return context;
+}
+
+/** One toast that belongs to a surface: a new message replaces it, and it leaves with the surface */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOwnToast() {
+  const { showSuccess, showError, dismiss: dismissToast } = useToasts();
+  const idRef = useRef(0);
+
+  const dismiss = useCallback(() => dismissToast(idRef.current), [dismissToast]);
+  useEffect(() => dismiss, [dismiss]);
+
+  return useMemo(
+    () => ({
+      showSuccess: (message: string) => {
+        idRef.current = showSuccess(message, idRef.current);
+      },
+      showError: (message: string) => {
+        idRef.current = showError(message, idRef.current);
+      },
+      dismiss,
+    }),
+    [showSuccess, showError, dismiss]
+  );
 }

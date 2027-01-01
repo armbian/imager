@@ -8,14 +8,13 @@ use super::volumes::VolumeLocks;
 use crate::config;
 use crate::config::devices::WINDOWS_GEOMETRY_BUFFER_SIZE;
 use crate::devices::{
-    device_changed_error, opened_disk_is_write_protected, parse_disk_geometry_ex, FlashTarget,
-    TAG_READ_ONLY,
+    device_changed_error, device_read_only_error, opened_disk_is_write_protected,
+    parse_disk_geometry_ex, FlashTarget,
 };
-use crate::flash::verify::{
-    data_mismatch_err, short_read_err, verify_cancelled_err, TAG_VERIFY_READ_FAILED,
-};
+use crate::errors::{AppError, ErrorCode};
+use crate::flash::verify::{data_mismatch_err, short_read_err, verify_cancelled_err};
 use crate::flash::{reject_simulated, FlashState};
-use crate::utils::{bytes_to_gb, tagged, ProgressTracker};
+use crate::utils::{bytes_to_gb, ProgressTracker};
 use crate::{log_debug, log_error, log_info, log_warn};
 use std::io::{Read, Write};
 use std::path::Path;
@@ -42,7 +41,7 @@ pub async fn flash_image(
     target: &FlashTarget,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     reject_simulated(target.path())?;
     let device_path = target.path();
     state.reset_progress();
@@ -56,7 +55,7 @@ pub async fn flash_image(
 
     let disk_number = extract_disk_number(device_path)?;
 
-    let write_len = crate::utils::ensure_regular_nonempty(image_path)?;
+    let write_len = crate::utils::check_image(image_path)?;
 
     // Declared before the device: the locks must outlive its handle.
     let mut volume_locks = VolumeLocks::default();
@@ -115,7 +114,7 @@ pub async fn flash_image(
 
         let bytes_read = crate::flash::fill_chunk(&mut image_reader, &mut buffer).map_err(|e| {
             log_error!(MODULE, "Failed to read image: {}", e);
-            format!("Failed to read image: {}", e)
+            crate::flash::image_read_err(e)
         })?;
 
         if bytes_read == 0 {
@@ -158,7 +157,10 @@ pub async fn flash_image(
                 written,
                 e
             );
-            crate::flash::write_failed_err(written, e)
+            match written {
+                0 => crate::flash::first_write_err(0, &e),
+                _ => crate::flash::write_failed_err(written, e),
+            }
         })?;
 
         written += bytes_read as u64;
@@ -200,36 +202,38 @@ pub async fn flash_image(
     Ok(())
 }
 
+/// A failure of Windows that no code explains.
+fn unnamed(detail: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::Unknown, detail)
+}
+
 /// Extracts the disk number from a device path (e.g., `\\.\PhysicalDrive1` -> `1`).
-fn extract_disk_number(device_path: &str) -> Result<u32, String> {
+fn extract_disk_number(device_path: &str) -> Result<u32, AppError> {
     let prefix = r"\\.\PhysicalDrive";
     if !device_path.starts_with(prefix) {
-        return Err(format!(
+        return Err(unnamed(format!(
             "Invalid device path: {}. Expected: {}<number>",
             device_path, prefix
-        ));
+        )));
     }
 
     device_path[prefix.len()..]
         .parse::<u32>()
-        .map_err(|e| format!("Failed to parse disk number: {}", e))
+        .map_err(|e| unnamed(format!("Failed to parse disk number: {e}")))
 }
 
 /// Size and sector size of the opened disk, refused unless it is still the one the user confirmed.
 fn check_opened_device(
     device: &std::fs::File,
     target: &FlashTarget,
-) -> Result<(u64, usize), String> {
+) -> Result<(u64, usize), AppError> {
     let checked = opened_device_geometry(device).and_then(|(size, sector)| {
         let sector_size = crate::flash::validate_sector_size(sector, config::flash::CHUNK_SIZE)?;
         if size != target.size() {
             return Err(device_changed_error(target.path(), target.size(), size));
         }
         if opened_disk_is_write_protected(device) {
-            return Err(format!(
-                "{TAG_READ_ONLY} {:?} is write-protected",
-                target.path()
-            ));
+            return Err(device_read_only_error(target.path()));
         }
         Ok((size, sector_size))
     });
@@ -268,7 +272,7 @@ fn verify_with_sector_alignment(
     image_file: &mut std::fs::File,
     mut device: std::fs::File,
     state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     state.is_verifying.store(true, Ordering::SeqCst);
     state.verified_bytes.store(0, Ordering::SeqCst);
 
@@ -314,12 +318,7 @@ fn verify_with_sector_alignment(
         let read_size = std::cmp::min(aligned_chunk_size as u64, remaining) as usize;
 
         let image_read = crate::flash::fill_chunk(image_file, &mut image_buffer[..read_size])
-            .map_err(|e| {
-                tagged(
-                    TAG_VERIFY_READ_FAILED,
-                    format!("Failed to read image: {}", e),
-                )
-            })?;
+            .map_err(crate::flash::image_read_err)?;
 
         if image_read == 0 {
             break;
@@ -333,8 +332,8 @@ fn verify_with_sector_alignment(
             let n = device
                 .read(&mut device_buffer[total_read..device_read_size])
                 .map_err(|e| {
-                    tagged(
-                        TAG_VERIFY_READ_FAILED,
+                    AppError::new(
+                        ErrorCode::VerifyReadFailed,
                         format!(
                             "Failed to read device at byte {}: {}",
                             verified + total_read as u64,
@@ -384,7 +383,7 @@ fn verify_with_sector_alignment(
 
 /// Size and logical sector size of the opened disk, from the same IOCTL device detection uses.
 #[cfg(target_os = "windows")]
-fn opened_device_geometry(device: &std::fs::File) -> Result<(u64, u64), String> {
+fn opened_device_geometry(device: &std::fs::File) -> Result<(u64, u64), AppError> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Foundation::GetLastError;
     use windows_sys::Win32::System::Ioctl::IOCTL_DISK_GET_DRIVE_GEOMETRY_EX;
@@ -407,18 +406,20 @@ fn opened_device_geometry(device: &std::fs::File) -> Result<(u64, u64), String> 
     };
     if result == 0 {
         let error_code = unsafe { GetLastError() };
-        return Err(format!("Failed to read device size: error {}", error_code));
+        return Err(unnamed(format!(
+            "Failed to read device size: error {error_code}"
+        )));
     }
 
     let (_, size, sector_size) = parse_disk_geometry_ex(&buffer, bytes_returned)
-        .ok_or_else(|| "Device geometry response was too short".to_string())?;
-    i64::try_from(size).map_err(|_| "Device reported a negative size".to_string())?;
+        .ok_or_else(|| unnamed("Device geometry response was too short"))?;
+    i64::try_from(size).map_err(|_| unnamed("Device reported a negative size"))?;
     Ok((size, u64::from(sector_size)))
 }
 
 /// Retrieves the logical sector size of the device.
 #[cfg(target_os = "windows")]
-fn get_device_sector_size(device: &std::fs::File) -> Result<usize, String> {
+fn get_device_sector_size(device: &std::fs::File) -> Result<usize, AppError> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::System::Ioctl::IOCTL_DISK_GET_DRIVE_GEOMETRY;
     use windows_sys::Win32::System::IO::DeviceIoControl;
@@ -472,7 +473,7 @@ fn get_device_sector_size(device: &std::fs::File) -> Result<usize, String> {
 
 /// Opens device for writing with write-through caching.
 #[cfg(target_os = "windows")]
-fn open_device_for_write(device_path: &str) -> Result<std::fs::File, String> {
+fn open_device_for_write(device_path: &str) -> Result<std::fs::File, AppError> {
     use windows_sys::Win32::Foundation::{
         GetLastError, GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE,
     };
@@ -506,7 +507,10 @@ fn open_device_for_write(device_path: &str) -> Result<std::fs::File, String> {
                 33 => "Device is locked.".to_string(),
                 _ => format!("Error code {}", error_code),
             };
-            return Err(format!("Failed to open {}: {}", device_path, msg));
+            return Err(AppError::new(
+                crate::flash::windows_open_code(error_code),
+                format!("Failed to open {device_path}: {msg}"),
+            ));
         }
 
         log_debug!(MODULE, "Device opened for writing");
@@ -515,17 +519,17 @@ fn open_device_for_write(device_path: &str) -> Result<std::fs::File, String> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn open_device_for_write(device_path: &str) -> Result<std::fs::File, String> {
+fn open_device_for_write(device_path: &str) -> Result<std::fs::File, AppError> {
     std::fs::OpenOptions::new()
         .write(true)
         .read(true)
         .open(device_path)
-        .map_err(|e| format!("Failed to open device: {}", e))
+        .map_err(|e| AppError::new(ErrorCode::DeviceOpenFailed, e).context("Failed to open device"))
 }
 
 /// Opens device for reading with cache bypass for verification.
 #[cfg(target_os = "windows")]
-fn open_device_for_read(device_path: &str) -> Result<std::fs::File, String> {
+fn open_device_for_read(device_path: &str) -> Result<std::fs::File, AppError> {
     use windows_sys::Win32::Foundation::{GetLastError, GENERIC_READ, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::Storage::FileSystem::{
         CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
@@ -551,9 +555,10 @@ fn open_device_for_read(device_path: &str) -> Result<std::fs::File, String> {
 
         if handle == INVALID_HANDLE_VALUE || handle.is_null() {
             let error_code = GetLastError();
-            return Err(format!(
-                "Failed to open {} for reading: error {}",
-                device_path, error_code
+            // Never DEVICE_IN_USE: its text says that nothing was written, and by now everything was.
+            return Err(AppError::new(
+                ErrorCode::DeviceOpenFailed,
+                format!("Failed to open {device_path} for reading: error {error_code}"),
             ));
         }
 
@@ -563,9 +568,9 @@ fn open_device_for_read(device_path: &str) -> Result<std::fs::File, String> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn open_device_for_read(device_path: &str) -> Result<std::fs::File, String> {
+fn open_device_for_read(device_path: &str) -> Result<std::fs::File, AppError> {
     std::fs::OpenOptions::new()
         .read(true)
         .open(device_path)
-        .map_err(|e| format!("Failed to open device: {}", e))
+        .map_err(|e| AppError::new(ErrorCode::DeviceOpenFailed, e).context("Failed to open device"))
 }

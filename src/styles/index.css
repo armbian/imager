@@ -1,5 +1,5 @@
 /* CSS module index. Import order matters: theme vars first, then base, layout,
-   components, modal, flash, settings, profile, and responsive (media queries) last. */
+   components, modal, flash, error screen, settings, profile, and responsive (media queries) last. */
 
 @import './theme.css';
 @import './base.css';
@@ -8,6 +8,7 @@
 @import './components.css';
 @import './modal.css';
 @import './flash.css';
+@import './error-screen.css';
 @import './settings.css';
 @import './settings-controls.css';
 @import './settings-hero.css';

@@ -29,17 +29,17 @@ fn without_udisks_the_kernel_decides() {
     let absent = || UdisksFailure::NotAsked("no UDisks2".into());
     assert!(open_after_udisks(absent(), OPEN_TO_ALL).is_ok());
     let gone = open_after_udisks(absent(), "/dev/no-such-disk").unwrap_err();
-    assert!(gone.starts_with(TAG_OPEN_FAILED), "{gone}");
+    assert_eq!(gone.code(), ErrorCode::DeviceOpenFailed, "{gone}");
 }
 
 #[test]
 fn a_refusal_says_how_it_went() {
-    for (error, tag) in [
-        (Error::NotAuthorizedDismissed, TAG_AUTH_CANCELLED),
-        (Error::NotAuthorized, TAG_AUTH_FAILED),
-        (Error::NotAuthorizedCanObtain, TAG_AUTH_FAILED),
-        (Error::Failed, TAG_OPEN_FAILED),
+    for (error, code) in [
+        (Error::NotAuthorizedDismissed, ErrorCode::AuthCancelled),
+        (Error::NotAuthorized, ErrorCode::AuthFailed),
+        (Error::NotAuthorizedCanObtain, ErrorCode::AuthFailed),
+        (Error::Failed, ErrorCode::DeviceOpenFailed),
     ] {
-        assert!(open_error(&error).starts_with(tag), "{error:?}");
+        assert_eq!(open_error(&error).code(), code, "{error:?}");
     }
 }

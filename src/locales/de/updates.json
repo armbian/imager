@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Wird geprüft…",
+    "current": "Aktuell",
+    "never": "Noch nicht geprüft",
+    "failed": "Die Suche nach Updates ist fehlgeschlagen",
+    "actions": {
+      "start": "Jetzt prüfen",
+      "repeat": "Erneut prüfen"
+    }
+  },
+  "available": {
+    "title": "Update verfügbar",
+    "text": "Armbian Imager {{version}} ist verfügbar"
+  },
+  "downloading": {
+    "title": "Update wird heruntergeladen",
+    "text": "{{version}} wird heruntergeladen",
+    "progress": "{{done}} von {{total}}"
+  },
+  "ready": {
+    "title": "Update bereit",
+    "text": "{{version}} ist bereit",
+    "hint": "Das Update wurde heruntergeladen. Starte die App neu, um die Installation abzuschließen.",
+    "blocked": "Du kannst neu starten, sobald das Flashen abgeschlossen ist."
+  },
+  "failed": {
+    "title": "Update fehlgeschlagen",
+    "download": "Das Update konnte nicht heruntergeladen werden. Bitte versuche es später erneut.",
+    "install": "Das Update konnte nicht installiert werden. Bitte versuche es erneut.",
+    "location": "Bitte verschiebe die App in den Ordner „Programme“ und versuche es erneut.",
+    "relaunch": "Das Update ist installiert. Beende die App und öffne sie erneut, um den Vorgang abzuschließen."
+  },
+  "actions": {
+    "install": "Installieren",
+    "download": "Laden",
+    "restart": "Jetzt neu starten",
+    "restarting": "Neustart...",
+    "retry": "Erneut versuchen",
+    "showNotes": "Was ist neu"
+  },
+  "notes": {
+    "title": "Was ist neu",
+    "loading": "Changelog wird geladen...",
+    "empty": "Kein Changelog verfügbar",
+    "failed": "Stelle sicher, dass du online bist und die Version auf GitHub existiert.",
+    "contributors": "Mitwirkende",
+    "actions": {
+      "open": "Auf GitHub ansehen"
+    }
+  }
+}

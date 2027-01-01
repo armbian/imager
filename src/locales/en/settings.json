@@ -1,0 +1,248 @@
+{
+  "title": "Settings",
+  "back": {
+    "manufacturer": "Back to manufacturers",
+    "board": "Back to boards",
+    "image": "Back to operating systems",
+    "device": "Back to storage",
+    "edlDevice": "Back to devices",
+    "confirm": "Back to confirmation",
+    "home": "Back"
+  },
+  "general": {
+    "title": "General",
+    "hint": "Language, appearance and notices"
+  },
+  "theme": {
+    "label": "Theme",
+    "options": {
+      "light": "Light",
+      "dark": "Dark",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animations and language"
+  },
+  "motion": {
+    "label": "Animation level",
+    "hint": "Fewer animations help on older machines.",
+    "options": {
+      "full": "Full",
+      "reduce": "Reduced",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "hint": "Follows the system language",
+    "placeholder": "Search languages...",
+    "auto": {
+      "label": "Automatic",
+      "badge": "Auto"
+    },
+    "failed": "Couldn't change the language"
+  },
+  "notices": {
+    "title": "Notices"
+  },
+  "welcome": {
+    "label": "Show welcome screen",
+    "hint": "Show the welcome screen when the app starts",
+    "saved": "Welcome screen setting updated",
+    "failed": "Couldn't update the welcome screen setting"
+  },
+  "tips": {
+    "label": "Show tips",
+    "hint": "See occasional tips and announcements",
+    "saved": "Tips setting updated",
+    "failed": "Couldn't update the tips setting"
+  },
+  "updateNotice": {
+    "label": "Show update notifications",
+    "hint": "Notify you when an update is available",
+    "saved": "Update notifications updated",
+    "failed": "Couldn't update the notification setting"
+  },
+  "writing": {
+    "title": "Writing",
+    "hint": "How images are written and checked"
+  },
+  "flow": {
+    "title": "What happens",
+    "verified": {
+      "label": "Write and verify",
+      "hint": "Checked, written, read back"
+    },
+    "unverified": {
+      "label": "Write only",
+      "hint": "Downloaded and written, not read back"
+    },
+    "steps": {
+      "download": "Download",
+      "write": "Write",
+      "verify": "Verify"
+    }
+  },
+  "verify": {
+    "label": "Verify after writing",
+    "hint": "Reads the device back and compares it with the image. Takes longer",
+    "on": "Verify on",
+    "off": "Verify off",
+    "saved": "Verification setting updated",
+    "failed": "Couldn't update the verification setting"
+  },
+  "boardDetection": {
+    "label": "Auto-detect board",
+    "hint": "Identify the board automatically when this device runs Armbian",
+    "unavailable": "Only when this computer runs Armbian",
+    "options": {
+      "disabled": "Disabled",
+      "interactive": "Interactive",
+      "silent": "Silent"
+    },
+    "saved": "Board detection updated",
+    "failed": "Couldn't update the detection mode"
+  },
+  "danger": {
+    "title": "Danger zone"
+  },
+  "systemDrives": {
+    "label": "Allow system drives",
+    "hint": "Risky: you can overwrite the running OS.",
+    "saved": "System drives setting updated",
+    "failed": "Couldn't update the system drives setting"
+  },
+  "profiles": {
+    "title": "First-boot profiles",
+    "hint": "Settings for the first boot, applied only when you pick a profile",
+    "count_one": "{{count}} profile",
+    "count_other": "{{count}} profiles"
+  },
+  "downloads": {
+    "title": "Downloads and storage",
+    "hint": "Image cache and network"
+  },
+  "cache": {
+    "title": "Image cache",
+    "label": "Enable image cache",
+    "hint": "Keep downloaded images so a retry is faster if flashing fails",
+    "saved": "Cache setting updated",
+    "failed": "Couldn't update the cache setting"
+  },
+  "cacheUsage": {
+    "label": "Cache usage",
+    "text": "{{used}} of {{limit}} used",
+    "images": "Images",
+    "data": "Data"
+  },
+  "cacheLimit": {
+    "label": "Maximum cache size",
+    "hint": "Removes the oldest images automatically once the size limit is reached",
+    "saved": "Cache size limit updated",
+    "failed": "Couldn't update the cache size"
+  },
+  "clearCache": {
+    "label": "Clear cache",
+    "text": "Are you sure you want to delete all cached data? This cannot be undone.",
+    "done": "Cache cleared",
+    "failed": "Couldn't clear the cache"
+  },
+  "cachedImages": {
+    "label": "Manage cached images",
+    "hint": "View, delete, or reuse cached images",
+    "title": "Cached images",
+    "empty": {
+      "label": "Empty",
+      "title": "No cached data",
+      "hint": "Downloaded images are kept here, so writing one again skips the download."
+    },
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "boardCount_one": "{{count}} board",
+    "boardCount_other": "{{count}} boards",
+    "size": "{{size}} total",
+    "unknownBoard": "Unknown board",
+    "actions": {
+      "use": "Use"
+    }
+  },
+  "deleteImage": {
+    "text": "Delete this cached image?",
+    "done": "Image deleted",
+    "failed": "Couldn't delete the image"
+  },
+  "deleteImages": {
+    "label": "Delete all",
+    "text_one": "Delete {{count}} cached image for this board?",
+    "text_other": "Delete all {{count}} cached images for this board?"
+  },
+  "network": {
+    "title": "Network"
+  },
+  "offline": {
+    "label": "Offline mode",
+    "hint": "Always work offline: skip the connectivity check and use only local and cached images.",
+    "saved": "Offline mode updated",
+    "failed": "Couldn't update offline mode"
+  },
+  "about": {
+    "title": "About and support",
+    "version": "Version {{version}}",
+    "text": "Armbian Imager is free software under the GPL-2.0-or-later license, made by the Armbian community."
+  },
+  "links": {
+    "title": "Links",
+    "website": "Website",
+    "documentation": "Documentation",
+    "forum": "Community forum",
+    "repository": "GitHub repository",
+    "issues": "Report issue",
+    "issuesHint": "GitHub issues",
+    "donate": "Support Armbian"
+  },
+  "log": {
+    "title": "Logs",
+    "label": "Session log",
+    "hint": "Log of this session, to attach to bug reports",
+    "actions": {
+      "open": "Open",
+      "upload": "Upload",
+      "uploading": "Uploading..."
+    }
+  },
+  "logViewer": {
+    "title": "View logs",
+    "empty": "No logs available",
+    "copied": "Copied!",
+    "actions": {
+      "copy": "Copy logs"
+    }
+  },
+  "developer": {
+    "title": "Developer",
+    "label": "Developer mode",
+    "hint": "Enable verbose logging and debug info"
+  },
+  "licenses": {
+    "title": "Library licenses",
+    "count_one": "{{count}} project",
+    "count_other": "{{count}} projects",
+    "placeholder": "Search libraries",
+    "empty": "No library found",
+    "failed": "Couldn't open the list of licenses.",
+    "group": {
+      "main": "Main",
+      "others": "Others"
+    },
+    "name": "{{name}} license",
+    "libraries": "Applies to {{libraries}}",
+    "actions": {
+      "openSource": "Source code"
+    }
+  },
+  "setting": {
+    "failed": "Couldn't save the setting",
+    "unreadable": "Couldn't read a saved setting, showing its default"
+  }
+}

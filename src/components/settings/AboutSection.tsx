@@ -35,6 +35,7 @@ import { GitHubLogo } from '../shared/GitHubLogo';
 import { LogShareModal } from '../shared/LogShareModal';
 import { LINKS, PLATFORM_LABEL, SETTINGS, UI } from '../../config/constants';
 import { displayUrl } from '../../utils';
+import { errorText } from '../../utils/appError';
 import armbianLogo from '../../../src-tauri/icons/icon.png';
 
 interface AboutLink {
@@ -45,12 +46,12 @@ interface AboutLink {
 }
 
 const ABOUT_LINKS: readonly AboutLink[] = [
-  { icon: Globe, labelKey: 'settings.about.website', url: LINKS.WEBSITE },
-  { icon: ScrollText, labelKey: 'settings.documentation', url: LINKS.DOCS },
-  { icon: Users, labelKey: 'settings.community', url: LINKS.FORUM },
-  { icon: GitHubLogo, labelKey: 'settings.githubRepo', url: LINKS.GITHUB_REPO },
-  { icon: Bug, labelKey: 'settings.reportIssue', url: LINKS.ISSUES, subKey: 'settings.about.reportSub' },
-  { icon: Heart, labelKey: 'settings.about.support', url: LINKS.DONATE },
+  { icon: Globe, labelKey: 'settings:links.website', url: LINKS.WEBSITE },
+  { icon: ScrollText, labelKey: 'settings:links.documentation', url: LINKS.DOCS },
+  { icon: Users, labelKey: 'settings:links.forum', url: LINKS.FORUM },
+  { icon: GitHubLogo, labelKey: 'settings:links.repository', url: LINKS.GITHUB_REPO },
+  { icon: Bug, labelKey: 'settings:links.issues', url: LINKS.ISSUES, subKey: 'settings:links.issuesHint' },
+  { icon: Heart, labelKey: 'settings:links.donate', url: LINKS.DONATE },
 ];
 
 function UpdateStatus() {
@@ -62,7 +63,7 @@ function UpdateStatus() {
       <div className="about-page__status" role="status">
         <span className="about-page__status-text">
           <Loader2 size={16} className="spinning" aria-hidden="true" />
-          {t('settings.about.checking')}
+          {t('updates:check.loading')}
         </span>
       </div>
     );
@@ -72,15 +73,15 @@ function UpdateStatus() {
     checkState === 'failed' ? (
       <span className="about-page__status-text is-warn">
         <TriangleAlert size={16} aria-hidden="true" />
-        {t('settings.about.checkFailed')}
+        {t('updates:check.failed')}
       </span>
     ) : checkState === 'done' ? (
       <span className="about-page__status-text is-ok">
         <CircleCheck size={16} aria-hidden="true" />
-        {t('settings.about.upToDate')}
+        {t('updates:check.current')}
       </span>
     ) : (
-      <span className="about-page__status-text">{t('settings.about.notChecked')}</span>
+      <span className="about-page__status-text">{t('updates:check.never')}</span>
     );
 
   return (
@@ -88,7 +89,7 @@ function UpdateStatus() {
       {status}
       <button type="button" className="btn btn-secondary btn-pill" onClick={() => recheck()}>
         <RefreshCw size={16} aria-hidden="true" />
-        {t(checkState === 'unchecked' ? 'settings.about.checkNow' : 'settings.about.checkAgain')}
+        {t(checkState === 'unchecked' ? 'updates:check.actions.start' : 'updates:check.actions.repeat')}
       </button>
     </div>
   );
@@ -101,7 +102,7 @@ function UpdateStrip({ version }: { version: string }) {
 
   const notesLink = (
     <button type="button" className="about-page__notes-link" onClick={() => setNotesOpen(true)}>
-      {t('update.viewChangelog')}
+      {t('updates:actions.showNotes')}
       <ChevronRight size={UI.ICON_SIZE.CHEVRON} aria-hidden="true" />
     </button>
   );
@@ -111,12 +112,12 @@ function UpdateStrip({ version }: { version: string }) {
   if (status === 'downloading') {
     content = (
       <div className="about-update__progress">
-        <UpdateProgressBar progress={progress} variant="detail" label={t('update.downloadingVersion', { version })} />
+        <UpdateProgressBar progress={progress} variant="detail" label={t('updates:downloading.text', { version })} />
       </div>
     );
   } else if (status === 'ready' || status === 'installing') {
     const installing = status === 'installing';
-    const note = restartBlocked ? t('update.restartBlocked') : t('update.versionReady', { version });
+    const note = restartBlocked ? t('updates:ready.blocked') : t('updates:ready.text', { version });
     tone = ' is-ready';
     content = (
       <>
@@ -126,13 +127,13 @@ function UpdateStrip({ version }: { version: string }) {
         {notesLink}
         <button type="button" className="btn btn-primary btn-pill" onClick={restart} disabled={installing || restartBlocked}>
           <RefreshCw size={UI.ICON_SIZE.BUTTON} className={installing ? 'spinning' : undefined} aria-hidden="true" />
-          {t(installing ? 'update.restarting' : 'update.restartNow')}
+          {t(installing ? 'updates:actions.restarting' : 'updates:actions.restart')}
         </button>
       </>
     );
   } else if (status === 'error') {
     const retryBlocked = restartBlocked && failedAt !== 'download';
-    const message = retryBlocked ? t('update.restartBlocked') : errorMessage || t('update.errorMessage');
+    const message = retryBlocked ? t('updates:ready.blocked') : errorMessage || t('updates:failed.download');
     tone = ' is-error';
     content = (
       <>
@@ -141,12 +142,12 @@ function UpdateStrip({ version }: { version: string }) {
         </span>
         <button type="button" className="btn btn-secondary btn-pill" onClick={retry} disabled={retryBlocked}>
           <RefreshCw size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
-          {t('update.retry')}
+          {t('updates:actions.retry')}
         </button>
       </>
     );
   } else {
-    const text = t('update.appVersionAvailable', { version });
+    const text = t('updates:available.text', { version });
     content = (
       <>
         <span className="about-update__text" role="status" title={text}>
@@ -180,10 +181,10 @@ export function AboutSection() {
   const linksId = useId();
   const { update } = useUpdate();
   const shareLabel = uploading
-    ? t('errorDisplay.uploading')
+    ? t('settings:log.actions.uploading')
     : uploaded
-      ? t('errorDisplay.showLogLink')
-      : t('settings.about.upload');
+      ? t('common:logs.actions.showLink')
+      : t('settings:log.actions.upload');
 
   const { data: appInfo, error, reload } = useAsyncData(async () => {
     const [appVersion, systemInfo] = await Promise.all([getVersion(), getSystemInfo()]);
@@ -219,13 +220,13 @@ export function AboutSection() {
 
       {error && (
         <div className="about-page__error">
-          <ErrorDisplay error={error} onRetry={reload} compact />
+          <ErrorDisplay error={errorText(error, t)} onRetry={reload} />
         </div>
       )}
 
       <section className="set-group" aria-labelledby={linksId}>
         <h3 id={linksId} className="set-group__eyebrow">
-          {t('settings.links')}
+          {t('settings:links.title')}
         </h3>
         <div className="about-page__links">
           {ABOUT_LINKS.map(({ icon: Icon, labelKey, url, subKey }) => (
@@ -243,23 +244,23 @@ export function AboutSection() {
         </div>
       </section>
 
-      <SettingsGroup eyebrow={t('settings.about.logsEyebrow')}>
+      <SettingsGroup eyebrow={t('settings:log.title')}>
         <SettingsRow
-          label={t('settings.about.sessionLog')}
+          label={t('settings:log.label')}
           description={
             uploadError ? (
               <span className="about-page__upload-error" role="alert">
                 {uploadError}
               </span>
             ) : (
-              t('settings.about.sessionLogDesc')
+              t('settings:log.hint')
             )
           }
           control={
             <span className="about-page__actions">
               <button type="button" className="btn btn-secondary btn-pill" onClick={() => setLogsOpen(true)}>
                 <FileText size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
-                {t('settings.about.open')}
+                {t('settings:log.actions.open')}
               </button>
               <button
                 ref={triggerRef}
@@ -284,10 +285,10 @@ export function AboutSection() {
       </SettingsGroup>
 
       {developerMode.value !== undefined && (
-        <SettingsGroup eyebrow={t('settings.developer')}>
+        <SettingsGroup eyebrow={t('settings:developer.title')}>
           <ToggleRow
-            label={t('settings.developerMode')}
-            description={t('settings.developerModeDescription')}
+            label={t('settings:developer.label')}
+            description={t('settings:developer.hint')}
             checked={developerMode.value}
             onChange={(next) => developerMode.set(next)}
             busy={developerMode.busy}
@@ -296,9 +297,9 @@ export function AboutSection() {
       )}
 
       <footer className="about-page__credits">
-        <p>{t('settings.about.credits')}</p>
+        <p>{t('settings:about.text')}</p>
         <button ref={licensesRef} type="button" className="about-page__notes-link" onClick={() => setLicensesOpen(true)}>
-          {t('settings.licenses.title')}
+          {t('settings:licenses.title')}
           <ChevronRight size={UI.ICON_SIZE.CHEVRON} aria-hidden="true" />
         </button>
       </footer>

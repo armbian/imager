@@ -271,6 +271,9 @@ pub mod paste {
 
     /// Maximum log lines to process
     pub const MAX_LOG_LINES: usize = 10_000;
+
+    /// Upload timeout in seconds
+    pub const UPLOAD_TIMEOUT_SECS: u64 = 30;
 }
 
 /// HTTP client settings

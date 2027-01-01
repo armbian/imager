@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "Autoconfig-Profil",
+    "none": "Keines",
+    "empty": "Keine Änderungen",
+    "failed": "Gespeicherte Profile konnten nicht geladen werden.",
+    "missing": {
+      "label": "Profil nicht verfügbar",
+      "hint": "Wähle ein anderes Profil."
+    },
+    "actions": {
+      "edit": "Profil bearbeiten"
+    }
+  },
+  "warning": {
+    "notReady": "Noch nicht bereit, erst bearbeiten",
+    "passwordsStay": "Passwörter bleiben auf dem Laufwerk lesbar",
+    "noZsh": "Dieses Image hat keine zsh, das Board nutzt bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Erstelle ein Profil, um Netzwerk, Sprache und Konten beim ersten Start vorzukonfigurieren.",
+      "text": "Profile werden nur angewendet, wenn du vor dem Schreiben eines auswählst."
+    },
+    "pages": "Profilseiten"
+  },
+  "new": {
+    "title": "Neues Profil",
+    "hint": "Netzwerk, Benutzer und Sprache beim ersten Start",
+    "form": {
+      "label": "Formular ausfüllen",
+      "hint": "Alle Optionen auf einer Seite"
+    },
+    "guided": {
+      "label": "Geführte Einrichtung",
+      "hint": "Eine Frage nach der anderen"
+    }
+  },
+  "wizard": {
+    "progress": "Schritt <b>{{current}}</b> von {{total}}",
+    "unnamed": "Noch kein Name",
+    "actions": {
+      "skip": "Diesen Schritt überspringen",
+      "next": "Weiter"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Name",
+      "title": "Wie soll es heißen?",
+      "hint": "Du wählst es in der Zusammenfassung über den Namen aus."
+    },
+    "network": {
+      "label": "Netzwerk",
+      "title": "Wie verbindet es sich?",
+      "hint": "Du kannst das später in den Einstellungen ändern."
+    },
+    "user": {
+      "label": "Benutzer",
+      "title": "Wer meldet sich an?",
+      "hint": "Das Konto, das du auf dem Board nutzt, für die Anmeldung und für sudo."
+    },
+    "locale": {
+      "label": "Sprache und Zeit",
+      "title": "Sprache und Zeit",
+      "hint": "Werden bei der ersten Anmeldung festgelegt, egal ob jetzt ein Benutzer erstellt wird."
+    },
+    "access": {
+      "label": "Zugang",
+      "title": "Wie kommst du rein?",
+      "hint": "Mit SSH-Schlüsseln meldest du dich an, ohne ein Passwort einzutippen."
+    },
+    "review": {
+      "label": "Überprüfen",
+      "title": "Bereit, {{name}} zu erstellen",
+      "hint": "Prüfe es einmal. Dann ist es in der Zusammenfassung ausgewählt."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "In {{name}} ist noch nichts festgelegt",
+      "hint": "Jeder Bereich behält die Armbian-Standardwerte, also gibt es nichts zu schreiben. Bearbeite einen Bereich, um es zu erstellen."
+    },
+    "actions": {
+      "edit": "Bearbeiten"
+    },
+    "hint": "Prüfe es einmal. Dann erscheint es in deiner Profilliste."
+  },
+  "editor": {
+    "progress": "{{done}} von {{total}} festgelegt",
+    "progressLabel": "{{done}} von {{total}} Bereichen festgelegt",
+    "unnamed": "Ohne Titel",
+    "toolbar": "Profilaktionen",
+    "ready": "Bereit zum Erstellen",
+    "unsaved": "Nicht gespeicherte Änderungen",
+    "created": "Profil erstellt",
+    "saved": "Profil aktualisiert",
+    "failed": "Profil konnte nicht gespeichert werden",
+    "actions": {
+      "create": "Profil erstellen",
+      "save": "Speichern",
+      "saving": "Speichern...",
+      "discard": "Verwerfen"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Gib dem Profil einen Namen, um es zu erstellen",
+      "board": "Wähle mindestens ein Board, um es zu erstellen",
+      "empty": "Lege mindestens eine Sache fest, um es zu erstellen",
+      "fix": "Korrigiere die markierten Felder, um es zu erstellen"
+    },
+    "save": {
+      "name": "Gib dem Profil einen Namen, um es zu speichern",
+      "board": "Wähle mindestens ein Board, um zu speichern",
+      "empty": "Lege mindestens eine Sache fest, um zu speichern",
+      "fix": "Korrigiere die markierten Felder, um zu speichern"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Name und Geltungsbereich",
+      "hint": "Der Profilname und die Boards, für die es angeboten wird."
+    },
+    "network": {
+      "title": "Netzwerk",
+      "hint": "Wie sich das Board beim ersten Start mit dem Netzwerk verbindet."
+    },
+    "advanced": {
+      "title": "Erweitert",
+      "hint": "Optionale Einstellungen für erfahrene Benutzer."
+    }
+  },
+  "summary": {
+    "title": "Beim ersten Start",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Kabel + WLAN",
+    "fixedWifi": "WLAN {{address}}, Kabel automatisch",
+    "user": "Benutzer {{name}}",
+    "keys_one": "{{count}} SSH-Schlüssel · {{source}}",
+    "keys_other": "{{count}} SSH-Schlüssel · {{source}}",
+    "keysFromAccount": "SSH-Schlüssel von {{forge}}",
+    "keysFromLink": "SSH-Schlüssel von einem Link",
+    "keysMissing": "SSH-Schlüssel nicht gefunden"
+  },
+  "name": {
+    "label": "Profilname",
+    "placeholder": "Mein Profil",
+    "hint": "Alle weiteren Schritte sind optional. Überspringe, was du nicht brauchst.",
+    "required": "Gib einen Profilnamen ein"
+  },
+  "boards": {
+    "label": "Angeboten für",
+    "options": {
+      "all": "Alle Boards",
+      "some": "Bestimmte Boards"
+    },
+    "all": {
+      "title": "Alle Boards",
+      "text": "Wird für jedes Board angeboten, das du flashst, egal von welchem Hersteller."
+    },
+    "empty": {
+      "label": "Board-Auswahl",
+      "title": "Noch keine Boards",
+      "text": "Dieses Profil wird nur für die Boards angeboten, die du hier auswählst.",
+      "hint": "Nach Namen suchen oder nach Hersteller filtern"
+    },
+    "actions": {
+      "add": "Board hinzufügen",
+      "remove": "{{name}} entfernen"
+    },
+    "count_one": "{{count}} Board",
+    "count_other": "{{count}} Boards",
+    "selected": "{{count}} ausgewählt",
+    "none": "Kein Board ausgewählt",
+    "required": "Wähle mindestens ein Board",
+    "pages": "Board-Seiten"
+  },
+  "defaults": {
+    "label": "Armbian-Standardwerte",
+    "actions": {
+      "use": "Armbian-Standardwerte verwenden"
+    }
+  },
+  "more": {
+    "label": "Weitere Optionen",
+    "wifi": "Land und IP-Adresse",
+    "cable": "IP-Adresse",
+    "user": "Vollständiger Name und Anmelde-Shell"
+  },
+  "connection": {
+    "label": "Verbindung",
+    "options": {
+      "cable": "Kabel",
+      "wifi": "WLAN",
+      "both": "Beides"
+    },
+    "unset": "Behält die Armbian-Standardwerte",
+    "cable": {
+      "text": "Stecke das Kabel vor dem ersten Start ein. Das Board bekommt seine Adresse von deinem Router.",
+      "hint": "Stecke das Kabel vor dem ersten Start ein"
+    },
+    "wifi": {
+      "hint": "Hat das Board kein WLAN, stoppt der erste Start. Wähle Kabel."
+    }
+  },
+  "wifiName": {
+    "label": "Netzwerkname",
+    "required": "Gib den Netzwerknamen ein oder wähle Kabel.",
+    "invalid": "Imager kann keinen Netzwerknamen mit \" oder \\ verwenden",
+    "tooLong": "Höchstens 32 Zeichen (Umlaute zählen doppelt)"
+  },
+  "wifiPassword": {
+    "hint": "Leer lassen für ein offenes Netzwerk",
+    "valid": "Gültiges WLAN-Passwort",
+    "validKey": "WLAN-Schlüssel mit 64 Zeichen",
+    "leadingSpace": "Das Passwort darf nicht mit einem Leerzeichen beginnen",
+    "invalid": "Imager kann kein Passwort mit \\ verwenden",
+    "wrongLength": "8 bis 63 Zeichen (Umlaute zählen doppelt) oder ein Schlüssel mit 64 Zeichen aus 0-9 und a-f"
+  },
+  "country": {
+    "label": "Land",
+    "hint": "Legt die erlaubten WLAN-Kanäle fest",
+    "placeholder": "Länder suchen"
+  },
+  "addressMode": {
+    "label": "IP-Adresse",
+    "wifiLabel": "IP-Adresse (WLAN)",
+    "options": {
+      "auto": "Automatisch",
+      "fixed": "Fest"
+    },
+    "hint": {
+      "auto": "Dein Router vergibt die Adresse",
+      "fixed": "Wähle eine freie Adresse in deinem Netzwerk",
+      "both": "Das Kabel erhält immer eine automatische Adresse"
+    },
+    "summary": {
+      "auto": "Automatische Adresse",
+      "fixed": "Fest, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Adresse",
+    "required": "Gib die Adresse ein oder wähle Automatisch.",
+    "valid": "Gültige Adresse",
+    "invalid": "Gib eine gültige IPv4-Adresse ein (z. B. 192.168.1.50)",
+    "reserved": "Das ist die Netz- oder Broadcast-Adresse des Subnetzes, keine nutzbare Geräteadresse. Wähle eine wie 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Netzmaske",
+    "required": "Gib die Netzmaske ein (z. B. 255.255.255.0)",
+    "invalid": "Gib eine gültige Netzmaske ein (z. B. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Gateway",
+    "invalid": "Gib eine gültige IPv4-Adresse für das Gateway ein (z. B. 192.168.1.1)",
+    "unreachable": "Das Gateway muss im selben Subnetz liegen wie die IP-Adresse",
+    "sameAsAddress": "Das Gateway darf nicht die eigene Adresse des Geräts sein"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Gib IPv4-Adressen getrennt durch Leerzeichen oder Kommas ein (z. B. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Wer sich anmeldet",
+    "options": {
+      "now": "Jetzt erstellen",
+      "later": "Bei der ersten Anmeldung"
+    },
+    "hint": "Beim ersten Start wartet das Board darauf, dass du das Konto erstellst, per SSH oder mit Tastatur und Monitor."
+  },
+  "username": {
+    "label": "Benutzername",
+    "valid": "Gültiger Benutzername",
+    "changed": "Erstellt als {{name}}",
+    "required": "Gib einen Benutzernamen ein oder wähle Bei der ersten Anmeldung.",
+    "pattern": "Beginne mit einem Buchstaben, dann nur Buchstaben, Ziffern, - und _",
+    "tooLong": "Verwende höchstens {{max}} Zeichen",
+    "reserved": "{{name}} ist ein Systemkonto. Wähle einen anderen Namen."
+  },
+  "password": {
+    "required": "Nötig für die Anmeldung"
+  },
+  "fullName": {
+    "label": "Vollständiger Name",
+    "hint": "Wenn leer, verwendet das Board {{name}}",
+    "empty": "Vollständiger Name nicht festgelegt",
+    "invalid": "Entferne den Doppelpunkt (:)"
+  },
+  "shell": {
+    "label": "Anmelde-Shell",
+    "options": {
+      "default": "Armbian-Standard"
+    },
+    "hint": "Images ohne zsh, etwa Minimal, nutzen bash."
+  },
+  "region": {
+    "options": {
+      "location": "Wie dieser Computer",
+      "choose": "Ich wähle"
+    },
+    "hint": "Werden beim Flashen von diesem Computer gelesen",
+    "text": "Das Board erhält Sprache und Zeitzone dieses Computers, ausgelesen beim Flashen.",
+    "unset": "Armbian-Standard: Englisch (US) und die Zeitzone, die das Board über seine Internetverbindung ermittelt"
+  },
+  "language": {
+    "label": "Sprache",
+    "hint": "Wenn leer, nutzt das Board Englisch (US)",
+    "invalid": "Wähle eine Sprache aus der Liste"
+  },
+  "timezone": {
+    "label": "Zeitzone",
+    "hint": "Wenn leer, ermittelt das Board sie über seine Internetverbindung",
+    "placeholder": "Zeitzonen suchen"
+  },
+  "login": {
+    "label": "Wie du dich anmeldest",
+    "options": {
+      "keys": "SSH-Schlüssel",
+      "password": "Nur Passwort"
+    },
+    "keys": {
+      "hint": "Imager fügt die Schlüssel beim Flashen zum Image hinzu. Dafür brauchst du dann Internet."
+    },
+    "password": {
+      "hint": "Mit deinem Passwort anmelden",
+      "text": "Du meldest dich mit deinem Passwort an, per SSH oder mit Tastatur und Monitor."
+    }
+  },
+  "keySource": {
+    "label": "Schlüssel von",
+    "options": {
+      "link": "Link"
+    }
+  },
+  "keyAccount": {
+    "label": "{{forge}}-Benutzername",
+    "required": "Gib einen Benutzernamen ein",
+    "invalid": "Das ist kein gültiger Benutzername."
+  },
+  "keyLink": {
+    "label": "Link zu den öffentlichen Schlüsseln",
+    "hint": "Jede https-Adresse, die öffentliche Schlüssel ausliefert, einen pro Zeile.",
+    "required": "Füge einen Link zu den öffentlichen Schlüsseln ein",
+    "invalid": "Gib einen HTTPS-Link zu öffentlichen SSH-Schlüsseln ein. Der Link darf weder Benutzernamen noch Passwort enthalten."
+  },
+  "keyCheck": {
+    "loading": "Schlüssel werden geprüft...",
+    "count_one": "{{count}} Schlüssel gefunden. Imager fügt ihn beim Flashen zum Image hinzu.",
+    "count_other": "{{count}} Schlüssel gefunden. Imager fügt sie beim Flashen zum Image hinzu.",
+    "failed": "Die Schlüssel lassen sich gerade nicht prüfen. Imager lädt sie beim Flashen herunter, dafür brauchst du dann Internet.",
+    "notFound": {
+      "account": "Kein {{forge}}-Konto mit diesem Benutzernamen.",
+      "link": "Unter diesem Link wurde nichts gefunden."
+    },
+    "empty": {
+      "account": "Dieses {{forge}}-Konto hat noch keine öffentlichen SSH-Schlüssel.",
+      "link": "Dieser Link liefert keine öffentlichen SSH-Schlüssel."
+    },
+    "tooLarge": "Diese Adresse liefert zu viel für eine Liste öffentlicher Schlüssel.",
+    "wrongAccount": "Das ist kein gültiger {{forge}}-Benutzername.",
+    "wrongContent": "Diese Adresse liefert Zeilen, die keine öffentlichen SSH-Schlüssel sind"
+  },
+  "rootKey": {
+    "label": "Link zu den SSH-Schlüsseln für root (optional)",
+    "conflict": "Um beide SSH-Schlüsselsätze zu verwenden, lege in diesem Profil einen Benutzer an oder entferne einen Satz."
+  },
+  "rootPassword": {
+    "label": "Root-Passwort",
+    "hint": {
+      "withUser": "Wenn leer, erhält root dasselbe Passwort wie der Benutzer",
+      "withoutUser": "Wenn leer, fragt Armbian bei der ersten Anmeldung danach"
+    },
+    "placeholder": {
+      "withUser": "Wie beim Benutzer",
+      "withoutUser": "Nicht festgelegt"
+    },
+    "summary": {
+      "set": "Root-Passwort festgelegt",
+      "withUser": "Root-Passwort wie beim Benutzer",
+      "withoutUser": "Root-Passwort nicht festgelegt"
+    }
+  },
+  "remoteConfig": {
+    "label": "Remote-Konfigurations-URL",
+    "hint": "Wird beim ersten Start angewendet",
+    "invalid": "Gib eine gültige URL ein (http oder https)",
+    "needsCable": "Das Board holt die Remote-Konfiguration, bevor das WLAN steht. Wähle unter Netzwerk „Beides“ oder entferne den Link.",
+    "overrides": "Setzt die Remote-Konfiguration dieselben Kontoeinstellungen, gelten ihre Werte."
+  },
+  "delete": {
+    "label": "Profil löschen",
+    "hint": "Wird aus Imager entfernt. Bereits beschriebene Speicherkarten behalten ihre Einstellungen.",
+    "title": "Profil löschen?",
+    "text": "{{name}} wird dauerhaft entfernt.",
+    "done": "Profil gelöscht"
+  },
+  "discard": {
+    "title": "Änderungen verwerfen?",
+    "text": "Deine nicht gespeicherten Änderungen an diesem Profil gehen verloren."
+  },
+  "boardPicker": {
+    "title": "Boards auswählen",
+    "placeholder": "Boards oder Hersteller suchen",
+    "count_one": "<b>{{count}}</b> Board von {{brands}} Herstellern",
+    "count_other": "<b>{{count}}</b> Boards von {{brands}} Herstellern",
+    "found_one": "<b>{{count}}</b> Board",
+    "found_other": "<b>{{count}}</b> Boards",
+    "inBrand_one": "<b>{{count}}</b> Board · {{selected}} ausgewählt",
+    "inBrand_other": "<b>{{count}}</b> Boards · {{selected}} ausgewählt",
+    "empty": {
+      "title": "Nichts passt zu „{{query}}“",
+      "hint": "Kein Board- oder Herstellername enthält das. Versuche ein kürzeres Wort.",
+      "hintInBrand": "Kein Board von {{brand}} enthält das."
+    },
+    "actions": {
+      "selectAll": "Alle {{count}} auswählen",
+      "deselectAll": "Auswahl aufheben",
+      "undo": "Rückgängig",
+      "done": "Fertig"
+    }
+  },
+  "foundBrands": {
+    "label": "Hersteller",
+    "empty": "Kein Hersteller passt",
+    "more": "+{{count}} weitere",
+    "actions": {
+      "clear": "Alle Hersteller anzeigen"
+    }
+  },
+  "brandMenu": {
+    "title": "Hersteller wählen",
+    "label": "Hersteller filtern",
+    "placeholder": "{{count}} Hersteller durchsuchen",
+    "count": "{{brands}} Hersteller · {{partners}} Partner",
+    "found": "{{count}} von {{total}}",
+    "current": "Jetzt angezeigt",
+    "bestMatch": "Beste Übereinstimmung",
+    "matches": "Treffer",
+    "all": {
+      "title": "Alle Hersteller",
+      "hint": "Herstellerfilter zurücksetzen"
+    },
+    "recent": {
+      "title": "Zuletzt verwendet",
+      "hint": "Aus deinen anderen Profilen"
+    },
+    "partners": {
+      "title": "Partner",
+      "hint": "Platin, Gold und Silber"
+    },
+    "empty": {
+      "title": "Kein Hersteller passt zu „{{query}}“",
+      "hint": "Es könnte stattdessen Teil eines Boardnamens sein."
+    },
+    "actions": {
+      "searchBoards": "Boards nach „{{query}}“ durchsuchen"
+    },
+    "keys": {
+      "move": "bewegen",
+      "open": "Hersteller öffnen",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} Board ausgewählt",
+    "count_other": "{{count}} Boards ausgewählt",
+    "empty": "Keine Boards ausgewählt",
+    "actions": {
+      "review": "Nur die Auswahl anzeigen",
+      "back": "Zurück zu allen Boards"
+    }
+  },
+  "boardReview": {
+    "title": "Auswahl prüfen",
+    "hint": "Entferne Boards, die dieses Profil auslassen soll",
+    "count_one": "Board erhält dieses Profil",
+    "count_other": "Boards erhalten dieses Profil",
+    "tiers": "Nach Support-Stufe",
+    "brands": "Nach Hersteller",
+    "moreBrands_one": "{{count}} weiterer Hersteller",
+    "moreBrands_other": "{{count}} weitere Hersteller",
+    "removed": "{{name}} entfernt",
+    "cleared_one": "{{count}} Board entfernt",
+    "cleared_other": "{{count}} Boards entfernt",
+    "pages": "Auswahlseiten",
+    "empty": {
+      "title": "Keine Boards in diesem Profil",
+      "hint": "Geh zurück und wähle die Boards, für die es erscheinen soll."
+    },
+    "actions": {
+      "clear": "Alle entfernen",
+      "showAll": "Alle anzeigen",
+      "browse": "Boards durchsuchen"
+    }
+  }
+}

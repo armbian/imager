@@ -19,7 +19,7 @@ import {
   DEV_UPDATE_MODES,
   type DevUpdateMode,
 } from '../../config/devScenarios';
-import { getErrorMessage } from '../../utils';
+import { describeError } from '../../utils/appError';
 
 const { ICON_SIZE } = DEV_SCENARIOS;
 
@@ -37,7 +37,7 @@ export function DevApp() {
       await restoreSavedAppearance();
       showSuccess('Saved appearance restored');
     } catch (err) {
-      showError(getErrorMessage(err, 'Could not read the saved appearance'));
+      showError(describeError(err));
     }
   };
 
@@ -45,7 +45,7 @@ export function DevApp() {
     try {
       await offer(mode);
     } catch (err) {
-      showError(getErrorMessage(err, 'Could not simulate an update'));
+      showError(describeError(err));
     }
   };
 

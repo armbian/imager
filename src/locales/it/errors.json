@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "I server di Armbian non rispondono",
+      "hint": "Non dipende dalla tua connessione. Riprova tra qualche minuto."
+    },
+    "network": {
+      "title": "Impossibile raggiungere Armbian",
+      "hint": "Controlla la connessione a Internet o riprova tra qualche minuto."
+    },
+    "other": {
+      "title": "Impossibile caricare l'elenco",
+      "hint": "Riprova. Se succede ancora, carica i log: il team di Armbian potrà controllare."
+    },
+    "devices": {
+      "title": "Impossibile controllare i dispositivi",
+      "hint": "Ricollega il lettore di schede o il dispositivo e riprova."
+    },
+    "edl": {
+      "title": "Impossibile cercare dispositivi in modalità EDL",
+      "hint": "Ricollega la scheda in modalità EDL e riprova."
+    },
+    "retryFailed": "Non funziona ancora."
+  },
+  "screen": {
+    "untouched": "Non è stato modificato nulla.",
+    "incomplete": "La copia è incompleta."
+  },
+  "page": {
+    "learnMore": "Scopri di più",
+    "steps": "Cosa fare",
+    "reference": "Riferimento",
+    "copy": "Copia codice e riferimento",
+    "copied": "Codice e riferimento copiati.",
+    "notCopied": "Non è stato possibile copiare codice e riferimento."
+  },
+  "UNKNOWN": {
+    "title": "Qualcosa è andato storto",
+    "text": "L'operazione si è fermata per un errore che l'app non riconosce.",
+    "cause": "Il sistema o una parte dell'app ha segnalato un problema che non è tra quelli noti.",
+    "steps": [
+      "Ricomincia scegliendo di nuovo il dispositivo o la scheda.",
+      "Se si ferma ancora, chiudi gli altri programmi e ricomincia."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Dispositivo non utilizzabile",
+    "text": "L'app non può scrivere sul dispositivo scelto.",
+    "cause": "L'app scrive solo su un disco intero che riesce a riconoscere. Questa scelta non ha superato il controllo.",
+    "steps": [
+      "Torna indietro e scegli di nuovo il dispositivo.",
+      "Se viene ancora rifiutato, ricollegalo e sceglilo.",
+      "Se non basta, usa un altro lettore o un altro dispositivo."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Dispositivo non trovato",
+    "text": "Il dispositivo scelto non è più collegato.",
+    "cause": "È stato scollegato, oppure il sistema ora lo vede in un altro punto. Basta un lettore o un cavo che fa poco contatto.",
+    "steps": [
+      "Ricollega il dispositivo.",
+      "Premi Riprova.",
+      "Se non basta, torna indietro e sceglilo di nuovo."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Il dispositivo è cambiato",
+    "text": "Al posto del tuo dispositivo ora ce n'è un altro.",
+    "cause": "È stata inserita un'altra scheda SD o chiavetta, oppure il sistema ha dato lo stesso indirizzo a un dispositivo diverso.",
+    "steps": [
+      "Controlla quale scheda SD o chiavetta è collegata.",
+      "Torna indietro e sceglila di nuovo guardando nome e dimensione."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Dispositivo protetto da scrittura",
+    "text": "Il dispositivo si può leggere, ma non ci si può scrivere.",
+    "cause": "Di solito è la levetta di blocco della scheda SD o del suo adattatore.",
+    "steps": [
+      "Se è una scheda SD, sposta la levetta sul lato e inseriscila di nuovo.",
+      "Premi Riprova.",
+      "Se resta bloccata, usa un'altra scheda SD o una chiavetta."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Dispositivo occupato",
+    "text": "Un altro programma lo sta usando.",
+    "cause": "Di solito c'è una finestra o un file aperto su quel dispositivo. Anche Windows o un antivirus possono tenerlo occupato.",
+    "steps": [
+      "Chiudi le finestre e i file aperti sul dispositivo.",
+      "Premi Riprova.",
+      "Se non basta, ricollega il dispositivo e sceglilo di nuovo."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Disco di sistema bloccato",
+    "text": "Questo è un disco di sistema e l'app lo protegge.",
+    "cause": "Il sistema lo indica come disco di sistema e la scrittura su questi dischi è disattivata.",
+    "steps": [
+      "Torna indietro e scegli un altro dispositivo.",
+      "Se vuoi proprio questo disco, attiva «Consenti dischi di sistema» nelle Impostazioni."
+    ],
+    "avoid": {
+      "order": "Non scrivere su un disco di sistema",
+      "reason": "Puoi cancellare il sistema operativo e i tuoi file."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Dispositivo troppo piccolo",
+    "text": "L'immagine richiede almeno {{needed}}, il dispositivo ne ha {{available}}.",
+    "cause": "L'immagine decompressa è più grande dello spazio disponibile. Di solito una scheda SD ha un po' meno spazio di quello scritto sopra.",
+    "steps": [
+      "Torna indietro e scegli una scheda SD o una chiavetta più grande.",
+      "Oppure scegli un'immagine più piccola, per esempio una Minimal."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Impossibile aprire il dispositivo",
+    "text": "Il sistema non ha permesso all'app di aprirlo.",
+    "cause": "Il sistema ha rifiutato la richiesta. Spesso c'è un altro programma che sta usando il dispositivo.",
+    "steps": [
+      "Chiudi i programmi che potrebbero usare il dispositivo.",
+      "Ricollegalo e premi Riprova.",
+      "Se non va, prova un altro lettore o un'altra porta."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Il dispositivo non accetta dati",
+    "text": "Il dispositivo ha rifiutato i dati fin dall'inizio.",
+    "cause": "Di solito la scheda SD è rovinata o bloccata, il lettore è difettoso o il dispositivo è stato estratto.",
+    "steps": [
+      "Ricollega il dispositivo e premi Riprova.",
+      "Se non va, prova un altro lettore o un'altra porta.",
+      "Se ancora non va, usa un'altra scheda SD o chiavetta."
+    ],
+    "avoid": {
+      "order": "Non contare sul vecchio contenuto",
+      "reason": "Una parte potrebbe essere già cancellata."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Dispositivo scollegato",
+    "text": "Il dispositivo è stato scollegato.",
+    "cause": "È stato estratto, oppure il lettore, il cavo o la porta hanno perso il contatto.",
+    "steps": [
+      "Ricollega il dispositivo.",
+      "Premi Riprova e lascialo collegato fino alla fine.",
+      "Se si scollega ancora, cambia porta o lettore."
+    ],
+    "avoid": {
+      "order": "Non usare ancora il dispositivo",
+      "reason": "La scrittura si è interrotta e il sistema è incompleto."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Scrittura precedente non conclusa",
+    "text": "La scrittura precedente non ha ancora liberato il dispositivo.",
+    "cause": "Una scrittura annullata o fallita si sta ancora chiudendo, di solito perché il dispositivo risponde piano.",
+    "steps": [
+      "Aspetta qualche secondo.",
+      "Premi Riprova."
+    ],
+    "avoid": {
+      "order": "Non estrarre il dispositivo",
+      "reason": "L'altra scrittura si sta chiudendo: potresti rovinarlo."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Autorizzazione non concessa",
+    "text": "La richiesta di autorizzazione è stata chiusa o rifiutata.",
+    "cause": "La finestra di sistema è stata chiusa, oppure il sistema ha respinto la richiesta.",
+    "steps": [
+      "Premi Riprova.",
+      "Conferma la richiesta nella finestra del sistema."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Autorizzazione non riuscita",
+    "text": "Il sistema non ha permesso di scrivere sul dispositivo.",
+    "cause": "Di solito la password è sbagliata, oppure il tuo account non può scrivere sui dischi.",
+    "steps": [
+      "Premi Riprova e digita la password con attenzione.",
+      "Se non va, usa un account amministratore."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Scrittura interrotta",
+    "text": "Il dispositivo ha smesso di accettare dati a {{offset}}.",
+    "cause": "Di solito è un collegamento instabile, un lettore difettoso o una scheda SD rovinata.",
+    "steps": [
+      "Ricollega il dispositivo e premi Riprova.",
+      "Se si ferma ancora, cambia porta USB o lettore.",
+      "Se succede anche così, prova un'altra scheda SD o chiavetta."
+    ],
+    "avoid": {
+      "order": "Non usare ancora il dispositivo",
+      "reason": "Contiene solo una parte del sistema."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Verifica non superata",
+    "text": "I dati riletti non corrispondono all'immagine.",
+    "cause": "Di solito la scheda SD è rovinata o contraffatta. Può dipendere anche da un lettore difettoso.",
+    "steps": [
+      "Premi Riprova.",
+      "Se non va, prova un altro lettore o un'altra porta.",
+      "Se ancora non va, usa un'altra scheda SD o chiavetta."
+    ],
+    "avoid": {
+      "order": "Non usare ancora il dispositivo",
+      "reason": "Il sistema potrebbe non partire o rompersi più avanti."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Verifica non completata",
+    "text": "La scrittura è finita, ma non è stato possibile controllarla.",
+    "cause": "Di solito il lettore, il collegamento o la scheda SD hanno smesso di rispondere durante la lettura.",
+    "steps": [
+      "Ricollega il dispositivo.",
+      "Premi Riprova.",
+      "Se succede ancora, prova un altro lettore o un'altra scheda SD."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Operazione annullata",
+    "text": "L'operazione è stata fermata prima della fine.",
+    "cause": "Hai premuto Annulla mentre era in corso.",
+    "steps": [
+      "Premi Riprova per ricominciare."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Download non riuscito",
+    "text": "L'immagine non è stata scaricata per intero.",
+    "cause": "Di solito è caduta la connessione, oppure il server non ha consegnato il file.",
+    "steps": [
+      "Controlla la connessione a Internet.",
+      "Premi Riprova.",
+      "Se non va, aspetta qualche minuto."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Download danneggiato",
+    "text": "Il file scaricato è diverso dall'originale.",
+    "cause": "Di solito si è rovinato durante il trasferimento, oppure un server ne ha inviato una copia sbagliata.",
+    "steps": [
+      "Premi Riprova per scaricarlo di nuovo.",
+      "Se succede ancora, aspetta un po' o usa un'altra rete."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Impossibile controllare il download",
+    "text": "Non è arrivato il codice che serve a controllare il file.",
+    "cause": "Il server non ha inviato il checksum, oppure ha mandato qualcosa di diverso.",
+    "steps": [
+      "Controlla la connessione a Internet.",
+      "Premi Riprova."
+    ],
+    "avoid": {
+      "order": "Meglio non continuare senza controllo",
+      "reason": "Potresti scrivere un'immagine danneggiata."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Impossibile decomprimere l'immagine",
+    "text": "La decompressione dell'immagine si è fermata.",
+    "cause": "Di solito manca memoria libera, oppure il file non si è potuto leggere. Il file potrebbe essere a posto.",
+    "steps": [
+      "Chiudi gli altri programmi e premi Riprova.",
+      "Se succede ancora, riavvia il computer.",
+      "Se non basta, scegli un'altra immagine."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Immagine danneggiata",
+    "text": "Il file dell'immagine è danneggiato o incompleto.",
+    "cause": "Di solito il download si è interrotto o la copia non è andata a buon fine.",
+    "steps": [
+      "Se l'ha scaricata l'app, premi Riprova per riscaricarla.",
+      "Se il file è tuo, torna indietro e scegline un'altra copia."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Immagine non utilizzabile",
+    "text": "Questo file non si può scrivere come immagine.",
+    "cause": "Il file è vuoto, non è un file normale o è cambiato durante il lavoro. Un archivio per la scheda può anche essere incompleto.",
+    "steps": [
+      "Torna indietro e scegli un'altra immagine.",
+      "Se l'aveva scaricata l'app, eliminala dalle immagini in cache.",
+      "Poi scaricala di nuovo."
+    ],
+    "avoid": {
+      "order": "Non usare ancora il dispositivo",
+      "reason": "Se la scrittura era iniziata, il sistema può essere incompleto."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "File immagine non trovato",
+    "text": "Il file dell'immagine non c'è più.",
+    "cause": "Il file è stato spostato, rinominato o eliminato, oppure il suo disco è scollegato.",
+    "steps": [
+      "Se avevi scelto un file tuo, controlla dov'è e sceglilo di nuovo. Se è su un disco esterno, prima collegalo.",
+      "Se l'immagine era stata scaricata dall'app, premi Riprova: la scarica di nuovo."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Impossibile leggere l'immagine",
+    "text": "L'app non riesce più a leggere il file dell'immagine.",
+    "cause": "Di solito il disco che contiene il file è stato scollegato o ha un guasto.",
+    "steps": [
+      "Se il file è su un disco esterno, controlla che sia collegato.",
+      "Premi Riprova.",
+      "Se succede ancora, copia il file su questo computer e scegli la copia."
+    ],
+    "avoid": {
+      "order": "Non usare ancora il dispositivo",
+      "reason": "Se la scrittura era iniziata, il sistema può essere incompleto."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Immagine non salvata",
+    "text": "Impossibile salvare il file su questo computer.",
+    "cause": "Di solito un antivirus sta tenendo il file, oppure l'app non può scrivere in quella cartella.",
+    "steps": [
+      "Aspetta un momento e premi Riprova.",
+      "Se succede ancora, controlla che l'antivirus non blocchi l'app."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Spazio insufficiente sul computer",
+    "text": "Manca lo spazio per preparare l'immagine.",
+    "cause": "Il disco del computer, o la parte riservata a te, è pieno.",
+    "steps": [
+      "Libera spazio su questo computer.",
+      "Aiuta anche svuotare la cache nelle Impostazioni.",
+      "Premi Riprova."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Nome del file non valido",
+    "text": "L'app non può usare un file con questo nome.",
+    "cause": "È troppo lungo, contiene una barra o i due punti, finisce con un punto o uno spazio, oppure è riservato da Windows.",
+    "steps": [
+      "Torna indietro e scegli un'altra immagine.",
+      "Se il file è tuo, dagli un nome breve e semplice e sceglilo di nuovo."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profilo non applicabile",
+    "text": "Questa immagine non può ricevere un profilo di primo avvio.",
+    "cause": "Dentro l'immagine l'app non ha trovato quella configurazione.",
+    "steps": [
+      "Torna indietro e togli il profilo.",
+      "Oppure scegli un'immagine Armbian."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Nome utente non valido",
+    "text": "Il nome utente del profilo non è accettato.",
+    "cause": "Non inizia con una lettera, supera i 32 caratteri o contiene un simbolo non ammesso.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Inizia il nome con una lettera, poi usa lettere, cifre, trattini o trattini bassi.",
+      "Resta entro i 32 caratteri."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Nome utente già usato",
+    "text": "Il nome utente del profilo esiste già in questa immagine.",
+    "cause": "Nell'immagine quel nome appartiene già a un utente o a un gruppo.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Scegli un altro nome utente."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Impossibile leggere gli utenti",
+    "text": "L'app non riesce a controllare gli utenti dell'immagine.",
+    "cause": "L'elenco degli account nell'immagine manca, non si legge o non ha la forma prevista.",
+    "steps": [
+      "Torna indietro e togli l'utente dal profilo.",
+      "Oppure scegli un'altra immagine."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Utente già presente",
+    "text": "Questa immagine ha già un suo utente.",
+    "cause": "L'immagine è stata preparata con un account già dentro.",
+    "steps": [
+      "Torna indietro e togli l'utente dal profilo.",
+      "Oppure scegli un'immagine senza utenti."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Password Wi-Fi non valida",
+    "text": "La password Wi-Fi del profilo non è accettata.",
+    "cause": "Ha meno di 8 o più di 63 caratteri e non è una chiave di 64 caratteri.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Scrivi la password della rete, da 8 a 63 caratteri. Le lettere accentate valgono due.",
+      "Se usi una chiave, inseriscila intera: 64 caratteri, cifre e lettere dalla a alla f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Nome utente non supportato",
+    "text": "Questa immagine accetta solo lettere e cifre nel nome utente.",
+    "cause": "L'immagine è vecchia e al primo avvio non accetta trattini né trattini bassi.",
+    "steps": [
+      "Torna indietro e togli dal nome trattini e trattini bassi.",
+      "Oppure scegli un'immagine più recente."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Password Wi-Fi non supportata",
+    "text": "Questa immagine non accetta le virgolette doppie nella password.",
+    "cause": "L'immagine è vecchia e al primo avvio non sa gestire le virgolette doppie.",
+    "steps": [
+      "Torna indietro e scegli un'immagine più recente.",
+      "Oppure cambia la password Wi-Fi sul router e nel profilo."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Nome Wi-Fi non valido",
+    "text": "Il nome della rete nel profilo non è accettato.",
+    "cause": "Supera i 32 caratteri, oppure contiene virgolette doppie o una barra rovesciata.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Controlla il nome della rete, al massimo 32 caratteri. Le lettere accentate valgono due.",
+      "Se contiene virgolette doppie o barre rovesciate, rinomina la rete sul router."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Lingua non valida",
+    "text": "La lingua del profilo non è valida.",
+    "cause": "Il valore salvato non è un codice lingua nella forma che Linux si aspetta.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Scegli una lingua dall'elenco."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Immagine non adatta al profilo",
+    "text": "Dove andrebbe il profilo c'è qualcosa di inatteso.",
+    "cause": "Al posto delle impostazioni c'è un collegamento o un file insolito.",
+    "steps": [
+      "Torna indietro e togli il profilo.",
+      "Oppure scegli un'altra immagine."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profilo non aggiunto",
+    "text": "L'app non è riuscita ad aggiungere il profilo all'immagine.",
+    "cause": "Di solito l'immagine ha una struttura o un file system su cui l'app non sa scrivere.",
+    "steps": [
+      "Torna indietro e togli il profilo.",
+      "Oppure scegli un'altra immagine."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profilo non aggiunto",
+    "text": "L'app non è riuscita ad aggiungere il profilo all'immagine.",
+    "cause": "Di solito l'immagine ha una struttura o un file system su cui l'app non sa scrivere.",
+    "steps": [
+      "Torna indietro e togli il profilo.",
+      "Oppure scegli un'altra immagine."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Spazio insufficiente per il profilo",
+    "text": "Manca lo spazio per aggiungere il profilo.",
+    "cause": "Il disco del computer, o la parte riservata a te, è pieno.",
+    "steps": [
+      "Libera spazio su questo computer.",
+      "Premi Riprova."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "Chiavi SSH non scaricate",
+    "text": "Il sito delle tue chiavi SSH non ha risposto come previsto.",
+    "cause": "Di solito manca la connessione, oppure il sito non è raggiungibile o risponde con un errore.",
+    "steps": [
+      "Controlla la connessione a Internet.",
+      "Premi Riprova.",
+      "Se non va, aspetta qualche minuto."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "Chiavi SSH non trovate",
+    "text": "All'indirizzo del profilo non ci sono chiavi.",
+    "cause": "Di solito c'è un errore nel nome utente o nel link, oppure l'account ha cambiato nome.",
+    "steps": [
+      "Esci da questa schermata e modifica il profilo.",
+      "Controlla il nome utente o il link.",
+      "Se l'account è appena nato, aspetta un momento e premi Riprova."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Nessuna chiave SSH pubblica",
+    "text": "L'account o il link non ha chiavi pubbliche.",
+    "cause": "Lì non è ancora stata caricata una chiave SSH pubblica.",
+    "steps": [
+      "Aggiungi una chiave pubblica all'account.",
+      "Premi Riprova.",
+      "Oppure esci da questa schermata e modifica il profilo."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Chiavi SSH non valide",
+    "text": "Il link non restituisce chiavi SSH pubbliche.",
+    "cause": "Di solito il link porta a una pagina web o a un altro file invece che alle chiavi.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Usa il link all'elenco semplice delle chiavi pubbliche, una per riga."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Elenco di chiavi troppo grande",
+    "text": "Il link restituisce troppi dati per essere un elenco di chiavi.",
+    "cause": "Di solito il link porta a una pagina o a un file di grandi dimensioni.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Usa un link che contiene solo le chiavi."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Indirizzo delle chiavi non valido",
+    "text": "L'origine delle chiavi nel profilo non è valida.",
+    "cause": "Il nome utente ha caratteri non ammessi, oppure il link non è un semplice indirizzo https.",
+    "steps": [
+      "Torna indietro e modifica il profilo.",
+      "Scrivi un nome utente valido o un link https senza password."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "La scheda ha smesso di rispondere",
+    "text": "Il collegamento con la scheda si è interrotto.",
+    "cause": "Di solito dipende dal cavo USB, dalla porta o dall'alimentazione della scheda.",
+    "steps": [
+      "Stacca l'alimentazione e il cavo USB dalla scheda.",
+      "Rimettila in modalità EDL e sceglila di nuovo.",
+      "Se succede ancora, cambia cavo o porta."
+    ],
+    "avoid": {
+      "order": "Non avviare ancora la scheda",
+      "reason": "Dopo una scrittura interrotta può non partire: prima scrivila di nuovo."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Scheda non trovata",
+    "text": "La scheda scelta non è più collegata.",
+    "cause": "È stata scollegata o si è riavviata. Ricollegandola può anche cambiare indirizzo.",
+    "steps": [
+      "Ricollega la scheda in modalità EDL.",
+      "Sceglila di nuovo."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Impossibile collegarsi alla scheda",
+    "text": "La scheda non ha risposto come previsto.",
+    "cause": "Di solito è il cavo USB o la porta. Può succedere anche se la scheda è rimasta bloccata da un tentativo precedente.",
+    "steps": [
+      "Stacca l'alimentazione e il cavo USB dalla scheda.",
+      "Rimettila in modalità EDL e sceglila di nuovo.",
+      "Se non va, cambia cavo o porta USB."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Driver Qualcomm mancante",
+    "text": "A Windows manca il driver per questa scheda.",
+    "cause": "Per la scheda non è installato il driver WinUSB di Qualcomm.",
+    "steps": [
+      "Installa il driver USB di Qualcomm.",
+      "Scegli di nuovo la scheda.",
+      "Se il messaggio resta, avvia l'installazione un'altra volta."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Accesso alla scheda negato",
+    "text": "Il sistema non permette all'app di usare questa scheda.",
+    "cause": "Su Linux di solito il permesso non è ancora impostato. Sugli altri sistemi di solito è un altro programma a tenere la scheda.",
+    "steps": [
+      "Su Linux premi «Consenti l'accesso» quando compare.",
+      "Chiudi gli altri programmi che potrebbero usare la scheda.",
+      "Scegli di nuovo la scheda."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "Modulo UFS non pronto",
+    "text": "Non è stato possibile preparare il modulo UFS.",
+    "cause": "Di solito il modulo è nuovo o inserito male. Può anche mancare il file di preparazione, o non essere stato scaricato.",
+    "steps": [
+      "Stacca l'alimentazione e controlla che il modulo sia inserito bene.",
+      "Controlla la connessione a Internet.",
+      "Rimetti la scheda in modalità EDL e sceglila di nuovo."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Scrittura sulla scheda non riuscita",
+    "text": "La scrittura sulla scheda non è terminata.",
+    "cause": "La scheda ha rifiutato un comando o il lavoro si è interrotto. L'app non ha un motivo più preciso.",
+    "steps": [
+      "Stacca l'alimentazione e il cavo USB dalla scheda.",
+      "Rimettila in modalità EDL e sceglila di nuovo.",
+      "Se non va, cambia cavo o porta USB."
+    ],
+    "avoid": {
+      "order": "Non avviare ancora la scheda",
+      "reason": "Può non partire finché una scrittura non arriva in fondo."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Più schede in EDL",
+    "text": "L'app non capisce quale sia la tua scheda.",
+    "cause": "Le schede collegate non si distinguono tra loro e l'app non tira a indovinare.",
+    "steps": [
+      "Lascia collegata solo la scheda su cui vuoi scrivere.",
+      "Premi Riprova."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "File per la scheda mancante",
+    "text": "Impossibile scaricare un file che serve a questa scheda.",
+    "cause": "Di solito manca la connessione, oppure il download non è arrivato integro.",
+    "steps": [
+      "Controlla la connessione a Internet.",
+      "Premi Riprova."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Scrittura sulla scheda annullata",
+    "text": "La scrittura sulla scheda è stata fermata.",
+    "cause": "Hai premuto Annulla mentre la scheda veniva preparata o scritta.",
+    "steps": [
+      "Premi Riprova.",
+      "Se non parte, rimetti la scheda in modalità EDL e sceglila di nuovo."
+    ],
+    "avoid": {
+      "order": "Non avviare ancora la scheda",
+      "reason": "Se la scrittura era iniziata, può non partire."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Elenco non caricato",
+    "text": "Impossibile scaricare l'elenco.",
+    "cause": "Di solito manca la connessione al primo utilizzo dell'app.",
+    "steps": [
+      "Controlla la connessione a Internet.",
+      "Premi Riprova."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "I server di Armbian non rispondono",
+    "text": "Per ora l'elenco non è disponibile.",
+    "cause": "Il server di Armbian ha risposto con un errore o con dati che l'app non sa leggere.",
+    "steps": [
+      "Aspetta qualche minuto.",
+      "Premi Riprova."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Log non caricati",
+    "text": "Impossibile inviare i log.",
+    "cause": "Di solito manca la connessione, oppure il servizio non ha accettato l'invio.",
+    "steps": [
+      "Controlla la connessione a Internet.",
+      "Carica di nuovo i log."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Log non disponibili",
+    "text": "L'app non riesce a leggere il file di log.",
+    "cause": "Il sistema non ha permesso di aprire o leggere il file.",
+    "steps": [
+      "Premi Riprova.",
+      "Se succede ancora, riavvia il computer."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Cache non disponibile",
+    "text": "L'app non riesce a leggere le immagini scaricate.",
+    "cause": "Il sistema non ha permesso di leggere la cartella della cache.",
+    "steps": [
+      "Premi Riprova.",
+      "Se succede ancora, riavvia il computer."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Novità non disponibili",
+    "text": "Impossibile caricare le novità di questa versione.",
+    "cause": "Di solito manca la connessione, la versione non ha note oppure GitHub sta limitando le richieste.",
+    "steps": [
+      "Controlla la connessione a Internet.",
+      "Premi Riprova."
+    ]
+  }
+}

@@ -1,0 +1,508 @@
+{
+  "picker": {
+    "label": "Profil automatske konfiguracije",
+    "none": "Nijedan",
+    "empty": "Bez promjena",
+    "failed": "Nije moguće učitati spremljene profile.",
+    "missing": {
+      "label": "Profil nije dostupan",
+      "hint": "Odaberite drugi profil."
+    },
+    "actions": {
+      "edit": "Uredi profil"
+    }
+  },
+  "warning": {
+    "notReady": "Još nije spreman, najprije ga uredite",
+    "passwordsStay": "Lozinke ostaju čitljive na ovom disku",
+    "noZsh": "Ova slika nema zsh, ploča će koristiti bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Stvorite profil da biste unaprijed postavili mrežu, jezik i račune pri prvom pokretanju.",
+      "text": "Profili se primjenjuju samo ako ih odaberete prije zapisivanja."
+    },
+    "pages": "Stranice profila"
+  },
+  "new": {
+    "title": "Novi profil",
+    "hint": "Mreža, korisnik i jezik pri prvom pokretanju",
+    "form": {
+      "label": "Ispuni obrazac",
+      "hint": "Sve opcije na jednoj stranici"
+    },
+    "guided": {
+      "label": "Vođeno postavljanje",
+      "hint": "Jedno po jedno pitanje"
+    }
+  },
+  "wizard": {
+    "progress": "Korak <b>{{current}}</b> od {{total}}",
+    "unnamed": "Još bez naziva",
+    "actions": {
+      "skip": "Preskoči ovaj korak",
+      "next": "Dalje"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Naziv",
+      "title": "Kako ga nazvati?",
+      "hint": "Na sažetku ga birate po nazivu."
+    },
+    "network": {
+      "label": "Mreža",
+      "title": "Kako se spaja?",
+      "hint": "Možete to promijeniti kasnije u Postavkama."
+    },
+    "user": {
+      "label": "Korisnik",
+      "title": "Tko se prijavljuje?",
+      "hint": "Račun koji koristite na ploči, za prijavu i za sudo."
+    },
+    "locale": {
+      "label": "Jezik i vrijeme",
+      "title": "Jezik i vrijeme",
+      "hint": "Postavljaju se pri prvoj prijavi, bez obzira stvara li se korisnik sada ili ne."
+    },
+    "access": {
+      "label": "Pristup",
+      "title": "Kako ćete se prijavljivati?",
+      "hint": "SSH ključevi omogućuju prijavu bez upisivanja lozinke."
+    },
+    "review": {
+      "label": "Pregled",
+      "title": "Spremno za stvaranje: {{name}}",
+      "hint": "Provjerite jednom. Zatim će biti odabran na sažetku."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "U profilu {{name}} još ništa nije postavljeno",
+      "hint": "Svako područje zadržava Armbianove zadane vrijednosti, pa nema što zapisati. Uredite barem jedno područje da biste stvorili profil."
+    },
+    "actions": {
+      "edit": "Uredi"
+    },
+    "hint": "Provjerite jednom. Zatim će se prikazati na vašem popisu profila."
+  },
+  "editor": {
+    "progress": "Postavljeno {{done}} od {{total}}",
+    "progressLabel": "Postavljeno je {{done}} od {{total}} odjeljaka",
+    "unnamed": "Bez naslova",
+    "toolbar": "Radnje profila",
+    "ready": "Spremno za stvaranje",
+    "unsaved": "Nespremljene promjene",
+    "created": "Profil je stvoren",
+    "saved": "Profil je ažuriran",
+    "failed": "Profil nije moguće spremiti",
+    "actions": {
+      "create": "Stvori profil",
+      "save": "Spremi",
+      "saving": "Spremanje...",
+      "discard": "Odbaci"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Imenujte profil da biste ga stvorili",
+      "board": "Odaberite barem jednu ploču da biste ga stvorili",
+      "empty": "Postavite barem jednu stavku da biste ga stvorili",
+      "fix": "Ispravite označena polja da biste ga stvorili"
+    },
+    "save": {
+      "name": "Imenujte profil da biste ga spremili",
+      "board": "Odaberite barem jednu ploču da biste ga spremili",
+      "empty": "Postavite barem jednu stavku da biste ga spremili",
+      "fix": "Ispravite označena polja da biste ga spremili"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Naziv i opseg",
+      "hint": "Naziv profila i ploče za koje se nudi."
+    },
+    "network": {
+      "title": "Mreža",
+      "hint": "Kako se ploča spaja na mrežu pri prvom pokretanju."
+    },
+    "advanced": {
+      "title": "Napredno",
+      "hint": "Neobavezne postavke za iskusne korisnike."
+    }
+  },
+  "summary": {
+    "title": "Pri prvom pokretanju",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Kabel + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, kabel automatski",
+    "user": "Korisnik {{name}}",
+    "keys_one": "{{count}} SSH ključ · {{source}}",
+    "keys_few": "{{count}} SSH ključa · {{source}}",
+    "keys_other": "{{count}} SSH ključeva · {{source}}",
+    "keysFromAccount": "SSH ključevi s {{forge}}",
+    "keysFromLink": "SSH ključevi s poveznice",
+    "keysMissing": "SSH ključevi nisu pronađeni"
+  },
+  "name": {
+    "label": "Naziv profila",
+    "placeholder": "Moj profil",
+    "hint": "Svi sljedeći koraci nisu obavezni. Preskočite što vam ne treba.",
+    "required": "Unesite naziv profila"
+  },
+  "boards": {
+    "label": "Nudi se za",
+    "options": {
+      "all": "Sve ploče",
+      "some": "Određene ploče"
+    },
+    "all": {
+      "title": "Sve ploče",
+      "text": "Nudi se za svaku ploču na koju zapisujete, bez obzira na marku."
+    },
+    "empty": {
+      "label": "Opseg ploča",
+      "title": "Još nema ploča",
+      "text": "Ovaj se profil nudi samo za ploče koje ovdje odaberete.",
+      "hint": "Pretražite po nazivu ili filtrirajte po proizvođaču"
+    },
+    "actions": {
+      "add": "Dodaj ploču",
+      "remove": "Ukloni {{name}}"
+    },
+    "count_one": "{{count}} ploča",
+    "count_few": "{{count}} ploče",
+    "count_other": "{{count}} ploča",
+    "selected": "Odabrano: {{count}}",
+    "none": "Nijedna ploča nije odabrana",
+    "required": "Odaberite barem jednu ploču",
+    "pages": "Stranice ploča"
+  },
+  "defaults": {
+    "label": "Armbianove zadane postavke",
+    "actions": {
+      "use": "Koristi Armbianove zadane postavke"
+    }
+  },
+  "more": {
+    "label": "Više opcija",
+    "wifi": "Država i IP adresa",
+    "cable": "IP adresa",
+    "user": "Puno ime i ljuska za prijavu"
+  },
+  "connection": {
+    "label": "Veza",
+    "options": {
+      "cable": "Kabel",
+      "wifi": "Wi-Fi",
+      "both": "Oboje"
+    },
+    "unset": "Zadržava Armbianove zadane postavke",
+    "cable": {
+      "text": "Uključite kabel prije prvog pokretanja. Ploča dobiva adresu od vašeg usmjerivača.",
+      "hint": "Uključite kabel prije prvog pokretanja"
+    },
+    "wifi": {
+      "hint": "Ako ploča nema Wi-Fi, prvo pokretanje staje. Odaberite Kabel."
+    }
+  },
+  "wifiName": {
+    "label": "Naziv mreže",
+    "required": "Upišite naziv mreže ili odaberite Kabel.",
+    "invalid": "Imager ne može koristiti naziv mreže sa znakom \" ili \\",
+    "tooLong": "Najviše 32 znaka (slova s kvačicama broje se dvostruko)"
+  },
+  "wifiPassword": {
+    "hint": "Ostavite prazno za otvorenu mrežu",
+    "valid": "Valjana Wi-Fi lozinka",
+    "validKey": "Wi-Fi ključ od 64 znaka",
+    "leadingSpace": "Lozinka ne smije počinjati razmakom",
+    "invalid": "Imager ne može koristiti lozinku sa znakom \\",
+    "wrongLength": "Od 8 do 63 znaka (slova s kvačicama broje se dvostruko) ili ključ od 64 znaka od 0-9 i a-f"
+  },
+  "country": {
+    "label": "Država",
+    "hint": "Određuje dopuštene Wi-Fi kanale",
+    "placeholder": "Traži države"
+  },
+  "addressMode": {
+    "label": "IP adresa",
+    "wifiLabel": "IP adresa (Wi-Fi)",
+    "options": {
+      "auto": "Automatski",
+      "fixed": "Fiksna"
+    },
+    "hint": {
+      "auto": "Adresu dodjeljuje vaš usmjerivač",
+      "fixed": "Odaberite slobodnu adresu u svojoj mreži",
+      "both": "Kabel uvijek dobiva automatsku adresu"
+    },
+    "summary": {
+      "auto": "Automatska adresa",
+      "fixed": "Fiksna, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Adresa",
+    "required": "Upišite adresu ili odaberite Automatski.",
+    "valid": "Valjana adresa",
+    "invalid": "Unesite valjanu IPv4 adresu (npr. 192.168.1.50)",
+    "reserved": "Ovo je adresa mreže ili broadcast adresa podmreže, a ne upotrebljiva adresa uređaja. Odaberite npr. 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Mrežna maska",
+    "required": "Unesite mrežnu masku (npr. 255.255.255.0)",
+    "invalid": "Unesite valjanu mrežnu masku (npr. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Pristupnik",
+    "invalid": "Unesite valjanu IPv4 adresu pristupnika (npr. 192.168.1.1)",
+    "unreachable": "Pristupnik mora biti u istoj podmreži kao i IP adresa",
+    "sameAsAddress": "Pristupnik ne može biti adresa samog uređaja"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Unesite IPv4 adrese odvojene razmacima ili zarezima (npr. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Tko se prijavljuje",
+    "options": {
+      "now": "Stvori sada",
+      "later": "Pri prvoj prijavi"
+    },
+    "hint": "Pri prvom pokretanju ploča čeka da stvorite račun, putem SSH-a ili tipkovnicom i zaslonom."
+  },
+  "username": {
+    "label": "Korisničko ime",
+    "valid": "Valjano korisničko ime",
+    "changed": "Stvara se kao {{name}}",
+    "required": "Upišite korisničko ime ili odaberite Pri prvoj prijavi.",
+    "pattern": "Počnite slovom, zatim samo slova, znamenke, - i _",
+    "tooLong": "Koristite najviše {{max}} znakova",
+    "reserved": "{{name}} je sistemski račun. Odaberite drugo ime."
+  },
+  "password": {
+    "required": "Potrebno za prijavu"
+  },
+  "fullName": {
+    "label": "Puno ime",
+    "hint": "Ako je prazno, ploča koristi {{name}}",
+    "empty": "Puno ime nije postavljeno",
+    "invalid": "Uklonite dvotočku (:)"
+  },
+  "shell": {
+    "label": "Ljuska za prijavu",
+    "options": {
+      "default": "Armbianova zadana"
+    },
+    "hint": "Slike bez zsh, kao što su minimalne, koriste bash."
+  },
+  "region": {
+    "options": {
+      "location": "Kao ovo računalo",
+      "choose": "Biram sam"
+    },
+    "hint": "Očitavaju se s ovog računala pri zapisivanju",
+    "text": "Ploča dobiva jezik i vremensku zonu ovog računala, očitane pri zapisivanju.",
+    "unset": "Armbianove zadane postavke: engleski (SAD) i vremenska zona koju ploča određuje prema internetskoj vezi"
+  },
+  "language": {
+    "label": "Jezik",
+    "hint": "Ako je prazno, ploča koristi engleski (SAD)",
+    "invalid": "Odaberite jezik s popisa"
+  },
+  "timezone": {
+    "label": "Vremenska zona",
+    "hint": "Ako je prazno, ploča je određuje prema svojoj internetskoj vezi",
+    "placeholder": "Traži vremenske zone"
+  },
+  "login": {
+    "label": "Kako se prijavljujete",
+    "options": {
+      "keys": "SSH ključevi",
+      "password": "Samo lozinka"
+    },
+    "keys": {
+      "hint": "Imager pri zapisivanju dodaje ključeve u sliku. Tada će vam trebati internet."
+    },
+    "password": {
+      "hint": "Prijava lozinkom",
+      "text": "Prijavljujete se lozinkom, putem SSH-a ili tipkovnicom i zaslonom."
+    }
+  },
+  "keySource": {
+    "label": "Ključevi s",
+    "options": {
+      "link": "Poveznica"
+    }
+  },
+  "keyAccount": {
+    "label": "Korisničko ime na {{forge}}",
+    "required": "Unesite korisničko ime",
+    "invalid": "To nije valjano korisničko ime."
+  },
+  "keyLink": {
+    "label": "Poveznica na javne ključeve",
+    "hint": "Bilo koja https adresa koja poslužuje javne ključeve, jedan po retku.",
+    "required": "Zalijepite poveznicu na javne ključeve",
+    "invalid": "Unesite HTTPS poveznicu na javne SSH ključeve. U poveznicu nemojte uključiti korisničko ime ni lozinku."
+  },
+  "keyCheck": {
+    "loading": "Provjera ključeva...",
+    "count_one": "Pronađen je {{count}} ključ. Imager ga dodaje u sliku pri zapisivanju.",
+    "count_few": "Pronađena su {{count}} ključa. Imager ih dodaje u sliku pri zapisivanju.",
+    "count_other": "Pronađeno je {{count}} ključeva. Imager ih dodaje u sliku pri zapisivanju.",
+    "failed": "Ključeve trenutačno nije moguće provjeriti. Imager ih preuzima pri zapisivanju pa će vam tada trebati internet.",
+    "notFound": {
+      "account": "Ne postoji {{forge}} račun s ovim korisničkim imenom.",
+      "link": "Na ovoj poveznici nije pronađeno ništa."
+    },
+    "empty": {
+      "account": "Ovaj {{forge}} račun još nema javnih SSH ključeva.",
+      "link": "Ova poveznica ne poslužuje javne SSH ključeve."
+    },
+    "tooLarge": "Ova adresa poslužuje previše podataka da bi bila popis javnih ključeva.",
+    "wrongAccount": "Ovo nije valjano {{forge}} korisničko ime.",
+    "wrongContent": "Ova adresa vraća retke koji nisu javni SSH ključevi"
+  },
+  "rootKey": {
+    "label": "Poveznica na SSH ključeve za root (neobavezno)",
+    "conflict": "Za oba skupa SSH ključeva postavite korisnika u ovom profilu ili uklonite jedan."
+  },
+  "rootPassword": {
+    "label": "Root lozinka",
+    "hint": {
+      "withUser": "Ako je prazno, root dobiva istu lozinku kao korisnik",
+      "withoutUser": "Ako je prazno, Armbian je traži pri prvoj prijavi"
+    },
+    "placeholder": {
+      "withUser": "Ista kao korisnikova",
+      "withoutUser": "Nije postavljeno"
+    },
+    "summary": {
+      "set": "Root lozinka postavljena",
+      "withUser": "Root lozinka ista kao korisnikova",
+      "withoutUser": "Root lozinka nije postavljena"
+    }
+  },
+  "remoteConfig": {
+    "label": "URL udaljene konfiguracije",
+    "hint": "Primjenjuje se pri prvom pokretanju",
+    "invalid": "Unesite valjani URL (http ili https)",
+    "needsCable": "Ploča dohvaća udaljenu konfiguraciju prije nego Wi-Fi proradi. Odaberite „Oboje” pod Mreža ili uklonite poveznicu.",
+    "overrides": "Ako udaljena konfiguracija postavlja iste postavke računa, vrijede njezine vrijednosti."
+  },
+  "delete": {
+    "label": "Izbriši profil",
+    "hint": "Uklanja se iz Imagera. Memorijske kartice koje su već zapisane zadržavaju svoje postavke.",
+    "title": "Izbrisati profil?",
+    "text": "Profil {{name}} bit će trajno uklonjen.",
+    "done": "Profil je izbrisan"
+  },
+  "discard": {
+    "title": "Odbaciti promjene?",
+    "text": "Nespremljene promjene ovog profila bit će izgubljene."
+  },
+  "boardPicker": {
+    "title": "Odaberite ploče",
+    "placeholder": "Traži ploče ili proizvođače",
+    "count_one": "<b>{{count}}</b> ploča · proizvođača: {{brands}}",
+    "count_few": "<b>{{count}}</b> ploče · proizvođača: {{brands}}",
+    "count_other": "<b>{{count}}</b> ploča · proizvođača: {{brands}}",
+    "found_one": "<b>{{count}}</b> ploča",
+    "found_few": "<b>{{count}}</b> ploče",
+    "found_other": "<b>{{count}}</b> ploča",
+    "inBrand_one": "<b>{{count}}</b> ploča · odabrano: {{selected}}",
+    "inBrand_few": "<b>{{count}}</b> ploče · odabrano: {{selected}}",
+    "inBrand_other": "<b>{{count}}</b> ploča · odabrano: {{selected}}",
+    "empty": {
+      "title": "Ništa ne odgovara upitu „{{query}}“",
+      "hint": "Nijedan naziv ploče ili proizvođača ne sadrži taj pojam. Pokušajte s kraćom riječi.",
+      "hintInBrand": "Nijedna ploča proizvođača {{brand}} ne sadrži taj pojam."
+    },
+    "actions": {
+      "selectAll": "Odaberi sve ({{count}})",
+      "deselectAll": "Poništi odabir",
+      "undo": "Poništi",
+      "done": "Gotovo"
+    }
+  },
+  "foundBrands": {
+    "label": "Proizvođači",
+    "empty": "Nema podudarnih proizvođača",
+    "more": "+{{count}} još",
+    "actions": {
+      "clear": "Prikaži sve proizvođače"
+    }
+  },
+  "brandMenu": {
+    "title": "Odaberite proizvođača",
+    "label": "Filtriraj proizvođače",
+    "placeholder": "Pretraži proizvođače: {{count}}",
+    "count": "Proizvođača: {{brands}} · partnera: {{partners}}",
+    "found": "{{count}} od {{total}}",
+    "current": "Trenutno prikazano",
+    "bestMatch": "Najbolje podudaranje",
+    "matches": "Podudaranja",
+    "all": {
+      "title": "Svi proizvođači",
+      "hint": "Ukloni filtar proizvođača"
+    },
+    "recent": {
+      "title": "Nedavno",
+      "hint": "Iz vaših drugih profila"
+    },
+    "partners": {
+      "title": "Partneri",
+      "hint": "Platinasti, zlatni i srebrni"
+    },
+    "empty": {
+      "title": "Nijedan proizvođač ne odgovara upitu „{{query}}“",
+      "hint": "Možda je dio naziva ploče."
+    },
+    "actions": {
+      "searchBoards": "Traži ploče za „{{query}}“"
+    },
+    "keys": {
+      "move": "kretanje",
+      "open": "otvori proizvođača",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "Odabrana je {{count}} ploča",
+    "count_few": "Odabrane su {{count}} ploče",
+    "count_other": "Odabrano je {{count}} ploča",
+    "empty": "Nijedna ploča nije odabrana",
+    "actions": {
+      "review": "Prikaži samo odabrano",
+      "back": "Natrag na sve ploče"
+    }
+  },
+  "boardReview": {
+    "title": "Pregled odabira",
+    "hint": "Uklonite ploče koje ovaj profil treba preskočiti",
+    "count_one": "ploča s ovim profilom",
+    "count_few": "ploče s ovim profilom",
+    "count_other": "ploča s ovim profilom",
+    "tiers": "Prema razini podrške",
+    "brands": "Prema proizvođaču",
+    "moreBrands_one": "još {{count}} proizvođač",
+    "moreBrands_few": "još {{count}} proizvođača",
+    "moreBrands_other": "još {{count}} proizvođača",
+    "removed": "Uklonjeno: {{name}}",
+    "cleared_one": "Uklonjena je {{count}} ploča",
+    "cleared_few": "Uklonjene su {{count}} ploče",
+    "cleared_other": "Uklonjeno je {{count}} ploča",
+    "pages": "Stranice odabira",
+    "empty": {
+      "title": "Nema ploča u ovom profilu",
+      "hint": "Vratite se i odaberite ploče za koje se treba prikazivati."
+    },
+    "actions": {
+      "clear": "Očisti sve",
+      "showAll": "Prikaži sve",
+      "browse": "Pregledaj ploče"
+    }
+  }
+}

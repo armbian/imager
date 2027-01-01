@@ -10,6 +10,7 @@ import { getLogs } from '../../hooks/useTauri';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import { stripAnsiCodes } from '../../utils';
+import { errorText } from '../../utils/appError';
 import { ErrorDisplay } from '../shared/ErrorDisplay';
 import { COLORS } from '../../config';
 
@@ -52,18 +53,18 @@ export function LogsModal({ isOpen, onClose }: LogsModalProps) {
   /** Renders body per load state: loading line, error line, or the terminal panel with its floating copy pill. */
   const renderBody = () => {
     if (error) {
-      return <ErrorDisplay error={error} onRetry={reload} compact />;
+      return <ErrorDisplay error={errorText(error, t)} onRetry={reload} />;
     }
 
     if (loading || logs === null) {
-      return <div className="logs-loading">{t('modal.loading')}</div>;
+      return <div className="logs-loading">{t('common:loading')}</div>;
     }
 
     return (
       <pre
         className="logs-content"
         dangerouslySetInnerHTML={{
-          __html: logs ? ansiConverter.toHtml(logs) : t('settings.noLogsAvailable'),
+          __html: logs ? ansiConverter.toHtml(logs) : t('settings:logViewer.empty'),
         }}
       />
     );
@@ -84,7 +85,7 @@ export function LogsModal({ isOpen, onClose }: LogsModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h2 id="logs-modal-title">{t('settings.viewLogs')}</h2>
+          <h2 id="logs-modal-title">{t('settings:logViewer.title')}</h2>
           <button className="modal-close" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
@@ -98,17 +99,17 @@ export function LogsModal({ isOpen, onClose }: LogsModalProps) {
               type="button"
               className="logs-copy-button"
               onClick={handleCopyLogs}
-              aria-label={copied ? t('settings.copied') : t('settings.copyLogs')}
+              aria-label={copied ? t('settings:logViewer.copied') : t('settings:logViewer.actions.copy')}
             >
               {copied ? (
                 <>
                   <Check size={16} />
-                  <span>{t('settings.copied')}</span>
+                  <span>{t('settings:logViewer.copied')}</span>
                 </>
               ) : (
                 <>
                   <Copy size={16} />
-                  <span>{t('settings.copyLogs')}</span>
+                  <span>{t('settings:logViewer.actions.copy')}</span>
                 </>
               )}
             </button>

@@ -75,13 +75,13 @@ function OpenDialog({
         {warning && <p className="confirm-warning">{warning}</p>}
         <div className="confirm-actions">
           <button className="btn btn-secondary" onClick={onCancel}>
-            {cancelText || t('common.cancel')}
+            {cancelText || t('common:actions.cancel')}
           </button>
           <button
             className={`btn ${isDanger ? 'btn-danger' : 'btn-primary'}`}
             onClick={onConfirm}
           >
-            {confirmText || t('common.confirm')}
+            {confirmText || t('common:actions.confirm')}
           </button>
         </div>
       </div>

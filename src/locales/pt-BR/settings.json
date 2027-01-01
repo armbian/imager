@@ -1,0 +1,248 @@
+{
+  "title": "Configurações",
+  "back": {
+    "manufacturer": "Voltar aos fabricantes",
+    "board": "Voltar às placas",
+    "image": "Voltar aos sistemas operacionais",
+    "device": "Voltar ao armazenamento",
+    "edlDevice": "Voltar aos dispositivos",
+    "confirm": "Voltar à confirmação",
+    "home": "Voltar"
+  },
+  "general": {
+    "title": "Geral",
+    "hint": "Idioma, aparência e avisos"
+  },
+  "theme": {
+    "label": "Tema",
+    "options": {
+      "light": "Claro",
+      "dark": "Escuro",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animações e idioma"
+  },
+  "motion": {
+    "label": "Nível de animação",
+    "hint": "Menos animações ajudam em máquinas antigas.",
+    "options": {
+      "full": "Completas",
+      "reduce": "Reduzidas",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Idioma",
+    "hint": "Segue o idioma do sistema",
+    "placeholder": "Buscar idiomas...",
+    "auto": {
+      "label": "Automático",
+      "badge": "Auto"
+    },
+    "failed": "Falha ao alterar o idioma"
+  },
+  "notices": {
+    "title": "Avisos"
+  },
+  "welcome": {
+    "label": "Mostrar tela de boas-vindas",
+    "hint": "Mostrar a tela de boas-vindas ao iniciar o aplicativo",
+    "saved": "Configuração da tela de boas-vindas atualizada",
+    "failed": "Falha ao atualizar configuração da tela de boas-vindas"
+  },
+  "tips": {
+    "label": "Mostrar dicas",
+    "hint": "Veja dicas e avisos de vez em quando",
+    "saved": "Configuração de dicas atualizada",
+    "failed": "Falha ao atualizar configuração de dicas"
+  },
+  "updateNotice": {
+    "label": "Mostrar notificações de atualização",
+    "hint": "Avisa você quando uma atualização estiver disponível",
+    "saved": "Notificações de atualização atualizadas",
+    "failed": "Falha ao atualizar configuração de notificações"
+  },
+  "writing": {
+    "title": "Gravação",
+    "hint": "Como as imagens são gravadas e verificadas"
+  },
+  "flow": {
+    "title": "O que acontece",
+    "verified": {
+      "label": "Gravar e verificar",
+      "hint": "Verificada, gravada, relida"
+    },
+    "unverified": {
+      "label": "Só gravar",
+      "hint": "Baixada e gravada, sem releitura"
+    },
+    "steps": {
+      "download": "Download",
+      "write": "Gravação",
+      "verify": "Verificação"
+    }
+  },
+  "verify": {
+    "label": "Verificar após gravar",
+    "hint": "Lê o dispositivo de volta e compara com a imagem. Demora mais",
+    "on": "Verificação ativada",
+    "off": "Verificação desativada",
+    "saved": "Configuração de verificação atualizada",
+    "failed": "Falha ao atualizar a configuração de verificação"
+  },
+  "boardDetection": {
+    "label": "Detectar placa automaticamente",
+    "hint": "Identifica a placa automaticamente quando este dispositivo está rodando Armbian",
+    "unavailable": "Somente quando este computador roda Armbian",
+    "options": {
+      "disabled": "Desativado",
+      "interactive": "Interativo",
+      "silent": "Silencioso"
+    },
+    "saved": "Detecção de placa atualizada",
+    "failed": "Falha ao atualizar modo de detecção"
+  },
+  "danger": {
+    "title": "Zona de perigo"
+  },
+  "systemDrives": {
+    "label": "Permitir discos do sistema",
+    "hint": "Arriscado: você pode sobrescrever o sistema operacional em execução.",
+    "saved": "Configuração de discos do sistema atualizada",
+    "failed": "Falha ao atualizar a configuração de discos do sistema"
+  },
+  "profiles": {
+    "title": "Perfis de primeira inicialização",
+    "hint": "Configurações da primeira inicialização, aplicadas só quando você escolhe um perfil",
+    "count_one": "{{count}} perfil",
+    "count_other": "{{count}} perfis"
+  },
+  "downloads": {
+    "title": "Downloads e armazenamento",
+    "hint": "Cache de imagens e rede"
+  },
+  "cache": {
+    "title": "Cache de imagens",
+    "label": "Ativar cache de imagens",
+    "hint": "Mantém as imagens baixadas para que uma nova tentativa seja mais rápida caso a gravação falhe",
+    "saved": "Configuração de cache atualizada",
+    "failed": "Falha ao atualizar configuração de cache"
+  },
+  "cacheUsage": {
+    "label": "Uso do cache",
+    "text": "{{used}} de {{limit}} usados",
+    "images": "Imagens",
+    "data": "Dados"
+  },
+  "cacheLimit": {
+    "label": "Tamanho máximo do cache",
+    "hint": "Remove automaticamente as imagens mais antigas quando o limite de tamanho é atingido",
+    "saved": "Limite de tamanho do cache atualizado",
+    "failed": "Falha ao atualizar tamanho do cache"
+  },
+  "clearCache": {
+    "label": "Limpar cache",
+    "text": "Tem certeza de que deseja excluir todos os dados em cache? Esta ação não pode ser desfeita.",
+    "done": "Cache limpo",
+    "failed": "Falha ao limpar o cache"
+  },
+  "cachedImages": {
+    "label": "Gerenciar imagens em cache",
+    "hint": "Visualizar, excluir ou reutilizar imagens em cache",
+    "title": "Imagens em cache",
+    "empty": {
+      "label": "Vazio",
+      "title": "Sem dados em cache",
+      "hint": "As imagens baixadas ficam guardadas aqui, então gravar uma de novo pula o download."
+    },
+    "count_one": "{{count}} imagem",
+    "count_other": "{{count}} imagens",
+    "boardCount_one": "{{count}} placa",
+    "boardCount_other": "{{count}} placas",
+    "size": "{{size}} no total",
+    "unknownBoard": "Placa desconhecida",
+    "actions": {
+      "use": "Usar"
+    }
+  },
+  "deleteImage": {
+    "text": "Excluir esta imagem em cache?",
+    "done": "Imagem excluída",
+    "failed": "Falha ao excluir a imagem"
+  },
+  "deleteImages": {
+    "label": "Excluir tudo",
+    "text_one": "Excluir {{count}} imagem em cache desta placa?",
+    "text_other": "Excluir todas as {{count}} imagens em cache desta placa?"
+  },
+  "network": {
+    "title": "Rede"
+  },
+  "offline": {
+    "label": "Modo offline",
+    "hint": "Trabalhe sempre offline: pula a verificação de conexão e usa apenas imagens locais e em cache.",
+    "saved": "Modo offline atualizado",
+    "failed": "Falha ao atualizar o modo offline"
+  },
+  "about": {
+    "title": "Sobre e suporte",
+    "version": "Versão {{version}}",
+    "text": "O Armbian Imager é software livre sob a licença GPL-2.0-or-later, criado pela comunidade Armbian."
+  },
+  "links": {
+    "title": "Links",
+    "website": "Site",
+    "documentation": "Documentação",
+    "forum": "Fórum da comunidade",
+    "repository": "Repositório GitHub",
+    "issues": "Reportar problema",
+    "issuesHint": "Issues no GitHub",
+    "donate": "Apoiar o Armbian"
+  },
+  "log": {
+    "title": "Logs",
+    "label": "Log da sessão",
+    "hint": "Log desta sessão, para anexar a relatórios de bug",
+    "actions": {
+      "open": "Abrir",
+      "upload": "Enviar",
+      "uploading": "Enviando..."
+    }
+  },
+  "logViewer": {
+    "title": "Ver logs",
+    "empty": "Nenhum log disponível",
+    "copied": "Copiado!",
+    "actions": {
+      "copy": "Copiar logs"
+    }
+  },
+  "developer": {
+    "title": "Desenvolvedor",
+    "label": "Modo de desenvolvedor",
+    "hint": "Ativa o log detalhado e as informações de depuração"
+  },
+  "licenses": {
+    "title": "Licenças das bibliotecas",
+    "count_one": "{{count}} projeto",
+    "count_other": "{{count}} projetos",
+    "placeholder": "Buscar bibliotecas",
+    "empty": "Nenhuma biblioteca encontrada",
+    "failed": "Não foi possível abrir a lista de licenças.",
+    "group": {
+      "main": "Principais",
+      "others": "Outras"
+    },
+    "name": "Licença {{name}}",
+    "libraries": "Aplica-se a {{libraries}}",
+    "actions": {
+      "openSource": "Código-fonte"
+    }
+  },
+  "setting": {
+    "failed": "Falha ao salvar a configuração",
+    "unreadable": "Não foi possível ler uma configuração salva, mostrando o padrão"
+  }
+}

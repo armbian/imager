@@ -59,7 +59,8 @@ fn the_arduino_rootfs_resolves_inside_the_extraction() {
     );
     assert!(entry.geometry.injectable);
     let refusal = program.injectable_rootfs().err().unwrap();
-    assert!(refusal.contains("ext4"), "{refusal}");
+    assert_eq!(refusal.code(), ErrorCode::QdlAutoconfigFailed);
+    assert!(refusal.to_string().contains("ext4"), "{refusal}");
 }
 
 #[test]
@@ -120,7 +121,7 @@ fn tar_layout_uses_actual_emmc_sectors_and_checked_offsets() {
     let geometry = ProgramGeometry::parse(&attrs, sector).unwrap();
     assert_eq!(
         geometry.offset_bytes, 0,
-        "the writer retains its legacy zero offset"
+        "the writer keeps its old zero offset"
     );
     assert!(
         !geometry.injectable,
@@ -167,7 +168,7 @@ fn an_empty_ufs_image_is_refused_before_connecting() {
     )
     .unwrap_err();
 
-    assert!(err.starts_with(crate::utils::TAG_IMAGE_INVALID), "{err}");
+    assert_eq!(err.code(), ErrorCode::ImageInvalid, "{err}");
     assert!(!state.qdl.is_active.load(Ordering::SeqCst));
 }
 

@@ -18,9 +18,9 @@ import { getArmbianBoardDetection, getShowWelcome } from './hooks/useSettings';
 import { EVENTS, SLUGS, VENDOR, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, UI, SETTINGS, SETTINGS_VIEW, PLATFORM } from './config';
 import { IMAGE_FORMAT, IMAGE_STORAGE, isEdlImage } from './types';
 import { DEFAULT_COLOR, boardDisplayName, buildLocalImage, buildLocalBoard, localManufacturer, focusAfterInput } from './utils';
-import { imageErrorKey } from './utils/errorUtils';
+import { appError, describeError, errorText, isImageError, toAppError, type ErrorCode } from './utils/appError';
 import { SELECTION_STEPS, stepToReopen } from './utils/selectionSteps';
-import { consumeDeviceSelection, type DeviceSelectionError } from './utils/deviceUtils';
+import { consumeDeviceSelection } from './utils/deviceUtils';
 import type { BoardInfo, ImageInfo, BlockDevice, SelectionStep, Manufacturer, ArmbianDetectionOutcome, ArmbianReleaseInfo, AutoconfigConfig, CustomImageInfo, FlashExit, FlashJob, LeaveGuard, SettingsView } from './types';
 import './styles/index.css';
 
@@ -269,11 +269,13 @@ function AppContent() {
     if (stepIndex <= 3) handleClearDevice();
   }, [handleClearDevice, chooseImage]);
 
-  const handleDeviceInvalidated = useCallback((device: BlockDevice, error: DeviceSelectionError) => {
+  const handleDeviceInvalidated = useCallback((device: BlockDevice, code: ErrorCode) => {
     if (!consumeDeviceSelection(pendingDeviceRef, device)) return;
     handleClearDevice();
     setSelectionEpoch((epoch) => epoch + 1);
-    showError(t(error));
+    const failure = appError(code);
+    logWarn('app', `Selected device dropped: ${describeError(failure)}`);
+    showError(errorText(failure, t));
   }, [handleClearDevice, showError, t]);
 
   useDeviceMonitor(
@@ -286,7 +288,7 @@ function AppContent() {
   useEffect(() => {
     // Toast on reconnect, but not on initial mount
     if (prevOnlineRef.current === false && isOnline) {
-      showSuccess(t('home.connectionRestored'));
+      showSuccess(t('select:offline.restored'));
     }
 
     // Offline, catalog picks go, but the flash screen needs them until it closes. Local images stay.
@@ -323,7 +325,7 @@ function AppContent() {
 
       logInfo('app', `Auto-selected: ${manufacturer.name} → ${boardDisplayName(board)} (${board.slug})`);
     } catch (err) {
-      logWarn('app', `Failed to auto-select board: ${err}`);
+      logWarn('app', `Failed to auto-select board: ${describeError(err)}`);
     }
   }, [handleClearDevice, chooseImage]);
 
@@ -372,7 +374,7 @@ function AppContent() {
         logInfo('app', 'Board image loaded from cache');
       }
     } catch (err) {
-      logWarn('app', `Failed to get board image: ${err}`);
+      logWarn('app', `Failed to get board image: ${describeError(err)}`);
     }
 
     if (detectionMode === MODAL) {
@@ -410,7 +412,7 @@ function AppContent() {
         armbianCheckRef.current = true;
         await detectArmbianBoard();
       } catch (err) {
-        logWarn('app', `Failed to check for Armbian system: ${err}`);
+        logWarn('app', `Failed to check for Armbian system: ${describeError(err)}`);
       }
     };
 
@@ -425,7 +427,7 @@ function AppContent() {
     try {
       return await detectArmbianBoard();
     } catch (err) {
-      logWarn('app', `Failed to check for Armbian system: ${err}`);
+      logWarn('app', `Failed to check for Armbian system: ${describeError(err)}`);
       return 'failed';
     }
   }, [detectArmbianBoard]);
@@ -460,7 +462,7 @@ function AppContent() {
       const hasCacheMetadata = boardSlug && boardSlug !== SLUGS.CACHED;
       const displayBoard = matchedBoard || buildLocalBoard({
         slug: ufsBoardSlug ?? (boardSlug || SLUGS.CACHED),
-        name: boardName || t('custom.customImage'),
+        name: boardName || t('select:customImage.label'),
         vendor: hasCacheMetadata ? SLUGS.DETECTED : SLUGS.CACHED,
         vendorName: hasCacheMetadata ? (boardName || VENDOR.UNKNOWN_NAME) : LOCAL_SOURCE_LABEL[IMAGE_VARIANT.CACHED],
       });
@@ -510,8 +512,9 @@ function AppContent() {
         await applyCustomImage(result);
       }
     } catch (err) {
-      logWarn('app', `Failed to select custom image: ${err}`);
-      showError(t(imageErrorKey(err) ?? 'custom.selectError'));
+      const error = toAppError(err);
+      logWarn('app', `Failed to select custom image: ${describeError(error)}`);
+      showError(isImageError(error) ? errorText(error, t) : t('select:customImage.failed'));
     }
   }
 
@@ -537,7 +540,7 @@ function AppContent() {
     // API-matched board, else a generic one carrying the UFS registry slug (backend resolves the rest).
     const displayBoard: BoardInfo = detectedBoard ?? buildLocalBoard({
       slug: ufsBoardSlug ?? SLUGS.CUSTOM,
-      name: t('custom.customImage'),
+      name: t('select:customImage.label'),
       vendor: SLUGS.CUSTOM,
       vendorName: LOCAL_SOURCE_LABEL[IMAGE_VARIANT.CUSTOM],
     });
@@ -604,7 +607,7 @@ function AppContent() {
 
   /** Show a toast when board detection is disabled from the Armbian modal */
   const handleDetectionDisabled = useCallback(() => {
-    showError(t('armbian.disabledToast'));
+    showError(t('select:detectedBoard.disabled'));
   }, [showError, t]);
 
   return (

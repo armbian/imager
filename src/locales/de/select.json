@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Willkommen bei Armbian Imager",
+    "text": "Wähle dein Board und ein Image. Wir laden es herunter, schreiben es auf deine SD-Karte oder deinen USB-Stick und prüfen es für dich.",
+    "actions": {
+      "start": "Jetzt starten"
+    }
+  },
+  "detectedBoard": {
+    "text": "Dieses Gerät läuft mit Armbian. Möchtest du dieses Board vorauswählen und die manuellen Schritte überspringen?",
+    "hint": "Wenn du abbrichst, wird die automatische Board-Erkennung deaktiviert.",
+    "disabled": "Board-Erkennung deaktiviert. Du kannst sie in den Einstellungen wieder aktivieren."
+  },
+  "offline": {
+    "title": "Du bist offline!",
+    "hint": "Aus einer lokalen Datei oder einem zuvor heruntergeladenen Image flashen.",
+    "restored": "Wieder online",
+    "actions": {
+      "openCache": "Zwischengespeicherte Images"
+    }
+  },
+  "manufacturer": {
+    "label": "Hersteller",
+    "placeholder": "Hersteller suchen...",
+    "empty": "Keine Hersteller gefunden",
+    "actions": {
+      "choose": "Hersteller wählen"
+    }
+  },
+  "board": {
+    "label": "Board",
+    "placeholder": "Boards suchen...",
+    "empty": "Keine Boards gefunden",
+    "count_one": "{{count}} Board",
+    "count_other": "{{count}} Boards",
+    "unsupported": {
+      "label": "Update erforderlich",
+      "hint": "Dieses Board wird von dieser Version von Armbian Imager nicht unterstützt. Bitte aktualisieren."
+    },
+    "actions": {
+      "choose": "Board wählen"
+    }
+  },
+  "image": {
+    "label": "Betriebssystem",
+    "kind": {
+      "all": "Alle Images",
+      "recommended": "Empfohlen",
+      "stable": "Stabil",
+      "rolling": "Rolling Release",
+      "apps": "Apps",
+      "barebone": "Minimal"
+    },
+    "group": {
+      "desktop": "Desktop",
+      "minimal": "Minimal / IoT",
+      "apps": "Dedizierte Anwendung",
+      "rolling": "Rolling Release"
+    },
+    "empty": {
+      "title": "Keine Images gefunden",
+      "hint": "Für dieses Board sind derzeit keine Images veröffentlicht."
+    },
+    "warning": {
+      "title": "Bevor du fortfährst",
+      "rolling": "Rolling-Release-Images werden automatisch aus dem neuesten Code gebaut. Sie können ungetestete Änderungen und Fehler enthalten und starten oder funktionieren möglicherweise nicht korrekt.",
+      "community": "Dieses Board wird von der Community betreut, daher starten oder funktionieren die Images möglicherweise nicht korrekt und der Support ist eingeschränkt. Verwende nach Möglichkeit die offiziellen Builds."
+    },
+    "actions": {
+      "choose": "OS wählen"
+    },
+    "cached": "Image bereits im Cache"
+  },
+  "customImage": {
+    "label": "Eigenes Image",
+    "failed": "Das ausgewählte Image konnte nicht geöffnet werden",
+    "actions": {
+      "choose": "Eigenes Image verwenden",
+      "change": "Eigenes Image ändern",
+      "changeCached": "Zwischengespeichertes Image ändern"
+    }
+  },
+  "storage": {
+    "label": "Speicher",
+    "warning": "Alle Daten auf dem ausgewählten Gerät werden gelöscht",
+    "kind": {
+      "system": "System",
+      "sd": "SD-Karte",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Keine Geräte gefunden",
+      "hint": "SD-Karte oder USB-Stick einstecken"
+    },
+    "actions": {
+      "choose": "Speicher wählen",
+      "showSystem": "Systemlaufwerke anzeigen",
+      "hideSystem": "Systemlaufwerke ausblenden"
+    },
+    "locked": "Gesperrt"
+  },
+  "edlDevice": {
+    "label": "Gerät",
+    "empty": "Kein EDL-Gerät gefunden. Versetze dein Board in den EDL-Modus und verbinde es per USB.",
+    "hint": {
+      "jumper": "Setze den Jumper auf die JCTL-Pins und schließe dann das USB-C-Kabel an.",
+      "button": "Halte beim Einschalten die EDL-Taste gedrückt und schließe dann das USB-Kabel an."
+    },
+    "actions": {
+      "choose": "Gerät wählen"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows benötigt für dieses Board den Treiber von Qualcomm",
+    "hint": "Installiere den USB-Treiber von Qualcomm. Wenn du diese Meldung danach noch siehst, führe das Installationsprogramm erneut aus.",
+    "actions": {
+      "download": "Treiber herunterladen"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux braucht dein OK, um dieses Board zu nutzen",
+    "hint": "Du wirst einmal nach deinem Passwort gefragt. Danach funktioniert das Board ohne Passwort.",
+    "actions": {
+      "allow": "Zugriff erlauben",
+      "allowing": "Warten auf Passwort..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux blockiert dieses Board noch",
+    "hint": "Ziehe es ab und schließe es wieder an. Hilft das nicht, richte den Zugriff von Hand ein.",
+    "actions": {
+      "showSteps": "Schritte anzeigen"
+    }
+  }
+}

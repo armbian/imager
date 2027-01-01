@@ -21,9 +21,10 @@ use crate::dev_scenarios::vdisk;
 use crate::dev_scenarios::{devices, flash_sim, presets, state, test_image, MODULE};
 use crate::devices::target::{check_target, device_not_found_error, DiskIdentity};
 use crate::devices::BlockDevice;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::FlashState;
 use crate::qdl::{EdlObstacle, QdlDevice};
-use crate::utils::{app_cache_dir, ensure_regular_nonempty, working_copies_dir};
+use crate::utils::{app_cache_dir, check_image, working_copies_dir};
 use crate::{log_error, log_info, log_warn};
 
 use super::prepare::{prepare_and_write, ImageJob};
@@ -182,8 +183,8 @@ pub async fn dev_make_test_image(
 
 /// Fresh flash validation never comes through here.
 pub(crate) fn list_block_devices(
-    real: impl FnOnce() -> Result<Vec<BlockDevice>, String>,
-) -> Result<Vec<BlockDevice>, String> {
+    real: impl FnOnce() -> Result<Vec<BlockDevice>, AppError>,
+) -> Result<Vec<BlockDevice>, AppError> {
     devices::list_block_devices(&state::view(), real, vdisk_size)
 }
 
@@ -204,7 +205,7 @@ pub(crate) fn qdl_devices_override() -> Option<Vec<QdlDevice>> {
 }
 
 /// None lets a real request through.
-pub(crate) async fn allow_edl_access_override() -> Option<Result<bool, String>> {
+pub(crate) async fn allow_edl_access_override() -> Option<Result<bool, AppError>> {
     devices::edl_override(&state::view())?;
     tokio::time::sleep(std::time::Duration::from_millis(dev::EDL_PASSWORD_DELAY_MS)).await;
     let mut scenario = state::view().scenario;
@@ -213,11 +214,12 @@ pub(crate) async fn allow_edl_access_override() -> Option<Result<bool, String>> 
             board.obstacle = None;
         }
     }
-    Some(install(scenario).map(|_| true))
+    let installed = install(scenario).map(|_| true);
+    Some(installed.map_err(|e| AppError::new(ErrorCode::Unknown, e)))
 }
 
 /// None lets a real path through; Some(Err) covers every refusal, unknown `devsim://` ids included.
-fn route_write(device_path: &str) -> Option<Result<(FakeDevice, BlockDevice), String>> {
+fn route_write(device_path: &str) -> Option<Result<(FakeDevice, BlockDevice), AppError>> {
     match devices::route_block(&state::view(), device_path, vdisk_size) {
         Ok(None) => None,
         Ok(Some(target)) => Some(Ok(target)),
@@ -232,7 +234,7 @@ pub(crate) async fn intercept_authorization(
     app: &AppHandle,
     device_path: &str,
     expected_size: u64,
-) -> Option<Result<bool, String>> {
+) -> Option<Result<bool, AppError>> {
     let routed = route_write(device_path)?;
     Some(
         async {
@@ -276,7 +278,7 @@ pub(crate) async fn intercept_flash(
     verify: bool,
     autoconfig: Option<&AutoconfigConfig>,
     flash_state: Arc<FlashState>,
-) -> Option<Result<(), String>> {
+) -> Option<Result<(), AppError>> {
     let _ = route_write(device_path)?;
     let find_disk = || async {
         let (device, block) =
@@ -317,23 +319,19 @@ async fn simulated_write(
     image_path: &Path,
     verify: bool,
     flash_state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     if device.vdisk {
         return vdisk_write(&device.id, image_path, verify, flash_state).await;
     }
     let cfg = state::view().scenario.flash;
-    flash_sim::simulate_block_flash(
-        ensure_regular_nonempty(image_path)?,
-        &cfg,
-        verify,
-        flash_state,
-        || state::mark_unplugged(&device.id),
-    )
+    flash_sim::simulate_block_flash(check_image(image_path)?, &cfg, verify, flash_state, || {
+        state::mark_unplugged(&device.id)
+    })
     .await
 }
 
 /// None lets a real path through.
-pub(crate) fn simulated_board(device_path: &str) -> Option<Result<QdlDevice, String>> {
+pub(crate) fn simulated_board(device_path: &str) -> Option<Result<QdlDevice, AppError>> {
     let board = devices::route_edl(&state::view(), device_path).transpose()?;
     Some(board.inspect_err(|e| {
         log_error!(MODULE, "Refusing board {:?}: {}", device_path, e);
@@ -345,7 +343,7 @@ pub(crate) async fn write_board(
     kind: flash_sim::QdlKind,
     image_size: u64,
     flash_state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let cfg = state::view().scenario.flash;
     log_info!(
         MODULE,
@@ -375,8 +373,9 @@ async fn vdisk_write(
     image_path: &Path,
     verify: bool,
     flash_state: Arc<FlashState>,
-) -> Result<(), String> {
-    let (file, path) = vdisk::open_in(&app_cache_dir(), id)?;
+) -> Result<(), AppError> {
+    let (file, path) =
+        vdisk::open_in(&app_cache_dir(), id).map_err(|e| AppError::new(ErrorCode::Unknown, e))?;
     let label = path.to_string_lossy().to_string();
     crate::flash::flash_to_vdisk(image_path, &label, file, flash_state, verify).await
 }
@@ -387,8 +386,8 @@ async fn vdisk_write(
     _image_path: &Path,
     _verify: bool,
     _flash_state: Arc<FlashState>,
-) -> Result<(), String> {
-    Err(dev::VDISK_UNSUPPORTED.to_string())
+) -> Result<(), AppError> {
+    Err(AppError::new(ErrorCode::Unknown, dev::VDISK_UNSUPPORTED))
 }
 
 #[cfg(target_os = "macos")]
@@ -467,7 +466,7 @@ pub async fn dev_delete_vdisk(id: String) -> Result<DevScenariosStatus, String> 
 }
 
 /// API fault for one list command: Ok(true) means answer with an empty list, Err fails the call.
-pub(crate) async fn api_returns_empty(what: &str) -> Result<bool, String> {
+pub(crate) async fn api_returns_empty(what: &str) -> Result<bool, AppError> {
     match network::api_action(&state::view().scenario.network, what) {
         Ok(ApiAction::Proceed { delay_ms }) => {
             if delay_ms > 0 {

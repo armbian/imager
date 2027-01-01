@@ -8,6 +8,7 @@ import { useAsyncData } from '../../hooks/useAsyncData';
 import { usePagedGrid, type GridFit } from '../../hooks/usePagedGrid';
 import { getAutoconfigProfiles } from '../../hooks/useSettings';
 import { useSkeletonLoading } from '../../hooks/useSkeletonLoading';
+import { errorText } from '../../utils/appError';
 import type { AutoconfigProfile, LeaveGuard } from '../../types';
 import { ProfileWizard } from '../autoconfig';
 import { ErrorDisplay, GridPager } from '../shared';
@@ -116,11 +117,11 @@ export function ProfilesSection({ profileToFix, onFixed, registerLeaveGuard, onE
       <div className="profiles-page">
         <SettingsHero
           hero="profilesEmpty"
-          title={t('settings.nav.profiles')}
-          lead={t('settings.autoconfig.emptyHint')}
+          title={t('settings:profiles.title')}
+          lead={t('profiles:list.empty.hint')}
           actions={newButton}
         />
-        <p className="profiles-hint">{t('settings.profiles.emptyHint')}</p>
+        <p className="profiles-hint">{t('profiles:list.empty.text')}</p>
         {wizard}
       </div>
     );
@@ -130,14 +131,14 @@ export function ProfilesSection({ profileToFix, onFixed, registerLeaveGuard, onE
     <div className="profiles-page">
       <SettingsHero
         hero="profiles"
-        title={t('settings.nav.profiles')}
-        lead={t('settings.profiles.lead')}
+        title={t('settings:profiles.title')}
+        lead={t('settings:profiles.hint')}
         actions={newButton}
         loading={pending || isEmpty}
       />
 
       {error ? (
-        <ErrorDisplay error={error} onRetry={reload} compact />
+        <ErrorDisplay error={errorText(error, t)} onRetry={reload} />
       ) : (
         <div ref={measureGrid} className="profiles-list" style={LIST_STYLE} aria-busy={showSkeleton || pending || undefined}>
           {showSkeleton || pending
@@ -170,7 +171,7 @@ export function ProfilesSection({ profileToFix, onFixed, registerLeaveGuard, onE
               ))}
         </div>
       )}
-      <GridPager compact pageCount={pageCount} page={safePage} onChange={setPage} ariaLabel={t('settings.profiles.pagerLabel')} />
+      <GridPager compact pageCount={pageCount} page={safePage} onChange={setPage} ariaLabel={t('profiles:list.pages')} />
 
       {wizard}
     </div>

@@ -148,7 +148,7 @@ export function isValidProfileLocale(value: string): boolean {
   return !locale || LOCALE_PATTERN.test(locale);
 }
 
-export const SSH_KEY_LINK_ISSUE = 'settings.autoconfig.keys.publicHttpsLinkRequired';
+export const SSH_KEY_LINK_ISSUE = 'profiles:keyLink.invalid';
 
 // Twin of parse_key_url in src-tauri/src/ssh_keys.rs.
 export function isValidSshKeyLink(raw: string): boolean {

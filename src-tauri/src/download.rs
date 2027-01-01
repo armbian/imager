@@ -17,33 +17,35 @@ use tokio::sync::Mutex;
 use crate::cache;
 use crate::config;
 use crate::config::download::{FILE_BUSY_ERRORS, RENAME_ATTEMPTS, RENAME_RETRY_MS};
+use crate::errors::{AppError, ErrorCode};
 use crate::utils::{
-    bytes_to_mb, discard_if_empty, save_failed, tagged, validate_cache_path, validate_file_name,
-    ProgressTracker, TAG_CANCELLED,
+    bytes_to_mb, discard_if_empty, not_saved, validate_cache_path, validate_file_name,
+    ProgressTracker,
 };
 use crate::{log_debug, log_error, log_info, log_warn};
 
 const MODULE: &str = "download";
 
-pub(crate) const TAG_SHA_MISMATCH: &str = "[SHA_MISMATCH]";
-pub(crate) const TAG_DOWNLOAD_FAILED: &str = "[DOWNLOAD_FAILED]";
 const SHA_CANCELLED: &str = "SHA256 verification cancelled";
 const DOWNLOAD_CANCELLED: &str = "Download cancelled";
 
-pub(crate) fn sha_mismatch_err(expected: &str, actual: impl std::fmt::Display) -> String {
-    tagged(
-        TAG_SHA_MISMATCH,
+pub(crate) fn sha_mismatch_err(expected: &str, actual: impl std::fmt::Display) -> AppError {
+    AppError::new(
+        ErrorCode::ShaMismatch,
         format!("SHA256 mismatch: expected {}, got {}", expected, actual),
     )
 }
 
-// A mismatch keeps its tag at the start; other SHA failures keep the legacy wording.
-fn sha_failure_err(e: &str) -> String {
-    if e.starts_with(TAG_SHA_MISMATCH) {
-        e.to_string()
-    } else {
-        format!("SHA256 verification failed: {}", e)
-    }
+fn sha_unavailable(why: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::ShaUnavailable, why)
+}
+
+pub(crate) fn download_failed(why: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::DownloadFailed, why)
+}
+
+fn cancelled(what: &str) -> AppError {
+    AppError::new(ErrorCode::Cancelled, what)
 }
 
 /// Download progress state
@@ -52,7 +54,6 @@ pub struct DownloadState {
     pub downloaded_bytes: AtomicU64,
     pub is_verifying_sha: AtomicBool,
     pub is_cancelled: AtomicBool,
-    pub error: Mutex<Option<String>>,
     pub output_path: Mutex<Option<PathBuf>>,
     /// Temp file kept when SHA is unavailable, so the user can decide to proceed.
     pub temp_path: Mutex<Option<PathBuf>>,
@@ -65,7 +66,6 @@ impl DownloadState {
             downloaded_bytes: AtomicU64::new(0),
             is_verifying_sha: AtomicBool::new(false),
             is_cancelled: AtomicBool::new(false),
-            error: Mutex::new(None),
             output_path: Mutex::new(None),
             temp_path: Mutex::new(None),
         }
@@ -85,33 +85,32 @@ impl Default for DownloadState {
     }
 }
 
-fn cache_file_name(name: &str) -> Result<&str, String> {
+fn cache_file_name(name: &str) -> Result<&str, AppError> {
     validate_file_name(name).inspect_err(|e| log_warn!(MODULE, "{}", e))
 }
 
 /// Extract filename from URL
-fn extract_filename(url: &str) -> Result<&str, String> {
+fn extract_filename(url: &str) -> Result<&str, AppError> {
     log_debug!(MODULE, "Extracting filename from URL: {}", url);
     let url_path = url.split(['?', '#']).next().unwrap_or(url);
     let filename = url_path
         .split('/')
         .next_back()
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| "Invalid URL: no filename".to_string())?;
+        .ok_or_else(|| AppError::new(ErrorCode::Unknown, "Invalid URL: no filename"))?;
     log_debug!(MODULE, "Extracted filename: {}", filename);
     cache_file_name(filename)
 }
 
-/// Fetch the expected SHA256. Errors are prefixed [SHA_UNAVAILABLE] to
-/// distinguish a fetch failure from a genuine mismatch.
-async fn fetch_expected_sha(client: &Client, sha_url: &str) -> Result<String, String> {
+/// Fetch the expected SHA256. Every failure is `ShaUnavailable`, which keeps the downloaded file.
+async fn fetch_expected_sha(client: &Client, sha_url: &str) -> Result<String, AppError> {
     log_debug!(MODULE, "Fetching SHA256 from: {}", sha_url);
 
     let response = client
         .get(sha_url)
         .send()
         .await
-        .map_err(|e| format!("[SHA_UNAVAILABLE] Failed to fetch SHA: {}", e))?;
+        .map_err(|e| sha_unavailable(e).context("Failed to fetch SHA"))?;
 
     // Post-redirect URL reveals which mirror served the SHA.
     let final_sha_url = response.url().to_string();
@@ -120,29 +119,23 @@ async fn fetch_expected_sha(client: &Client, sha_url: &str) -> Result<String, St
     }
 
     if !response.status().is_success() {
-        return Err(format!(
-            "[SHA_UNAVAILABLE] SHA fetch failed with status: {}",
-            response.status()
-        ));
+        return Err(sha_unavailable(response.status()).context("SHA fetch failed with status"));
     }
 
     let content = response
         .text()
         .await
-        .map_err(|e| format!("[SHA_UNAVAILABLE] Failed to read SHA response: {}", e))?;
+        .map_err(|e| sha_unavailable(e).context("Failed to read SHA response"))?;
 
     // SHA file format is "hash *filename" or "hash  filename".
     let hash = content
         .split_whitespace()
         .next()
-        .ok_or("[SHA_UNAVAILABLE] Invalid SHA file format")?
+        .ok_or_else(|| sha_unavailable("Invalid SHA file format"))?
         .to_lowercase();
 
     if hash.len() != 64 || !hash.chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err(format!(
-            "[SHA_UNAVAILABLE] Invalid SHA256 hash format: {}",
-            hash
-        ));
+        return Err(sha_unavailable(hash).context("Invalid SHA256 hash format"));
     }
 
     log_debug!(MODULE, "Expected SHA256: {}", hash);
@@ -150,7 +143,7 @@ async fn fetch_expected_sha(client: &Client, sha_url: &str) -> Result<String, St
 }
 
 /// Calculate SHA256 of a file
-fn calculate_file_sha256(path: &Path, state: &Arc<DownloadState>) -> Result<String, String> {
+fn calculate_file_sha256(path: &Path, state: &Arc<DownloadState>) -> Result<String, AppError> {
     log_debug!(MODULE, "Calculating SHA256 of: {}", path.display());
     log_debug!(
         MODULE,
@@ -158,7 +151,7 @@ fn calculate_file_sha256(path: &Path, state: &Arc<DownloadState>) -> Result<Stri
         path.metadata().ok().map(|m| m.len())
     );
 
-    let mut file = File::open(path).map_err(|e| save_failed("Failed to open file for SHA", &e))?;
+    let mut file = File::open(path).map_err(|e| not_saved("Failed to open file for SHA", &e))?;
     let mut hasher = Sha256::new();
     let mut buffer = [0u8; config::logging::SHA_BUFFER_SIZE];
     let mut bytes_processed = 0u64;
@@ -166,12 +159,12 @@ fn calculate_file_sha256(path: &Path, state: &Arc<DownloadState>) -> Result<Stri
     loop {
         if state.is_cancelled.load(Ordering::SeqCst) {
             log_info!(MODULE, "SHA256 calculation cancelled by user");
-            return Err(tagged(TAG_CANCELLED, SHA_CANCELLED));
+            return Err(cancelled(SHA_CANCELLED));
         }
 
         let bytes_read = file
             .read(&mut buffer)
-            .map_err(|e| save_failed("Failed to read file for SHA", &e))?;
+            .map_err(|e| not_saved("Failed to read file for SHA", &e))?;
         if bytes_read == 0 {
             break;
         }
@@ -199,15 +192,15 @@ async fn verify_sha256(
     file_path: &Path,
     sha_url: &str,
     state: &Arc<DownloadState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     if state.is_cancelled.load(Ordering::SeqCst) {
-        return Err(tagged(TAG_CANCELLED, SHA_CANCELLED));
+        return Err(cancelled(SHA_CANCELLED));
     }
 
     let expected = fetch_expected_sha(client, sha_url).await?;
 
     if state.is_cancelled.load(Ordering::SeqCst) {
-        return Err(tagged(TAG_CANCELLED, SHA_CANCELLED));
+        return Err(cancelled(SHA_CANCELLED));
     }
 
     let actual = calculate_file_sha256(file_path, state)?;
@@ -232,7 +225,7 @@ pub async fn download_image(
     sha_url: Option<&str>,
     output_dir: &PathBuf,
     state: Arc<DownloadState>,
-) -> Result<PathBuf, String> {
+) -> Result<PathBuf, AppError> {
     state.reset();
     // Clear any stale temp_path left by a previous failed download.
     *state.temp_path.lock().await = None;
@@ -254,25 +247,17 @@ pub async fn download_image(
     crate::dev_scenarios::network::check_download_start()?;
 
     std::fs::create_dir_all(output_dir)
-        .map_err(|e| save_failed("Failed to create output directory", &e))?;
+        .map_err(|e| not_saved("Failed to create output directory", &e))?;
 
     let client = Client::builder()
         .user_agent(config::app::USER_AGENT)
         .build()
-        .map_err(|e| {
-            tagged(
-                TAG_DOWNLOAD_FAILED,
-                format!("Failed to create HTTP client: {e}"),
-            )
-        })?;
+        .map_err(|e| download_failed(e).context("Failed to create HTTP client"))?;
 
     log_info!(MODULE, "Starting download...");
     let response = client.get(url).send().await.map_err(|e| {
         log_error!(MODULE, "Failed to start download: {}", e);
-        tagged(
-            TAG_DOWNLOAD_FAILED,
-            format!("Failed to start download: {e}"),
-        )
+        download_failed(e).context("Failed to start download")
     })?;
 
     // Post-redirect URL reveals which mirror is being used.
@@ -283,10 +268,7 @@ pub async fn download_image(
 
     if !response.status().is_success() {
         log_error!(MODULE, "Download failed with status: {}", response.status());
-        return Err(tagged(
-            TAG_DOWNLOAD_FAILED,
-            format!("Download failed with status: {}", response.status()),
-        ));
+        return Err(download_failed(response.status()).context("Download failed with status"));
     }
 
     let total_size = response.content_length().unwrap_or(0);
@@ -302,7 +284,7 @@ pub async fn download_image(
     cache::remove_cut_image(output_dir, filename)?;
     let temp_path = output_dir.join(cache::partial_name(filename));
     let mut temp_file =
-        File::create(&temp_path).map_err(|e| save_failed("Failed to create temp file", &e))?;
+        File::create(&temp_path).map_err(|e| not_saved("Failed to create temp file", &e))?;
 
     let mut stream = response.bytes_stream();
     let mut downloaded: u64 = 0;
@@ -321,7 +303,7 @@ pub async fn download_image(
             log_info!(MODULE, "Download cancelled by user");
             drop(temp_file);
             let _ = std::fs::remove_file(&temp_path);
-            return Err(tagged(TAG_CANCELLED, DOWNLOAD_CANCELLED));
+            return Err(cancelled(DOWNLOAD_CANCELLED));
         }
 
         let chunk = match chunk {
@@ -329,13 +311,13 @@ pub async fn download_image(
             Err(e) => {
                 drop(temp_file);
                 let _ = std::fs::remove_file(&temp_path);
-                return Err(tagged(TAG_DOWNLOAD_FAILED, format!("Download error: {e}")));
+                return Err(download_failed(e).context("Download error"));
             }
         };
         if let Err(e) = temp_file.write_all(&chunk) {
             drop(temp_file);
             let _ = std::fs::remove_file(&temp_path);
-            return Err(save_failed("Failed to write chunk", &e));
+            return Err(not_saved("Failed to write chunk", &e));
         }
 
         downloaded += chunk.len() as u64;
@@ -362,26 +344,7 @@ pub async fn download_image(
             Err(e) => {
                 log_error!(MODULE, "SHA256 verification failed: {}", e);
                 state.is_verifying_sha.store(false, Ordering::SeqCst);
-
-                if state.is_cancelled.load(Ordering::SeqCst) {
-                    let _ = std::fs::remove_file(&temp_path);
-                    return Err(tagged(TAG_CANCELLED, DOWNLOAD_CANCELLED));
-                }
-
-                // SHA unavailable: keep the file so the user can choose to proceed.
-                if e.contains("[SHA_UNAVAILABLE]") {
-                    log_info!(
-                        MODULE,
-                        "SHA unavailable, keeping temp file for user decision: {}",
-                        temp_path.display()
-                    );
-                    *state.temp_path.lock().await = Some(temp_path.clone());
-                    return Err(format!("SHA256 verification failed: {}", e));
-                }
-
-                // Genuine mismatch means a corrupted image: delete it.
-                let _ = std::fs::remove_file(&temp_path);
-                return Err(sha_failure_err(&e));
+                return Err(refuse_unverified(&state, &temp_path, e).await);
             }
         }
         state.is_verifying_sha.store(false, Ordering::SeqCst);
@@ -395,11 +358,36 @@ pub async fn download_image(
     Ok(output_path)
 }
 
+/// Deletes a file that did not pass the check, unless its SHA is only missing: then the person decides.
+async fn refuse_unverified(state: &DownloadState, temp_path: &Path, error: AppError) -> AppError {
+    const FAILED: &str = "SHA256 verification failed";
+
+    let is_cancelled = state.is_cancelled.load(Ordering::SeqCst);
+    if error.code() == ErrorCode::ShaUnavailable && !is_cancelled {
+        log_info!(
+            MODULE,
+            "SHA unavailable, keeping temp file for user decision: {}",
+            temp_path.display()
+        );
+        *state.temp_path.lock().await = Some(temp_path.to_path_buf());
+        return error.context(FAILED);
+    }
+
+    let _ = std::fs::remove_file(temp_path);
+    if is_cancelled {
+        return cancelled(DOWNLOAD_CANCELLED);
+    }
+    match error.code() {
+        ErrorCode::ShaMismatch => error,
+        _ => error.context(FAILED),
+    }
+}
+
 /// The final name appears only on a whole file, because the cache trusts it.
-fn finish_image(temp_path: &Path, output_path: &Path) -> Result<(), String> {
+fn finish_image(temp_path: &Path, output_path: &Path) -> Result<(), AppError> {
     if let Err(e) = flush_and_rename(temp_path, output_path) {
         let _ = std::fs::remove_file(temp_path);
-        return Err(save_failed("Failed to move file", &e));
+        return Err(not_saved("Failed to move file", &e));
     }
     discard_if_empty(output_path).map(|_| ())
 }
@@ -434,13 +422,13 @@ fn is_file_busy(e: &std::io::Error) -> bool {
 pub async fn continue_without_sha(
     state: Arc<DownloadState>,
     output_dir: &Path,
-) -> Result<PathBuf, String> {
+) -> Result<PathBuf, AppError> {
     let temp_path = state
         .temp_path
         .lock()
         .await
         .take()
-        .ok_or("No pending download to continue")?;
+        .ok_or_else(|| AppError::new(ErrorCode::Unknown, "No pending download to continue"))?;
 
     // Defense in depth: ensure temp_path is still inside the cache directory.
     if let Err(e) = validate_cache_path(&temp_path) {
@@ -450,7 +438,10 @@ pub async fn continue_without_sha(
             temp_path.display(),
             e
         );
-        return Err("Invalid temp file location".to_string());
+        return Err(AppError::new(
+            ErrorCode::Unknown,
+            "Invalid temp file location",
+        ));
     }
 
     log_info!(
@@ -459,12 +450,11 @@ pub async fn continue_without_sha(
         temp_path.display()
     );
 
-    let filename = temp_path
+    let (original_filename, _) = temp_path
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or("Invalid temp path")?;
-
-    let (original_filename, _) = cache::split_partial(filename).ok_or("Invalid temp path")?;
+        .and_then(cache::split_partial)
+        .ok_or_else(|| AppError::new(ErrorCode::Unknown, "Invalid temp path"))?;
     let output_path = output_dir.join(cache_file_name(original_filename)?);
 
     log_info!(MODULE, "Output path: {}", output_path.display());

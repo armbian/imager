@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Kontrollerar…",
+    "current": "Uppdaterad",
+    "never": "Inte kontrollerad än",
+    "failed": "Det gick inte att söka efter uppdateringar",
+    "actions": {
+      "start": "Kontrollera nu",
+      "repeat": "Kontrollera igen"
+    }
+  },
+  "available": {
+    "title": "Uppdatering tillgänglig",
+    "text": "Armbian Imager {{version}} är tillgänglig"
+  },
+  "downloading": {
+    "title": "Laddar ner uppdatering",
+    "text": "Laddar ner {{version}}",
+    "progress": "{{done}} av {{total}}"
+  },
+  "ready": {
+    "title": "Uppdatering klar",
+    "text": "{{version}} är klar",
+    "hint": "Uppdateringen är nedladdad. Starta om appen för att slutföra installationen.",
+    "blocked": "Du kan starta om när flashningen är klar."
+  },
+  "failed": {
+    "title": "Uppdateringen misslyckades",
+    "download": "Det gick inte att ladda ner uppdateringen. Försök igen senare.",
+    "install": "Det gick inte att installera uppdateringen. Försök igen.",
+    "location": "Flytta appen till mappen Program och försök igen.",
+    "relaunch": "Uppdateringen är installerad. Avsluta appen och öppna den igen för att slutföra."
+  },
+  "actions": {
+    "install": "Installera",
+    "download": "Ladda ner",
+    "restart": "Starta om nu",
+    "restarting": "Startar om...",
+    "retry": "Försök igen",
+    "showNotes": "Nyheter"
+  },
+  "notes": {
+    "title": "Nyheter",
+    "loading": "Laddar ändringslogg...",
+    "empty": "Ingen ändringslogg tillgänglig",
+    "failed": "Kontrollera att du är online och att versionen finns på GitHub.",
+    "contributors": "Bidragsgivare",
+    "actions": {
+      "open": "Visa på GitHub"
+    }
+  }
+}

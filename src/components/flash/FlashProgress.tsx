@@ -13,11 +13,13 @@ import { SLUGS, getOsName } from '../../config';
 import { getCachedBoardImage } from '../../hooks/useTauri';
 import { useFlashOperation } from '../../hooks/useFlashOperation';
 import { getDeviceType } from '../../utils/deviceUtils';
-import { FlashStageIcon, getStageKey, isIndeterminateStage } from './FlashStageIcon';
+import { flashScreen } from '../../utils/flashRun';
+import { FlashStageIcon, isIndeterminateStage } from './FlashStageIcon';
 import { FlashActions } from './FlashActions';
 import { FlashPhaseDots } from './FlashPhaseDots';
 import { FlashCancelled } from './FlashCancelled';
-import { ErrorDisplay, MarqueeText, ConfirmationDialog, BoardImage, DeviceIcon } from '../shared';
+import { FlashError } from './FlashError';
+import { MarqueeText, ConfirmationDialog, BoardImage, DeviceIcon } from '../shared';
 
 interface FlashProgressProps extends FlashJob {
   onComplete: () => void;
@@ -47,6 +49,7 @@ export function FlashProgress({
     progress,
     error,
     retryHelps,
+    written,
     showShaWarning,
     verifyAborted,
     cancelledAfterWrite,
@@ -78,10 +81,11 @@ export function FlashProgress({
   // Stages with a breathing bar instead of a percentage.
   const isIndeterminate = isIndeterminateStage(stage);
 
-  const isError = stage === 'error';
-  const isCancelled = stage === 'cancelled';
+  const screen = flashScreen(stage);
+  const isError = screen === 'error';
+  const isCancelled = screen === 'cancelled';
   const isComplete = stage === 'complete';
-  const showHeader = stage !== 'authorizing' && !isError && !isCancelled;
+  const showHeader = screen === 'board';
   const settled = isError || isCancelled || isComplete;
   const settledExit = useEffectEvent(() => (isComplete ? onComplete : handleBack));
 
@@ -165,7 +169,7 @@ export function FlashProgress({
               <div className={`flash-progress__head${isComplete ? ' is-done' : ''}`} key={stage}>
                 <FlashStageIcon stage={stage} />
                 <span className={`flash-progress__label${isComplete ? ' is-done' : ''}`}>
-                  {t(getStageKey(stage))}
+                  {t(`flash:stage.${stage}`)}
                 </span>
               </div>
 
@@ -185,15 +189,15 @@ export function FlashProgress({
                 <>
                   <p className="flash-success-hint">
                     {isEdl
-                      ? t('flash.successHintQdlReady')
+                      ? t('flash:success.edl')
                       : image.is_custom
-                        ? t('flash.successHintDeviceCustom')
-                        : t('flash.successHintDevice', { boardName })}
+                        ? t('flash:success.customImage')
+                        : t('flash:success.device', { boardName })}
                   </p>
                   {verifyAborted && (
                     <p className="flash-success-caveat">
                       <ShieldOff size={15} aria-hidden="true" />
-                      {t('flash.successHintVerifySkipped')}
+                      {t('flash:success.unverified')}
                     </p>
                   )}
                 </>
@@ -210,12 +214,14 @@ export function FlashProgress({
             />
           </div>
         </div>
-      ) : isError ? (
-        // Failure: full-screen two-column error layout (hero + diagnosis + remedy).
-        <ErrorDisplay
-          error={error || ''}
+      ) : isError && error ? (
+        <FlashError
+          key={error.reference}
+          error={error}
+          written={written}
+          boardImageUrl={boardImageUrl}
           onRetry={retryHelps ? handleRetry : undefined}
-          onCancel={handleBack}
+          onBack={handleBack}
         />
       ) : isCancelled ? (
         <FlashCancelled partlyWritten={cancelledAfterWrite} onRetry={handleRetry} onBack={handleBack} />
@@ -223,7 +229,7 @@ export function FlashProgress({
         <div className="flash-fallback">
           <div className="flash-status__head" key={stage}>
             <FlashStageIcon stage={stage} />
-            <h3>{t(getStageKey(stage))}</h3>
+            <h3>{t(`flash:stage.${stage}`)}</h3>
           </div>
 
           <FlashActions
@@ -240,9 +246,9 @@ export function FlashProgress({
       {showShaWarning && (
         <ConfirmationDialog
           isOpen={showShaWarning}
-          title={t('flash.noShaTitle')}
-          message={t('flash.noShaMessage')}
-          confirmText={t('common.confirm')}
+          title={t('flash:noChecksum.title')}
+          message={t('flash:noChecksum.text')}
+          confirmText={t('common:actions.confirm')}
           isDanger={false}
           onCancel={handleShaWarningCancel}
           onConfirm={handleShaWarningConfirm}

@@ -34,17 +34,16 @@ export const IMAGE_FILTER_PREDICATES: Record<string, (img: ImageInfo) => boolean
   },
 };
 
-/** Data-driven filter button list with translation keys and lucide icons */
+/** Filter buttons in display order; the label is `select:image.kind.<key>` */
 export const FILTER_BUTTONS: Array<{
   key: string;
-  labelKey: string;
   icon: typeof Star;
 }> = [
-  { key: 'recommended', labelKey: 'modal.promoted', icon: Star },
-  { key: 'stable', labelKey: 'modal.stable', icon: Shield },
-  { key: 'rolling', labelKey: 'modal.rolling', icon: RefreshCw },
-  { key: 'apps', labelKey: 'modal.apps', icon: AppWindow },
-  { key: 'barebone', labelKey: 'modal.minimal', icon: Box },
+  { key: 'recommended', icon: Star },
+  { key: 'stable', icon: Shield },
+  { key: 'rolling', icon: RefreshCw },
+  { key: 'apps', icon: AppWindow },
+  { key: 'barebone', icon: Box },
 ];
 
 /** Category an image belongs to when grouping the "All Images" view. */
@@ -53,14 +52,13 @@ export type OsCategory = 'desktop' | 'minimal' | 'apps' | 'rolling';
 /** Section headers of the "All Images" view, in display order */
 export const OS_CATEGORY_GROUPS: Array<{
   id: OsCategory;
-  titleKey: string;
   icon: typeof Star;
   color: string;
 }> = [
-  { id: 'desktop', titleKey: 'modal.groupDesktop', icon: Monitor, color: PALETTE.BLUE },
-  { id: 'minimal', titleKey: 'modal.groupMinimal', icon: Box, color: PALETTE.TEAL },
-  { id: 'apps', titleKey: 'modal.groupApps', icon: AppWindow, color: PALETTE.VIOLET },
-  { id: 'rolling', titleKey: 'modal.groupRolling', icon: RefreshCw, color: PALETTE.AMBER },
+  { id: 'desktop', icon: Monitor, color: PALETTE.BLUE },
+  { id: 'minimal', icon: Box, color: PALETTE.TEAL },
+  { id: 'apps', icon: AppWindow, color: PALETTE.VIOLET },
+  { id: 'rolling', icon: RefreshCw, color: PALETTE.AMBER },
 ];
 
 /** Dot colour of a build's stability status on recommended cards */

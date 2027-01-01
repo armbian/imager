@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "Profilo di primo avvio",
+    "none": "Nessuno",
+    "empty": "Nessuna modifica",
+    "failed": "Impossibile caricare i profili salvati.",
+    "missing": {
+      "label": "Profilo non disponibile",
+      "hint": "Scegli un altro profilo."
+    },
+    "actions": {
+      "edit": "Modifica profilo"
+    }
+  },
+  "warning": {
+    "notReady": "Da completare prima di usarlo",
+    "passwordsStay": "Le password restano leggibili sul dispositivo",
+    "noZsh": "Questa immagine non ha zsh: la scheda userà bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Crea un profilo per preimpostare rete, lingua e account al primo avvio.",
+      "text": "I profili vengono applicati solo se ne scegli uno prima della scrittura."
+    },
+    "pages": "Pagine dei profili"
+  },
+  "new": {
+    "title": "Nuovo profilo",
+    "hint": "Rete, utente e lingua pronti al primo avvio",
+    "form": {
+      "label": "Compila il modulo",
+      "hint": "Tutte le opzioni in una pagina"
+    },
+    "guided": {
+      "label": "Configurazione guidata",
+      "hint": "Una domanda alla volta"
+    }
+  },
+  "wizard": {
+    "progress": "Passaggio <b>{{current}}</b> di {{total}}",
+    "unnamed": "Ancora senza nome",
+    "actions": {
+      "skip": "Salta questo passaggio",
+      "next": "Avanti"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Nome",
+      "title": "Come lo chiamiamo?",
+      "hint": "Lo sceglierai per nome nel riepilogo."
+    },
+    "network": {
+      "label": "Rete",
+      "title": "Come si collega?",
+      "hint": "Puoi cambiarlo più tardi nelle Impostazioni."
+    },
+    "user": {
+      "label": "Utente",
+      "title": "Chi accede?",
+      "hint": "L'account che usi sulla scheda, per l'accesso e per sudo."
+    },
+    "locale": {
+      "label": "Lingua e ora",
+      "title": "Lingua e ora",
+      "hint": "Applicate al primo accesso, anche se non crei l'utente ora."
+    },
+    "access": {
+      "label": "Accesso",
+      "title": "Come accedi?",
+      "hint": "Le chiavi SSH ti permettono di accedere senza digitare una password."
+    },
+    "review": {
+      "label": "Riepilogo",
+      "title": "Pronto a creare {{name}}",
+      "hint": "Dagli un'occhiata. Poi lo trovi già scelto nel riepilogo."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "In {{name}} non è ancora stato impostato nulla",
+      "hint": "Ogni area mantiene i valori predefiniti di Armbian, quindi non c'è nulla da scrivere. Modificane una per crearlo."
+    },
+    "actions": {
+      "edit": "Modifica"
+    },
+    "hint": "Dagli un'occhiata. Poi lo trovi nell'elenco dei profili."
+  },
+  "editor": {
+    "progress": "{{done}} di {{total}} impostate",
+    "progressLabel": "{{done}} di {{total}} sezioni impostate",
+    "unnamed": "Senza titolo",
+    "toolbar": "Azioni del profilo",
+    "ready": "Puoi crearlo",
+    "unsaved": "Modifiche non salvate",
+    "created": "Profilo creato",
+    "saved": "Profilo aggiornato",
+    "failed": "Impossibile salvare il profilo",
+    "actions": {
+      "create": "Crea profilo",
+      "save": "Salva",
+      "saving": "Salvataggio...",
+      "discard": "Scarta"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Dai un nome al profilo per crearlo",
+      "board": "Scegli almeno una scheda per crearlo",
+      "empty": "Imposta almeno una cosa per crearlo",
+      "fix": "Correggi i campi evidenziati per crearlo"
+    },
+    "save": {
+      "name": "Dai un nome al profilo per salvarlo",
+      "board": "Scegli almeno una scheda per salvarlo",
+      "empty": "Imposta almeno una cosa per salvarlo",
+      "fix": "Correggi i campi evidenziati per salvarlo"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Nome e schede",
+      "hint": "Il nome del profilo e le schede per cui è proposto."
+    },
+    "network": {
+      "title": "Rete",
+      "hint": "Come la scheda si collega alla rete al primo avvio."
+    },
+    "advanced": {
+      "title": "Avanzate",
+      "hint": "Impostazioni facoltative per utenti esperti."
+    }
+  },
+  "summary": {
+    "title": "Al primo avvio",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Cavo + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, cavo automatico",
+    "user": "Utente {{name}}",
+    "keys_one": "{{count}} chiave SSH · {{source}}",
+    "keys_other": "{{count}} chiavi SSH · {{source}}",
+    "keysFromAccount": "Chiavi SSH da {{forge}}",
+    "keysFromLink": "Chiavi SSH da un link",
+    "keysMissing": "Chiavi SSH non trovate"
+  },
+  "name": {
+    "label": "Nome del profilo",
+    "placeholder": "Il mio profilo",
+    "hint": "Tutti i passaggi successivi sono facoltativi. Salta quello che non ti serve.",
+    "required": "Inserisci un nome per il profilo"
+  },
+  "boards": {
+    "label": "Proposto per",
+    "options": {
+      "all": "Tutte le schede",
+      "some": "Schede specifiche"
+    },
+    "all": {
+      "title": "Tutte le schede",
+      "text": "Proposto per ogni scheda che prepari, di qualunque produttore."
+    },
+    "empty": {
+      "label": "Schede del profilo",
+      "title": "Ancora nessuna scheda",
+      "text": "Questo profilo è proposto solo per le schede che scegli qui.",
+      "hint": "Cerca per nome o filtra per produttore"
+    },
+    "actions": {
+      "add": "Aggiungi scheda",
+      "remove": "Rimuovi {{name}}"
+    },
+    "count_one": "{{count}} scheda",
+    "count_other": "{{count}} schede",
+    "selected": "Selezionate: {{count}}",
+    "none": "Nessuna scheda scelta",
+    "required": "Scegli almeno una scheda",
+    "pages": "Pagine delle schede"
+  },
+  "defaults": {
+    "label": "Impostazioni predefinite di Armbian",
+    "actions": {
+      "use": "Usa le impostazioni predefinite di Armbian"
+    }
+  },
+  "more": {
+    "label": "Altre opzioni",
+    "wifi": "Paese e indirizzo IP",
+    "cable": "Indirizzo IP",
+    "user": "Nome completo e shell di accesso"
+  },
+  "connection": {
+    "label": "Connessione",
+    "options": {
+      "cable": "Cavo",
+      "wifi": "Wi-Fi",
+      "both": "Entrambi"
+    },
+    "unset": "Mantiene le impostazioni predefinite di Armbian",
+    "cable": {
+      "text": "Collega il cavo prima del primo avvio. La scheda riceve l'indirizzo dal tuo router.",
+      "hint": "Collega il cavo prima del primo avvio"
+    },
+    "wifi": {
+      "hint": "Se la scheda non ha il Wi-Fi, il primo avvio si ferma. Scegli «Cavo»."
+    }
+  },
+  "wifiName": {
+    "label": "Nome della rete",
+    "required": "Inserisci il nome della rete o scegli «Cavo».",
+    "invalid": "Imager non può usare un nome di rete con \" o \\",
+    "tooLong": "Usa al massimo 32 caratteri (le lettere accentate valgono due)"
+  },
+  "wifiPassword": {
+    "hint": "Lascia vuoto per una rete aperta",
+    "valid": "Password Wi-Fi valida",
+    "validKey": "Chiave Wi-Fi di 64 caratteri",
+    "leadingSpace": "La password non può iniziare con uno spazio",
+    "invalid": "Imager non può usare una password con \\",
+    "wrongLength": "Usa da 8 a 63 caratteri (le lettere accentate valgono due) o una chiave di 64 caratteri tra 0-9 e a-f"
+  },
+  "country": {
+    "label": "Paese",
+    "hint": "Imposta i canali Wi-Fi consentiti",
+    "placeholder": "Cerca paesi"
+  },
+  "addressMode": {
+    "label": "Indirizzo IP",
+    "wifiLabel": "Indirizzo IP (Wi-Fi)",
+    "options": {
+      "auto": "Automatico",
+      "fixed": "Fisso"
+    },
+    "hint": {
+      "auto": "Il router assegna l'indirizzo",
+      "fixed": "Scegli un indirizzo libero sulla tua rete",
+      "both": "Il cavo riceve sempre un indirizzo automatico"
+    },
+    "summary": {
+      "auto": "Indirizzo automatico",
+      "fixed": "Fisso, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Indirizzo",
+    "required": "Inserisci l'indirizzo o scegli «Automatico».",
+    "valid": "Indirizzo valido",
+    "invalid": "Inserisci un indirizzo IPv4 valido (es. 192.168.1.50)",
+    "reserved": "Questo è l'indirizzo di rete o di broadcast della sottorete, la scheda non può usarlo. Scegline uno come 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Maschera di rete",
+    "required": "Inserisci la netmask (es. 255.255.255.0)",
+    "invalid": "Inserisci una maschera di rete valida (es. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Gateway",
+    "invalid": "Inserisci un indirizzo IPv4 valido per il gateway (es. 192.168.1.1)",
+    "unreachable": "Il gateway deve trovarsi nella stessa sottorete dell'indirizzo IP",
+    "sameAsAddress": "Il gateway non può essere l'indirizzo della scheda stessa"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Inserisci indirizzi IPv4 separati da spazi o virgole (es. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Chi accede",
+    "options": {
+      "now": "Crealo ora",
+      "later": "Al primo accesso"
+    },
+    "hint": "Al primo avvio la scheda aspetta che tu crei l'account, via SSH o con tastiera e monitor."
+  },
+  "username": {
+    "label": "Nome utente",
+    "valid": "Nome utente valido",
+    "changed": "Creato come {{name}}",
+    "required": "Inserisci un nome utente o scegli «Al primo accesso».",
+    "pattern": "Inizia con una lettera, poi usa solo lettere, cifre, - e _",
+    "tooLong": "Usa al massimo {{max}} caratteri",
+    "reserved": "{{name}} è un account di sistema. Scegli un altro nome."
+  },
+  "password": {
+    "required": "Necessaria per accedere"
+  },
+  "fullName": {
+    "label": "Nome completo",
+    "hint": "Se vuoto, la scheda usa {{name}}",
+    "empty": "Nome completo non impostato",
+    "invalid": "Rimuovi i due punti (:)"
+  },
+  "shell": {
+    "label": "Shell di accesso",
+    "options": {
+      "default": "Predefinita di Armbian"
+    },
+    "hint": "Le immagini senza zsh, come le Minimal, usano bash."
+  },
+  "region": {
+    "options": {
+      "location": "Come questo computer",
+      "choose": "Scelgo io"
+    },
+    "hint": "Lette da questo computer durante la scrittura",
+    "text": "La scheda riceve la lingua e il fuso orario di questo computer, letti durante la scrittura.",
+    "unset": "Predefinite di Armbian: inglese (US) e fuso orario ricavato dalla connessione Internet della scheda"
+  },
+  "language": {
+    "label": "Lingua",
+    "hint": "Se vuoto, la scheda usa l'inglese (US)",
+    "invalid": "Scegli una lingua dall'elenco"
+  },
+  "timezone": {
+    "label": "Fuso orario",
+    "hint": "Se vuoto, la scheda lo ricava dalla sua connessione a Internet",
+    "placeholder": "Cerca fusi orari"
+  },
+  "login": {
+    "label": "Come accedi",
+    "options": {
+      "keys": "Chiavi SSH",
+      "password": "Solo password"
+    },
+    "keys": {
+      "hint": "Imager aggiunge le chiavi all'immagine durante la scrittura. In quel momento serve Internet."
+    },
+    "password": {
+      "hint": "Accedi con la tua password",
+      "text": "Accedi con la tua password, via SSH o con tastiera e monitor."
+    }
+  },
+  "keySource": {
+    "label": "Chiavi da",
+    "options": {
+      "link": "Link"
+    }
+  },
+  "keyAccount": {
+    "label": "Nome utente {{forge}}",
+    "required": "Inserisci un nome utente",
+    "invalid": "Non è un nome utente valido."
+  },
+  "keyLink": {
+    "label": "Link alle chiavi pubbliche",
+    "hint": "Qualsiasi indirizzo https che restituisce chiavi pubbliche, una per riga.",
+    "required": "Incolla un link alle chiavi pubbliche",
+    "invalid": "Inserisci un link HTTPS a chiavi SSH pubbliche. Non includere nome utente o password nel link."
+  },
+  "keyCheck": {
+    "loading": "Controllo delle chiavi...",
+    "count_one": "{{count}} chiave trovata. Imager la aggiunge all'immagine durante la scrittura.",
+    "count_other": "{{count}} chiavi trovate. Imager le aggiunge all'immagine durante la scrittura.",
+    "failed": "Impossibile controllare le chiavi in questo momento. Imager le scarica durante la scrittura: in quel momento serve Internet.",
+    "notFound": {
+      "account": "Nessun account {{forge}} con questo nome utente.",
+      "link": "A questo link non c'è nulla."
+    },
+    "empty": {
+      "account": "Questo account {{forge}} non ha ancora chiavi SSH pubbliche.",
+      "link": "Questo link non contiene chiavi SSH pubbliche."
+    },
+    "tooLarge": "Questo indirizzo restituisce troppi dati per essere un elenco di chiavi pubbliche.",
+    "wrongAccount": "Questo non è un nome utente {{forge}} valido.",
+    "wrongContent": "Questo indirizzo restituisce righe che non sono chiavi SSH pubbliche"
+  },
+  "rootKey": {
+    "label": "Link alle chiavi SSH di root (facoltativo)",
+    "conflict": "Per usare entrambe le serie di chiavi SSH, configura un utente in questo profilo oppure rimuovine una."
+  },
+  "rootPassword": {
+    "label": "Password root",
+    "hint": {
+      "withUser": "Se vuota, root riceve la stessa password dell'utente",
+      "withoutUser": "Se vuota, Armbian la chiede al primo accesso"
+    },
+    "placeholder": {
+      "withUser": "Come l'utente",
+      "withoutUser": "Non impostata"
+    },
+    "summary": {
+      "set": "Password root impostata",
+      "withUser": "Stessa password per root e utente",
+      "withoutUser": "Password root non impostata"
+    }
+  },
+  "remoteConfig": {
+    "label": "URL della configurazione remota",
+    "hint": "Applicata al primo avvio",
+    "invalid": "Inserisci un URL valido (http o https)",
+    "needsCable": "La scheda scarica la configurazione remota prima che il Wi-Fi sia attivo. Scegli «Entrambi» in Rete o rimuovi il link.",
+    "overrides": "Se la configurazione remota imposta le stesse opzioni degli account, prevalgono i suoi valori."
+  },
+  "delete": {
+    "label": "Elimina profilo",
+    "hint": "Viene rimosso da Imager. I dispositivi già scritti mantengono le loro impostazioni.",
+    "title": "Eliminare il profilo?",
+    "text": "{{name}} verrà rimosso definitivamente.",
+    "done": "Profilo eliminato"
+  },
+  "discard": {
+    "title": "Scartare le modifiche?",
+    "text": "Le modifiche non salvate a questo profilo andranno perse."
+  },
+  "boardPicker": {
+    "title": "Scegli le schede",
+    "placeholder": "Cerca schede o produttori",
+    "count_one": "<b>{{count}}</b> scheda di {{brands}} produttori",
+    "count_other": "<b>{{count}}</b> schede di {{brands}} produttori",
+    "found_one": "<b>{{count}}</b> scheda",
+    "found_other": "<b>{{count}}</b> schede",
+    "inBrand_one": "<b>{{count}}</b> scheda · {{selected}} selezionate",
+    "inBrand_other": "<b>{{count}}</b> schede · {{selected}} selezionate",
+    "empty": {
+      "title": "Nessun risultato per «{{query}}»",
+      "hint": "Nessun nome di scheda o produttore lo contiene. Prova con una parola più breve.",
+      "hintInBrand": "Nessuna scheda {{brand}} lo contiene."
+    },
+    "actions": {
+      "selectAll": "Seleziona tutte ({{count}})",
+      "deselectAll": "Deseleziona tutte",
+      "undo": "Annulla",
+      "done": "Fine"
+    }
+  },
+  "foundBrands": {
+    "label": "Produttori",
+    "empty": "Nessun produttore trovato",
+    "more": "+{{count}} altri",
+    "actions": {
+      "clear": "Mostra tutti i produttori"
+    }
+  },
+  "brandMenu": {
+    "title": "Scegli un produttore",
+    "label": "Filtra produttori",
+    "placeholder": "Cerca tra {{count}} produttori",
+    "count": "{{brands}} produttori · {{partners}} partner",
+    "found": "{{count}} di {{total}}",
+    "current": "Quello che stai vedendo",
+    "bestMatch": "Risultato migliore",
+    "matches": "Risultati",
+    "all": {
+      "title": "Tutti i produttori",
+      "hint": "Rimuovi il filtro produttore"
+    },
+    "recent": {
+      "title": "Recenti",
+      "hint": "Dai tuoi altri profili"
+    },
+    "partners": {
+      "title": "Partner",
+      "hint": "Platino, oro e argento"
+    },
+    "empty": {
+      "title": "Nessun produttore corrisponde a «{{query}}»",
+      "hint": "Potrebbe far parte del nome di una scheda."
+    },
+    "actions": {
+      "searchBoards": "Cerca schede per «{{query}}»"
+    },
+    "keys": {
+      "move": "sposta",
+      "open": "apri produttore",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} scheda selezionata",
+    "count_other": "{{count}} schede selezionate",
+    "empty": "Nessuna scheda selezionata",
+    "actions": {
+      "review": "Mostra solo la selezione",
+      "back": "Torna a tutte le schede"
+    }
+  },
+  "boardReview": {
+    "title": "Rivedi la selezione",
+    "hint": "Togli le schede per cui questo profilo non deve comparire",
+    "count_one": "scheda riceve questo profilo",
+    "count_other": "schede ricevono questo profilo",
+    "tiers": "Per livello di supporto",
+    "brands": "Per produttore",
+    "moreBrands_one": "{{count}} altro produttore",
+    "moreBrands_other": "{{count}} altri produttori",
+    "removed": "{{name}} rimossa",
+    "cleared_one": "{{count}} scheda rimossa",
+    "cleared_other": "{{count}} schede rimosse",
+    "pages": "Pagine della selezione",
+    "empty": {
+      "title": "Nessuna scheda in questo profilo",
+      "hint": "Torna indietro e scegli le schede per cui deve comparire."
+    },
+    "actions": {
+      "clear": "Cancella tutto",
+      "showAll": "Mostra tutto",
+      "browse": "Sfoglia le schede"
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 "area: interface":
   - changed-files:
-      - any-glob-to-any-file: ["src/components/**", "src/styles/**", "src/assets/**", "src/contexts/**", "src/hooks/**", "src/config/**", "src/App.tsx", "index.html", "public/**"]
+      - any-glob-to-any-file: ["src/components/**", "src/styles/**", "src/assets/**", "src/contexts/**", "src/hooks/**", "src/config/**", "catalog/**", "src/App.tsx", "index.html", "public/**"]
 
 "area: flash":
   - changed-files:

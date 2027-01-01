@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "back": "Voltar",
+    "close": "Fechar",
+    "done": "Concluído",
+    "retry": "Tentar novamente",
+    "retrying": "Tentando novamente...",
+    "refresh": "Atualizar",
+    "delete": "Excluir"
+  },
+  "step": {
+    "manufacturer": "Fabricante",
+    "board": "Placa",
+    "operatingSystem": "SO",
+    "image": "Imagem",
+    "storage": "Armazenamento",
+    "device": "Dispositivo",
+    "actions": {
+      "change": "Alterar {{step}}",
+      "reset": "Recomeçar"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Nada encontrado",
+      "hint": "Tente outro nome ou limpe a busca."
+    },
+    "actions": {
+      "clear": "Limpar busca"
+    }
+  },
+  "list": {
+    "empty": "A lista veio vazia. Atualize para tentar novamente."
+  },
+  "password": {
+    "label": "Senha",
+    "actions": {
+      "show": "Mostrar senha",
+      "hide": "Ocultar senha"
+    }
+  },
+  "logs": {
+    "title": "Logs enviados",
+    "label": "Logs do Armbian",
+    "copied": "Copiado",
+    "steps": {
+      "scan": "Escaneie o código ou copie o link",
+      "report": "Abra uma issue no GitHub",
+      "paste": "Cole o link e descreva o problema"
+    },
+    "actions": {
+      "upload": "Enviar logs",
+      "uploadForSupport": "Enviar logs para suporte",
+      "uploading": "Enviando logs...",
+      "showLink": "Ver link dos logs",
+      "copyLink": "Copiar link",
+      "open": "Abrir no navegador"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Envie os logs",
+      "showLink": "Ver o link"
+    }
+  },
+  "timeAgo": {
+    "now": "agora mesmo",
+    "minutes": "há {{count}} min",
+    "hours": "há {{count}} h",
+    "days_one": "há {{count}} d",
+    "days_other": "há {{count}} d"
+  },
+  "choice": {
+    "placeholder": "Selecionar…"
+  },
+  "loading": "Carregando...",
+  "unknown": "Desconhecido"
+}

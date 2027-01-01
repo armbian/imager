@@ -45,6 +45,7 @@ npm run lint
 npx tsc --noEmit -p tsconfig.app.json
 npm test
 node scripts/check/check-locales.mjs   # if you changed the texts
+node scripts/check/check-errors.mjs    # if you changed catalog/errors.json or the error texts
 ```
 
 After changing the backend:
@@ -91,11 +92,11 @@ Say in the pull request which system, board, and card you tested on.
 
 ## Translations
 
-The texts are in [`src/locales/`](src/locales/), one file for each of the 20 languages. To fix a translation, edit the file of your language and open a pull request.
+The texts are in [`src/locales/`](src/locales/): a folder for each of the 20 languages, each with the same seven files, such as `common.json` and `errors.json`. To fix a translation, edit the text in your language's folder and open a pull request.
 
-If you add or remove a text, do it in all 20 files. `node scripts/check/check-locales.mjs` tells you what is missing. Portuguese has two files, `pt` and `pt-BR`.
+If you add or remove a text, do it in all 20 languages. `node scripts/check/check-locales.mjs` tells you what is missing or not used. A text with a count needs the plural forms of its language, such as `_one`, `_few` and `_other`. Portuguese has two folders, `pt` and `pt-BR`.
 
-For a new language, copy `en.json` to a file named after its code, translate it, and add its name and flag to [`src/config/i18n.ts`](src/config/i18n.ts).
+For a new language, copy the `en` folder to one named after its code, translate it, and give each count the plural forms your language needs. Then add its name and flag to [`src/config/i18n.ts`](src/config/i18n.ts).
 
 ## Beyond this app
 

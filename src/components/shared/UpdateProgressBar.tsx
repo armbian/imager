@@ -31,7 +31,7 @@ export function UpdateProgressBar({ progress, variant, label }: UpdateProgressBa
       <div
         className="update-progress__track"
         role="progressbar"
-        aria-label={label ?? t('update.railDownloading')}
+        aria-label={label ?? t('updates:downloading.title')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent ?? undefined}

@@ -14,23 +14,23 @@ export function AdvancedGroup({ model, status, uid, set }: EditorGroupProps) {
   const url = model.remote.trim();
   const issue = remoteConfigIssue(model);
   const needsCable = !issue && remoteNeedsCable(model);
-  const accountNote = remoteReplacesAccount(model) ? 'settings.autoconfig.editor.remoteReplacesAccount' : null;
-  const note = issue ?? (needsCable ? 'settings.autoconfig.editor.remoteNeedsCable' : accountNote);
+  const accountNote = remoteReplacesAccount(model) ? 'profiles:remoteConfig.overrides' : null;
+  const note = issue ?? (needsCable ? 'profiles:remoteConfig.needsCable' : accountNote);
 
   return (
     <EditorSection
       id="advanced"
-      eyebrow={t('settings.autoconfig.groupAdvanced')}
-      description={t('settings.autoconfig.editor.groupAdvancedDesc')}
+      eyebrow={t('profiles:section.advanced.title')}
+      description={t('profiles:section.advanced.hint')}
       attention={status === 'attn'}
     >
       <SettingsRow
-        label={t('settings.autoconfig.remoteConfigUrl')}
+        label={t('profiles:remoteConfig.label')}
         controlId={id}
         tall
         description={
           <FieldHint id={`${id}-hint`} tone={issue || needsCable ? 'warn' : url && !note ? 'ok' : 'plain'}>
-            {t(note ?? 'settings.autoconfig.editor.remoteHint')}
+            {t(note ?? 'profiles:remoteConfig.hint')}
           </FieldHint>
         }
         control={

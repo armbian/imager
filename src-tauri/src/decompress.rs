@@ -8,17 +8,16 @@ use std::io::{BufReader, BufWriter, ErrorKind, Read, Write};
 use std::path::Path;
 
 use crate::config;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::{check_capacity, FlashState};
 use crate::log_info;
 use crate::utils::{
-    head_unpacker, save_failed, says_damaged, tagged, unpacker, xz_unpacked_size, ProgressTracker,
-    TAG_IMAGE_DAMAGED, TAG_IMAGE_INVALID,
+    head_unpacker, missing_or, not_saved, says_damaged, unpacker, xz_unpacked_size, ProgressTracker,
 };
 use crate::working_copy::{cancel_check, PrepError, PrepStageGuard, WorkingCopy};
 
 const MODULE: &str = "decompress";
 
-pub(crate) const TAG_DECOMPRESS_FAILED: &str = "[DECOMPRESS_FAILED]";
 const XZ: &str = "xz";
 
 fn extension(path: &Path) -> String {
@@ -36,17 +35,21 @@ pub fn read_image_head(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
     Ok(head)
 }
 
+fn unpack_failed(code: ErrorCode, e: &std::io::Error) -> PrepError {
+    PrepError::Image(AppError::new(code, e).context("Failed to unpack the image"))
+}
+
 fn read_failed(e: &std::io::Error) -> PrepError {
-    let tag = if says_damaged(e) {
-        TAG_IMAGE_DAMAGED
+    let code = if says_damaged(e) {
+        ErrorCode::ImageDamaged
     } else {
-        TAG_DECOMPRESS_FAILED
+        ErrorCode::DecompressFailed
     };
-    PrepError::Image(tagged(tag, format!("Failed to unpack the image: {e}")))
+    unpack_failed(code, e)
 }
 
 fn write_failed(e: &std::io::Error) -> PrepError {
-    PrepError::Image(save_failed("Failed to save the unpacked image", e))
+    PrepError::Image(not_saved("Failed to save the unpacked image", e))
 }
 
 /// Unpack `source` into a working copy in `dir`, checking every checksum in it. Stops once it passes `capacity`.
@@ -64,7 +67,8 @@ pub fn unpack(
     };
 
     let ext = extension(source);
-    let mut input = File::open(source).map_err(|e| read_failed(&e))?;
+    let mut input = File::open(source)
+        .map_err(|e| unpack_failed(missing_or(ErrorCode::DecompressFailed, &e), &e))?;
     let announced = (ext == XZ).then(|| xz_unpacked_size(&mut input)).flatten();
     if let Some(bytes) = announced.filter(|bytes| *bytes > 0) {
         fits(bytes)?;
@@ -115,12 +119,13 @@ pub fn unpack(
     tracker.finish();
 
     if unpacked == 0 {
-        let tag = if ext == XZ {
-            TAG_IMAGE_DAMAGED
+        let code = if ext == XZ {
+            ErrorCode::ImageDamaged
         } else {
-            TAG_IMAGE_INVALID
+            ErrorCode::ImageInvalid
         };
-        return Err(PrepError::Image(tagged(tag, "the archive holds nothing")));
+        let error = AppError::new(code, "the archive holds nothing");
+        return Err(PrepError::Image(error));
     }
     Ok(copy)
 }

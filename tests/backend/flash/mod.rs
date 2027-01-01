@@ -15,9 +15,10 @@ fn reject_simulated_matches_any_case_and_padding() {
     ] {
         assert!(reject_simulated(path).is_err(), "{path:?} was accepted");
     }
-    assert!(reject_simulated("devsim://x")
-        .unwrap_err()
-        .starts_with(crate::devices::TAG_INVALID_PATH));
+    assert_eq!(
+        reject_simulated("devsim://x").unwrap_err().code(),
+        ErrorCode::DeviceInvalidPath
+    );
 }
 
 #[test]
@@ -44,7 +45,7 @@ fn reset_progress_keeps_a_pending_cancel() {
     assert_eq!(state.written_bytes.load(Ordering::SeqCst), 0);
     assert_eq!(state.prep_stage(), None);
     assert_eq!(
-        state.ensure_not_cancelled().unwrap_err(),
+        state.ensure_not_cancelled().unwrap_err().to_string(),
         "[CANCELLED] Flash cancelled"
     );
 }
@@ -125,7 +126,7 @@ async fn a_stuck_flash_refuses_the_next_one() {
     let new = spawn_session(&state, Duration::from_millis(300));
     let refusal = new.await.unwrap().err().unwrap();
     assert!(matches!(refusal, SessionRefusal::Busy(_)));
-    assert!(refusal.message().starts_with("[FLASH_BUSY]"));
+    assert_eq!(refusal.error().code(), ErrorCode::FlashBusy);
 }
 
 #[test]
@@ -152,8 +153,7 @@ fn capacity_allows_exact_fit() {
 fn capacity_refuses_an_empty_image_as_an_image_error() {
     for device_size in [1024, 0] {
         let err = check_capacity(0, device_size).unwrap_err();
-        assert!(err.starts_with(TAG_IMAGE_INVALID), "{err}");
-        assert!(!err.contains("DEVICE_TOO_SMALL"), "{err}");
+        assert_eq!(err.code(), ErrorCode::ImageInvalid, "{err}");
     }
 }
 
@@ -173,7 +173,7 @@ fn open_image_refuses_an_empty_file_and_a_directory() {
     std::fs::write(&path, b"").unwrap();
     for p in [path.as_path(), dir.path()] {
         let err = open_image(p).unwrap_err();
-        assert!(err.starts_with(TAG_IMAGE_INVALID), "{err}");
+        assert_eq!(err.code(), ErrorCode::ImageInvalid, "{err}");
     }
 }
 
@@ -184,14 +184,14 @@ fn a_writer_never_opens_an_image_still_compressed() {
         let path = dir.path().join(name);
         std::fs::write(&path, [1u8; 700]).unwrap();
         let err = open_image(&path).unwrap_err();
-        assert!(err.starts_with(TAG_IMAGE_INVALID), "{name}: {err}");
+        assert_eq!(err.code(), ErrorCode::ImageInvalid, "{name}: {err}");
     }
 }
 
 #[test]
 fn capacity_refuses_one_byte_over() {
     let err = check_capacity(1025, 1024).unwrap_err();
-    assert!(err.starts_with("[DEVICE_TOO_SMALL:1025:1024]"));
+    assert!(err.to_string().starts_with("[DEVICE_TOO_SMALL:1025:1024]"));
 }
 
 #[test]
@@ -326,5 +326,98 @@ fn sector_size_accepts_only_aligned_powers_of_two() {
 fn capacity_refuses_unknown_device_size() {
     assert!(check_capacity(1, 0)
         .unwrap_err()
+        .to_string()
         .starts_with("[DEVICE_TOO_SMALL:1:0]"));
+}
+
+#[test]
+fn a_failed_write_and_a_failed_read_of_the_image_have_their_own_tags() {
+    let gone = || io::Error::other("gone");
+    assert_eq!(
+        write_failed_err(1_048_576, gone()).to_string(),
+        "[WRITE_FAILED:1048576] gone"
+    );
+    assert_eq!(
+        image_read_err(gone()).to_string(),
+        "[IMAGE_READ_FAILED] Failed to read image: gone"
+    );
+}
+
+#[test]
+fn an_image_that_is_gone_when_it_is_opened_is_missing() {
+    let dir = tempfile::tempdir().unwrap();
+    let error = open_image(&dir.path().join("a.img")).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::ImageMissing, "{error}");
+}
+
+#[test]
+fn the_first_write_on_linux_tells_a_read_only_disk_from_its_end() {
+    for (errno, code) in [
+        (Some(1), ErrorCode::DeviceNotWritable),
+        (Some(28), ErrorCode::WriteFailed { offset: 4096 }),
+        (Some(5), ErrorCode::DeviceNotWritable),
+        (Some(6), ErrorCode::DeviceNotWritable),
+        (Some(30), ErrorCode::DeviceNotWritable),
+        (None, ErrorCode::DeviceNotWritable),
+    ] {
+        assert_eq!(linux_first_write_code(errno, 4096), code, "{errno:?}");
+    }
+    assert_eq!(
+        linux_first_write_code(Some(1), 0),
+        ErrorCode::DeviceReadOnly
+    );
+}
+
+#[test]
+fn windows_calls_a_disk_in_use_only_for_the_two_codes_that_say_it() {
+    for (error, code) in [
+        (32, ErrorCode::DeviceInUse),
+        (33, ErrorCode::DeviceInUse),
+        (5, ErrorCode::DeviceOpenFailed),
+        (2, ErrorCode::DeviceOpenFailed),
+        (19, ErrorCode::DeviceOpenFailed),
+        (0, ErrorCode::DeviceOpenFailed),
+    ] {
+        assert_eq!(windows_open_code(error), code, "{error}");
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn a_first_write_that_fails_does_not_say_that_the_image_was_being_written() {
+    struct Broken {
+        room: usize,
+        errno: i32,
+    }
+    impl io::Write for Broken {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            if self.room == 0 {
+                return Err(io::Error::from_raw_os_error(self.errno));
+            }
+            let taken = buf.len().min(self.room);
+            self.room -= taken;
+            Ok(taken)
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    let on_linux = cfg!(target_os = "linux");
+    for (errno, linux) in [
+        (1, "[DEVICE_NOT_WRITABLE]"),
+        (28, "[WRITE_FAILED:1024]"),
+        (5, "[DEVICE_NOT_WRITABLE]"),
+    ] {
+        let mut disk = Broken { room: 1024, errno };
+        let error = write_zeros(&mut disk, 4096, 512).unwrap_err().to_string();
+        let tag = if on_linux {
+            linux
+        } else {
+            "[DEVICE_NOT_WRITABLE]"
+        };
+        assert!(
+            error.starts_with(&format!("{tag} First write failed at byte 1024: ")),
+            "{errno}: {error}"
+        );
+    }
 }

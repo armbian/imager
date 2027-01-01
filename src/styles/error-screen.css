@@ -1,0 +1,576 @@
+/* ERROR SCREEN: how a failed or cancelled flash ends, and the guide its picture flies into. The other times are in config/errorMotion.ts */
+
+/* One size for the picture on the screen and in the guide, so it hardly moves between them */
+.error-screen__picture,
+.error-guide__slot,
+.error-guide__picture {
+  width: 372px;
+  height: 372px;
+}
+
+.error-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 72px;
+  width: 100%;
+}
+
+.error-screen__art {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 348px;
+  height: 348px;
+}
+
+.error-screen__art::before {
+  content: '';
+  position: absolute;
+  inset: -56px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.17), rgba(var(--accent-rgb), 0.055) 55%, transparent);
+  pointer-events: none;
+}
+
+.error-screen__art::after {
+  content: '';
+  position: absolute;
+  bottom: -26px;
+  left: 14%;
+  width: 66%;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hero-floor), transparent);
+}
+
+.error-screen__picture {
+  position: relative;
+  z-index: 1;
+}
+
+.error-screen.is-lent .error-screen__picture {
+  visibility: hidden;
+}
+
+.error-screen__words {
+  width: 430px;
+}
+
+.error-screen__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 40px;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+.error-screen__text {
+  margin: 12px 0 28px;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 26px;
+  text-wrap: pretty;
+}
+
+.error-screen__more {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.error-screen__more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.error-screen__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.btn.error-pill {
+  height: 44px;
+  padding: 0 22px;
+  gap: 9px;
+  font-size: 14px;
+  transition:
+    transform 0.25s var(--ease-out-expo),
+    background-color var(--dur-base);
+}
+
+.error-pill.btn-secondary {
+  background: var(--bg-card);
+}
+
+.error-pill.btn-secondary:hover {
+  background: var(--bg-hover);
+}
+
+.error-pill.btn-primary {
+  box-shadow: var(--shadow-accent-cta);
+}
+
+.error-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.error-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn.error-pill--logs {
+  height: 42px;
+}
+
+.error-screen .error-pill--logs {
+  margin-top: 20px;
+}
+
+.error-screen__retry svg {
+  transition: transform 0.5s var(--ease-spring);
+}
+
+.error-screen__retry:hover svg {
+  transform: rotate(-90deg);
+}
+
+/* Arriving, and stepping aside while the picture is in the guide */
+@keyframes errorRise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--error-rise));
+  }
+}
+
+.error-screen__art .error-picture.is-ready {
+  --error-rise: 14px;
+  animation: errorRise 0.42s var(--ease-out-expo) backwards;
+}
+
+.error-screen__title,
+.error-screen__text,
+.error-screen__buttons,
+.error-screen .error-pill--logs {
+  --error-rise: 10px;
+  animation: errorRise 0.5s var(--ease-out-expo) 0.12s backwards;
+}
+
+.error-screen__text {
+  animation-delay: 0.2s;
+}
+
+.error-screen__buttons,
+.error-screen .error-pill--logs {
+  animation-delay: 0.28s;
+}
+
+.error-screen__words,
+.error-screen__art::before,
+.error-screen__art::after {
+  transition: opacity 0.2s ease-out 0.15s;
+}
+
+.error-screen.is-away .error-screen__words,
+.error-screen.is-away .error-screen__art::before,
+.error-screen.is-away .error-screen__art::after {
+  opacity: 0;
+  transition: opacity 0.11s ease-in;
+}
+
+/* THE PICTURE, at the size of its frame */
+.error-picture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.error-picture.is-ready {
+  opacity: 1;
+}
+
+.error-figure__piece {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.error-figure__piece.is-masked {
+  overflow: hidden;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.error-picture__board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* A photo is lower than its square: this rests it near the shadow on the floor */
+  object-position: 50% 78%;
+}
+
+/* The floor belongs to the frame here, and a picture of an error never moves by itself */
+.error-picture .hero-art::before {
+  display: none;
+}
+
+.error-picture .hero-art__idle {
+  animation: none !important;
+}
+
+/* THE GUIDE */
+.error-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.error-guide__dim {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-overlay);
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  backdrop-filter: blur(var(--blur-md));
+}
+
+/* One size for every error: a longer text never makes it grow */
+.error-guide__box {
+  position: relative;
+  width: 940px;
+  height: 548px;
+  max-width: 100%;
+  max-height: 100%;
+  outline: none;
+}
+
+.error-guide.is-arriving :is(.error-guide__dim, .error-guide__box) {
+  opacity: 0;
+}
+
+/* The figure is on the left. This line alone says so: '. words figure' / 48px minmax(0, 1fr) 464px turns the scene around, flight included */
+.error-guide__card {
+  position: relative;
+  display: grid;
+  grid-template: 'figure words .' minmax(0, 1fr) / 464px minmax(0, 1fr) 48px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-island);
+  background: var(--hero-bg);
+  box-shadow:
+    0 0 0 1px var(--border-color),
+    0 40px 90px -30px rgba(0, 0, 0, 0.5);
+  color: var(--text-primary);
+}
+
+.error-guide__picture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.error-guide__figure {
+  grid-area: figure;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 76px;
+}
+
+.has-warning .error-guide__figure {
+  padding-top: 18px;
+}
+
+/* The place of the picture, which lies over the card */
+.error-guide__slot {
+  position: relative;
+  flex: none;
+}
+
+.error-guide__slot::before {
+  content: '';
+  position: absolute;
+  inset: -84px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.18), transparent);
+  pointer-events: none;
+}
+
+.error-guide__slot::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 17%;
+  width: 66%;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hero-floor), transparent);
+}
+
+.error-guide__warning {
+  position: absolute;
+  right: 48px;
+  bottom: 34px;
+  left: 48px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 13px 18px 13px 16px;
+  border-radius: 14px;
+  background: linear-gradient(rgba(var(--color-error-rgb), 0.07), rgba(var(--color-error-rgb), 0.07)), var(--bg-card);
+  box-shadow:
+    0 0 0 1px rgba(var(--color-error-rgb), 0.26),
+    0 12px 26px -12px rgba(70, 20, 10, 0.32);
+}
+
+.error-guide__warning p {
+  min-width: 0;
+  margin: 0;
+}
+
+.error-guide__warning strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+.error-guide__warning p span {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+.error-guide__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-error);
+  color: white;
+}
+
+.error-guide:not(.is-arriving) .error-guide__warning {
+  --error-rise: 14px;
+  animation: errorRise 0.42s var(--ease-out-expo) 0.2s backwards;
+}
+
+@keyframes errorMark {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+.error-guide:not(.is-arriving) .error-guide__mark {
+  animation: errorMark 0.5s var(--ease-spring) 0.3s backwards;
+}
+
+.error-guide__words {
+  grid-area: words;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 44px 0 34px;
+}
+
+.error-guide__title {
+  flex: none;
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 42px;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.error-guide__cause {
+  flex: none;
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 23px;
+  text-wrap: pretty;
+}
+
+/* The gutter keeps the shadow of the discs and the focus ring whole: what scrolls also cuts */
+.error-guide__steps {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 18px -12px 0;
+  padding: 8px 12px 4px;
+  overflow-y: auto;
+}
+
+.error-guide__steps ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error-guide__steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  min-height: 60px;
+  padding: 8px 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 21px;
+  text-wrap: pretty;
+}
+
+.error-guide__steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 56px;
+  height: 1px;
+  background: var(--hero-line);
+}
+
+.error-guide__disc {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  box-shadow:
+    0 0 0 1px var(--border-color),
+    0 2px 6px rgba(80, 50, 20, 0.07);
+}
+
+/* Everything stands on the last line: a long code goes to a second one above it and moves nothing */
+.error-guide__foot {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.error-guide__reference {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding-bottom: 3px;
+}
+
+.error-guide__reference .error-guide__icon-btn {
+  margin-bottom: 2px;
+}
+
+.error-guide__reference strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+}
+
+.error-guide__reference span {
+  display: block;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.error-guide__icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color var(--dur-base);
+}
+
+.error-guide__icon-btn:hover {
+  background: var(--hero-line);
+}
+
+:is(.error-screen__more, .error-guide__icon-btn, .error-guide__steps):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The card would cut a ring outside it */
+.error-guide__steps:focus-visible {
+  outline-offset: -2px;
+}
+
+.error-guide__steps .set-group__eyebrow {
+  color: var(--text-secondary);
+}
+
+.error-guide__close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+/* base.css takes the duration away, not the delay nor the movement itself */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion='false']) .error-screen__art::before,
+  :root:not([data-reduced-motion='false']) .error-screen__art::after,
+  :root:not([data-reduced-motion='false']) .error-screen__words {
+    transition: none;
+  }
+
+  :root:not([data-reduced-motion='false']) :is(.error-pill, .error-screen__retry svg) {
+    transform: none !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .error-screen__art::before,
+:root[data-reduced-motion='true'] .error-screen__art::after,
+:root[data-reduced-motion='true'] .error-screen__words {
+  transition: none;
+}
+
+:root[data-reduced-motion='true'] :is(.error-pill, .error-screen__retry svg) {
+  transform: none !important;
+}

@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Potvrda odabira",
+    "text": "Bacite još jedan pogled prije zapisivanja.",
+    "systemWarning": "Zapisivanje može uništiti pokrenuti operativni sustav.",
+    "warning": "SVI PODACI BIT ĆE IZBRISANI",
+    "actions": {
+      "start": "Izbriši i zapiši"
+    }
+  },
+  "noChecksum": {
+    "title": "Kontrolna suma nije dostupna",
+    "text": "Ova slika nema SHA kontrolnu sumu, pa se zapisani podaci ne mogu provjeriti. Zapisivanje će se svejedno nastaviti."
+  },
+  "stage": {
+    "authorizing": "Traženje dopuštenja...",
+    "downloading": "Preuzimanje slike...",
+    "verifying_sha": "Provjera preuzimanja...",
+    "decompressing": "Raspakiravanje slike...",
+    "preparing": "Priprema slike...",
+    "extracting": "Raspakiravanje arhive...",
+    "fetching_keys": "Dohvaćanje SSH ključeva...",
+    "applying_profile": "Primjena profila...",
+    "qdl_sahara": "Učitavanje pokretača firmvera...",
+    "qdl_firehose": "Zapisivanje particija...",
+    "flashing": "Zapisivanje slike na uređaj...",
+    "verifying": "Provjera zapisanih podataka...",
+    "complete": "Zapisivanje je dovršeno!",
+    "cancelled": "Zapisivanje je otkazano",
+    "error": "Nešto je pošlo po zlu"
+  },
+  "success": {
+    "device": "Zapisivanje je dovršeno. Uređaj možete sigurno ukloniti i umetnuti u ploču {{boardName}}.",
+    "customImage": "Zapisivanje je dovršeno. Uređaj možete sigurno ukloniti.",
+    "edl": "Uređaj je spreman za pokretanje.",
+    "unverified": "Provjera je prekinuta: zapisivanje nije provjereno.",
+    "actions": {
+      "repeat": "Zapiši još jednu"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Ništa nije zapisano na ploču.",
+    "duringWrite": "Ploča je samo djelomično zapisana. Ponovno je odaberite kako biste počeli ispočetka. Ako nije na popisu, vratite je u EDL način rada."
+  }
+}

@@ -34,7 +34,7 @@ export function NewProfileMenu({ onForm, onGuided, triggerRef: anchorRef }: NewP
         onClick={() => setOpen((v) => !v)}
       >
         <Plus size={16} aria-hidden="true" />
-        {t('settings.autoconfig.newProfile')}
+        {t('profiles:new.title')}
         <ChevronDown size={16} aria-hidden="true" className={`new-profile-chevron${open ? ' is-open' : ''}`} />
       </button>
       {open && (
@@ -65,8 +65,8 @@ function NewProfileList({ anchorRef, onForm, onGuided, onClose }: NewProfileList
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const items = [
-    { Icon: FileText, label: t('settings.autoconfig.fillForm'), hint: t('settings.autoconfig.fillFormHint'), run: onForm },
-    { Icon: Wand2, label: t('settings.autoconfig.guided'), hint: t('settings.autoconfig.guidedHint'), run: onGuided },
+    { Icon: FileText, label: t('profiles:new.form.label'), hint: t('profiles:new.form.hint'), run: onForm },
+    { Icon: Wand2, label: t('profiles:new.guided.label'), hint: t('profiles:new.guided.hint'), run: onGuided },
   ];
 
   const close = () => {
@@ -93,7 +93,7 @@ function NewProfileList({ anchorRef, onForm, onGuided, onClose }: NewProfileList
         className="profile-menu__list"
         role="listbox"
         tabIndex={0}
-        aria-label={t('settings.autoconfig.newProfile')}
+        aria-label={t('profiles:new.title')}
         aria-activedescendant={keys.active >= 0 ? `${listId}-${keys.active}` : undefined}
         onKeyDown={keys.onKeyDown}
       >

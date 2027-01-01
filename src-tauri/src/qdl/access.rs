@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use super::{EdlObstacle, TAG_QDL_PERMISSION_DENIED};
+use super::EdlObstacle;
 use crate::config::edl_access as cfg;
+use crate::errors::{AppError, ErrorCode};
 use crate::log_info;
 
 const RULE: &str = include_str!("../../packaging/70-armbian-imager-edl.rules");
@@ -80,8 +81,12 @@ fn for_systemd(text: &str) -> String {
     text.replace('$', "$$")
 }
 
+fn not_allowed(why: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::QdlPermissionDenied, why)
+}
+
 /// True when the script did its work, false when the person said no or could not prove who they are.
-fn read_outcome(code: Option<i32>, stderr: &str) -> Result<bool, String> {
+fn read_outcome(code: Option<i32>, stderr: &str) -> Result<bool, AppError> {
     let reason = match code {
         Some(0) => return Ok(true),
         Some(cfg::NOT_AUTHORIZED | cfg::DISMISSED) => return Ok(false),
@@ -90,10 +95,10 @@ fn read_outcome(code: Option<i32>, stderr: &str) -> Result<bool, String> {
         Some(cfg::SCRIPT_NOT_LOADED) => "udev did not load the rule".to_string(),
         other => format!("the request ended with {other:?}"),
     };
-    Err(format!("{TAG_QDL_PERMISSION_DENIED} {reason}: {stderr}"))
+    Err(not_allowed(format!("{reason}: {stderr}")))
 }
 
-pub fn allow(nodes: impl Fn() -> Result<Vec<(u8, u8)>, String>) -> Result<bool, String> {
+pub fn allow(nodes: impl Fn() -> Result<Vec<(u8, u8)>, AppError>) -> Result<bool, AppError> {
     let is_open = || {
         nodes().is_ok_and(|all| {
             all.iter()
@@ -108,7 +113,7 @@ pub fn allow(nodes: impl Fn() -> Result<Vec<(u8, u8)>, String>) -> Result<bool, 
         .env_clear()
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| format!("{TAG_QDL_PERMISSION_DENIED} the request did not start: {e}"))?;
+        .map_err(|e| not_allowed(e).context("the request did not start"))?;
     if !read_outcome(
         output.status.code(),
         &String::from_utf8_lossy(&output.stderr),
@@ -117,8 +122,8 @@ pub fn allow(nodes: impl Fn() -> Result<Vec<(u8, u8)>, String>) -> Result<bool, 
         return Ok(false);
     }
     if !wait_until(Duration::from_secs(cfg::GRANT_WAIT_SECS), is_open) {
-        return Err(format!(
-            "{TAG_QDL_PERMISSION_DENIED} the rule is installed and the board is still refused"
+        return Err(not_allowed(
+            "the rule is installed and the board is still refused",
         ));
     }
     log_info!("qdl::access", "USB permission set up");

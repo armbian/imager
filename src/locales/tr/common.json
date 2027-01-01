@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "confirm": "Onayla",
+    "cancel": "İptal",
+    "back": "Geri",
+    "close": "Kapat",
+    "done": "Tamam",
+    "retry": "Yeniden dene",
+    "retrying": "Yeniden deneniyor...",
+    "refresh": "Yenile",
+    "delete": "Sil"
+  },
+  "step": {
+    "manufacturer": "Üretici",
+    "board": "Kart",
+    "operatingSystem": "Sistem",
+    "image": "İmaj",
+    "storage": "Depolama",
+    "device": "Cihaz",
+    "actions": {
+      "change": "{{step}} değiştir",
+      "reset": "Yeniden başla"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Eşleşen yok",
+      "hint": "Başka bir ad deneyin veya aramayı temizleyin."
+    },
+    "actions": {
+      "clear": "Aramayı temizle"
+    }
+  },
+  "list": {
+    "empty": "Liste boş geldi. Yeniden denemek için yenileyin."
+  },
+  "password": {
+    "label": "Parola",
+    "actions": {
+      "show": "Parolayı göster",
+      "hide": "Parolayı gizle"
+    }
+  },
+  "logs": {
+    "title": "Günlükler yüklendi",
+    "label": "Armbian günlükleri",
+    "copied": "Kopyalandı",
+    "steps": {
+      "scan": "Kodu tarayın veya bağlantıyı kopyalayın",
+      "report": "GitHub'da bir sorun kaydı açın",
+      "paste": "Bağlantıyı yapıştırın ve sorunu anlatın"
+    },
+    "actions": {
+      "upload": "Günlükleri yükle",
+      "uploadForSupport": "Destek için günlükleri yükle",
+      "uploading": "Günlükler yükleniyor...",
+      "showLink": "Günlük bağlantısını göster",
+      "copyLink": "Bağlantıyı kopyala",
+      "open": "Tarayıcıda aç"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Günlükleri yükleyin",
+      "showLink": "Bağlantıyı göster"
+    }
+  },
+  "timeAgo": {
+    "now": "az önce",
+    "minutes": "{{count}} dk önce",
+    "hours": "{{count}} sa önce",
+    "days_one": "{{count}} gün önce",
+    "days_other": "{{count}} gün önce"
+  },
+  "choice": {
+    "placeholder": "Seç..."
+  },
+  "loading": "Yükleniyor...",
+  "unknown": "Bilinmeyen"
+}

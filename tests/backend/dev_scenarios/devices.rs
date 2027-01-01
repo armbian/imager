@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::dev_scenarios::model::Scenario;
-use crate::devices::target::TAG_NOT_FOUND;
-use crate::qdl::{EdlObstacle, TAG_QDL_DRIVER_MISSING, TAG_QDL_PERMISSION_DENIED};
+use crate::errors::ErrorCode;
+use crate::qdl::EdlObstacle;
 use std::collections::BTreeSet;
 
 pub fn view(scenario: Scenario, elapsed_ms: u64) -> View {
@@ -86,7 +86,11 @@ fn inactive_scenario_is_the_real_scan() {
     let v = view(Scenario::default(), 0);
     let list = list_block_devices(&v, || Ok(vec![real_disk()]), no_vdisk).unwrap();
     assert_eq!(list.len(), 1);
-    assert!(list_block_devices(&v, || Err("scan failed".to_string()), no_vdisk).is_err());
+    let failed = AppError::new(ErrorCode::Unknown, "scan failed");
+    assert_eq!(
+        list_block_devices(&v, || Err(failed.clone()), no_vdisk).unwrap_err(),
+        failed
+    );
 }
 
 #[test]
@@ -136,7 +140,7 @@ fn vdisk_devices_need_their_file() {
     assert_eq!(block.size, 4096);
 }
 
-fn route(v: &View, path: &str) -> Result<Option<String>, String> {
+fn route(v: &View, path: &str) -> Result<Option<String>, AppError> {
     route_block(v, path, no_vdisk).map(|r| r.map(|(_, block)| block.path))
 }
 
@@ -170,12 +174,12 @@ fn simulated_paths_never_fall_through() {
         route(&v, "devsim://sd").unwrap().as_deref(),
         Some("devsim://sd")
     );
-    assert!(route(&v, "devsim://other")
-        .unwrap_err()
-        .starts_with(TAG_NOT_FOUND));
-    assert!(route(&v, "DEVSIM://sd")
-        .unwrap_err()
-        .starts_with(TAG_INVALID_PATH));
+    for (path, code) in [
+        ("devsim://other", ErrorCode::DeviceNotFound),
+        ("DEVSIM://sd", ErrorCode::DeviceInvalidPath),
+    ] {
+        assert_eq!(route(&v, path).unwrap_err().code(), code, "{path}");
+    }
     assert!(route(&v, "devsim://edl-q6a").is_err());
     assert_eq!(route(&v, "/dev/disk4").unwrap(), None);
 }
@@ -207,10 +211,8 @@ fn hidden_real_devices_refuse_real_paths() {
         0,
     );
     for path in ["/dev/disk4", "/dev/sdb", r"\\.\PhysicalDrive1", ""] {
-        assert!(
-            route(&v, path).unwrap_err().starts_with(TAG_INVALID_PATH),
-            "{path:?} allowed"
-        );
+        let refused = route(&v, path).unwrap_err();
+        assert_eq!(refused.code(), ErrorCode::DeviceInvalidPath, "{path:?}");
     }
     assert!(route(&v, "devsim://sd").is_ok());
 }
@@ -235,9 +237,12 @@ fn edl_routing_blocks_real_boards_while_faked() {
             .path,
         "devsim://edl-q6a"
     );
-    assert!(route_edl(&fake_edl, "devsim://edl-other")
-        .unwrap_err()
-        .starts_with(TAG_QDL_DEVICE_NOT_FOUND));
+    assert_eq!(
+        route_edl(&fake_edl, "devsim://edl-other")
+            .unwrap_err()
+            .code(),
+        ErrorCode::QdlDeviceNotFound
+    );
     assert!(route_edl(&fake_edl, "devsim://sd").is_err());
     assert!(route_edl(&fake_edl, "qdl://1/5").is_err());
     assert!(route_edl(&fake_edl, "DEVSIM://edl-q6a").is_err());
@@ -258,10 +263,10 @@ fn edl_routing_blocks_real_boards_while_faked() {
 
 #[test]
 fn a_fake_board_with_an_obstacle_is_refused_like_a_real_one() {
-    for (obstacle, tag) in [
-        (EdlObstacle::Driver, TAG_QDL_DRIVER_MISSING),
-        (EdlObstacle::Permission, TAG_QDL_PERMISSION_DENIED),
-        (EdlObstacle::PermissionStuck, TAG_QDL_PERMISSION_DENIED),
+    for (obstacle, code) in [
+        (EdlObstacle::Driver, ErrorCode::QdlDriverMissing),
+        (EdlObstacle::Permission, ErrorCode::QdlPermissionDenied),
+        (EdlObstacle::PermissionStuck, ErrorCode::QdlPermissionDenied),
     ] {
         let v = view(
             Scenario {
@@ -275,9 +280,7 @@ fn a_fake_board_with_an_obstacle_is_refused_like_a_real_one() {
             0,
         );
         assert_eq!(edl_override(&v).unwrap()[0].obstacle, Some(obstacle));
-        assert!(route_edl(&v, "devsim://edl-q6a")
-            .unwrap_err()
-            .starts_with(tag));
+        assert_eq!(route_edl(&v, "devsim://edl-q6a").unwrap_err().code(), code);
     }
 }
 

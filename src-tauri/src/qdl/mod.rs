@@ -16,7 +16,11 @@ pub mod program;
 pub mod provision;
 pub mod registry;
 
+use std::fmt::Display;
+
 use serde::{Deserialize, Serialize};
+
+use crate::errors::{AppError, ErrorCode};
 
 /// USB Vendor ID for Qualcomm devices
 pub const QUALCOMM_VID: u16 = 0x05c6;
@@ -30,20 +34,6 @@ pub const EDL_RAMDUMP_PID: u16 = 0x900e;
 /// Scheme of the device path identifying one EDL device (`qdl://<bus_id>/<address>`)
 pub const QDL_PATH_PREFIX: &str = "qdl://";
 
-pub const TAG_QDL_DEVICE_NOT_FOUND: &str = "[QDL_DEVICE_NOT_FOUND]";
-pub const TAG_QDL_MULTIPLE_DEVICES: &str = "[QDL_MULTIPLE_DEVICES]";
-pub const TAG_QDL_DRIVER_MISSING: &str = "[QDL_DRIVER_MISSING]";
-pub const TAG_QDL_PERMISSION_DENIED: &str = "[QDL_PERMISSION_DENIED]";
-pub const TAG_QDL_CONNECTION_FAILED: &str = "[QDL_CONNECTION_FAILED]";
-pub const TAG_QDL_DISCONNECTED: &str = "[QDL_DISCONNECTED]";
-pub const TAG_QDL_ERROR: &str = "[QDL_ERROR]";
-/// The board is untouched: its loader could not be fetched.
-pub const TAG_QDL_LOADER_UNAVAILABLE: &str = "[QDL_LOADER_UNAVAILABLE]";
-/// The module has no LUN 0 and could not be given one.
-pub const TAG_QDL_UFS_BLANK: &str = "[QDL_UFS_BLANK]";
-
-pub const QDL_CANCELLED_ERROR: &str = "[QDL_CANCELLED] Flash cancelled by user";
-
 /// `FlashState.qdl.stage` values; twin of QDL_STAGE in src/config/constants.ts.
 pub const STAGE_CONNECTING: &str = "connecting";
 pub const STAGE_SAHARA: &str = "sahara";
@@ -56,13 +46,21 @@ pub const STAGE_COMPLETE: &str = "complete";
 pub const STAGE_PARTITION_PREFIX: &str = "partition:";
 
 pub const UFS_PARTITION_LABEL: &str = "system";
-pub const TAG_QDL_AUTOCONFIG_FAILED: &str = "[QDL_AUTOCONFIG_FAILED]";
 
 pub const SECTOR_SIZE_EMMC: usize = 512;
 pub const SECTOR_SIZE_UFS: usize = 4096;
 
 /// Filename variant markers identifying a UFS build (vs the SD variant of the same board).
 pub const UFS_MARKERS: [&str; 2] = ["-ufs", "_ufs"];
+
+pub(crate) fn cancelled() -> AppError {
+    AppError::new(ErrorCode::QdlCancelled, "Flash cancelled by user")
+}
+
+/// What went wrong has no name of its own: the board must be selected again.
+pub(crate) fn failed(detail: impl Display) -> AppError {
+    AppError::new(ErrorCode::QdlError, detail)
+}
 
 /// Storage backend for a QDL flash, mapping to its Firehose storage type and sector size.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,12 +115,16 @@ pub enum EdlObstacle {
 }
 
 impl EdlObstacle {
-    pub fn refusal(self, path: &str) -> String {
+    pub fn refusal(self, path: &str) -> AppError {
         match self {
-            Self::Driver => format!("{TAG_QDL_DRIVER_MISSING} {path:?} has no WinUSB driver"),
-            Self::Permission | Self::PermissionStuck => {
-                format!("{TAG_QDL_PERMISSION_DENIED} {path:?} is not open to this user")
-            }
+            Self::Driver => AppError::new(
+                ErrorCode::QdlDriverMissing,
+                format!("{path:?} has no WinUSB driver"),
+            ),
+            Self::Permission | Self::PermissionStuck => AppError::new(
+                ErrorCode::QdlPermissionDenied,
+                format!("{path:?} is not open to this user"),
+            ),
         }
     }
 }

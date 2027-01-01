@@ -54,8 +54,8 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
       return [
         {
           id: 'q',
-          label: t(hits.length === 1 ? 'settings.autoconfig.boardSheet.bestMatch' : 'settings.autoconfig.boardSheet.matches'),
-          note: t('settings.autoconfig.boardSheet.matchesOf', { count: hits.length, total: vendors.length }),
+          label: t(hits.length === 1 ? 'profiles:brandMenu.bestMatch' : 'profiles:brandMenu.matches'),
+          note: t('profiles:brandMenu.found', { count: hits.length, total: vendors.length }),
           options: options('q', hits),
         },
       ];
@@ -65,22 +65,22 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
     if (recent.length) {
       out.push({
         id: 'recent',
-        label: t('settings.autoconfig.boardSheet.recent'),
-        note: t('settings.autoconfig.boardSheet.recentNote'),
+        label: t('profiles:brandMenu.recent.title'),
+        note: t('profiles:brandMenu.recent.hint'),
         options: options('recent', recent),
       });
     }
     if (partners.length) {
       out.push({
         id: 'partners',
-        label: t('settings.autoconfig.boardSheet.partners'),
-        note: t('settings.autoconfig.boardSheet.partnersNote'),
+        label: t('profiles:brandMenu.partners.title'),
+        note: t('profiles:brandMenu.partners.hint'),
         options: options('partners', partners),
       });
     }
     out.push({
       id: 'all',
-      label: t('settings.autoconfig.boardSheet.allBrands'),
+      label: t('profiles:brandMenu.all.title'),
       note: String(vendors.length),
       options: options('all', vendors),
     });
@@ -148,8 +148,8 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
             <LayoutGrid size={16} />
           </span>
           <span className="bps-menu__main">
-            <span className="bps-menu__name">{t('settings.autoconfig.boardSheet.allBrands')}</span>
-            <span className="bps-menu__meta">{t('settings.autoconfig.boardSheet.clearBrand')}</span>
+            <span className="bps-menu__name">{t('profiles:brandMenu.all.title')}</span>
+            <span className="bps-menu__meta">{t('profiles:brandMenu.all.hint')}</span>
           </span>
           <kbd className="bps-kbd bps-menu__go" aria-hidden="true">
             <CornerDownLeft size={11} />
@@ -172,13 +172,13 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
             <HighlightText text={v.name} needle={needle} />
           </span>
           <span className="bps-menu__meta">
-            {t('home.boardCount', { count: v.boards.length })}
+            {t('select:board.count', { count: v.boards.length })}
             {pickedHere > 0 && (
               <>
                 <i className="bps-menu__dot" aria-hidden="true" />
                 <span className="bps-menu__picked">
                   <Check size={10} strokeWidth={3.6} aria-hidden="true" />
-                  {t('settings.autoconfig.editor.selectedCount', { count: pickedHere })}
+                  {t('profiles:boards.selected', { count: pickedHere })}
                 </span>
               </>
             )}
@@ -200,7 +200,7 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
           </span>
         )}
         {current?.id === v.id && (
-          <span className="bps-menu__current" title={t('settings.autoconfig.boardSheet.showingNow')}>
+          <span className="bps-menu__current" title={t('profiles:brandMenu.current')}>
             <Check size={10} strokeWidth={3.6} aria-hidden="true" />
           </span>
         )}
@@ -216,7 +216,7 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
       ref={rootRef}
       className={`bps-menu${isExiting ? ' is-exiting' : ''}`}
       role="dialog"
-      aria-label={t('settings.autoconfig.boardSheet.chooseBrand')}
+      aria-label={t('profiles:brandMenu.title')}
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest('button, input, [role="option"]')) inputRef.current?.focus();
       }}
@@ -232,8 +232,8 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active ? optionId(active.key) : undefined}
-          aria-label={t('settings.autoconfig.boardSheet.filterBrands')}
-          placeholder={t('settings.autoconfig.boardSheet.searchBrands', { count: vendors.length })}
+          aria-label={t('profiles:brandMenu.label')}
+          placeholder={t('profiles:brandMenu.placeholder', { count: vendors.length })}
           spellCheck={false}
           autoComplete="off"
           onChange={(e) => {
@@ -256,7 +256,7 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
             type="button"
             className="bps-search__clear"
             tabIndex={-1}
-            aria-label={t('modal.clearSearch')}
+            aria-label={t('common:search.actions.clear')}
             onClick={() => {
               setFilter('');
               keys.setActive(0);
@@ -267,12 +267,12 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
           </button>
         )}
         <kbd className="bps-kbd" aria-hidden="true">
-          {t('settings.autoconfig.boardSheet.escKey')}
+          {t('profiles:brandMenu.keys.close')}
         </kbd>
       </div>
 
       <div ref={scrollRef} className="bps-menu__scroll">
-        <div id={listId} role="listbox" aria-label={t('settings.autoconfig.boardSheet.chooseBrand')}>
+        <div id={listId} role="listbox" aria-label={t('profiles:brandMenu.title')}>
           {sections.map((section, sectionIndex) => (
             <div
               key={section.id}
@@ -296,11 +296,11 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
               <SearchX size={20} />
             </span>
             <span className="bps-menu__empty-title">
-              {t('settings.autoconfig.boardSheet.noBrandMatchQuery', { query: filter.trim() })}
+              {t('profiles:brandMenu.empty.title', { query: filter.trim() })}
             </span>
-            <span className="bps-menu__empty-hint">{t('settings.autoconfig.boardSheet.noBrandMatchHint')}</span>
+            <span className="bps-menu__empty-hint">{t('profiles:brandMenu.empty.hint')}</span>
             <button type="button" className="pe-pill__btn is-secondary" onClick={() => onSearchBoards(filter.trim())}>
-              {t('settings.autoconfig.boardSheet.searchBoardsFor', { query: filter.trim() })}
+              {t('profiles:brandMenu.actions.searchBoards', { query: filter.trim() })}
             </button>
           </div>
         )}
@@ -314,16 +314,16 @@ export function BrandMenu({ picker, initialFilter, onClose, onSearchBoards }: Br
           <kbd className="bps-kbd">
             <ArrowDown size={10} />
           </kbd>
-          {t('settings.autoconfig.boardSheet.hintMove')}
+          {t('profiles:brandMenu.keys.move')}
         </span>
         <span className="bps-menu__hint">
           <kbd className="bps-kbd">
             <CornerDownLeft size={10} />
           </kbd>
-          {t('settings.autoconfig.boardSheet.hintOpen')}
+          {t('profiles:brandMenu.keys.open')}
         </span>
         <span className="bps-menu__count">
-          {t('settings.autoconfig.boardSheet.menuCount', { brands: vendors.length, partners: partners.length })}
+          {t('profiles:brandMenu.count', { brands: vendors.length, partners: partners.length })}
         </span>
       </div>
     </div>

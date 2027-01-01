@@ -3,7 +3,7 @@
 
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { FlashStage } from './FlashStageIcon';
+import type { FlashStage } from '../../types';
 
 interface FlashActionsProps {
   stage: FlashStage;
@@ -28,10 +28,10 @@ export function FlashActions({
     return (
       <div className="flash-actions-inline">
         <button className="btn btn-secondary" onClick={onAnother}>
-          {t('flash.flashAnother')}
+          {t('flash:success.actions.repeat')}
         </button>
         <button className="btn btn-primary" onClick={onComplete}>
-          {t('flash.done')}
+          {t('common:actions.done')}
         </button>
       </div>
     );
@@ -41,11 +41,11 @@ export function FlashActions({
     return (
       <div className="flash-actions-inline">
         <button className="btn btn-secondary" onClick={onBack}>
-          {t('flash.cancel')}
+          {t('common:actions.cancel')}
         </button>
         <button className="btn btn-primary" onClick={onRetry}>
           <RotateCcw size={16} />
-          {t('flash.retry')}
+          {t('common:actions.retry')}
         </button>
       </div>
     );
@@ -54,7 +54,7 @@ export function FlashActions({
   return (
     <div className="flash-actions-inline">
       <button className="btn btn-secondary" onClick={onCancel}>
-        {t('flash.cancel')}
+        {t('common:actions.cancel')}
       </button>
     </div>
   );

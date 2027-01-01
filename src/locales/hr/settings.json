@@ -1,0 +1,253 @@
+{
+  "title": "Postavke",
+  "back": {
+    "manufacturer": "Natrag na proizvođače",
+    "board": "Natrag na ploče",
+    "image": "Natrag na operativne sustave",
+    "device": "Natrag na pohranu",
+    "edlDevice": "Natrag na uređaje",
+    "confirm": "Natrag na potvrdu",
+    "home": "Natrag"
+  },
+  "general": {
+    "title": "Općenito",
+    "hint": "Jezik, izgled i obavijesti"
+  },
+  "theme": {
+    "label": "Tema",
+    "options": {
+      "light": "Svijetla",
+      "dark": "Tamna",
+      "auto": "Automatska"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animacije i jezik"
+  },
+  "motion": {
+    "label": "Razina animacija",
+    "hint": "Manje animacija pomaže na starijim računalima.",
+    "options": {
+      "full": "Pune",
+      "reduce": "Smanjene",
+      "auto": "Automatski"
+    }
+  },
+  "language": {
+    "label": "Jezik",
+    "hint": "Prati jezik sustava",
+    "placeholder": "Pretraži jezike...",
+    "auto": {
+      "label": "Automatski",
+      "badge": "Auto"
+    },
+    "failed": "Promjena jezika nije uspjela"
+  },
+  "notices": {
+    "title": "Obavijesti"
+  },
+  "welcome": {
+    "label": "Prikaži početni zaslon",
+    "hint": "Prikaži početni zaslon pri pokretanju aplikacije",
+    "saved": "Postavka početnog zaslona je ažurirana",
+    "failed": "Ažuriranje postavke početnog zaslona nije uspjelo"
+  },
+  "tips": {
+    "label": "Prikaži savjete",
+    "hint": "Povremeno prikazuj savjete i obavijesti",
+    "saved": "Postavka savjeta je ažurirana",
+    "failed": "Ažuriranje postavke savjeta nije uspjelo"
+  },
+  "updateNotice": {
+    "label": "Prikaži obavijesti o ažuriranjima",
+    "hint": "Obavijesti me kada je dostupno ažuriranje",
+    "saved": "Obavijesti o ažuriranjima su ažurirane",
+    "failed": "Ažuriranje postavke obavijesti nije uspjelo"
+  },
+  "writing": {
+    "title": "Zapisivanje",
+    "hint": "Kako se slike zapisuju i provjeravaju"
+  },
+  "flow": {
+    "title": "Što se događa",
+    "verified": {
+      "label": "Zapiši i provjeri",
+      "hint": "Provjereno, zapisano, ponovno pročitano"
+    },
+    "unverified": {
+      "label": "Samo zapisivanje",
+      "hint": "Preuzeto i zapisano, bez ponovnog čitanja"
+    },
+    "steps": {
+      "download": "Preuzimanje",
+      "write": "Zapisivanje",
+      "verify": "Provjera"
+    }
+  },
+  "verify": {
+    "label": "Provjeri nakon zapisivanja",
+    "hint": "Ponovno čita uređaj i uspoređuje ga sa slikom. Traje dulje",
+    "on": "Provjera uključena",
+    "off": "Provjera isključena",
+    "saved": "Postavka provjere je ažurirana",
+    "failed": "Ažuriranje postavke provjere nije uspjelo"
+  },
+  "boardDetection": {
+    "label": "Automatsko otkrivanje ploče",
+    "hint": "Automatski prepoznaj ploču kada ovaj uređaj koristi Armbian",
+    "unavailable": "Samo kad ovo računalo koristi Armbian",
+    "options": {
+      "disabled": "Onemogućeno",
+      "interactive": "Interaktivno",
+      "silent": "Tiho"
+    },
+    "saved": "Otkrivanje ploče je ažurirano",
+    "failed": "Ažuriranje načina otkrivanja nije uspjelo"
+  },
+  "danger": {
+    "title": "Opasna zona"
+  },
+  "systemDrives": {
+    "label": "Dopusti sistemske diskove",
+    "hint": "Rizično: možete prebrisati pokrenuti operativni sustav.",
+    "saved": "Postavka sistemskih diskova ažurirana",
+    "failed": "Ažuriranje postavke sistemskih diskova nije uspjelo"
+  },
+  "profiles": {
+    "title": "Profili prvog pokretanja",
+    "hint": "Postavke za prvo pokretanje, primjenjuju se samo kad odaberete profil",
+    "count_one": "{{count}} profil",
+    "count_few": "{{count}} profila",
+    "count_other": "{{count}} profila"
+  },
+  "downloads": {
+    "title": "Preuzimanja i pohrana",
+    "hint": "Predmemorija slika i mreža"
+  },
+  "cache": {
+    "title": "Predmemorija slika",
+    "label": "Omogući predmemoriju slika",
+    "hint": "Zadrži preuzete slike kako bi ponovni pokušaj bio brži ako zapisivanje ne uspije",
+    "saved": "Postavka predmemorije je ažurirana",
+    "failed": "Ažuriranje postavke predmemorije nije uspjelo"
+  },
+  "cacheUsage": {
+    "label": "Iskorištenost predmemorije",
+    "text": "Iskorišteno {{used}} od {{limit}}",
+    "images": "Slike",
+    "data": "Podaci"
+  },
+  "cacheLimit": {
+    "label": "Maksimalna veličina predmemorije",
+    "hint": "Automatski uklanja najstarije slike kada se dosegne ograničenje veličine",
+    "saved": "Ograničenje veličine predmemorije je ažurirano",
+    "failed": "Ažuriranje veličine predmemorije nije uspjelo"
+  },
+  "clearCache": {
+    "label": "Očisti predmemoriju",
+    "text": "Jeste li sigurni da želite izbrisati sve predmemorirane podatke? Ovu radnju nije moguće poništiti.",
+    "done": "Predmemorija je očišćena",
+    "failed": "Čišćenje predmemorije nije uspjelo"
+  },
+  "cachedImages": {
+    "label": "Upravljaj predmemoriranim slikama",
+    "hint": "Pregledajte, izbrišite ili ponovno iskoristite predmemorirane slike",
+    "title": "Predmemorirane slike",
+    "empty": {
+      "label": "Prazno",
+      "title": "Nema predmemoriranih podataka",
+      "hint": "Preuzete slike čuvaju se ovdje pa ponovno zapisivanje preskače preuzimanje."
+    },
+    "count_one": "{{count}} slika",
+    "count_few": "{{count}} slike",
+    "count_other": "{{count}} slika",
+    "boardCount_one": "{{count}} ploča",
+    "boardCount_few": "{{count}} ploče",
+    "boardCount_other": "{{count}} ploča",
+    "size": "ukupno {{size}}",
+    "unknownBoard": "Nepoznata ploča",
+    "actions": {
+      "use": "Koristi"
+    }
+  },
+  "deleteImage": {
+    "text": "Izbrisati ovu predmemoriranu sliku?",
+    "done": "Slika je izbrisana",
+    "failed": "Brisanje slike nije uspjelo"
+  },
+  "deleteImages": {
+    "label": "Izbriši sve",
+    "text_one": "Izbrisati {{count}} predmemoriranu sliku za ovu ploču?",
+    "text_few": "Izbrisati sve {{count}} predmemorirane slike za ovu ploču?",
+    "text_other": "Izbrisati svih {{count}} predmemoriranih slika za ovu ploču?"
+  },
+  "network": {
+    "title": "Mreža"
+  },
+  "offline": {
+    "label": "Izvanmrežni način rada",
+    "hint": "Uvijek radi izvanmrežno: preskoči provjeru povezivosti i koristi samo lokalne i predmemorirane slike.",
+    "saved": "Izvanmrežni način rada je ažuriran",
+    "failed": "Ažuriranje izvanmrežnog načina rada nije uspjelo"
+  },
+  "about": {
+    "title": "O aplikaciji i podrška",
+    "version": "Verzija {{version}}",
+    "text": "Armbian Imager je slobodan softver pod licencom GPL-2.0-or-later, a izradila ga je Armbian zajednica."
+  },
+  "links": {
+    "title": "Poveznice",
+    "website": "Web-stranica",
+    "documentation": "Dokumentacija",
+    "forum": "Forum zajednice",
+    "repository": "GitHub repozitorij",
+    "issues": "Prijavite problem",
+    "issuesHint": "Problemi na GitHubu",
+    "donate": "Podrži Armbian"
+  },
+  "log": {
+    "title": "Zapisi",
+    "label": "Zapis sesije",
+    "hint": "Zapis ove sesije, za prilaganje prijavama grešaka",
+    "actions": {
+      "open": "Otvori",
+      "upload": "Pošalji",
+      "uploading": "Slanje..."
+    }
+  },
+  "logViewer": {
+    "title": "Prikaži zapise",
+    "empty": "Nema dostupnih zapisa",
+    "copied": "Kopirano!",
+    "actions": {
+      "copy": "Kopiraj zapise"
+    }
+  },
+  "developer": {
+    "title": "Razvojni alati",
+    "label": "Razvojni način rada",
+    "hint": "Omogući detaljno bilježenje i informacije za otklanjanje pogrešaka"
+  },
+  "licenses": {
+    "title": "Licence biblioteka",
+    "count_one": "{{count}} projekt",
+    "count_few": "{{count}} projekta",
+    "count_other": "{{count}} projekata",
+    "placeholder": "Traži biblioteke",
+    "empty": "Nije pronađena nijedna biblioteka",
+    "failed": "Popis licenci nije moguće otvoriti.",
+    "group": {
+      "main": "Glavne",
+      "others": "Ostale"
+    },
+    "name": "Licenca {{name}}",
+    "libraries": "Odnosi se na {{libraries}}",
+    "actions": {
+      "openSource": "Izvorni kod"
+    }
+  },
+  "setting": {
+    "failed": "Postavku nije moguće spremiti",
+    "unreadable": "Spremljenu postavku nije moguće pročitati, prikazuje se zadana vrijednost"
+  }
+}

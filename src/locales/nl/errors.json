@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "De servers van Armbian reageren niet",
+      "hint": "Dit ligt niet aan je verbinding. Probeer het over een paar minuten opnieuw."
+    },
+    "network": {
+      "title": "Armbian is niet bereikbaar",
+      "hint": "Controleer je internetverbinding of probeer het over een paar minuten opnieuw."
+    },
+    "other": {
+      "title": "Deze lijst is niet geladen",
+      "hint": "Probeer het opnieuw. Blijft het gebeuren, upload dan de logs zodat het Armbian-team het kan onderzoeken."
+    },
+    "devices": {
+      "title": "Opslagapparaten konden niet worden gecontroleerd",
+      "hint": "Sluit de kaartlezer of schijf opnieuw aan en probeer het opnieuw."
+    },
+    "edl": {
+      "title": "Zoeken naar apparaten in EDL-modus is mislukt",
+      "hint": "Sluit het board opnieuw aan in EDL-modus en probeer het opnieuw."
+    },
+    "retryFailed": "Het werkt nog steeds niet."
+  },
+  "screen": {
+    "untouched": "Er is niets gewijzigd.",
+    "incomplete": "De kopie is onvolledig."
+  },
+  "page": {
+    "learnMore": "Meer informatie",
+    "steps": "Wat je kunt doen",
+    "reference": "Referentie",
+    "copy": "Code en referentie kopiëren",
+    "copied": "Code en referentie gekopieerd.",
+    "notCopied": "Kan de code en referentie niet kopiëren."
+  },
+  "UNKNOWN": {
+    "title": "Er is iets misgegaan",
+    "text": "De bewerking is gestopt door een fout die de app niet kent.",
+    "cause": "Het systeem of een onderdeel van de app meldde een probleem dat niet in de lijst met bekende fouten staat.",
+    "steps": [
+      "Begin opnieuw door het apparaat of board te selecteren.",
+      "Stopt het weer, sluit dan andere programma's en begin opnieuw."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Apparaat niet bruikbaar",
+    "text": "De app kan niet naar het geselecteerde apparaat schrijven.",
+    "cause": "De app schrijft alleen naar een hele schijf die hij kan herkennen. Deze keuze kwam niet door die controle.",
+    "steps": [
+      "Ga terug en selecteer het apparaat opnieuw.",
+      "Wordt het weer geweigerd, sluit het dan opnieuw aan en selecteer het.",
+      "Lukt het nog niet, gebruik dan een andere lezer of schijf."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Apparaat niet gevonden",
+    "text": "Het geselecteerde apparaat is niet meer aangesloten.",
+    "cause": "Het is losgekoppeld, of het systeem toont het nu op een andere plek. Een losse lezer of kabel kan dit veroorzaken.",
+    "steps": [
+      "Sluit het apparaat weer aan.",
+      "Klik op “Opnieuw proberen”.",
+      "Is dat niet genoeg, ga dan terug en selecteer het opnieuw."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Het apparaat is gewijzigd",
+    "text": "Op de plek van je apparaat zit nu een ander apparaat.",
+    "cause": "Er is een andere kaart of schijf geplaatst, of het systeem gaf een ander apparaat hetzelfde adres.",
+    "steps": [
+      "Controleer welke kaart of schijf is aangesloten.",
+      "Ga terug en selecteer die opnieuw. Let op de naam en de grootte."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Apparaat is schrijfbeveiligd",
+    "text": "Het apparaat is leesbaar, maar er kan niet op geschreven worden.",
+    "cause": "Meestal staat het vergrendelschuifje van de SD-kaart of de adapter aan.",
+    "steps": [
+      "Verschuif bij een SD-kaart het schuifje aan de zijkant en plaats de kaart opnieuw.",
+      "Klik op “Opnieuw proberen”.",
+      "Blijft het vergrendeld, gebruik dan een andere kaart of schijf."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Apparaat is bezet",
+    "text": "Een ander programma gebruikt het apparaat.",
+    "cause": "Meestal is er een venster of bestand op het apparaat geopend. Ook Windows of een virusscanner kan het vasthouden.",
+    "steps": [
+      "Sluit de vensters en bestanden die op het apparaat geopend zijn.",
+      "Klik op “Opnieuw proberen”.",
+      "Is dat niet genoeg, sluit het apparaat opnieuw aan en selecteer het weer."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Systeemschijf geblokkeerd",
+    "text": "Dit is een systeemschijf, daarom beschermt de app hem.",
+    "cause": "Het systeem markeert dit als systeemschijf en schrijven naar systeemschijven staat uit.",
+    "steps": [
+      "Ga terug en selecteer een ander apparaat.",
+      "Bedoel je echt deze schijf, zet dan “Systeemschijven toestaan” aan in “Instellingen”."
+    ],
+    "avoid": {
+      "order": "Niet naar een systeemschijf schrijven",
+      "reason": "Dat kan het besturingssysteem en je bestanden wissen."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Apparaat is te klein",
+    "text": "De image heeft minstens {{needed}} nodig, het apparaat biedt {{available}}.",
+    "cause": "De uitgepakte image is groter dan de beschikbare ruimte. Een kaart biedt meestal iets minder dan het label zegt.",
+    "steps": [
+      "Ga terug en selecteer een grotere kaart of schijf.",
+      "Of kies een kleinere image, zoals een Minimaal-image."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Kan het apparaat niet openen",
+    "text": "Het systeem liet de app het apparaat niet openen.",
+    "cause": "Het systeem weigerde het verzoek. Vaak gebruikt een ander programma het apparaat.",
+    "steps": [
+      "Sluit de programma's die het apparaat mogelijk gebruiken.",
+      "Sluit het apparaat opnieuw aan en klik op “Opnieuw proberen”.",
+      "Lukt het weer niet, probeer dan een andere lezer of poort."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Apparaat neemt geen data aan",
+    "text": "Het apparaat weigerde de gegevens meteen vanaf het begin.",
+    "cause": "Meestal is de kaart beschadigd of vergrendeld, de lezer defect of het apparaat eruit getrokken.",
+    "steps": [
+      "Sluit het apparaat opnieuw aan en klik op “Opnieuw proberen”.",
+      "Lukt het weer niet, probeer dan een andere lezer of poort.",
+      "Lukt het nog steeds niet, gebruik dan een andere kaart of schijf."
+    ],
+    "avoid": {
+      "order": "Reken niet op de oude inhoud",
+      "reason": "Een deel kan al gewist zijn."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Apparaat losgekoppeld",
+    "text": "Het apparaat is losgekoppeld.",
+    "cause": "Het is eruit getrokken, of de lezer, kabel of poort verloor contact.",
+    "steps": [
+      "Sluit het apparaat weer aan.",
+      "Klik op “Opnieuw proberen” en laat het tot het einde zitten.",
+      "Valt het weer weg, gebruik dan een andere poort of lezer."
+    ],
+    "avoid": {
+      "order": "Gebruik het apparaat nog niet",
+      "reason": "Het schrijven is afgebroken en het systeem is onvolledig."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Nog bezig met afronden",
+    "text": "De vorige schrijfactie heeft het apparaat nog niet vrijgegeven.",
+    "cause": "Een geannuleerde of mislukte schrijfactie wordt nog afgesloten, meestal omdat het apparaat traag reageert.",
+    "steps": [
+      "Wacht een paar seconden.",
+      "Klik op “Opnieuw proberen”."
+    ],
+    "avoid": {
+      "order": "Koppel het apparaat niet los",
+      "reason": "De andere schrijfactie loopt nog: je kunt het beschadigen."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Geen toestemming gegeven",
+    "text": "Het toestemmingsverzoek is gesloten of geweigerd.",
+    "cause": "Het systeemvenster voor toestemming is gesloten, of het systeem wees het verzoek af.",
+    "steps": [
+      "Klik op “Opnieuw proberen”.",
+      "Bevestig het verzoek in het systeemvenster."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Toestemming geweigerd",
+    "text": "Het systeem stond schrijven naar het apparaat niet toe.",
+    "cause": "Meestal een verkeerd wachtwoord, of een account dat niet naar schijven mag schrijven.",
+    "steps": [
+      "Klik op “Opnieuw proberen” en typ het wachtwoord zorgvuldig.",
+      "Lukt het weer niet, gebruik dan een beheerdersaccount."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Schrijven gestopt",
+    "text": "Het apparaat nam vanaf {{offset}} geen gegevens meer aan.",
+    "cause": "Meestal een instabiele verbinding, een defecte lezer of een beschadigde kaart.",
+    "steps": [
+      "Sluit het apparaat opnieuw aan en klik op “Opnieuw proberen”.",
+      "Stopt het weer, gebruik dan een andere USB-poort of lezer.",
+      "Stopt het nog steeds, probeer dan een andere kaart of schijf."
+    ],
+    "avoid": {
+      "order": "Gebruik het apparaat nog niet",
+      "reason": "Er staat maar een deel van het systeem op."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Verificatie mislukt",
+    "text": "Wat werd teruggelezen komt niet overeen met de image.",
+    "cause": "Meestal een beschadigde of nagemaakte kaart. Ook een defecte lezer kan dit doen.",
+    "steps": [
+      "Klik op “Opnieuw proberen”.",
+      "Lukt het weer niet, probeer dan een andere lezer of poort.",
+      "Lukt het nog steeds niet, gebruik dan een andere kaart of schijf."
+    ],
+    "avoid": {
+      "order": "Gebruik het apparaat nog niet",
+      "reason": "Het systeem start misschien niet of gaat later stuk."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Verifiëren mislukt",
+    "text": "Het schrijven is klaar, maar kon niet worden gecontroleerd.",
+    "cause": "Meestal reageerde de lezer, de verbinding of de kaart niet meer tijdens het teruglezen.",
+    "steps": [
+      "Sluit het apparaat opnieuw aan.",
+      "Klik op “Opnieuw proberen”.",
+      "Gebeurt het weer, probeer dan een andere lezer of kaart."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Bewerking geannuleerd",
+    "text": "De bewerking is voor het einde gestopt.",
+    "cause": "Je hebt op “Annuleren” geklikt terwijl de bewerking bezig was.",
+    "steps": [
+      "Klik op “Opnieuw proberen” om opnieuw te beginnen."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Downloaden mislukt",
+    "text": "De image is niet volledig gedownload.",
+    "cause": "Meestal viel de verbinding weg, of de server leverde het bestand niet.",
+    "steps": [
+      "Controleer de internetverbinding.",
+      "Klik op “Opnieuw proberen”.",
+      "Lukt het weer niet, wacht dan een paar minuten."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Download beschadigd",
+    "text": "Het gedownloade bestand wijkt af van het origineel.",
+    "cause": "Meestal is het onderweg beschadigd, of een mirrorserver stuurde een verkeerde kopie.",
+    "steps": [
+      "Klik op “Opnieuw proberen” om het opnieuw te downloaden.",
+      "Gebeurt het weer, wacht even of gebruik een ander netwerk."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Download niet te controleren",
+    "text": "De checksum om het bestand te controleren is niet aangekomen.",
+    "cause": "De server stuurde de checksum niet, of iets dat er geen is.",
+    "steps": [
+      "Controleer de internetverbinding.",
+      "Klik op “Opnieuw proberen”."
+    ],
+    "avoid": {
+      "order": "Ga liever niet verder zonder controle",
+      "reason": "Je zou een beschadigde image kunnen schrijven."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Kan de image niet uitpakken",
+    "text": "Het uitpakken van de image is gestopt.",
+    "cause": "Meestal is er te weinig vrij geheugen, of het bestand kon niet worden gelezen. Het bestand zelf kan prima zijn.",
+    "steps": [
+      "Sluit andere programma's en klik op “Opnieuw proberen”.",
+      "Gebeurt het weer, start dan de computer opnieuw op.",
+      "Gebeurt het nog steeds, kies dan een andere image."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Image beschadigd",
+    "text": "Het image-bestand is beschadigd of onvolledig.",
+    "cause": "Meestal een onderbroken download of een kopie die niet goed is gegaan.",
+    "steps": [
+      "Heeft de app hem gedownload, klik dan op “Opnieuw proberen” om hem opnieuw te halen.",
+      "Is het je eigen bestand, ga dan terug en kies een andere kopie."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Image niet bruikbaar",
+    "text": "Dit bestand kan niet als image worden geschreven.",
+    "cause": "Het bestand is leeg, geen gewoon bestand of veranderde tijdens het werk. Een board-archief kan ook onvolledig zijn.",
+    "steps": [
+      "Ga terug en kies een andere image.",
+      "Heeft de app hem gedownload, verwijder hem dan bij de gecachte images.",
+      "Download hem daarna opnieuw."
+    ],
+    "avoid": {
+      "order": "Gebruik het apparaat nog niet",
+      "reason": "Was het schrijven al begonnen, dan is het systeem mogelijk onvolledig."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Image-bestand niet gevonden",
+    "text": "Het image-bestand is er niet meer.",
+    "cause": "Het bestand is verplaatst, hernoemd of verwijderd, of de schijf ervan is niet aangesloten.",
+    "steps": [
+      "Eigen bestand: kijk waar het staat en kies het opnieuw. Sluit een externe schijf eerst aan.",
+      "Had de app de image gedownload, klik dan op “Opnieuw proberen”: hij haalt hem opnieuw."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Kan de image niet lezen",
+    "text": "Het image-bestand kon niet meer worden gelezen.",
+    "cause": "Meestal is de schijf met het bestand losgekoppeld of heeft die een defect.",
+    "steps": [
+      "Staat het bestand op een externe schijf, controleer dan of die is aangesloten.",
+      "Klik op “Opnieuw proberen”.",
+      "Gebeurt het weer, kopieer het bestand naar deze computer en kies de kopie."
+    ],
+    "avoid": {
+      "order": "Gebruik het apparaat nog niet",
+      "reason": "Was het schrijven al begonnen, dan is het systeem mogelijk onvolledig."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Kan de image niet opslaan",
+    "text": "Het bestand kon niet op deze computer worden opgeslagen.",
+    "cause": "Meestal houdt een virusscanner het bestand vast, of mag de app niet in die map schrijven.",
+    "steps": [
+      "Wacht even en klik op “Opnieuw proberen”.",
+      "Gebeurt het weer, controleer dan of de virusscanner de app niet blokkeert."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Computer heeft te weinig ruimte",
+    "text": "Er is niet genoeg ruimte om de image voor te bereiden.",
+    "cause": "De schijf van de computer, of jouw deel ervan, is vol.",
+    "steps": [
+      "Maak ruimte vrij op deze computer.",
+      "De image-cache leegmaken in “Instellingen” helpt ook.",
+      "Klik op “Opnieuw proberen”."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Bestandsnaam niet toegestaan",
+    "text": "De app kan geen bestand met deze naam gebruiken.",
+    "cause": "Hij is te lang, bevat een schuine streep of dubbele punt, eindigt op punt of spatie, of is gereserveerd door Windows.",
+    "steps": [
+      "Ga terug en kies een andere image.",
+      "Is het je eigen bestand, geef het een korte, eenvoudige naam en kies het opnieuw."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profiel niet toe te passen",
+    "text": "Deze image accepteert geen profiel voor de eerste start.",
+    "cause": "De app vond die instelmogelijkheid niet in de image.",
+    "steps": [
+      "Ga terug en verwijder het profiel.",
+      "Of kies een Armbian-image."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Gebruikersnaam ongeldig",
+    "text": "De gebruikersnaam in het profiel wordt niet geaccepteerd.",
+    "cause": "Hij begint niet met een letter, is langer dan 32 tekens of bevat een teken dat niet mag.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Begin met een letter, daarna letters, cijfers, koppeltekens of onderstrepingstekens.",
+      "Blijf binnen 32 tekens."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Gebruikersnaam al in gebruik",
+    "text": "De gebruikersnaam uit het profiel bestaat al in deze image.",
+    "cause": "De image gebruikt die naam al voor een gebruiker of groep.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Kies een andere gebruikersnaam."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Gebruikers niet te lezen",
+    "text": "De app kon de accounts in de image niet controleren.",
+    "cause": "De accountlijst in de image ontbreekt, is onleesbaar of heeft niet de verwachte vorm.",
+    "steps": [
+      "Ga terug en verwijder de gebruiker uit het profiel.",
+      "Of kies een andere image."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Er bestaat al een gebruiker",
+    "text": "Deze image heeft al een eigen gebruiker.",
+    "cause": "De image is voorbereid met een account dat er al in zit.",
+    "steps": [
+      "Ga terug en verwijder de gebruiker uit het profiel.",
+      "Of kies een image die nog geen gebruiker heeft."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Wi-Fi-wachtwoord ongeldig",
+    "text": "Het Wi-Fi-wachtwoord in het profiel wordt niet geaccepteerd.",
+    "cause": "Het is korter dan 8 of langer dan 63 tekens en ook geen sleutel van 64 tekens.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Typ het wachtwoord van je netwerk, 8 tot 63 tekens. Letters met accenten tellen dubbel.",
+      "Gebruik je een sleutel, geef dan alle 64 tekens: cijfers en letters van a tot f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Gebruikersnaam niet ondersteund",
+    "text": "Deze image accepteert alleen letters en cijfers in de gebruikersnaam.",
+    "cause": "De image is ouder en de eerste-startinstelling kent geen koppeltekens of onderstrepingstekens.",
+    "steps": [
+      "Ga terug en haal koppeltekens en onderstrepingstekens uit de naam.",
+      "Of kies een nieuwere image."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Wi-Fi-wachtwoord niet ondersteund",
+    "text": "Deze image kan geen aanhalingsteken in het wachtwoord aan.",
+    "cause": "De image is ouder en de eerste-startinstelling kan niet met het aanhalingsteken omgaan.",
+    "steps": [
+      "Ga terug en kies een nieuwere image.",
+      "Of wijzig het Wi-Fi-wachtwoord op je router en in het profiel."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Wi-Fi-naam ongeldig",
+    "text": "De netwerknaam in het profiel wordt niet geaccepteerd.",
+    "cause": "Hij is langer dan 32 tekens of bevat een aanhalingsteken of backslash.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Controleer de netwerknaam, maximaal 32 tekens. Letters met accenten tellen dubbel.",
+      "Bevat de naam een aanhalingsteken of backslash, hernoem het netwerk op je router."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Taal ongeldig",
+    "text": "De taal in het profiel is niet geldig.",
+    "cause": "De opgeslagen waarde is geen taalcode in de vorm die Linux verwacht.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Kies een taal uit de lijst."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Image niet veilig voor profiel",
+    "text": "De image bevat iets onverwachts op de plek van het profiel.",
+    "cause": "Waar de instellingen moeten komen, staat een koppeling of een ongebruikelijk bestand.",
+    "steps": [
+      "Ga terug en verwijder het profiel.",
+      "Of kies een andere image."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profiel niet toegevoegd",
+    "text": "Het profiel kon niet aan deze image worden toegevoegd.",
+    "cause": "Meestal heeft de image een indeling of bestandssysteem waarnaar de app niet kan schrijven.",
+    "steps": [
+      "Ga terug en verwijder het profiel.",
+      "Of kies een andere image."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profiel niet toegevoegd",
+    "text": "Het profiel kon niet aan deze image worden toegevoegd.",
+    "cause": "Meestal heeft de image een indeling of bestandssysteem waarnaar de app niet kan schrijven.",
+    "steps": [
+      "Ga terug en verwijder het profiel.",
+      "Of kies een andere image."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Geen ruimte voor het profiel",
+    "text": "Er is niet genoeg ruimte om het profiel toe te voegen.",
+    "cause": "De schijf van de computer, of jouw deel ervan, is vol.",
+    "steps": [
+      "Maak ruimte vrij op deze computer.",
+      "Klik op “Opnieuw proberen”."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "Kan SSH-sleutels niet ophalen",
+    "text": "De site met je SSH-sleutels antwoordde niet goed.",
+    "cause": "Meestal is er geen verbinding, of de site is onbereikbaar of antwoordt met een fout.",
+    "steps": [
+      "Controleer de internetverbinding.",
+      "Klik op “Opnieuw proberen”.",
+      "Lukt het weer niet, wacht dan een paar minuten."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "SSH-sleutels niet gevonden",
+    "text": "Op het adres in het profiel staan geen sleutels.",
+    "cause": "Meestal zit er een typfout in de gebruikersnaam of link, of het account is hernoemd.",
+    "steps": [
+      "Verlaat dit scherm en bewerk het profiel.",
+      "Controleer de gebruikersnaam of link.",
+      "Is het account net aangemaakt, wacht dan even en klik op “Opnieuw proberen”."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Geen openbare SSH-sleutels",
+    "text": "Het account of de link heeft geen openbare sleutels.",
+    "cause": "Daar is nog geen openbare SSH-sleutel toegevoegd.",
+    "steps": [
+      "Voeg een openbare sleutel toe aan het account.",
+      "Klik op “Opnieuw proberen”.",
+      "Of verlaat dit scherm en bewerk het profiel."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Geen SSH-sleutels",
+    "text": "De link geeft geen openbare SSH-sleutels terug.",
+    "cause": "Meestal verwijst de link naar een webpagina of ander bestand in plaats van naar de sleutels.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Gebruik de link naar de kale lijst met openbare sleutels, één per regel."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Sleutellijst te groot",
+    "text": "De link geeft te veel terug voor een lijst met sleutels.",
+    "cause": "Meestal verwijst de link naar een grote pagina of een groot bestand.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Gebruik een link waar alleen de sleutels staan."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Sleuteladres ongeldig",
+    "text": "De sleutelbron in het profiel is niet geldig.",
+    "cause": "De gebruikersnaam bevat tekens die niet mogen, of de link is geen gewoon https-adres.",
+    "steps": [
+      "Ga terug en bewerk het profiel.",
+      "Typ een geldige gebruikersnaam, of een https-link zonder wachtwoord erin."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "Board reageert niet meer",
+    "text": "De verbinding met het board is verbroken.",
+    "cause": "Meestal ligt het aan de USB-kabel, de poort of de voeding van het board.",
+    "steps": [
+      "Haal stroom en USB van het board.",
+      "Zet het weer in EDL-modus en selecteer het opnieuw.",
+      "Gebeurt het weer, gebruik dan een andere kabel of poort."
+    ],
+    "avoid": {
+      "order": "Start het board nog niet",
+      "reason": "Na een onderbreking start het misschien niet: schrijf het eerst opnieuw."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Board niet gevonden",
+    "text": "Het geselecteerde board is niet meer aangesloten.",
+    "cause": "Het is losgekoppeld of herstart. Opnieuw aansluiten kan het ook een nieuw adres geven.",
+    "steps": [
+      "Sluit het board opnieuw aan in EDL-modus.",
+      "Selecteer het opnieuw."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Geen verbinding met het board",
+    "text": "Het board reageerde niet zoals verwacht.",
+    "cause": "Meestal de USB-kabel of poort. Een board dat nog van een eerdere poging vasthangt kan het ook zijn.",
+    "steps": [
+      "Haal stroom en USB van het board.",
+      "Zet het weer in EDL-modus en selecteer het opnieuw.",
+      "Lukt het weer niet, gebruik dan een andere USB-kabel of poort."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Qualcomm-stuurprogramma ontbreekt",
+    "text": "Windows mist het stuurprogramma voor dit board.",
+    "cause": "Het WinUSB-stuurprogramma van Qualcomm is er niet voor geïnstalleerd.",
+    "steps": [
+      "Installeer het USB-stuurprogramma van Qualcomm.",
+      "Selecteer het board opnieuw.",
+      "Blijft de melding staan, voer het installatieprogramma dan nog eens uit."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Toegang tot het board geweigerd",
+    "text": "Het systeem laat de app dit board niet gebruiken.",
+    "cause": "Op Linux ontbreekt meestal nog de toestemming. Elders houdt meestal een ander programma het board vast.",
+    "steps": [
+      "Klik op Linux op “Toegang toestaan” wanneer die knop verschijnt.",
+      "Sluit andere programma's die het board mogelijk gebruiken.",
+      "Selecteer het board opnieuw."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "UFS-module niet klaar",
+    "text": "De UFS-module kon niet worden ingesteld.",
+    "cause": "Meestal een nieuwe of slecht geplaatste module. Er kan ook een voorbereidingsbestand ontbreken of niet gedownload zijn.",
+    "steps": [
+      "Haal de stroom eraf en controleer of de module goed zit.",
+      "Controleer de internetverbinding.",
+      "Zet het board weer in EDL-modus en selecteer het opnieuw."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Schrijven naar board mislukt",
+    "text": "Het schrijven naar het board is niet voltooid.",
+    "cause": "Het board weigerde een opdracht of het werk brak af. De app weet niets preciezers.",
+    "steps": [
+      "Haal stroom en USB van het board.",
+      "Zet het weer in EDL-modus en selecteer het opnieuw.",
+      "Lukt het weer niet, gebruik dan een andere USB-kabel of poort."
+    ],
+    "avoid": {
+      "order": "Start het board nog niet",
+      "reason": "Het start misschien pas als er volledig geschreven is."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Meerdere boards in EDL-modus",
+    "text": "De app kan niet zien welk board van jou is.",
+    "cause": "De aangesloten boards zijn niet uit elkaar te houden, dus de app gokt niet.",
+    "steps": [
+      "Laat alleen het board aangesloten waarnaar je wilt schrijven.",
+      "Klik op “Opnieuw proberen”."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Board-bestand niet beschikbaar",
+    "text": "Een bestand dat dit board nodig heeft kon niet worden opgehaald.",
+    "cause": "Meestal is er geen verbinding, of de download kwam niet heel aan.",
+    "steps": [
+      "Controleer de internetverbinding.",
+      "Klik op “Opnieuw proberen”."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Schrijven naar board geannuleerd",
+    "text": "Het schrijven naar het board is gestopt.",
+    "cause": "Je hebt op “Annuleren” geklikt terwijl het board werd voorbereid of beschreven.",
+    "steps": [
+      "Klik op “Opnieuw proberen”.",
+      "Start het niet, zet het board dan weer in EDL-modus en selecteer het opnieuw."
+    ],
+    "avoid": {
+      "order": "Start het board nog niet",
+      "reason": "Was het schrijven al begonnen, dan start het misschien niet."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Lijst niet geladen",
+    "text": "De lijst kon niet worden gedownload.",
+    "cause": "Meestal is er geen verbinding wanneer de app voor het eerst wordt gebruikt.",
+    "steps": [
+      "Controleer de internetverbinding.",
+      "Klik op “Opnieuw proberen”."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "De servers van Armbian reageren niet",
+    "text": "De lijst is nu niet beschikbaar.",
+    "cause": "De server van Armbian antwoordde met een fout of met gegevens die de app niet kan lezen.",
+    "steps": [
+      "Wacht een paar minuten.",
+      "Klik op “Opnieuw proberen”."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Logs niet geüpload",
+    "text": "De logs konden niet worden verstuurd.",
+    "cause": "Meestal is er geen verbinding, of de dienst accepteerde de upload niet.",
+    "steps": [
+      "Controleer de internetverbinding.",
+      "Upload de logs opnieuw."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Kan de log niet lezen",
+    "text": "Het logbestand kon niet worden gelezen.",
+    "cause": "Het systeem liet de app het bestand niet openen of lezen.",
+    "steps": [
+      "Klik op “Opnieuw proberen”.",
+      "Gebeurt het weer, start dan de computer opnieuw op."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Kan de cache niet lezen",
+    "text": "De gedownloade images konden niet worden gelezen.",
+    "cause": "Het systeem liet de app de cachemap niet lezen.",
+    "steps": [
+      "Klik op “Opnieuw proberen”.",
+      "Gebeurt het weer, start dan de computer opnieuw op."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Releaseopmerkingen niet beschikbaar",
+    "text": "De opmerkingen bij deze versie konden niet worden geladen.",
+    "cause": "Meestal is er geen verbinding, heeft de versie daar geen opmerkingen of beperkt GitHub de verzoeken.",
+    "steps": [
+      "Controleer de internetverbinding.",
+      "Klik op “Opnieuw proberen”."
+    ]
+  }
+}

@@ -16,7 +16,7 @@ fn sim(outcome: FlashOutcome) -> FlashSim {
     }
 }
 
-async fn run(outcome: FlashOutcome, verify: bool) -> (Result<(), String>, Arc<FlashState>, bool) {
+async fn run(outcome: FlashOutcome, verify: bool) -> (Result<(), AppError>, Arc<FlashState>, bool) {
     let state = Arc::new(FlashState::new());
     let mut unplugged = false;
     let result = simulate_block_flash(8 * MB, &sim(outcome), verify, state.clone(), || {
@@ -46,10 +46,11 @@ async fn success_writes_and_verifies_everything() {
 }
 
 #[tokio::test]
-async fn write_error_is_tagged_at_the_fail_offset() {
+async fn a_write_error_says_the_byte_it_failed_at() {
     let (result, state, unplugged) = run(FlashOutcome::WriteError, true).await;
     assert!(result
         .unwrap_err()
+        .to_string()
         .starts_with(&format!("[WRITE_FAILED:{}]", 4 * MB)));
     assert_eq!(state.written_bytes.load(Ordering::SeqCst), 4 * MB);
     assert!(!state.is_verifying.load(Ordering::SeqCst));
@@ -57,9 +58,25 @@ async fn write_error_is_tagged_at_the_fail_offset() {
 }
 
 #[tokio::test]
+async fn a_failure_at_the_start_is_the_one_of_a_first_write() {
+    let mut cfg = sim(FlashOutcome::WriteError);
+    cfg.fail_at_percent = 0;
+    let state = Arc::new(FlashState::new());
+    let error = simulate_block_flash(8 * MB, &cfg, true, state.clone(), || ())
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(error.starts_with("[DEVICE_NOT_WRITABLE] "), "{error}");
+    assert_eq!(state.written_bytes.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
 async fn unplug_fails_the_write_and_removes_the_device() {
     let (result, _, unplugged) = run(FlashOutcome::Unplug, false).await;
-    assert!(result.unwrap_err().starts_with("[WRITE_FAILED:"));
+    assert!(result
+        .unwrap_err()
+        .to_string()
+        .starts_with("[WRITE_FAILED:"));
     assert!(unplugged);
 }
 
@@ -84,7 +101,7 @@ async fn cancel_stops_the_write() {
 async fn run_qdl(
     kind: QdlKind,
     outcome: FlashOutcome,
-) -> (Result<(), String>, Arc<FlashState>, bool) {
+) -> (Result<(), AppError>, Arc<FlashState>, bool) {
     let state = Arc::new(FlashState::new());
     let mut unplugged = false;
     let result = simulate_qdl_flash(kind, 9 * MB, &sim(outcome), state.clone(), || {
@@ -110,14 +127,14 @@ async fn qdl_success_reports_every_partition() {
 }
 
 #[tokio::test]
-async fn qdl_failures_are_tagged() {
+async fn each_qdl_failure_has_its_code() {
     let (result, state, unplugged) = run_qdl(QdlKind::Tar, FlashOutcome::Unplug).await;
-    assert!(result.unwrap_err().starts_with(TAG_QDL_DISCONNECTED));
+    assert_eq!(result.unwrap_err().code(), ErrorCode::QdlDisconnected);
     assert!(unplugged);
     assert_eq!(state.qdl.partitions_written.load(Ordering::SeqCst), 1);
 
     let (result, state, unplugged) = run_qdl(QdlKind::Ufs, FlashOutcome::WriteError).await;
-    assert!(result.unwrap_err().starts_with(TAG_QDL_ERROR));
+    assert_eq!(result.unwrap_err().code(), ErrorCode::QdlError);
     assert!(!unplugged);
     assert_eq!(
         state.written_bytes.load(Ordering::SeqCst),
@@ -125,7 +142,7 @@ async fn qdl_failures_are_tagged() {
     );
 
     let (result, state, _) = run_qdl(QdlKind::Tar, FlashOutcome::LoaderRefused).await;
-    assert!(result.unwrap_err().starts_with(TAG_QDL_CONNECTION_FAILED));
+    assert_eq!(result.unwrap_err().code(), ErrorCode::QdlConnectionFailed);
     assert_eq!(state.written_bytes.load(Ordering::SeqCst), 0);
 }
 

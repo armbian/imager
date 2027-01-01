@@ -29,28 +29,28 @@ export function WizardAccessStep({ wizard, uid }: { wizard: ProfileWizardState; 
     <>
       <SegmentedControl<AccessMode>
         value={a.mode}
-        ariaLabel={t('settings.autoconfig.wizard.access.title')}
+        ariaLabel={t('profiles:step.access.title')}
         options={[
-          { value: 'keys', label: t('settings.autoconfig.wizard.access.keys'), icon: <KeyRound aria-hidden="true" /> },
-          { value: 'password', label: t('settings.autoconfig.wizard.access.passwordOnly'), icon: <Lock aria-hidden="true" /> },
+          { value: 'keys', label: t('profiles:login.options.keys'), icon: <KeyRound aria-hidden="true" /> },
+          { value: 'password', label: t('profiles:login.options.password'), icon: <Lock aria-hidden="true" /> },
         ]}
         onChange={(mode) => patch('access', { mode })}
       />
       {a.mode === 'keys' ? (
         <>
-          <WizardField label={t('settings.autoconfig.editor.keysFrom')} hint={<FieldHint>{t('settings.autoconfig.editor.keysAtFlash')}</FieldHint>}>
+          <WizardField label={t('profiles:keySource.label')} hint={<FieldHint>{t('profiles:login.keys.hint')}</FieldHint>}>
             <SegmentedControl<SshKeySource>
               value={a.source}
-              ariaLabel={t('settings.autoconfig.editor.keysFrom')}
+              ariaLabel={t('profiles:keySource.label')}
               options={[
                 { value: 'github', label: GITHUB_KEYS.label, icon: <GitHubLogo /> },
-                { value: 'link', label: t('settings.autoconfig.wizard.access.link'), icon: <Link2 aria-hidden="true" /> },
+                { value: 'link', label: t('profiles:keySource.options.link'), icon: <Link2 aria-hidden="true" /> },
               ]}
               onChange={(source) => patch('access', { source })}
             />
           </WizardField>
           <WizardField
-            label={forge ? t('settings.autoconfig.wizard.access.forgeUser', { forge }) : t('settings.autoconfig.wizard.access.linkLabel')}
+            label={forge ? t('profiles:keyAccount.label', { forge }) : t('profiles:keyLink.label')}
             htmlFor={`${uid}-keys`}
             hint={
               showError && inputError ? (
@@ -58,7 +58,7 @@ export function WizardAccessStep({ wizard, uid }: { wizard: ProfileWizardState; 
               ) : keyCheck.status !== 'idle' ? (
                 <KeyCheckHint check={keyCheck} forge={forge} />
               ) : forge ? undefined : (
-                <FieldHint>{t('settings.autoconfig.wizard.access.linkHint')}</FieldHint>
+                <FieldHint>{t('profiles:keyLink.hint')}</FieldHint>
               )
             }
           >
@@ -75,12 +75,12 @@ export function WizardAccessStep({ wizard, uid }: { wizard: ProfileWizardState; 
           </WizardField>
         </>
       ) : (
-        <p className="pw-line">{t('settings.autoconfig.wizard.access.passwordLine')}</p>
+        <p className="pw-line">{t('profiles:login.password.text')}</p>
       )}
-      <WizardMore label={t('settings.autoconfig.rootPassword')} open={!!more.access} onToggle={() => toggleMore('access')} />
+      <WizardMore label={t('profiles:rootPassword.label')} open={!!more.access} onToggle={() => toggleMore('access')} />
       {more.access && (
         <WizardField
-          label={t('settings.autoconfig.rootPassword')}
+          label={t('profiles:rootPassword.label')}
           htmlFor={`${uid}-root`}
           hint={<FieldHint>{t(rootCopy.hint)}</FieldHint>}
         >

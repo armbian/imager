@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Serwery Armbian nie odpowiadają",
+      "hint": "To nie wina Twojego połączenia. Spróbuj ponownie za kilka minut."
+    },
+    "network": {
+      "title": "Nie można połączyć się z Armbian",
+      "hint": "Sprawdź połączenie z internetem lub spróbuj ponownie za kilka minut."
+    },
+    "other": {
+      "title": "Nie udało się załadować tej listy",
+      "hint": "Spróbuj ponownie. Jeśli problem się powtarza, prześlij logi, aby zespół Armbian mógł to sprawdzić."
+    },
+    "devices": {
+      "title": "Nie udało się sprawdzić urządzeń pamięci",
+      "hint": "Podłącz ponownie czytnik kart lub dysk i spróbuj jeszcze raz."
+    },
+    "edl": {
+      "title": "Nie udało się wyszukać urządzeń w trybie EDL",
+      "hint": "Podłącz ponownie płytkę w trybie EDL i spróbuj jeszcze raz."
+    },
+    "retryFailed": "Nadal nie działa."
+  },
+  "screen": {
+    "untouched": "Nic nie zostało zmienione.",
+    "incomplete": "Kopia jest niepełna."
+  },
+  "page": {
+    "learnMore": "Dowiedz się więcej",
+    "steps": "Co zrobić",
+    "reference": "Identyfikator",
+    "copy": "Skopiuj kod błędu i identyfikator",
+    "copied": "Skopiowano kod i identyfikator.",
+    "notCopied": "Nie udało się skopiować kodu i identyfikatora."
+  },
+  "UNKNOWN": {
+    "title": "Coś poszło nie tak",
+    "text": "Operację przerwał błąd, którego aplikacja nie rozpoznaje.",
+    "cause": "System lub część aplikacji zgłosiły problem, którego nie ma na liście znanych błędów.",
+    "steps": [
+      "Zacznij od nowa, wybierając urządzenie lub płytkę.",
+      "Jeśli znów się zatrzyma, zamknij inne programy i zacznij od początku."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Nie można użyć urządzenia",
+    "text": "Aplikacja nie może zapisać na wybranym urządzeniu.",
+    "cause": "Aplikacja zapisuje tylko na całym dysku, który potrafi rozpoznać. Ten wybór nie spełnił tego warunku.",
+    "steps": [
+      "Wróć i wybierz urządzenie jeszcze raz.",
+      "Jeśli znów zostanie odrzucone, podłącz je ponownie i wybierz.",
+      "Jeśli to nie pomoże, użyj innego czytnika lub dysku."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Nie znaleziono urządzenia",
+    "text": "Wybrane urządzenie nie jest już podłączone.",
+    "cause": "Zostało odłączone albo system widzi je teraz w innym miejscu. Może to powodować luźny czytnik lub kabel.",
+    "steps": [
+      "Podłącz urządzenie ponownie.",
+      "Naciśnij „Ponów”.",
+      "Jeśli to nie wystarczy, wróć i wybierz je jeszcze raz."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Urządzenie się zmieniło",
+    "text": "W miejscu Twojego urządzenia jest teraz inne.",
+    "cause": "Włożono inną kartę lub dysk albo system nadał ten sam adres innemu urządzeniu.",
+    "steps": [
+      "Sprawdź, która karta lub który dysk są podłączone.",
+      "Wróć i wybierz urządzenie ponownie, sprawdzając jego nazwę i rozmiar."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Urządzenie chronione przed zapisem",
+    "text": "Urządzenie można odczytać, ale nie przyjmuje zapisu.",
+    "cause": "Zwykle włączona jest blokada zapisu na karcie SD lub jej adapterze.",
+    "steps": [
+      "Na karcie SD przesuń boczny suwak blokady i włóż kartę ponownie.",
+      "Naciśnij „Ponów”.",
+      "Jeśli nadal jest zablokowana, użyj innej karty lub dysku."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Urządzenie jest zajęte",
+    "text": "Używa go inny program.",
+    "cause": "Zwykle otwarte jest okno lub plik z tego urządzenia. Może je też blokować system Windows albo antywirus.",
+    "steps": [
+      "Zamknij okna i pliki otwarte z tego urządzenia.",
+      "Naciśnij „Ponów”.",
+      "Jeśli to nie wystarczy, podłącz urządzenie ponownie i wybierz je jeszcze raz."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Dysk systemowy zablokowany",
+    "text": "To dysk systemowy, dlatego aplikacja go chroni.",
+    "cause": "System oznacza go jako dysk systemowy, a zapis na takich dyskach jest wyłączony.",
+    "steps": [
+      "Wróć i wybierz inne urządzenie.",
+      "Jeśli naprawdę chodzi o ten dysk, włącz „Zezwalaj na dyski systemowe” w oknie „Ustawienia”."
+    ],
+    "avoid": {
+      "order": "Nie zapisuj na dysku systemowym",
+      "reason": "Możesz skasować system operacyjny i swoje pliki."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Urządzenie jest za małe",
+    "text": "Obraz wymaga co najmniej {{needed}}, a urządzenie ma {{available}}.",
+    "cause": "Rozpakowany obraz jest większy niż dostępne miejsce. Karta ma zwykle trochę mniej miejsca, niż podaje etykieta.",
+    "steps": [
+      "Wróć i wybierz większą kartę lub dysk.",
+      "Albo wybierz mniejszy obraz, na przykład Minimal."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Nie udało się otworzyć urządzenia",
+    "text": "System nie pozwolił aplikacji go otworzyć.",
+    "cause": "System odrzucił żądanie. Częsty powód to inny program, który korzysta z urządzenia.",
+    "steps": [
+      "Zamknij programy, które mogą korzystać z urządzenia.",
+      "Podłącz urządzenie ponownie i naciśnij „Ponów”.",
+      "Jeśli znów się nie uda, spróbuj innego czytnika lub portu."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Urządzenie nie przyjmuje danych",
+    "text": "Urządzenie od razu odrzuciło dane.",
+    "cause": "Zwykle to uszkodzona lub zablokowana karta, wadliwy czytnik albo wyjęte urządzenie.",
+    "steps": [
+      "Podłącz urządzenie ponownie i naciśnij „Ponów”.",
+      "Jeśli znów się nie uda, spróbuj innego czytnika lub portu.",
+      "Jeśli nadal się nie udaje, użyj innej karty lub dysku."
+    ],
+    "avoid": {
+      "order": "Nie licz na starą zawartość",
+      "reason": "Część danych mogła już zostać skasowana."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Urządzenie odłączone",
+    "text": "Urządzenie zostało odłączone.",
+    "cause": "Zostało wyjęte albo czytnik, kabel lub port straciły kontakt.",
+    "steps": [
+      "Podłącz urządzenie ponownie.",
+      "Naciśnij „Ponów” i nie ruszaj urządzenia do końca.",
+      "Jeśli znów się rozłączy, zmień port lub czytnik."
+    ],
+    "avoid": {
+      "order": "Nie używaj jeszcze urządzenia",
+      "reason": "Zapis został przerwany i system jest niepełny."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Poprzedni zapis jeszcze się kończy",
+    "text": "Poprzedni zapis nie zwolnił jeszcze urządzenia.",
+    "cause": "Anulowany lub nieudany zapis wciąż się zamyka, zwykle dlatego, że urządzenie odpowiada powoli.",
+    "steps": [
+      "Poczekaj kilka sekund.",
+      "Naciśnij „Ponów”."
+    ],
+    "avoid": {
+      "order": "Nie odłączaj urządzenia",
+      "reason": "Tamten zapis jeszcze się zamyka: możesz uszkodzić urządzenie."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Nie przyznano uprawnień",
+    "text": "Prośba o uprawnienia została zamknięta lub odrzucona.",
+    "cause": "Okno systemowe z prośbą o uprawnienia zostało zamknięte albo system ją odrzucił.",
+    "steps": [
+      "Naciśnij „Ponów”.",
+      "Potwierdź prośbę w oknie systemowym."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Odmowa uprawnień",
+    "text": "System nie pozwolił na zapis na urządzeniu.",
+    "cause": "Zwykle to błędne hasło albo konto bez uprawnień do zapisu na dyskach.",
+    "steps": [
+      "Naciśnij „Ponów” i uważnie wpisz hasło.",
+      "Jeśli znów się nie uda, użyj konta administratora."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Zapis przerwany",
+    "text": "Urządzenie przestało przyjmować dane przy {{offset}}.",
+    "cause": "Zwykle to niestabilne połączenie, wadliwy czytnik lub uszkodzona karta.",
+    "steps": [
+      "Podłącz urządzenie ponownie i naciśnij „Ponów”.",
+      "Jeśli znów się zatrzyma, zmień port USB lub czytnik.",
+      "Jeśli nadal się zatrzymuje, spróbuj innej karty lub dysku."
+    ],
+    "avoid": {
+      "order": "Nie używaj jeszcze urządzenia",
+      "reason": "Zawiera tylko część systemu."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Weryfikacja nieudana",
+    "text": "Odczytane dane nie zgadzają się z obrazem.",
+    "cause": "Zwykle to uszkodzona lub podrobiona karta. Przyczyną może być też wadliwy czytnik.",
+    "steps": [
+      "Naciśnij „Ponów”.",
+      "Jeśli znów się nie uda, spróbuj innego czytnika lub portu.",
+      "Jeśli nadal się nie udaje, użyj innej karty lub dysku."
+    ],
+    "avoid": {
+      "order": "Nie używaj jeszcze urządzenia",
+      "reason": "System może się nie uruchomić albo później się zepsuć."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Nie udało się zweryfikować",
+    "text": "Zapis się zakończył, ale nie dało się go sprawdzić.",
+    "cause": "Zwykle czytnik, połączenie lub karta przestały odpowiadać w trakcie odczytu.",
+    "steps": [
+      "Podłącz urządzenie ponownie.",
+      "Naciśnij „Ponów”.",
+      "Jeśli to się powtórzy, spróbuj innego czytnika lub karty."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Operacja anulowana",
+    "text": "Operację zatrzymano przed końcem.",
+    "cause": "W trakcie działania naciśnięto „Anuluj”.",
+    "steps": [
+      "Naciśnij „Ponów”, aby zacząć od nowa."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Pobieranie nieudane",
+    "text": "Obraz nie pobrał się do końca.",
+    "cause": "Zwykle to zerwane połączenie albo serwer nie dostarczył pliku.",
+    "steps": [
+      "Sprawdź połączenie z internetem.",
+      "Naciśnij „Ponów”.",
+      "Jeśli znów się nie uda, poczekaj kilka minut."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Pobrany plik jest uszkodzony",
+    "text": "Pobrany plik różni się od oryginału.",
+    "cause": "Zwykle plik uszkodził się po drodze albo serwer lustrzany wysłał błędną kopię.",
+    "steps": [
+      "Naciśnij „Ponów”, aby pobrać plik jeszcze raz.",
+      "Jeśli to się powtórzy, odczekaj chwilę lub użyj innej sieci."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Nie można sprawdzić pobranego pliku",
+    "text": "Nie dotarł kod potrzebny do sprawdzenia pliku.",
+    "cause": "Serwer nie przysłał sumy kontrolnej albo przysłał coś, co nią nie jest.",
+    "steps": [
+      "Sprawdź połączenie z internetem.",
+      "Naciśnij „Ponów”."
+    ],
+    "avoid": {
+      "order": "Lepiej nie kontynuować bez kontroli",
+      "reason": "Możesz zapisać uszkodzony obraz."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Nie udało się rozpakować obrazu",
+    "text": "Rozpakowywanie obrazu zostało przerwane.",
+    "cause": "Zwykle brakuje wolnej pamięci RAM albo nie dało się odczytać pliku. Sam plik może być w porządku.",
+    "steps": [
+      "Zamknij inne programy i naciśnij „Ponów”.",
+      "Jeśli to się powtórzy, uruchom komputer ponownie.",
+      "Jeśli problem nie znika, wybierz inny obraz."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Uszkodzony obraz",
+    "text": "Plik obrazu jest uszkodzony lub niekompletny.",
+    "cause": "Zwykle to przerwane pobieranie albo nieudane kopiowanie.",
+    "steps": [
+      "Jeśli obraz pobrała aplikacja, naciśnij „Ponów”, aby pobrać go znów.",
+      "Jeśli to Twój własny plik, wróć i wybierz inną kopię."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Obraz nie nadaje się do użycia",
+    "text": "Tego pliku nie można zapisać jako obrazu.",
+    "cause": "Plik jest pusty, nie jest zwykłym plikiem lub zmienił się w trakcie. Archiwum płytki bywa też niepełne.",
+    "steps": [
+      "Wróć i wybierz inny obraz.",
+      "Jeśli obraz pobrała aplikacja, usuń go z obrazów w pamięci podręcznej.",
+      "Potem pobierz go ponownie."
+    ],
+    "avoid": {
+      "order": "Nie używaj jeszcze urządzenia",
+      "reason": "Jeśli zapis się rozpoczął, system może być niepełny."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Nie znaleziono pliku obrazu",
+    "text": "Pliku obrazu już tam nie ma.",
+    "cause": "Plik przeniesiono, przemianowano lub usunięto albo odłączono dysk, na którym się znajduje.",
+    "steps": [
+      "Jeśli to Twój plik, sprawdź, gdzie jest, i wybierz go ponownie. Dysk zewnętrzny najpierw podłącz.",
+      "Jeśli obraz pobrała aplikacja, naciśnij „Ponów”: pobierze go jeszcze raz."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Nie udało się odczytać obrazu",
+    "text": "Pliku obrazu nie dało się już odczytać.",
+    "cause": "Zwykle dysk z plikiem został odłączony albo ma usterkę.",
+    "steps": [
+      "Jeśli plik jest na dysku zewnętrznym, sprawdź, czy dysk jest podłączony.",
+      "Naciśnij „Ponów”.",
+      "Jeśli to się powtórzy, skopiuj plik na ten komputer i wybierz kopię."
+    ],
+    "avoid": {
+      "order": "Nie używaj jeszcze urządzenia",
+      "reason": "Jeśli zapis się rozpoczął, system może być niepełny."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Nie udało się zapisać obrazu",
+    "text": "Nie można było zapisać pliku na tym komputerze.",
+    "cause": "Zwykle antywirus blokuje plik albo aplikacja nie ma prawa zapisu w tym folderze.",
+    "steps": [
+      "Poczekaj chwilę i naciśnij „Ponów”.",
+      "Jeśli to się powtórzy, sprawdź, czy antywirus nie blokuje aplikacji."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Brak miejsca na komputerze",
+    "text": "Nie ma dość miejsca, aby przygotować obraz.",
+    "cause": "Dysk komputera lub przydzielone Ci na nim miejsce jest zapełnione.",
+    "steps": [
+      "Zwolnij miejsce na tym komputerze.",
+      "Pomaga też wyczyszczenie pamięci podręcznej obrazów w oknie „Ustawienia”.",
+      "Naciśnij „Ponów”."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Niedozwolona nazwa pliku",
+    "text": "Aplikacja nie może użyć pliku o takiej nazwie.",
+    "cause": "Jest za długa, ma ukośnik lub dwukropek, kończy się kropką lub spacją albo jest zastrzeżona w Windows.",
+    "steps": [
+      "Wróć i wybierz inny obraz.",
+      "Jeśli to Twój plik, nadaj mu krótką, prostą nazwę i wybierz go ponownie."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Nie można zastosować profilu",
+    "text": "Ten obraz nie przyjmuje profilu pierwszego uruchomienia.",
+    "cause": "Aplikacja nie znalazła w obrazie takiej konfiguracji.",
+    "steps": [
+      "Wróć i usuń profil.",
+      "Albo wybierz obraz Armbian."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Nieprawidłowa nazwa użytkownika",
+    "text": "Nazwa użytkownika z profilu nie została przyjęta.",
+    "cause": "Nie zaczyna się od litery, ma więcej niż 32 znaki albo zawiera niedozwolony symbol.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Zacznij nazwę od litery, dalej używaj liter, cyfr, łączników lub podkreśleń.",
+      "Zmieść się w 32 znakach."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Nazwa użytkownika jest zajęta",
+    "text": "Nazwa użytkownika z profilu już istnieje w tym obrazie.",
+    "cause": "Obraz używa już tej nazwy dla użytkownika lub grupy.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Wybierz inną nazwę użytkownika."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Nie można odczytać kont z obrazu",
+    "text": "Aplikacja nie mogła sprawdzić kont w obrazie.",
+    "cause": "Lista kont w obrazie nie istnieje, nie daje się odczytać lub ma nieoczekiwaną postać.",
+    "steps": [
+      "Wróć i usuń użytkownika z profilu.",
+      "Albo wybierz inny obraz."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Użytkownik już istnieje",
+    "text": "Ten obraz ma już własnego użytkownika.",
+    "cause": "Obraz przygotowano z gotowym kontem w środku.",
+    "steps": [
+      "Wróć i usuń użytkownika z profilu.",
+      "Albo wybierz obraz, który nie ma jeszcze użytkownika."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Nieprawidłowe hasło Wi-Fi",
+    "text": "Hasło Wi-Fi z profilu nie zostało przyjęte.",
+    "cause": "Ma mniej niż 8 lub więcej niż 63 znaki i nie jest 64-znakowym kluczem.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Wpisz hasło swojej sieci: od 8 do 63 znaków. Polskie litery liczą się podwójnie.",
+      "Jeśli używasz klucza, podaj wszystkie 64 znaki: cyfry i litery od a do f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Nieobsługiwana nazwa użytkownika",
+    "text": "Ten obraz przyjmuje w nazwie użytkownika tylko litery i cyfry.",
+    "cause": "To starszy obraz i jego konfiguracja nie przyjmuje łączników ani podkreśleń.",
+    "steps": [
+      "Wróć i usuń z nazwy łączniki i podkreślenia.",
+      "Albo wybierz nowszy obraz."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Nieobsługiwane hasło Wi-Fi",
+    "text": "Ten obraz nie przyjmuje cudzysłowu w haśle.",
+    "cause": "To starszy obraz i jego konfiguracja pierwszego uruchomienia nie radzi sobie z cudzysłowem.",
+    "steps": [
+      "Wróć i wybierz nowszy obraz.",
+      "Albo zmień hasło Wi-Fi na routerze i w profilu."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Nieprawidłowa nazwa sieci Wi-Fi",
+    "text": "Nazwa sieci z profilu nie została przyjęta.",
+    "cause": "Ma więcej niż 32 znaki albo zawiera cudzysłów lub ukośnik wsteczny.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Sprawdź nazwę sieci: do 32 znaków. Polskie litery liczą się podwójnie.",
+      "Jeśli nazwa ma cudzysłów lub ukośnik wsteczny, zmień nazwę sieci na routerze."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Nieprawidłowy język",
+    "text": "Język w profilu jest nieprawidłowy.",
+    "cause": "Zapisana wartość nie jest kodem języka w postaci, której oczekuje Linux.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Wybierz język z listy."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Obraz niebezpieczny dla profilu",
+    "text": "W miejscu na profil obraz zawiera coś nieoczekiwanego.",
+    "cause": "Tam, gdzie powinny trafić ustawienia, jest dowiązanie lub nietypowy plik.",
+    "steps": [
+      "Wróć i usuń profil.",
+      "Albo wybierz inny obraz."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Nie dodano profilu",
+    "text": "Nie udało się dodać profilu do tego obrazu.",
+    "cause": "Zwykle obraz ma układ lub system plików, na którym aplikacja nie potrafi zapisywać.",
+    "steps": [
+      "Wróć i usuń profil.",
+      "Albo wybierz inny obraz."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Nie dodano profilu",
+    "text": "Nie udało się dodać profilu do tego obrazu.",
+    "cause": "Zwykle obraz ma układ lub system plików, na którym aplikacja nie potrafi zapisywać.",
+    "steps": [
+      "Wróć i usuń profil.",
+      "Albo wybierz inny obraz."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Brak miejsca na profil",
+    "text": "Nie ma dość miejsca, aby dodać profil.",
+    "cause": "Dysk komputera lub przydzielone Ci na nim miejsce jest zapełnione.",
+    "steps": [
+      "Zwolnij miejsce na tym komputerze.",
+      "Naciśnij „Ponów”."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "Nie udało się pobrać kluczy SSH",
+    "text": "Strona z Twoimi kluczami SSH nie odpowiedziała prawidłowo.",
+    "cause": "Zwykle nie ma połączenia albo strona nie działa lub odpowiada błędem.",
+    "steps": [
+      "Sprawdź połączenie z internetem.",
+      "Naciśnij „Ponów”.",
+      "Jeśli znów się nie uda, poczekaj kilka minut."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "Nie znaleziono kluczy SSH",
+    "text": "Pod adresem z profilu nie ma żadnych kluczy.",
+    "cause": "Zwykle w nazwie użytkownika lub linku jest literówka albo konto zmieniło nazwę.",
+    "steps": [
+      "Opuść ten ekran i edytuj profil.",
+      "Sprawdź nazwę użytkownika lub link.",
+      "Jeśli konto dopiero powstało, poczekaj chwilę i naciśnij „Ponów”."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Brak publicznych kluczy SSH",
+    "text": "Na koncie lub pod linkiem nie ma kluczy publicznych.",
+    "cause": "Nie dodano tam jeszcze żadnego publicznego klucza SSH.",
+    "steps": [
+      "Dodaj klucz publiczny do konta.",
+      "Naciśnij „Ponów”.",
+      "Albo opuść ten ekran i edytuj profil."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "To nie są klucze SSH",
+    "text": "Link nie zwraca publicznych kluczy SSH.",
+    "cause": "Zwykle link prowadzi do strony internetowej lub innego pliku zamiast do kluczy.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Użyj linku do samej listy kluczy publicznych, po jednym w wierszu."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Lista kluczy jest za duża",
+    "text": "Link zwraca zbyt dużo danych jak na listę kluczy.",
+    "cause": "Zwykle link prowadzi do dużej strony lub dużego pliku.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Użyj linku, pod którym są tylko klucze."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Nieprawidłowy adres kluczy",
+    "text": "Źródło kluczy w profilu jest nieprawidłowe.",
+    "cause": "Nazwa użytkownika ma niedozwolone znaki albo link nie jest zwykłym adresem https.",
+    "steps": [
+      "Wróć i edytuj profil.",
+      "Wpisz prawidłową nazwę użytkownika lub link https bez hasła."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "Płytka przestała odpowiadać",
+    "text": "Utracono połączenie z płytką.",
+    "cause": "Zwykle winny jest kabel USB, port lub zasilanie płytki.",
+    "steps": [
+      "Odłącz od płytki zasilanie i USB.",
+      "Włącz znów tryb EDL i wybierz płytkę jeszcze raz.",
+      "Jeśli to się powtórzy, zmień kabel lub port."
+    ],
+    "avoid": {
+      "order": "Nie uruchamiaj jeszcze płytki",
+      "reason": "Po przerwanym zapisie może nie wystartować: najpierw zapisz ją ponownie."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Nie znaleziono płytki",
+    "text": "Wybrana płytka nie jest już podłączona.",
+    "cause": "Została odłączona lub uruchomiła się ponownie. Po ponownym podłączeniu może też mieć nowy adres.",
+    "steps": [
+      "Podłącz płytkę ponownie w trybie EDL.",
+      "Wybierz ją jeszcze raz."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Brak połączenia z płytką",
+    "text": "Płytka nie odpowiedziała tak, jak powinna.",
+    "cause": "Zwykle to kabel lub port USB. Przyczyną bywa też stan płytki po wcześniejszej próbie.",
+    "steps": [
+      "Odłącz od płytki zasilanie i USB.",
+      "Włącz znów tryb EDL i wybierz płytkę jeszcze raz.",
+      "Jeśli znów się nie uda, zmień kabel USB lub port."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Brakuje sterownika Qualcomm",
+    "text": "W systemie Windows brakuje sterownika tej płytki.",
+    "cause": "Nie zainstalowano dla niej sterownika WinUSB od firmy Qualcomm.",
+    "steps": [
+      "Zainstaluj sterownik USB firmy Qualcomm.",
+      "Wybierz płytkę jeszcze raz.",
+      "Jeśli komunikat nie znika, uruchom instalator ponownie."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Odmowa dostępu do płytki",
+    "text": "System nie pozwala aplikacji używać tej płytki.",
+    "cause": "W Linux zwykle nie ma jeszcze nadanych uprawnień. W innych systemach płytkę zwykle blokuje inny program.",
+    "steps": [
+      "W systemie Linux naciśnij „Zezwól na dostęp”, gdy ten przycisk się pojawi.",
+      "Zamknij inne programy, które mogą używać płytki.",
+      "Wybierz płytkę jeszcze raz."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "Moduł UFS nie jest gotowy",
+    "text": "Nie udało się skonfigurować modułu UFS.",
+    "cause": "Zwykle moduł jest nowy lub źle osadzony. Może też brakować pliku przygotowawczego lub nie został pobrany.",
+    "steps": [
+      "Odłącz zasilanie i sprawdź, czy moduł jest dobrze osadzony.",
+      "Sprawdź połączenie z internetem.",
+      "Włącz znów tryb EDL i wybierz płytkę jeszcze raz."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Zapis na płytkę nieudany",
+    "text": "Zapis na płytkę nie został dokończony.",
+    "cause": "Płytka odrzuciła polecenie albo praca została przerwana. Aplikacja nie zna dokładniejszego powodu.",
+    "steps": [
+      "Odłącz od płytki zasilanie i USB.",
+      "Włącz znów tryb EDL i wybierz płytkę jeszcze raz.",
+      "Jeśli znów się nie uda, zmień kabel USB lub port."
+    ],
+    "avoid": {
+      "order": "Nie uruchamiaj jeszcze płytki",
+      "reason": "Może nie wystartować, dopóki zapis nie zakończy się w całości."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Kilka płytek w trybie EDL",
+    "text": "Aplikacja nie wie, która płytka jest Twoja.",
+    "cause": "Podłączonych płytek nie da się odróżnić, więc aplikacja nie zgaduje.",
+    "steps": [
+      "Zostaw podłączoną tylko płytkę, na którą chcesz zapisać.",
+      "Naciśnij „Ponów”."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Plik dla płytki niedostępny",
+    "text": "Nie udało się pobrać pliku, którego ta płytka wymaga.",
+    "cause": "Zwykle nie ma połączenia albo plik nie dotarł w całości.",
+    "steps": [
+      "Sprawdź połączenie z internetem.",
+      "Naciśnij „Ponów”."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Zapis na płytkę anulowany",
+    "text": "Zapis na płytkę został zatrzymany.",
+    "cause": "W trakcie przygotowywania lub zapisu płytki naciśnięto „Anuluj”.",
+    "steps": [
+      "Naciśnij „Ponów”.",
+      "Jeśli zapis nie ruszy, włącz znów tryb EDL i wybierz płytkę jeszcze raz."
+    ],
+    "avoid": {
+      "order": "Nie uruchamiaj jeszcze płytki",
+      "reason": "Jeśli zapis się rozpoczął, płytka może nie wystartować."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Nie załadowano listy",
+    "text": "Nie udało się pobrać listy.",
+    "cause": "Zwykle przy pierwszym użyciu aplikacji brakuje połączenia.",
+    "steps": [
+      "Sprawdź połączenie z internetem.",
+      "Naciśnij „Ponów”."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Serwery Armbian nie odpowiadają",
+    "text": "Lista jest teraz niedostępna.",
+    "cause": "Serwer Armbian odpowiedział błędem lub danymi, których aplikacja nie potrafi odczytać.",
+    "steps": [
+      "Poczekaj kilka minut.",
+      "Naciśnij „Ponów”."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Nie przesłano logów",
+    "text": "Nie udało się wysłać logów.",
+    "cause": "Zwykle nie ma połączenia albo usługa nie przyjęła przesyłanych danych.",
+    "steps": [
+      "Sprawdź połączenie z internetem.",
+      "Prześlij logi ponownie."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Nie można odczytać logu",
+    "text": "Nie udało się odczytać pliku logów.",
+    "cause": "System nie pozwolił aplikacji otworzyć lub odczytać pliku.",
+    "steps": [
+      "Naciśnij „Ponów”.",
+      "Jeśli to się powtórzy, uruchom komputer ponownie."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Nie można odczytać pamięci podręcznej",
+    "text": "Nie udało się odczytać pobranych obrazów.",
+    "cause": "System nie pozwolił aplikacji odczytać folderu pamięci podręcznej.",
+    "steps": [
+      "Naciśnij „Ponów”.",
+      "Jeśli to się powtórzy, uruchom komputer ponownie."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Lista zmian niedostępna",
+    "text": "Nie udało się załadować listy zmian tej wersji.",
+    "cause": "Zwykle nie ma połączenia, ta wersja nie ma tam opisu zmian albo GitHub ogranicza liczbę zapytań.",
+    "steps": [
+      "Sprawdź połączenie z internetem.",
+      "Naciśnij „Ponów”."
+    ]
+  }
+}

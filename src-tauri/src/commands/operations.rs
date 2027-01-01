@@ -10,9 +10,9 @@ use tauri_plugin_store::StoreExt;
 
 use crate::autoconfig::AutoconfigConfig;
 use crate::config;
-use crate::devices::target::TAG_NOT_FOUND;
 use crate::devices::{get_block_devices, select_flash_target, FlashTarget, TargetRefusal};
 use crate::download::download_image as do_download;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::{
     discard_saved_authorization, flash_image as do_flash, reject_simulated, request_authorization,
     FlashState,
@@ -50,8 +50,8 @@ async fn resolve_flash_target(
     app: &AppHandle,
     device_path: &str,
     expected_size: u64,
-) -> Result<FlashTarget, String> {
-    let refuse = |e: String| {
+) -> Result<FlashTarget, AppError> {
+    let refuse = |e: AppError| {
         log_error!("operations", "Refusing target {:?}: {}", device_path, e);
         e
     };
@@ -69,8 +69,9 @@ async fn resolve_flash_target(
 
     let mut rescans = 0;
     loop {
-        let devices = get_block_devices()
-            .map_err(|e| refuse(format!("{TAG_NOT_FOUND} device scan failed: {e}")))?;
+        let devices = get_block_devices().map_err(|e| {
+            refuse(AppError::new(ErrorCode::DeviceNotFound, e).context("device scan failed"))
+        })?;
         match select_flash_target(device_path, expected_size, &devices, allow_system) {
             Ok(target) => return Ok(target),
             Err(TargetRefusal::NotFound(_)) if rescans < config::flash::TARGET_RESCAN_RETRIES => {
@@ -87,7 +88,7 @@ async fn resolve_flash_target(
                 ))
                 .await;
             }
-            Err(refusal) => return Err(refuse(refusal.into_message())),
+            Err(refusal) => return Err(refuse(refusal.into_error())),
         }
     }
 }
@@ -98,7 +99,7 @@ pub async fn request_write_authorization(
     device_path: String,
     expected_size: u64,
     app: AppHandle,
-) -> Result<bool, String> {
+) -> Result<bool, AppError> {
     log_info!(
         "operations",
         "Requesting write authorization for device: {}",
@@ -143,7 +144,7 @@ pub async fn download_image(
     file_url: String,
     sha_url: Option<String>,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     log_info!("operations", "Starting download: {}", file_url);
     log_debug!("operations", "Download directory: {:?}", images_dir());
     if let Some(ref sha) = sha_url {
@@ -159,14 +160,14 @@ pub async fn download_image(
     let download_state = state.download_state.clone();
     let result = do_download(&file_url, sha_url.as_deref(), &download_dir, download_state).await;
 
-    match &result {
+    match result {
         Ok(path) => {
             log_info!("operations", "Download completed: {}", path.display());
             Ok(path.to_string_lossy().to_string())
         }
         Err(e) => {
             log_error!("operations", "Download failed: {}", e);
-            Err(e.clone())
+            Err(e)
         }
     }
 }
@@ -181,7 +182,7 @@ pub async fn flash_image(
     autoconfig: Option<AutoconfigConfig>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     log_info!(
         "operations",
         "Starting flash: {} -> {} (verify: {}, autoconfig: {})",
@@ -211,8 +212,8 @@ pub async fn flash_image(
         Ok(session) => session,
         Err(refusal) => {
             discard_saved_authorization(refusal.generation());
-            log_error!("operations", "Flash not started: {}", refusal.message());
-            return Err(refusal.message());
+            log_error!("operations", "Flash not started: {}", refusal.error());
+            return Err(refusal.error());
         }
     };
 
@@ -265,7 +266,7 @@ async fn prepare_and_flash(
     verify: bool,
     autoconfig: Option<AutoconfigConfig>,
     flash_state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let job = ImageJob {
         image: path,
         copies: working_copies_dir(),
@@ -282,7 +283,7 @@ async fn prepare_and_flash(
 
 /// Force-delete a cached image (bypasses cache_enabled), for when a file looks corrupted
 #[tauri::command]
-pub async fn force_delete_cached_image(image_path: String) -> Result<(), String> {
+pub async fn force_delete_cached_image(image_path: String) -> Result<(), AppError> {
     log_info!("operations", "Force delete cached image: {}", image_path);
 
     let path = PathBuf::from(&image_path);
@@ -306,7 +307,7 @@ pub async fn force_delete_cached_image(image_path: String) -> Result<(), String>
                 image_path,
                 e
             );
-            format!("Failed to delete image: {}", e)
+            AppError::new(ErrorCode::Unknown, e).context("Failed to delete image")
         })?;
         log_info!("operations", "Force deleted cached image: {}", image_path);
     } else {
@@ -318,7 +319,7 @@ pub async fn force_delete_cached_image(image_path: String) -> Result<(), String>
 
 /// Delete a downloaded image, unless caching is enabled (then it is kept for reuse)
 #[tauri::command]
-pub async fn delete_downloaded_image(image_path: String, app: AppHandle) -> Result<(), String> {
+pub async fn delete_downloaded_image(image_path: String, app: AppHandle) -> Result<(), AppError> {
     log_info!("operations", "Delete request for image: {}", image_path);
 
     let cache_enabled = match app.store(config::app::SETTINGS_STORE) {
@@ -362,7 +363,7 @@ pub async fn delete_downloaded_image(image_path: String, app: AppHandle) -> Resu
     if canonical_path.exists() {
         std::fs::remove_file(&canonical_path).map_err(|e| {
             log_error!("operations", "Failed to delete image {}: {}", image_path, e);
-            format!("Failed to delete image: {}", e)
+            AppError::new(ErrorCode::Unknown, e).context("Failed to delete image")
         })?;
         log_info!("operations", "Deleted image: {}", image_path);
     }
@@ -372,7 +373,7 @@ pub async fn delete_downloaded_image(image_path: String, app: AppHandle) -> Resu
 
 /// Finish a download that stalled on an unavailable SHA, reusing the downloaded file.
 #[tauri::command]
-pub async fn continue_download_without_sha(state: State<'_, AppState>) -> Result<String, String> {
+pub async fn continue_download_without_sha(state: State<'_, AppState>) -> Result<String, AppError> {
     log_info!("operations", "Continuing download without SHA verification");
 
     let download_dir = images_dir();
@@ -380,21 +381,21 @@ pub async fn continue_download_without_sha(state: State<'_, AppState>) -> Result
 
     let result = crate::download::continue_without_sha(download_state, &download_dir).await;
 
-    match &result {
+    match result {
         Ok(path) => {
             log_info!("operations", "Continue completed: {}", path.display());
             Ok(path.to_string_lossy().to_string())
         }
         Err(e) => {
             log_error!("operations", "Continue failed: {}", e);
-            Err(e.clone())
+            Err(e)
         }
     }
 }
 
 /// Delete the temp file from a failed download (user cancelled after SHA-unavailable).
 #[tauri::command]
-pub async fn cleanup_failed_download(state: State<'_, AppState>) -> Result<(), String> {
+pub async fn cleanup_failed_download(state: State<'_, AppState>) -> Result<(), AppError> {
     log_info!("operations", "Cleaning up failed download");
     crate::download::cleanup_pending_download(state.download_state.clone()).await;
     Ok(())

@@ -1,0 +1,79 @@
+{
+  "actions": {
+    "confirm": "확인",
+    "cancel": "취소",
+    "back": "이전",
+    "close": "닫기",
+    "done": "완료",
+    "retry": "다시 시도",
+    "retrying": "다시 시도하는 중...",
+    "refresh": "새로고침",
+    "delete": "삭제"
+  },
+  "step": {
+    "manufacturer": "제조사",
+    "board": "보드",
+    "operatingSystem": "OS",
+    "image": "이미지",
+    "storage": "저장 장치",
+    "device": "장치",
+    "actions": {
+      "change": "{{step}} 변경",
+      "reset": "처음부터 다시"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "일치하는 항목 없음",
+      "hint": "다른 이름으로 검색하거나 검색어를 지워 보세요."
+    },
+    "actions": {
+      "clear": "검색어 지우기"
+    }
+  },
+  "list": {
+    "empty": "목록이 비어 있습니다. 새로고침하여 다시 시도해 주세요."
+  },
+  "password": {
+    "label": "비밀번호",
+    "actions": {
+      "show": "비밀번호 표시",
+      "hide": "비밀번호 숨기기"
+    }
+  },
+  "logs": {
+    "title": "로그 업로드 완료",
+    "label": "Armbian 로그",
+    "copied": "복사됨",
+    "steps": {
+      "scan": "코드를 스캔하거나 링크 복사",
+      "report": "GitHub에서 이슈 열기",
+      "paste": "링크를 붙여넣고 문제 설명"
+    },
+    "actions": {
+      "upload": "로그 업로드",
+      "uploadForSupport": "지원 요청용 로그 업로드",
+      "uploading": "로그 업로드 중...",
+      "showLink": "로그 링크 보기",
+      "copyLink": "링크 복사",
+      "open": "브라우저에서 열기"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "로그 업로드",
+      "showLink": "링크 보기"
+    }
+  },
+  "timeAgo": {
+    "now": "방금",
+    "minutes": "{{count}}분 전",
+    "hours": "{{count}}시간 전",
+    "days_other": "{{count}}일 전"
+  },
+  "choice": {
+    "placeholder": "선택..."
+  },
+  "loading": "불러오는 중...",
+  "unknown": "알 수 없음"
+}

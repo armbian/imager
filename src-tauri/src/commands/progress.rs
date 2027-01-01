@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use super::state::AppState;
+use crate::errors::AppError;
 
 /// Download progress information
 #[derive(Debug, Serialize, Deserialize)]
@@ -15,7 +16,6 @@ pub struct DownloadProgress {
     pub downloaded_bytes: u64,
     pub is_verifying_sha: bool,
     pub progress_percent: f64,
-    pub error: Option<String>,
 }
 
 /// Flash progress information
@@ -26,7 +26,6 @@ pub struct FlashProgress {
     pub verified_bytes: u64,
     pub is_verifying: bool,
     pub progress_percent: f64,
-    pub error: Option<String>,
     /// Whether the current operation is a QDL (Qualcomm EDL) flash
     pub is_qdl_mode: bool,
     /// Current QDL stage (e.g., "sahara", "firehose", "partition:boot.img")
@@ -43,7 +42,9 @@ pub struct FlashProgress {
 
 /// Get current download progress
 #[tauri::command]
-pub async fn get_download_progress(state: State<'_, AppState>) -> Result<DownloadProgress, String> {
+pub async fn get_download_progress(
+    state: State<'_, AppState>,
+) -> Result<DownloadProgress, AppError> {
     let ds = &state.download_state;
 
     let total = ds.total_bytes.load(std::sync::atomic::Ordering::SeqCst);
@@ -60,20 +61,17 @@ pub async fn get_download_progress(state: State<'_, AppState>) -> Result<Downloa
         0.0
     };
 
-    let error = ds.error.lock().await.clone();
-
     Ok(DownloadProgress {
         total_bytes: total,
         downloaded_bytes: downloaded,
         is_verifying_sha,
         progress_percent: progress,
-        error,
     })
 }
 
 /// Get current flash progress
 #[tauri::command]
-pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgress, String> {
+pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgress, AppError> {
     let fs = &state.flash_state;
     // Read before the progress fields: the waiter clears it only after resetting them.
     let is_waiting = fs.is_waiting();
@@ -94,8 +92,6 @@ pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgr
     } else {
         0.0
     };
-
-    let error = fs.error.lock().await.clone();
 
     let is_qdl_mode = fs.qdl.is_active.load(std::sync::atomic::Ordering::SeqCst);
     let qdl_stage = if is_qdl_mode {
@@ -124,7 +120,6 @@ pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgr
         verified_bytes: verified,
         is_verifying,
         progress_percent: progress,
-        error,
         is_qdl_mode,
         qdl_stage,
         partitions_total,
@@ -136,7 +131,7 @@ pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgr
 
 /// Cancel current operation
 #[tauri::command]
-pub async fn cancel_operation(state: State<'_, AppState>) -> Result<(), String> {
+pub async fn cancel_operation(state: State<'_, AppState>) -> Result<(), AppError> {
     state
         .download_state
         .is_cancelled

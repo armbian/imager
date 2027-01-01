@@ -153,8 +153,8 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
 
   /** Status label + dot color for a build's stability (used on recommended cards). */
   function statusOf(image: ImageInfo): { label: string; color: string } {
-    if (isTrunkImage(image)) return { label: t('modal.rolling'), color: IMAGE_STATUS_COLOR.ROLLING };
-    return { label: t('modal.stable'), color: IMAGE_STATUS_COLOR.STABLE };
+    if (isTrunkImage(image)) return { label: t('select:image.kind.rolling'), color: IMAGE_STATUS_COLOR.ROLLING };
+    return { label: t('select:image.kind.stable'), color: IMAGE_STATUS_COLOR.STABLE };
   }
 
   /** Clean version: strip the "-trunk.NN" rolling suffix, keep the 26.x.y number. */
@@ -211,11 +211,11 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
               </span>
             )}
             <span className="dl-card__footright">
-              {isCached(image) && <IconTip tone="done" size={16} label={t('modal.cachedTooltip')} light />}
+              {isCached(image) && <IconTip tone="done" size={16} label={t('select:image.cached')} light />}
               {!!image.file_size && (
                 <span className="dl-card__size">
                   <Download size={15} />
-                  {formatFileSize(image.file_size, t('common.unknown'))}
+                  {formatFileSize(image.file_size, t('common:unknown'))}
                 </span>
               )}
             </span>
@@ -265,11 +265,11 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
               {isUfsImage(image) && <SoftBadge color={UFS_BADGE.color} label={UFS_BADGE.label} />}
             </div>
             <div className="os-card__footright">
-              {isCached(image) && <IconTip tone="done" label={t('modal.cachedTooltip')} />}
+              {isCached(image) && <IconTip tone="done" label={t('select:image.cached')} />}
               {!!image.file_size && (
                 <span className="os-card__size">
                   <Download size={12} />
-                  {formatFileSize(image.file_size, t('common.unknown'))}
+                  {formatFileSize(image.file_size, t('common:unknown'))}
                 </span>
               )}
               <ArrowRight className="os-card__arrow" size={18} />
@@ -285,12 +285,12 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
     if (filterType !== 'all') {
       return <div className="os-rest-grid">{rest.map(renderOsCard)}</div>;
     }
-    return OS_CATEGORY_GROUPS.map(({ id, titleKey, icon, color }) => {
+    return OS_CATEGORY_GROUPS.map(({ id, icon, color }) => {
       const items = rest.filter((img) => categoryOf(img) === id);
       if (items.length === 0) return null;
       return (
         <section key={id} className="os-section">
-          <SectionHeader icon={icon} title={t(titleKey)} color={color} count={items.length} date={formatBuildDate(items)} />
+          <SectionHeader icon={icon} title={t(`select:image.group.${id}`)} color={color} count={items.length} date={formatBuildDate(items)} />
           <div className="os-rest-grid">{items.map(renderOsCard)}</div>
         </section>
       );
@@ -303,9 +303,9 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
         <div className="mfr-panel__head os-filters">
           <button className={`filter-btn ${filterType === 'all' ? 'active' : ''}`} onClick={() => setFilterType('all')}>
             <Layers size={14} />
-            {t('modal.allImages')}
+            {t('select:image.kind.all')}
           </button>
-          {REST_FILTER_BUTTONS.map(({ key, labelKey, icon: Icon }) =>
+          {REST_FILTER_BUTTONS.map(({ key, icon: Icon }) =>
             availableFilters[key as RestFilter] ? (
               <button
                 key={key}
@@ -313,7 +313,7 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
                 onClick={() => setFilterType(key as RestFilter)}
               >
                 <Icon size={14} />
-                {t(labelKey)}
+                {t(`select:image.kind.${key}`)}
               </button>
             ) : null
           )}
@@ -347,22 +347,22 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
         filterType !== 'all' ? (
           <EmptyState
             icon={Package}
-            title={t('modal.noImages')}
-            action={{ label: t('modal.allImages'), icon: Layers, onClick: () => setFilterType('all') }}
+            title={t('select:image.empty.title')}
+            action={{ label: t('select:image.kind.all'), icon: Layers, onClick: () => setFilterType('all') }}
           />
         ) : (
           <EmptyState
             icon={Package}
-            title={t('modal.noImages')}
-            hint={t('modal.noImagesHint')}
-            action={{ label: t('device.refresh'), icon: RefreshCw, onClick: reload }}
+            title={t('select:image.empty.title')}
+            hint={t('select:image.empty.hint')}
+            action={{ label: t('common:actions.refresh'), icon: RefreshCw, onClick: reload }}
           />
         )
       ) : (
         <div className="os-body">
           {recommended.length > 0 && (
             <section className="os-section">
-              <SectionHeader icon={Star} title={t('modal.promoted')} color={PROMOTED_COLOR} count={recommended.length} date={formatBuildDate(recommended)} />
+              <SectionHeader icon={Star} title={t('select:image.kind.recommended')} color={PROMOTED_COLOR} count={recommended.length} date={formatBuildDate(recommended)} />
               <div
                 className="os-rec-grid"
                 style={{ gridTemplateColumns: `repeat(${Math.min(recommended.length, UI.OS_REC_MAX_COLUMNS)}, minmax(0, 1fr))` }}
@@ -378,14 +378,14 @@ export function OsPanel({ board, onSelect }: OsPanelProps) {
       {showWarning && pendingImage && (
         <ConfirmationDialog
           isOpen={showWarning}
-          title={t('modal.imageStatusTitle')}
+          title={t('select:image.warning.title')}
           message={
             board.support_tier === SUPPORT_TIER.COMMUNITY
-              ? t('modal.communityBoardMessage')
-              : t('modal.rollingBuildMessage')
+              ? t('select:image.warning.community')
+              : t('select:image.warning.rolling')
           }
-          confirmText={t('common.confirm')}
-          cancelText={t('common.cancel')}
+          confirmText={t('common:actions.confirm')}
+          cancelText={t('common:actions.cancel')}
           isDanger={false}
           onCancel={() => {
             setPendingImage(null);

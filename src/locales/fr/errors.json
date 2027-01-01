@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Les serveurs d'Armbian ne répondent pas",
+      "hint": "Votre connexion n'est pas en cause. Réessayez dans quelques minutes."
+    },
+    "network": {
+      "title": "Armbian est inaccessible",
+      "hint": "Vérifiez votre connexion Internet ou réessayez dans quelques minutes."
+    },
+    "other": {
+      "title": "Cette liste n'a pas pu être chargée",
+      "hint": "Réessayez. Si le problème persiste, téléversez les logs pour que l'équipe Armbian puisse l'examiner."
+    },
+    "devices": {
+      "title": "Impossible de vérifier vos périphériques de stockage",
+      "hint": "Reconnectez le lecteur de cartes ou le disque, puis réessayez."
+    },
+    "edl": {
+      "title": "Impossible de rechercher les périphériques en mode EDL",
+      "hint": "Reconnectez la carte en mode EDL, puis réessayez."
+    },
+    "retryFailed": "Ça ne fonctionne toujours pas."
+  },
+  "screen": {
+    "untouched": "Rien n'a été modifié.",
+    "incomplete": "La copie est incomplète."
+  },
+  "page": {
+    "learnMore": "En savoir plus",
+    "steps": "Que faire",
+    "reference": "Référence",
+    "copy": "Copier le code et la référence",
+    "copied": "Code et référence copiés.",
+    "notCopied": "Impossible de copier le code et la référence."
+  },
+  "UNKNOWN": {
+    "title": "Un problème est survenu",
+    "text": "L'opération s'est arrêtée sur une erreur que l'application ne connaît pas.",
+    "cause": "Le système ou une partie de l'application a signalé un problème absent de la liste des erreurs connues.",
+    "steps": [
+      "Recommencez en sélectionnant le périphérique ou la carte.",
+      "Si cela s'arrête encore, fermez les autres programmes et recommencez."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Périphérique inutilisable",
+    "text": "L'application ne peut pas écrire sur le périphérique choisi.",
+    "cause": "L'application n'écrit que sur un disque entier qu'elle peut identifier. Ce choix n'a pas passé ce contrôle.",
+    "steps": [
+      "Revenez en arrière et sélectionnez à nouveau le périphérique.",
+      "S'il est encore refusé, rebranchez-le et sélectionnez-le.",
+      "Si cela persiste, utilisez un autre lecteur ou un autre disque."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Périphérique introuvable",
+    "text": "Le périphérique choisi n'est plus connecté.",
+    "cause": "Il a été débranché, ou le système l'affiche ailleurs. Un lecteur ou un câble mal enfoncé peut le provoquer.",
+    "steps": [
+      "Rebranchez le périphérique.",
+      "Cliquez sur « Réessayer ».",
+      "Si cela ne suffit pas, revenez en arrière et sélectionnez-le à nouveau."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Le périphérique a changé",
+    "text": "Un autre périphérique se trouve à la place du vôtre.",
+    "cause": "Une autre carte SD ou un autre disque a été inséré, ou le système a donné la même adresse à un autre.",
+    "steps": [
+      "Vérifiez quelle carte SD ou quel disque est branché.",
+      "Revenez en arrière et resélectionnez-le en regardant son nom et sa taille."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Périphérique protégé en écriture",
+    "text": "Le périphérique peut être lu, mais refuse toute écriture.",
+    "cause": "En général, le verrou de la carte SD ou de son adaptateur est activé.",
+    "steps": [
+      "Sur une carte SD, faites glisser le verrou latéral et réinsérez la carte.",
+      "Cliquez sur « Réessayer ».",
+      "S'il reste verrouillé, utilisez une autre carte SD ou un autre disque."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Périphérique occupé",
+    "text": "Un autre programme utilise le périphérique.",
+    "cause": "En général, une fenêtre ou un fichier du périphérique est ouvert. Windows ou un antivirus peut aussi le retenir.",
+    "steps": [
+      "Fermez les fenêtres et les fichiers ouverts sur le périphérique.",
+      "Cliquez sur « Réessayer ».",
+      "Si cela ne suffit pas, rebranchez le périphérique et sélectionnez-le à nouveau."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Disque système bloqué",
+    "text": "Il s'agit d'un disque système, l'application le protège.",
+    "cause": "Le système le désigne comme disque système, et l'écriture sur ces disques est désactivée.",
+    "steps": [
+      "Revenez en arrière et choisissez un autre périphérique.",
+      "Si c'est bien ce disque, activez « Autoriser les disques système » dans « Paramètres »."
+    ],
+    "avoid": {
+      "order": "N'écrivez pas sur un disque système",
+      "reason": "Cela peut effacer le système d'exploitation et vos fichiers."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Périphérique trop petit",
+    "text": "L'image exige au moins {{needed}}, le périphérique contient {{available}}.",
+    "cause": "L'image décompressée dépasse la place disponible. Une carte SD contient souvent un peu moins qu'indiqué.",
+    "steps": [
+      "Revenez en arrière et choisissez une carte SD ou un disque plus grand.",
+      "Ou prenez une image plus petite, par exemple une image Minimale."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Impossible d'ouvrir le périphérique",
+    "text": "Le système n'a pas laissé l'application l'ouvrir.",
+    "cause": "Le système a refusé la demande. Souvent, un autre programme utilise le périphérique.",
+    "steps": [
+      "Fermez les programmes qui utilisent peut-être le périphérique.",
+      "Rebranchez le périphérique et cliquez sur « Réessayer ».",
+      "Si cela échoue encore, essayez un autre lecteur ou un autre port."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Le périphérique refuse les données",
+    "text": "Le périphérique a refusé les données dès le début.",
+    "cause": "En général, une carte SD abîmée ou verrouillée, un lecteur défaillant ou un périphérique retiré.",
+    "steps": [
+      "Rebranchez le périphérique et cliquez sur « Réessayer ».",
+      "Si cela échoue encore, essayez un autre lecteur ou un autre port.",
+      "Si rien n'y fait, utilisez une autre carte SD ou un autre disque."
+    ],
+    "avoid": {
+      "order": "Ne comptez pas sur l'ancien contenu",
+      "reason": "Une partie est peut-être déjà effacée."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Périphérique déconnecté",
+    "text": "Le périphérique a été débranché.",
+    "cause": "Il a été retiré, ou le lecteur, le câble ou le port a perdu le contact.",
+    "steps": [
+      "Rebranchez le périphérique.",
+      "Cliquez sur « Réessayer » et laissez-le en place jusqu'à la fin.",
+      "S'il se déconnecte encore, changez de port ou de lecteur."
+    ],
+    "avoid": {
+      "order": "N'utilisez pas encore le périphérique",
+      "reason": "L'écriture a été coupée et le système est incomplet."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Finalisation en cours",
+    "text": "L'écriture précédente n'a pas encore libéré le périphérique.",
+    "cause": "Une écriture annulée ou échouée se termine encore, souvent parce que le périphérique répond lentement.",
+    "steps": [
+      "Patientez quelques secondes.",
+      "Cliquez sur « Réessayer »."
+    ],
+    "avoid": {
+      "order": "Ne débranchez pas le périphérique",
+      "reason": "L'autre écriture n'est pas finie : vous pourriez l'abîmer."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Autorisation non accordée",
+    "text": "La demande d'autorisation a été fermée ou refusée.",
+    "cause": "La fenêtre système demandant l'autorisation a été fermée, ou le système a rejeté la demande.",
+    "steps": [
+      "Cliquez sur « Réessayer ».",
+      "Confirmez la demande dans la fenêtre système."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Autorisation refusée",
+    "text": "Le système n'a pas permis d'écrire sur le périphérique.",
+    "cause": "En général, un mot de passe erroné ou un compte qui n'a pas le droit d'écrire sur les disques.",
+    "steps": [
+      "Cliquez sur « Réessayer » et saisissez le mot de passe avec soin.",
+      "Si cela échoue encore, utilisez un compte administrateur."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Écriture interrompue",
+    "text": "Le périphérique a cessé d'accepter les données à {{offset}}.",
+    "cause": "En général, une connexion instable, un lecteur défaillant ou une carte SD abîmée.",
+    "steps": [
+      "Rebranchez le périphérique et cliquez sur « Réessayer ».",
+      "Si cela s'arrête encore, changez de port USB ou de lecteur.",
+      "Si rien n'y fait, essayez une autre carte SD ou un autre disque."
+    ],
+    "avoid": {
+      "order": "N'utilisez pas encore le périphérique",
+      "reason": "Il ne contient qu'une partie du système."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Échec de la vérification",
+    "text": "Les données relues ne correspondent pas à l'image.",
+    "cause": "En général, une carte SD abîmée ou contrefaite. Un lecteur défaillant peut aussi en être la cause.",
+    "steps": [
+      "Cliquez sur « Réessayer ».",
+      "Si cela échoue encore, essayez un autre lecteur ou un autre port.",
+      "Si rien n'y fait, utilisez une autre carte SD ou un autre disque."
+    ],
+    "avoid": {
+      "order": "N'utilisez pas encore le périphérique",
+      "reason": "Le système pourrait ne pas démarrer ou tomber en panne plus tard."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Vérification impossible",
+    "text": "L'écriture est terminée, mais n'a pas pu être contrôlée.",
+    "cause": "En général, le lecteur, la connexion ou la carte SD n'a plus répondu pendant la relecture.",
+    "steps": [
+      "Rebranchez le périphérique.",
+      "Cliquez sur « Réessayer ».",
+      "Si cela se reproduit, essayez un autre lecteur ou une autre carte SD."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Opération annulée",
+    "text": "L'opération a été arrêtée avant la fin.",
+    "cause": "Vous avez cliqué sur « Annuler » pendant qu'elle était en cours.",
+    "steps": [
+      "Cliquez sur « Réessayer » pour recommencer."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Échec du téléchargement",
+    "text": "L'image n'a pas été entièrement téléchargée.",
+    "cause": "En général, la connexion a été coupée ou le serveur n'a pas fourni le fichier.",
+    "steps": [
+      "Vérifiez la connexion Internet.",
+      "Cliquez sur « Réessayer ».",
+      "Si cela échoue encore, patientez quelques minutes."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Téléchargement abîmé",
+    "text": "Le fichier téléchargé diffère de l'original.",
+    "cause": "En général, il a été abîmé en route ou un serveur miroir a envoyé une mauvaise copie.",
+    "steps": [
+      "Cliquez sur « Réessayer » pour le télécharger à nouveau.",
+      "Si cela se reproduit, patientez ou utilisez un autre réseau."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Vérification du fichier impossible",
+    "text": "La somme de contrôle du fichier n'est pas arrivée.",
+    "cause": "Le serveur n'a pas envoyé la somme de contrôle, ou a envoyé autre chose.",
+    "steps": [
+      "Vérifiez la connexion Internet.",
+      "Cliquez sur « Réessayer »."
+    ],
+    "avoid": {
+      "order": "Ne continuez pas sans vérification",
+      "reason": "Vous pourriez écrire une image abîmée."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Impossible de décompresser l'image",
+    "text": "La décompression de l'image s'est arrêtée.",
+    "cause": "En général, la mémoire libre manque ou le fichier n'a pas pu être lu. Le fichier lui-même peut être bon.",
+    "steps": [
+      "Fermez les autres programmes et cliquez sur « Réessayer ».",
+      "Si cela se reproduit, redémarrez l'ordinateur.",
+      "Si cela persiste, choisissez une autre image."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Image abîmée",
+    "text": "Le fichier image est abîmé ou incomplet.",
+    "cause": "En général, un téléchargement interrompu ou une copie qui s'est mal passée.",
+    "steps": [
+      "Image téléchargée par l'application : cliquez sur « Réessayer » pour la reprendre.",
+      "S'il s'agit de votre fichier, revenez en arrière et choisissez une autre copie."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Image inutilisable",
+    "text": "Ce fichier ne peut pas être écrit comme une image.",
+    "cause": "Le fichier est vide, n'est pas un fichier ordinaire ou a changé entre-temps. Une archive pour carte peut être incomplète.",
+    "steps": [
+      "Revenez en arrière et choisissez une autre image.",
+      "Si l'application l'a téléchargée, supprimez-la des images en cache.",
+      "Puis téléchargez-la à nouveau."
+    ],
+    "avoid": {
+      "order": "N'utilisez pas encore le périphérique",
+      "reason": "Si l'écriture avait commencé, le système est peut-être incomplet."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Fichier image introuvable",
+    "text": "Le fichier image n'est plus là.",
+    "cause": "Le fichier a été déplacé, renommé ou supprimé, ou son disque est déconnecté.",
+    "steps": [
+      "Votre fichier : vérifiez où il est et resélectionnez-le. Branchez d'abord un disque externe.",
+      "Image téléchargée par l'application : cliquez sur « Réessayer » pour la reprendre."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Impossible de lire l'image",
+    "text": "Le fichier image n'a plus pu être lu.",
+    "cause": "En général, le disque contenant le fichier a été débranché ou présente un défaut.",
+    "steps": [
+      "Si le fichier est sur un disque externe, vérifiez qu'il est branché.",
+      "Cliquez sur « Réessayer ».",
+      "Si cela se reproduit, copiez le fichier sur cet ordinateur et choisissez la copie."
+    ],
+    "avoid": {
+      "order": "N'utilisez pas encore le périphérique",
+      "reason": "Si l'écriture avait commencé, le système est peut-être incomplet."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Impossible d'enregistrer l'image",
+    "text": "Le fichier n'a pas pu être enregistré sur cet ordinateur.",
+    "cause": "En général, un antivirus retient le fichier ou l'application ne peut pas écrire dans ce dossier.",
+    "steps": [
+      "Patientez un instant et cliquez sur « Réessayer ».",
+      "Si cela se reproduit, vérifiez que l'antivirus ne bloque pas l'application."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Plus de place sur l'ordinateur",
+    "text": "Il n'y a pas assez de place pour préparer l'image.",
+    "cause": "Le disque de l'ordinateur, ou votre part, est plein.",
+    "steps": [
+      "Libérez de l'espace sur cet ordinateur.",
+      "Vider le cache d'images dans « Paramètres » aide aussi.",
+      "Cliquez sur « Réessayer »."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Nom de fichier non autorisé",
+    "text": "L'application ne peut pas utiliser un fichier portant ce nom.",
+    "cause": "Trop long, avec une barre oblique ou deux-points, finissant par un point ou une espace, ou réservé par Windows.",
+    "steps": [
+      "Revenez en arrière et choisissez une autre image.",
+      "S'il s'agit de votre fichier, donnez-lui un nom court et simple et resélectionnez-le."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profil impossible à appliquer",
+    "text": "Cette image n'accepte pas de profil de premier démarrage.",
+    "cause": "L'application n'a pas trouvé ce système de configuration dans l'image.",
+    "steps": [
+      "Revenez en arrière et retirez le profil.",
+      "Ou choisissez une image Armbian."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Nom d'utilisateur non valide",
+    "text": "Le nom d'utilisateur du profil n'est pas accepté.",
+    "cause": "Il ne commence pas par une lettre, dépasse 32 caractères ou contient un symbole interdit.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Commencez par une lettre, puis lettres, chiffres, traits d'union ou soulignés.",
+      "Ne dépassez pas 32 caractères."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Nom d'utilisateur déjà pris",
+    "text": "Le nom d'utilisateur du profil existe déjà dans cette image.",
+    "cause": "L'image utilise déjà ce nom pour un utilisateur ou un groupe.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Choisissez un autre nom d'utilisateur."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Utilisateurs de l'image illisibles",
+    "text": "L'application n'a pas pu vérifier les comptes de l'image.",
+    "cause": "La liste des comptes de l'image est absente, illisible ou d'une forme inattendue.",
+    "steps": [
+      "Revenez en arrière et retirez l'utilisateur du profil.",
+      "Ou choisissez une autre image."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Un utilisateur existe déjà",
+    "text": "Cette image a déjà son propre utilisateur.",
+    "cause": "L'image a été préparée avec un compte déjà présent.",
+    "steps": [
+      "Revenez en arrière et retirez l'utilisateur du profil.",
+      "Ou choisissez une image qui n'a pas encore d'utilisateur."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Mot de passe Wi-Fi non valide",
+    "text": "Le mot de passe Wi-Fi du profil n'est pas accepté.",
+    "cause": "Il compte moins de 8 ou plus de 63 caractères, et n'est pas une clé de 64 caractères.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Saisissez le mot de passe du réseau, 8 à 63 caractères. Les lettres accentuées comptent double.",
+      "Avec une clé, indiquez les 64 caractères : chiffres et lettres de a à f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Nom d'utilisateur non pris en charge",
+    "text": "Cette image n'accepte que lettres et chiffres dans ce nom.",
+    "cause": "L'image est ancienne et son premier démarrage n'admet ni trait d'union ni souligné.",
+    "steps": [
+      "Revenez en arrière et retirez les traits d'union et les soulignés du nom.",
+      "Ou choisissez une image plus récente."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Mot de passe Wi-Fi non pris en charge",
+    "text": "Cette image ne gère pas les guillemets dans le mot de passe.",
+    "cause": "L'image est ancienne et son premier démarrage ne sait pas traiter le guillemet.",
+    "steps": [
+      "Revenez en arrière et choisissez une image plus récente.",
+      "Ou changez le mot de passe Wi-Fi sur le routeur et dans le profil."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Nom de réseau Wi-Fi non valide",
+    "text": "Le nom du réseau dans le profil n'est pas accepté.",
+    "cause": "Il dépasse 32 caractères ou contient un guillemet ou une barre oblique inverse.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Vérifiez le nom du réseau, 32 caractères au plus. Les lettres accentuées comptent double.",
+      "S'il contient un guillemet ou une barre inverse, renommez le réseau sur le routeur."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Langue non valide",
+    "text": "La langue indiquée dans le profil n'est pas valide.",
+    "cause": "La valeur enregistrée n'est pas un code de langue sous la forme attendue par Linux.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Choisissez une langue dans la liste."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Image non sûre pour le profil",
+    "text": "L'image contient un élément inattendu à la place du profil.",
+    "cause": "Un lien ou un fichier inhabituel occupe l'emplacement des réglages.",
+    "steps": [
+      "Revenez en arrière et retirez le profil.",
+      "Ou choisissez une autre image."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profil non ajouté",
+    "text": "Le profil n'a pas pu être ajouté à cette image.",
+    "cause": "En général, l'image a une structure ou un système de fichiers que l'application ne peut pas modifier.",
+    "steps": [
+      "Revenez en arrière et retirez le profil.",
+      "Ou choisissez une autre image."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profil non ajouté",
+    "text": "Le profil n'a pas pu être ajouté à cette image.",
+    "cause": "En général, l'image a une structure ou un système de fichiers que l'application ne peut pas modifier.",
+    "steps": [
+      "Revenez en arrière et retirez le profil.",
+      "Ou choisissez une autre image."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Pas de place pour le profil",
+    "text": "Il n'y a pas assez de place pour ajouter le profil.",
+    "cause": "Le disque de l'ordinateur, ou votre part, est plein.",
+    "steps": [
+      "Libérez de l'espace sur cet ordinateur.",
+      "Cliquez sur « Réessayer »."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "Impossible d'obtenir les clés SSH",
+    "text": "Le site de vos clés SSH n'a pas répondu correctement.",
+    "cause": "En général, pas de connexion, ou le site est hors service ou répond par une erreur.",
+    "steps": [
+      "Vérifiez la connexion Internet.",
+      "Cliquez sur « Réessayer ».",
+      "Si cela échoue encore, patientez quelques minutes."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "Clés SSH introuvables",
+    "text": "L'adresse indiquée dans le profil ne contient aucune clé.",
+    "cause": "En général, une faute dans le nom d'utilisateur ou le lien, ou un compte renommé.",
+    "steps": [
+      "Quittez cet écran et modifiez le profil.",
+      "Vérifiez le nom d'utilisateur ou le lien.",
+      "Si le compte vient d'être créé, patientez un instant et cliquez sur « Réessayer »."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Aucune clé SSH publique",
+    "text": "Le compte ou le lien ne contient aucune clé publique.",
+    "cause": "Aucune clé SSH publique n'y a encore été ajoutée.",
+    "steps": [
+      "Ajoutez une clé publique au compte.",
+      "Cliquez sur « Réessayer ».",
+      "Ou quittez cet écran et modifiez le profil."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Ce ne sont pas des clés SSH",
+    "text": "Le lien ne renvoie pas de clés SSH publiques.",
+    "cause": "En général, le lien mène à une page web ou à un autre fichier au lieu des clés.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Utilisez le lien vers la liste brute des clés publiques, une par ligne."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Liste de clés trop grande",
+    "text": "Le lien renvoie trop de données pour une liste de clés.",
+    "cause": "En général, le lien mène à une page ou à un fichier volumineux.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Utilisez un lien qui ne contient que les clés."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Adresse des clés non valide",
+    "text": "La source des clés dans le profil n'est pas valide.",
+    "cause": "Le nom d'utilisateur a des caractères interdits, ou le lien n'est pas une simple adresse https.",
+    "steps": [
+      "Revenez en arrière et modifiez le profil.",
+      "Saisissez un nom d'utilisateur valide ou un lien https sans mot de passe."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "La carte ne répond plus",
+    "text": "La connexion avec la carte a été perdue.",
+    "cause": "En général, le câble USB, le port ou l'alimentation de la carte.",
+    "steps": [
+      "Débranchez l'alimentation et l'USB de la carte.",
+      "Remettez-la en mode EDL et sélectionnez-la à nouveau.",
+      "Si cela se reproduit, changez de câble ou de port."
+    ],
+    "avoid": {
+      "order": "Ne démarrez pas encore la carte",
+      "reason": "Après une coupure elle peut ne pas démarrer : réécrivez-la d'abord."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Carte introuvable",
+    "text": "La carte choisie n'est plus connectée.",
+    "cause": "Elle a été débranchée ou redémarrée. La rebrancher peut aussi lui donner une nouvelle adresse.",
+    "steps": [
+      "Reconnectez la carte en mode EDL.",
+      "Sélectionnez-la à nouveau."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Connexion à la carte impossible",
+    "text": "La carte n'a pas répondu comme prévu.",
+    "cause": "En général, le câble USB ou le port. Une carte restée bloquée d'un essai précédent peut aussi l'expliquer.",
+    "steps": [
+      "Débranchez l'alimentation et l'USB de la carte.",
+      "Remettez-la en mode EDL et sélectionnez-la à nouveau.",
+      "Si cela échoue encore, changez de câble USB ou de port."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Pilote Qualcomm manquant",
+    "text": "Windows n'a pas le pilote pour cette carte.",
+    "cause": "Le pilote WinUSB de Qualcomm n'est pas installé pour elle.",
+    "steps": [
+      "Installez le pilote USB de Qualcomm.",
+      "Sélectionnez à nouveau la carte.",
+      "Si le message persiste, relancez le programme d'installation."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Accès à la carte refusé",
+    "text": "Le système empêche l'application d'utiliser cette carte.",
+    "cause": "Sous Linux, l'autorisation manque en général. Ailleurs, un autre programme retient souvent la carte.",
+    "steps": [
+      "Sous Linux, cliquez sur « Autoriser l'accès » lorsqu'il apparaît.",
+      "Fermez les autres programmes qui utilisent peut-être la carte.",
+      "Sélectionnez à nouveau la carte."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "Module UFS non prêt",
+    "text": "Le module UFS n'a pas pu être configuré.",
+    "cause": "Souvent un module neuf ou mal inséré. Un fichier de préparation peut aussi manquer ou ne pas être téléchargé.",
+    "steps": [
+      "Coupez l'alimentation, puis vérifiez que le module est bien en place.",
+      "Vérifiez la connexion Internet.",
+      "Remettez la carte en mode EDL et sélectionnez-la à nouveau."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Échec de l'écriture sur la carte",
+    "text": "L'écriture sur la carte n'est pas allée jusqu'au bout.",
+    "cause": "La carte a refusé une commande ou l'opération s'est interrompue. L'application n'en sait pas plus.",
+    "steps": [
+      "Débranchez l'alimentation et l'USB de la carte.",
+      "Remettez-la en mode EDL et sélectionnez-la à nouveau.",
+      "Si cela échoue encore, changez de câble USB ou de port."
+    ],
+    "avoid": {
+      "order": "Ne démarrez pas encore la carte",
+      "reason": "Elle peut ne pas démarrer tant qu'une écriture n'est pas terminée."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Plusieurs cartes en EDL",
+    "text": "L'application ne sait pas laquelle est la vôtre.",
+    "cause": "Impossible de distinguer les cartes connectées, l'application ne devine donc pas.",
+    "steps": [
+      "Ne laissez connectée que la carte sur laquelle vous voulez écrire.",
+      "Cliquez sur « Réessayer »."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Fichier de la carte indisponible",
+    "text": "Un fichier nécessaire à cette carte n'a pas pu être téléchargé.",
+    "cause": "En général, pas de connexion, ou le téléchargement n'est pas arrivé intact.",
+    "steps": [
+      "Vérifiez la connexion Internet.",
+      "Cliquez sur « Réessayer »."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Écriture sur la carte annulée",
+    "text": "L'écriture sur la carte a été arrêtée.",
+    "cause": "Vous avez cliqué sur « Annuler » pendant la préparation ou l'écriture de la carte.",
+    "steps": [
+      "Cliquez sur « Réessayer ».",
+      "Si rien ne démarre, remettez la carte en mode EDL et sélectionnez-la à nouveau."
+    ],
+    "avoid": {
+      "order": "Ne démarrez pas encore la carte",
+      "reason": "Si l'écriture avait commencé, elle peut ne pas démarrer."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Liste non chargée",
+    "text": "La liste n'a pas pu être téléchargée.",
+    "cause": "En général, il n'y a pas de connexion à la première utilisation de l'application.",
+    "steps": [
+      "Vérifiez la connexion Internet.",
+      "Cliquez sur « Réessayer »."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Les serveurs d'Armbian ne répondent pas",
+    "text": "La liste n'est pas disponible pour le moment.",
+    "cause": "Le serveur d'Armbian a répondu par une erreur ou par des données illisibles pour l'application.",
+    "steps": [
+      "Patientez quelques minutes.",
+      "Cliquez sur « Réessayer »."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Logs non téléversés",
+    "text": "Les logs n'ont pas pu être envoyés.",
+    "cause": "En général, pas de connexion, ou le service n'a pas accepté l'envoi.",
+    "steps": [
+      "Vérifiez la connexion Internet.",
+      "Téléversez à nouveau les logs."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Impossible de lire le log",
+    "text": "Le fichier de logs n'a pas pu être lu.",
+    "cause": "Le système n'a pas laissé l'application ouvrir ou lire le fichier.",
+    "steps": [
+      "Cliquez sur « Réessayer ».",
+      "Si cela se reproduit, redémarrez l'ordinateur."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Impossible de lire le cache",
+    "text": "Les images téléchargées n'ont pas pu être lues.",
+    "cause": "Le système n'a pas laissé l'application lire le dossier du cache.",
+    "steps": [
+      "Cliquez sur « Réessayer ».",
+      "Si cela se reproduit, redémarrez l'ordinateur."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Notes de version indisponibles",
+    "text": "Les notes de cette version n'ont pas pu être chargées.",
+    "cause": "En général, pas de connexion, aucune note pour cette version, ou GitHub limite les requêtes.",
+    "steps": [
+      "Vérifiez la connexion Internet.",
+      "Cliquez sur « Réessayer »."
+    ]
+  }
+}

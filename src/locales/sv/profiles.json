@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "Autokonfigurationsprofil",
+    "none": "Ingen",
+    "empty": "Inga ändringar",
+    "failed": "Det gick inte att läsa in sparade profiler.",
+    "missing": {
+      "label": "Profilen är inte tillgänglig",
+      "hint": "Välj en annan profil."
+    },
+    "actions": {
+      "edit": "Redigera profil"
+    }
+  },
+  "warning": {
+    "notReady": "Inte klar än, redigera den först",
+    "passwordsStay": "Lösenorden går att läsa på enheten",
+    "noZsh": "Avbildningen saknar zsh, kortet kommer att använda bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Skapa en profil för att förinställa nätverk, språk och konton vid första uppstarten.",
+      "text": "Profiler tillämpas bara när du väljer en före skrivningen."
+    },
+    "pages": "Profilsidor"
+  },
+  "new": {
+    "title": "Ny profil",
+    "hint": "Nätverk, användare och språk vid första uppstarten",
+    "form": {
+      "label": "Fyll i formuläret",
+      "hint": "Alla alternativ på en sida"
+    },
+    "guided": {
+      "label": "Guidad konfiguration",
+      "hint": "En fråga i taget"
+    }
+  },
+  "wizard": {
+    "progress": "Steg <b>{{current}}</b> av {{total}}",
+    "unnamed": "Inget namn än",
+    "actions": {
+      "skip": "Hoppa över det här steget",
+      "next": "Nästa"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Namn",
+      "title": "Vad ska vi kalla den?",
+      "hint": "Du väljer den med namn i sammanfattningen."
+    },
+    "network": {
+      "label": "Nätverk",
+      "title": "Hur ansluter den?",
+      "hint": "Du kan ändra det senare i Inställningar."
+    },
+    "user": {
+      "label": "Användare",
+      "title": "Vem loggar in?",
+      "hint": "Kontot du använder på kortet, för inloggning och för sudo."
+    },
+    "locale": {
+      "label": "Språk och tid",
+      "title": "Språk och tid",
+      "hint": "Ställs in vid första inloggningen, oavsett om en användare skapas nu."
+    },
+    "access": {
+      "label": "Åtkomst",
+      "title": "Hur kommer du in?",
+      "hint": "Med SSH-nycklar loggar du in utan att skriva ett lösenord."
+    },
+    "review": {
+      "label": "Granska",
+      "title": "Redo att skapa {{name}}",
+      "hint": "Kontrollera en gång. Sedan är den vald i sammanfattningen."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "Inget är inställt i {{name}} ännu",
+      "hint": "Varje område behåller Armbians standardvärden, så det finns inget att skriva. Redigera ett för att skapa den."
+    },
+    "actions": {
+      "edit": "Redigera"
+    },
+    "hint": "Kontrollera en gång. Sedan visas den i din profillista."
+  },
+  "editor": {
+    "progress": "{{done}} av {{total}} angivna",
+    "progressLabel": "{{done}} av {{total}} avsnitt angivna",
+    "unnamed": "Namnlös",
+    "toolbar": "Profilåtgärder",
+    "ready": "Redo att skapa",
+    "unsaved": "Osparade ändringar",
+    "created": "Profil skapad",
+    "saved": "Profil uppdaterad",
+    "failed": "Det gick inte att spara profilen",
+    "actions": {
+      "create": "Skapa profil",
+      "save": "Spara",
+      "saving": "Sparar...",
+      "discard": "Kassera"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Ge profilen ett namn för att skapa den",
+      "board": "Välj minst ett kort för att skapa den",
+      "empty": "Ställ in minst en sak för att skapa den",
+      "fix": "Åtgärda de markerade fälten för att skapa den"
+    },
+    "save": {
+      "name": "Ge profilen ett namn för att spara den",
+      "board": "Välj minst ett kort för att spara den",
+      "empty": "Ställ in minst en sak för att spara den",
+      "fix": "Åtgärda de markerade fälten för att spara den"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Namn och omfattning",
+      "hint": "Profilnamnet och de kort som profilen erbjuds för."
+    },
+    "network": {
+      "title": "Nätverk",
+      "hint": "Hur kortet ansluter till nätverket vid första uppstarten."
+    },
+    "advanced": {
+      "title": "Avancerat",
+      "hint": "Valfria inställningar för erfarna användare."
+    }
+  },
+  "summary": {
+    "title": "Vid första uppstarten",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Kabel + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, kabel automatisk",
+    "user": "Användare {{name}}",
+    "keys_one": "{{count}} SSH-nyckel · {{source}}",
+    "keys_other": "{{count}} SSH-nycklar · {{source}}",
+    "keysFromAccount": "SSH-nycklar från {{forge}}",
+    "keysFromLink": "SSH-nycklar från en länk",
+    "keysMissing": "SSH-nycklar hittades inte"
+  },
+  "name": {
+    "label": "Profilnamn",
+    "placeholder": "Min profil",
+    "hint": "Alla följande steg är valfria. Hoppa över det du inte behöver.",
+    "required": "Ange ett profilnamn"
+  },
+  "boards": {
+    "label": "Erbjuds för",
+    "options": {
+      "all": "Alla kort",
+      "some": "Specifika kort"
+    },
+    "all": {
+      "title": "Alla kort",
+      "text": "Erbjuds för varje kort du skriver till, oavsett tillverkare."
+    },
+    "empty": {
+      "label": "Kortval",
+      "title": "Inga kort än",
+      "text": "Den här profilen erbjuds bara för de kort du väljer här.",
+      "hint": "Sök på namn eller filtrera på tillverkare"
+    },
+    "actions": {
+      "add": "Lägg till kort",
+      "remove": "Ta bort {{name}}"
+    },
+    "count_one": "{{count}} kort",
+    "count_other": "{{count}} kort",
+    "selected": "Valda: {{count}}",
+    "none": "Inget kort valt",
+    "required": "Välj minst ett kort",
+    "pages": "Kortsidor"
+  },
+  "defaults": {
+    "label": "Armbians standardvärden",
+    "actions": {
+      "use": "Använd Armbians standardvärden"
+    }
+  },
+  "more": {
+    "label": "Fler alternativ",
+    "wifi": "Land och IP-adress",
+    "cable": "IP-adress",
+    "user": "Fullständigt namn och inloggningsskal"
+  },
+  "connection": {
+    "label": "Anslutning",
+    "options": {
+      "cable": "Kabel",
+      "wifi": "Wi-Fi",
+      "both": "Båda"
+    },
+    "unset": "Behåller Armbians standardvärden",
+    "cable": {
+      "text": "Anslut kabeln före första uppstarten. Kortet får sin adress från din router.",
+      "hint": "Anslut kabeln före första uppstarten"
+    },
+    "wifi": {
+      "hint": "Om kortet saknar Wi-Fi stannar första uppstarten. Välj Kabel."
+    }
+  },
+  "wifiName": {
+    "label": "Nätverksnamn",
+    "required": "Skriv nätverksnamnet eller välj Kabel.",
+    "invalid": "Imager kan inte använda ett nätverksnamn med \" eller \\",
+    "tooLong": "Högst 32 tecken (å, ä och ö räknas dubbelt)"
+  },
+  "wifiPassword": {
+    "hint": "Lämna tomt för ett öppet nätverk",
+    "valid": "Giltigt Wi-Fi-lösenord",
+    "validKey": "Wi-Fi-nyckel med 64 tecken",
+    "leadingSpace": "Lösenordet får inte börja med ett mellanslag",
+    "invalid": "Imager kan inte använda ett lösenord med \\",
+    "wrongLength": "8 till 63 tecken (å, ä och ö räknas dubbelt) eller en nyckel med 64 tecken av 0-9 och a-f"
+  },
+  "country": {
+    "label": "Land",
+    "hint": "Styr vilka Wi-Fi-kanaler som tillåts",
+    "placeholder": "Sök länder"
+  },
+  "addressMode": {
+    "label": "IP-adress",
+    "wifiLabel": "IP-adress (Wi-Fi)",
+    "options": {
+      "auto": "Automatisk",
+      "fixed": "Fast"
+    },
+    "hint": {
+      "auto": "Din router tilldelar adressen",
+      "fixed": "Välj en ledig adress i ditt nätverk",
+      "both": "Kabeln får alltid en automatisk adress"
+    },
+    "summary": {
+      "auto": "Automatisk adress",
+      "fixed": "Fast, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Adress",
+    "required": "Skriv adressen eller välj Automatisk.",
+    "valid": "Giltig adress",
+    "invalid": "Ange en giltig IPv4-adress (t.ex. 192.168.1.50)",
+    "reserved": "Det här är nätverksadressen eller broadcast-adressen för subnätet, inte en användbar enhetsadress. Välj en som 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Nätmask",
+    "required": "Ange nätmasken (t.ex. 255.255.255.0)",
+    "invalid": "Ange en giltig nätmask (t.ex. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Gateway",
+    "invalid": "Ange en giltig IPv4-adress för gatewayen (t.ex. 192.168.1.1)",
+    "unreachable": "Gatewayen måste ligga i samma subnät som IP-adressen",
+    "sameAsAddress": "Gatewayen kan inte vara enhetens egen adress"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Ange IPv4-adresser avgränsade med blanksteg eller kommatecken (t.ex. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Vem som loggar in",
+    "options": {
+      "now": "Skapa nu",
+      "later": "Vid första inloggningen"
+    },
+    "hint": "Vid första uppstarten väntar kortet på att du skapar kontot, via SSH eller med tangentbord och bildskärm."
+  },
+  "username": {
+    "label": "Användarnamn",
+    "valid": "Giltigt användarnamn",
+    "changed": "Skapas som {{name}}",
+    "required": "Skriv ett användarnamn eller välj Vid första inloggningen.",
+    "pattern": "Börja med en bokstav, sedan bara bokstäver, siffror, - och _",
+    "tooLong": "Använd högst {{max}} tecken",
+    "reserved": "{{name}} är ett systemkonto. Välj ett annat namn."
+  },
+  "password": {
+    "required": "Behövs för att logga in"
+  },
+  "fullName": {
+    "label": "Fullständigt namn",
+    "hint": "Om tomt använder kortet {{name}}",
+    "empty": "Fullständigt namn inte angivet",
+    "invalid": "Ta bort kolonet (:)"
+  },
+  "shell": {
+    "label": "Inloggningsskal",
+    "options": {
+      "default": "Armbians standard"
+    },
+    "hint": "Avbildningar utan zsh, som Minimal, använder bash."
+  },
+  "region": {
+    "options": {
+      "location": "Som den här datorn",
+      "choose": "Jag väljer"
+    },
+    "hint": "Läses från den här datorn när du flashar",
+    "text": "Kortet får den här datorns språk och tidszon, som läses när du flashar.",
+    "unset": "Armbians standardvärden: engelska (USA) och tidszonen som kortet tar reda på via sin internetanslutning"
+  },
+  "language": {
+    "label": "Språk",
+    "hint": "Om tomt använder kortet engelska (USA)",
+    "invalid": "Välj ett språk i listan"
+  },
+  "timezone": {
+    "label": "Tidszon",
+    "hint": "Om tomt tar kortet reda på den via sin internetanslutning",
+    "placeholder": "Sök tidszoner"
+  },
+  "login": {
+    "label": "Hur du loggar in",
+    "options": {
+      "keys": "SSH-nycklar",
+      "password": "Endast lösenord"
+    },
+    "keys": {
+      "hint": "Imager lägger till nycklarna i avbildningen när du flashar. Då behöver du internet."
+    },
+    "password": {
+      "hint": "Logga in med ditt lösenord",
+      "text": "Du loggar in med ditt lösenord, via SSH eller med tangentbord och bildskärm."
+    }
+  },
+  "keySource": {
+    "label": "Nycklar från",
+    "options": {
+      "link": "Länk"
+    }
+  },
+  "keyAccount": {
+    "label": "Användarnamn på {{forge}}",
+    "required": "Ange ett användarnamn",
+    "invalid": "Det är inget giltigt användarnamn."
+  },
+  "keyLink": {
+    "label": "Länk till de publika nycklarna",
+    "hint": "Valfri https-adress som serverar publika nycklar, en per rad.",
+    "required": "Klistra in en länk till de publika nycklarna",
+    "invalid": "Ange en HTTPS-länk till publika SSH-nycklar. Ta inte med något användarnamn eller lösenord i länken."
+  },
+  "keyCheck": {
+    "loading": "Kontrollerar nycklarna...",
+    "count_one": "{{count}} nyckel hittades. Imager lägger till den i avbildningen när du flashar.",
+    "count_other": "{{count}} nycklar hittades. Imager lägger till dem i avbildningen när du flashar.",
+    "failed": "Det gick inte att kontrollera nycklarna just nu. Imager laddar ner dem när du flashar, så då behöver du internet.",
+    "notFound": {
+      "account": "Inget {{forge}}-konto med det här användarnamnet.",
+      "link": "Ingenting hittades på den här länken."
+    },
+    "empty": {
+      "account": "Det här {{forge}}-kontot har inga publika SSH-nycklar än.",
+      "link": "Den här länken serverar inga publika SSH-nycklar."
+    },
+    "tooLarge": "Den här adressen serverar för mycket för att vara en lista med publika nycklar.",
+    "wrongAccount": "Det här är inget giltigt {{forge}}-användarnamn.",
+    "wrongContent": "Den här adressen returnerar rader som inte är publika SSH-nycklar"
+  },
+  "rootKey": {
+    "label": "Länk till SSH-nycklar för root (valfritt)",
+    "conflict": "Konfigurera en användare i profilen för att använda båda uppsättningarna SSH-nycklar, eller ta bort en."
+  },
+  "rootPassword": {
+    "label": "Root-lösenord",
+    "hint": {
+      "withUser": "Om tomt får root samma lösenord som användaren",
+      "withoutUser": "Om tomt frågar Armbian efter det vid första inloggningen"
+    },
+    "placeholder": {
+      "withUser": "Samma som användarens",
+      "withoutUser": "Inte angivet"
+    },
+    "summary": {
+      "set": "Root-lösenord angivet",
+      "withUser": "Samma root-lösenord som användaren",
+      "withoutUser": "Root-lösenord inte angivet"
+    }
+  },
+  "remoteConfig": {
+    "label": "URL för fjärrkonfiguration",
+    "hint": "Tillämpas vid första uppstarten",
+    "invalid": "Ange en giltig URL (http eller https)",
+    "needsCable": "Kortet hämtar fjärrkonfigurationen innan Wi-Fi är igång. Välj ”Båda” under Nätverk eller ta bort länken.",
+    "overrides": "Om fjärrkonfigurationen anger samma kontoinställningar gäller dess värden."
+  },
+  "delete": {
+    "label": "Ta bort profil",
+    "hint": "Tas bort från Imager. Redan skrivna minneskort behåller sina inställningar.",
+    "title": "Ta bort profil?",
+    "text": "{{name}} tas bort permanent.",
+    "done": "Profil borttagen"
+  },
+  "discard": {
+    "title": "Kassera ändringar?",
+    "text": "Dina osparade ändringar i den här profilen går förlorade."
+  },
+  "boardPicker": {
+    "title": "Välj kort",
+    "placeholder": "Sök kort eller tillverkare",
+    "count_one": "<b>{{count}}</b> kort från {{brands}} tillverkare",
+    "count_other": "<b>{{count}}</b> kort från {{brands}} tillverkare",
+    "found_one": "<b>{{count}}</b> kort",
+    "found_other": "<b>{{count}}</b> kort",
+    "inBrand_one": "<b>{{count}}</b> kort · valda: {{selected}}",
+    "inBrand_other": "<b>{{count}}</b> kort · valda: {{selected}}",
+    "empty": {
+      "title": "Inget matchar ”{{query}}”",
+      "hint": "Inget kort- eller tillverkarnamn innehåller det. Prova ett kortare ord.",
+      "hintInBrand": "Inget {{brand}}-kort innehåller det."
+    },
+    "actions": {
+      "selectAll": "Välj alla {{count}}",
+      "deselectAll": "Avmarkera alla",
+      "undo": "Ångra",
+      "done": "Klar"
+    }
+  },
+  "foundBrands": {
+    "label": "Tillverkare",
+    "empty": "Ingen tillverkare matchar",
+    "more": "+{{count}} till",
+    "actions": {
+      "clear": "Visa alla tillverkare"
+    }
+  },
+  "brandMenu": {
+    "title": "Välj en tillverkare",
+    "label": "Filtrera tillverkare",
+    "placeholder": "Sök bland {{count}} tillverkare",
+    "count": "{{brands}} tillverkare · {{partners}} partners",
+    "found": "{{count}} av {{total}}",
+    "current": "Visas nu",
+    "bestMatch": "Bästa träff",
+    "matches": "Träffar",
+    "all": {
+      "title": "Alla tillverkare",
+      "hint": "Rensa tillverkarfiltret"
+    },
+    "recent": {
+      "title": "Senaste",
+      "hint": "Från dina andra profiler"
+    },
+    "partners": {
+      "title": "Partners",
+      "hint": "Platina, guld och silver"
+    },
+    "empty": {
+      "title": "Ingen tillverkare matchar ”{{query}}”",
+      "hint": "Det kan vara en del av ett kortnamn i stället."
+    },
+    "actions": {
+      "searchBoards": "Sök kort efter ”{{query}}”"
+    },
+    "keys": {
+      "move": "flytta",
+      "open": "öppna tillverkare",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} kort valt",
+    "count_other": "{{count}} kort valda",
+    "empty": "Inga kort valda",
+    "actions": {
+      "review": "Visa bara urvalet",
+      "back": "Tillbaka till alla kort"
+    }
+  },
+  "boardReview": {
+    "title": "Granska urval",
+    "hint": "Ta bort kort som den här profilen ska hoppa över",
+    "count_one": "kort får den här profilen",
+    "count_other": "kort får den här profilen",
+    "tiers": "Efter supportnivå",
+    "brands": "Efter tillverkare",
+    "moreBrands_one": "{{count}} tillverkare till",
+    "moreBrands_other": "{{count}} tillverkare till",
+    "removed": "{{name}} togs bort",
+    "cleared_one": "{{count}} kort borttaget",
+    "cleared_other": "{{count}} kort borttagna",
+    "pages": "Urvalssidor",
+    "empty": {
+      "title": "Inga kort i den här profilen",
+      "hint": "Gå tillbaka och välj vilka kort den ska visas för."
+    },
+    "actions": {
+      "clear": "Rensa allt",
+      "showAll": "Visa alla",
+      "browse": "Bläddra bland kort"
+    }
+  }
+}

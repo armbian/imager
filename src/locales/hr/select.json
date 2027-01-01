@@ -1,0 +1,139 @@
+{
+  "welcome": {
+    "title": "Dobro došli u Armbian Imager",
+    "text": "Odaberite ploču i sliku. Mi ćemo je preuzeti, zapisati na vašu SD karticu ili USB disk i provjeriti.",
+    "actions": {
+      "start": "Započnite"
+    }
+  },
+  "detectedBoard": {
+    "text": "Ovaj uređaj koristi Armbian. Želite li unaprijed odabrati ovu ploču i preskočiti ručne korake?",
+    "hint": "Ako odustanete, automatsko otkrivanje ploče se isključuje.",
+    "disabled": "Automatsko otkrivanje ploče je isključeno. Ponovno ga uključite u postavkama."
+  },
+  "offline": {
+    "title": "Niste povezani!",
+    "hint": "Zapišite iz lokalne datoteke ili slike koju ste ranije preuzeli.",
+    "restored": "Veza je ponovno uspostavljena",
+    "actions": {
+      "openCache": "Predmemorirane slike"
+    }
+  },
+  "manufacturer": {
+    "label": "Proizvođač",
+    "placeholder": "Pretraži proizvođače...",
+    "empty": "Nema pronađenih proizvođača",
+    "actions": {
+      "choose": "Odaberite proizvođača"
+    }
+  },
+  "board": {
+    "label": "Ploča",
+    "placeholder": "Pretraži ploče...",
+    "empty": "Nema pronađenih ploča",
+    "count_one": "{{count}} ploča",
+    "count_few": "{{count}} ploče",
+    "count_other": "{{count}} ploča",
+    "unsupported": {
+      "label": "Potrebno ažuriranje",
+      "hint": "Ova ploča nije podržana u ovoj verziji Armbian Imagera. Ažurirajte aplikaciju."
+    },
+    "actions": {
+      "choose": "Odaberite ploču"
+    }
+  },
+  "image": {
+    "label": "Operativni sustav",
+    "kind": {
+      "all": "Sve slike",
+      "recommended": "Preporučeno",
+      "stable": "Stabilno",
+      "rolling": "Kontinuirano izdanje",
+      "apps": "Aplikacije",
+      "barebone": "Minimalno"
+    },
+    "group": {
+      "desktop": "Desktop",
+      "minimal": "Minimal / IoT",
+      "apps": "Namjenska aplikacija",
+      "rolling": "Kontinuirana izdanja"
+    },
+    "empty": {
+      "title": "Nema pronađenih slika",
+      "hint": "Za ovu ploču trenutačno nema objavljenih slika."
+    },
+    "warning": {
+      "title": "Prije nego nastavite",
+      "rolling": "Slike kontinuiranih izdanja automatski se grade iz najnovijeg koda. Mogu sadržavati neispitane promjene i greške, pa se možda neće pokrenuti ili ispravno raditi.",
+      "community": "Ovu ploču održava zajednica, pa se njezine slike možda neće pokrenuti ili ispravno raditi, a podrška je ograničena. Kad god je moguće, koristite službene verzije."
+    },
+    "actions": {
+      "choose": "Odaberite OS"
+    },
+    "cached": "Slika je dostupna u predmemoriji"
+  },
+  "customImage": {
+    "label": "Prilagođena slika",
+    "failed": "Odabranu sliku nije moguće otvoriti",
+    "actions": {
+      "choose": "Koristi prilagođenu sliku",
+      "change": "Promijeni prilagođenu sliku",
+      "changeCached": "Promijeni predmemoriranu sliku"
+    }
+  },
+  "storage": {
+    "label": "Pohrana",
+    "warning": "Svi podaci na odabranom uređaju bit će izbrisani",
+    "kind": {
+      "system": "Sustav",
+      "sd": "SD kartica",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Nema pronađenih uređaja",
+      "hint": "Umetnite SD karticu ili USB disk"
+    },
+    "actions": {
+      "choose": "Odaberite pohranu",
+      "showSystem": "Prikaži sistemske diskove",
+      "hideSystem": "Sakrij sistemske diskove"
+    },
+    "locked": "Zaključano"
+  },
+  "edlDevice": {
+    "label": "Uređaj",
+    "empty": "EDL uređaj nije pronađen. Postavite ploču u EDL način rada i spojite je putem USB-a.",
+    "hint": {
+      "jumper": "Postavite jumper na JCTL pinove, zatim spojite USB-C kabel.",
+      "button": "Držite tipku EDL pri uključivanju, zatim spojite USB kabel."
+    },
+    "actions": {
+      "choose": "Odaberite uređaj"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows za ovu ploču treba Qualcommov upravljački program",
+    "hint": "Instalirajte Qualcommov USB upravljački program. Ako i nakon toga vidite ovu poruku, ponovno pokrenite instalacijski program.",
+    "actions": {
+      "download": "Preuzmi upravljački program"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux treba vaše dopuštenje za ovu ploču",
+    "hint": "Lozinka će se zatražiti samo jednom. Nakon toga ploča radi bez nje.",
+    "actions": {
+      "allow": "Dopusti pristup",
+      "allowing": "Čeka se lozinka..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux i dalje blokira ovu ploču",
+    "hint": "Odspojite je i ponovno spojite. Ako to ne pomogne, ručno postavite pristup.",
+    "actions": {
+      "showSteps": "Prikaži korake"
+    }
+  }
+}

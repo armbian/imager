@@ -13,12 +13,14 @@ pub use models::{ApiBoardSummary, ApiImage, ApiQdl, ApiVendor, BoardInfo, ImageI
 use models::ApiResponse;
 
 use crate::config;
+use crate::errors::{AppError, ErrorCode};
 use crate::utils::assets_dir;
-use crate::{log_debug, log_error, log_warn};
+use crate::{log_debug, log_warn};
 
 use once_cell::sync::Lazy;
-use reqwest::header::{HeaderMap, HeaderValue};
-use std::path::PathBuf;
+use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
+use serde::{de::DeserializeOwned, Serialize};
+use std::path::{Path, PathBuf};
 
 /// Shared HTTP client for JSON API endpoints (10s timeout, X-Armbian-Client header).
 /// Large image downloads use a separate client with longer timeouts.
@@ -78,28 +80,75 @@ fn save_cache(name: &str, data: &str) {
     });
 }
 
-/// Load data from a cache file
-async fn load_cache(name: &str) -> Result<String, String> {
-    let path = get_cache_path(name);
+/// The list an earlier fetch saved at `path`. Without one that can be read the fetch keeps its own error.
+async fn saved_copy_or<T: DeserializeOwned>(
+    path: &Path,
+    fetch_error: AppError,
+) -> Result<T, AppError> {
     if !path.exists() {
-        return Err(format!(
-            "No cached {} data available (first launch while offline)",
-            name
-        ));
+        return Err(fetch_error);
     }
+    let saved = tokio::fs::read(path)
+        .await
+        .and_then(|data| Ok(serde_json::from_slice(&data)?));
+    match saved {
+        Ok(list) => {
+            log_debug!("images", "Loaded saved copy {}", path.display());
+            Ok(list)
+        }
+        Err(e) => {
+            log_warn!("images", "Unusable saved copy {}: {}", path.display(), e);
+            Err(fetch_error)
+        }
+    }
+}
 
-    let data = tokio::fs::read_to_string(&path).await.map_err(|e| {
-        log_error!("images", "Failed to read {} cache: {}", name, e);
-        format!("Failed to read cached data: {}", e)
-    })?;
+/// Saves what the API answered under `name`, or reads it back when the fetch failed.
+async fn save_or_load<T: Serialize + DeserializeOwned>(
+    name: &str,
+    fetched: Result<T, AppError>,
+) -> Result<T, AppError> {
+    match fetched {
+        Ok(list) => {
+            if let Ok(json) = serde_json::to_string(&list) {
+                save_cache(name, &json);
+            }
+            Ok(list)
+        }
+        Err(e) => {
+            log_warn!("images", "Trying the saved copy of {}: {}", name, e);
+            saved_copy_or(&get_cache_path(name), e).await
+        }
+    }
+}
 
-    log_debug!(
-        "images",
-        "Loaded {} data from local cache ({})",
-        name,
-        path.display()
-    );
-    Ok(data)
+/// Only a whole answer that is no use is a fault of the server: a missing or cut one is about the connection.
+async fn ask_api<T: DeserializeOwned>(
+    request: reqwest::RequestBuilder,
+    what: &str,
+) -> Result<ApiResponse<T>, AppError> {
+    let no_answer = |e: &dyn std::fmt::Display| {
+        AppError::new(ErrorCode::CatalogUnavailable, e).context(&format!("Failed to fetch {what}"))
+    };
+    let response = request
+        .send()
+        .await
+        .map_err(|e| no_answer(&e))?
+        .error_for_status()
+        .map_err(|e| {
+            AppError::new(ErrorCode::CatalogServerError, e)
+                .context(&format!("API returned error for {what}"))
+        })?;
+    // The sign-in page of a public Wi-Fi answers in place of the server.
+    let kind = response.headers().get(CONTENT_TYPE);
+    if kind.is_some_and(|kind| kind.as_bytes().starts_with(b"text/html")) {
+        return Err(no_answer(&"a web page came back"));
+    }
+    let answer = response.bytes().await.map_err(|e| no_answer(&e))?;
+    serde_json::from_slice(&answer).map_err(|e| {
+        AppError::new(ErrorCode::CatalogServerError, e)
+            .context(&format!("Failed to parse {what} response"))
+    })
 }
 
 /// Fetch a single board's QDL block from the API detail endpoint. Returns None
@@ -135,51 +184,29 @@ pub fn cleanup_legacy_cache() {
 
 /// Fetch all boards from the Armbian REST API (paginated), caching to disk
 /// on success and falling back to that cache on failure.
-pub async fn fetch_boards() -> Result<Vec<ApiBoardSummary>, String> {
+pub async fn fetch_boards() -> Result<Vec<ApiBoardSummary>, AppError> {
     log_debug!(
         "images",
         "Fetching boards from {}/boards",
         config::urls::api_base()
     );
 
-    match fetch_boards_from_api().await {
-        Ok(boards) => {
-            if let Ok(json) = serde_json::to_string(&boards) {
-                save_cache("api-boards", &json);
-            }
-            Ok(boards)
-        }
-        Err(e) => {
-            log_warn!("images", "API fetch failed, trying local cache: {}", e);
-            let data = load_cache("api-boards").await?;
-            serde_json::from_str(&data).map_err(|e| {
-                log_error!("images", "Failed to parse boards cache: {}", e);
-                format!("Failed to parse cached boards: {}", e)
-            })
-        }
-    }
+    save_or_load("api-boards", fetch_boards_from_api().await).await
 }
 
 /// Fetch boards from the remote API, paginating until an empty page or the
 /// `MAX_PAGES` cap (both guard against a bad `meta.total` looping forever).
-async fn fetch_boards_from_api() -> Result<Vec<ApiBoardSummary>, String> {
+async fn fetch_boards_from_api() -> Result<Vec<ApiBoardSummary>, AppError> {
     let url_base = format!("{}/boards", config::urls::api_base());
     let mut all_boards = Vec::new();
     let mut page: u32 = 1;
     let limit: u32 = 500;
 
     while page <= MAX_PAGES {
-        let response: ApiResponse<Vec<ApiBoardSummary>> = API_CLIENT
+        let request = API_CLIENT
             .get(&url_base)
-            .query(&[("limit", limit.to_string()), ("page", page.to_string())])
-            .send()
-            .await
-            .map_err(|e| format!("Failed to fetch boards: {}", e))?
-            .error_for_status()
-            .map_err(|e| format!("Boards API returned error: {}", e))?
-            .json()
-            .await
-            .map_err(|e| format!("Failed to parse boards response: {}", e))?;
+            .query(&[("limit", limit.to_string()), ("page", page.to_string())]);
+        let response: ApiResponse<Vec<ApiBoardSummary>> = ask_api(request, "boards").await?;
 
         // An empty page ends pagination regardless of meta.total.
         if response.data.is_empty() {
@@ -241,32 +268,11 @@ pub async fn fetch_images_for_board(
     distribution: Option<&str>,
     branch: Option<&str>,
     promoted: Option<bool>,
-) -> Result<Vec<ApiImage>, String> {
+) -> Result<Vec<ApiImage>, AppError> {
     log_debug!("images", "Fetching images for board: {} from API", slug);
 
-    let cache_name = format!("api-images-{}", slug);
-
-    match fetch_images_from_api(slug, variant, distribution, branch, promoted).await {
-        Ok(images) => {
-            if let Ok(json) = serde_json::to_string(&images) {
-                save_cache(&cache_name, &json);
-            }
-            Ok(images)
-        }
-        Err(e) => {
-            log_warn!(
-                "images",
-                "API fetch for board {} failed, trying cache: {}",
-                slug,
-                e
-            );
-            let data = load_cache(&cache_name).await?;
-            serde_json::from_str(&data).map_err(|e| {
-                log_error!("images", "Failed to parse images cache for {}: {}", slug, e);
-                format!("Failed to parse cached images: {}", e)
-            })
-        }
-    }
+    let fetched = fetch_images_from_api(slug, variant, distribution, branch, promoted).await;
+    save_or_load(&format!("api-images-{slug}"), fetched).await
 }
 
 /// Fetch images for a board directly from the remote API
@@ -276,7 +282,7 @@ async fn fetch_images_from_api(
     distribution: Option<&str>,
     branch: Option<&str>,
     promoted: Option<bool>,
-) -> Result<Vec<ApiImage>, String> {
+) -> Result<Vec<ApiImage>, AppError> {
     let url = format!("{}/boards/{}/images", config::urls::api_base(), slug);
 
     let mut params: Vec<(&str, String)> = Vec::new();
@@ -293,17 +299,9 @@ async fn fetch_images_from_api(
         params.push(("promoted", p.to_string()));
     }
 
-    let response: ApiResponse<Vec<ApiImage>> = API_CLIENT
-        .get(&url)
-        .query(&params)
-        .send()
-        .await
-        .map_err(|e| format!("Failed to fetch images for {}: {}", slug, e))?
-        .error_for_status()
-        .map_err(|e| format!("Images API returned error for {}: {}", slug, e))?
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse images response for {}: {}", slug, e))?;
+    let request = API_CLIENT.get(&url).query(&params);
+    let response: ApiResponse<Vec<ApiImage>> =
+        ask_api(request, &format!("images of {slug}")).await?;
 
     log_debug!(
         "images",
@@ -316,45 +314,21 @@ async fn fetch_images_from_api(
 
 /// Fetch all vendors from the Armbian REST API, caching to disk on success
 /// and falling back to that cache on failure.
-pub async fn fetch_vendors() -> Result<Vec<ApiVendor>, String> {
+pub async fn fetch_vendors() -> Result<Vec<ApiVendor>, AppError> {
     log_debug!(
         "images",
         "Fetching vendors from {}/vendors",
         config::urls::api_base()
     );
 
-    match fetch_vendors_from_api().await {
-        Ok(vendors) => {
-            if let Ok(json) = serde_json::to_string(&vendors) {
-                save_cache("api-vendors", &json);
-            }
-            Ok(vendors)
-        }
-        Err(e) => {
-            log_warn!("images", "Vendors API fetch failed, trying cache: {}", e);
-            let data = load_cache("api-vendors").await?;
-            serde_json::from_str(&data).map_err(|e| {
-                log_error!("images", "Failed to parse vendors cache: {}", e);
-                format!("Failed to parse cached vendors: {}", e)
-            })
-        }
-    }
+    save_or_load("api-vendors", fetch_vendors_from_api().await).await
 }
 
 /// Fetch vendors directly from the remote API
-async fn fetch_vendors_from_api() -> Result<Vec<ApiVendor>, String> {
+async fn fetch_vendors_from_api() -> Result<Vec<ApiVendor>, AppError> {
     let url = format!("{}/vendors", config::urls::api_base());
 
-    let response: ApiResponse<Vec<ApiVendor>> = API_CLIENT
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| format!("Failed to fetch vendors: {}", e))?
-        .error_for_status()
-        .map_err(|e| format!("Vendors API returned error: {}", e))?
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse vendors response: {}", e))?;
+    let response: ApiResponse<Vec<ApiVendor>> = ask_api(API_CLIENT.get(&url), "vendors").await?;
 
     log_debug!(
         "images",
@@ -363,3 +337,7 @@ async fn fetch_vendors_from_api() -> Result<Vec<ApiVendor>, String> {
     );
     Ok(response.data)
 }
+
+#[cfg(test)]
+#[path = "../../../tests/backend/images/mod.rs"]
+mod tests;

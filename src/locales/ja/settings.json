@@ -1,0 +1,243 @@
+{
+  "title": "設定",
+  "back": {
+    "manufacturer": "メーカーの選択に戻る",
+    "board": "ボードの選択に戻る",
+    "image": "OSの選択に戻る",
+    "device": "ストレージの選択に戻る",
+    "edlDevice": "デバイスの選択に戻る",
+    "confirm": "確認画面に戻る",
+    "home": "戻る"
+  },
+  "general": {
+    "title": "一般",
+    "hint": "言語、外観、通知"
+  },
+  "theme": {
+    "label": "テーマ",
+    "options": {
+      "light": "ライト",
+      "dark": "ダーク",
+      "auto": "自動"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "アニメーションと言語"
+  },
+  "motion": {
+    "label": "アニメーションのレベル",
+    "hint": "アニメーションを減らすと古いマシンで軽くなります。",
+    "options": {
+      "full": "フル",
+      "reduce": "控えめ",
+      "auto": "自動"
+    }
+  },
+  "language": {
+    "label": "言語",
+    "hint": "システムの言語に従います",
+    "placeholder": "言語を検索...",
+    "auto": {
+      "label": "自動",
+      "badge": "自動"
+    },
+    "failed": "言語の変更に失敗しました"
+  },
+  "notices": {
+    "title": "通知"
+  },
+  "welcome": {
+    "label": "ようこそ画面を表示",
+    "hint": "アプリの起動時にようこそ画面を表示します",
+    "saved": "ようこそ画面の設定を更新しました",
+    "failed": "ようこそ画面の設定の更新に失敗しました"
+  },
+  "tips": {
+    "label": "ヒントを表示",
+    "hint": "ヒントやお知らせを随時表示します",
+    "saved": "ヒントの設定を更新しました",
+    "failed": "ヒントの設定の更新に失敗しました"
+  },
+  "updateNotice": {
+    "label": "更新通知を表示",
+    "hint": "更新が利用可能になったら通知します",
+    "saved": "更新通知の設定を更新しました",
+    "failed": "通知設定の更新に失敗しました"
+  },
+  "writing": {
+    "title": "書き込み",
+    "hint": "イメージの書き込みとチェックの方法"
+  },
+  "flow": {
+    "title": "処理の流れ",
+    "verified": {
+      "label": "書き込みと検証",
+      "hint": "チェック、書き込み、読み戻し"
+    },
+    "unverified": {
+      "label": "書き込みのみ",
+      "hint": "ダウンロード、書き込み、読み戻しなし"
+    },
+    "steps": {
+      "download": "ダウンロード",
+      "write": "書き込み",
+      "verify": "検証"
+    }
+  },
+  "verify": {
+    "label": "書き込み後に検証",
+    "hint": "デバイスを読み戻してイメージと比較します。時間がかかります",
+    "on": "検証オン",
+    "off": "検証オフ",
+    "saved": "検証の設定を更新しました",
+    "failed": "検証設定の更新に失敗しました"
+  },
+  "boardDetection": {
+    "label": "ボードを自動検出",
+    "hint": "このデバイスでArmbianが動作しているときに、ボードを自動的に識別します",
+    "unavailable": "このコンピューターでArmbianが動作している場合のみ",
+    "options": {
+      "disabled": "無効",
+      "interactive": "対話型",
+      "silent": "サイレント"
+    },
+    "saved": "ボード検出の設定を更新しました",
+    "failed": "検出モードの更新に失敗しました"
+  },
+  "danger": {
+    "title": "危険な操作"
+  },
+  "systemDrives": {
+    "label": "システムドライブを許可",
+    "hint": "危険：実行中のOSを上書きする可能性があります。",
+    "saved": "システムドライブ設定を更新しました",
+    "failed": "システムドライブ設定の更新に失敗しました"
+  },
+  "profiles": {
+    "title": "初回起動プロファイル",
+    "hint": "初回起動の設定。プロファイルを選んだときだけ適用されます",
+    "count_other": "{{count}} 件のプロファイル"
+  },
+  "downloads": {
+    "title": "ダウンロードとストレージ",
+    "hint": "イメージキャッシュとネットワーク"
+  },
+  "cache": {
+    "title": "イメージキャッシュ",
+    "label": "イメージキャッシュを有効にする",
+    "hint": "ダウンロードしたイメージを保持して、書き込みに失敗したときの再試行を速くします",
+    "saved": "キャッシュ設定を更新しました",
+    "failed": "キャッシュ設定の更新に失敗しました"
+  },
+  "cacheUsage": {
+    "label": "キャッシュ使用量",
+    "text": "{{limit}}中 {{used}}を使用",
+    "images": "イメージ",
+    "data": "データ"
+  },
+  "cacheLimit": {
+    "label": "キャッシュの最大サイズ",
+    "hint": "サイズの上限に達すると、古いイメージから自動的に削除します",
+    "saved": "キャッシュサイズの上限を更新しました",
+    "failed": "キャッシュサイズの更新に失敗しました"
+  },
+  "clearCache": {
+    "label": "キャッシュをクリア",
+    "text": "キャッシュされたデータをすべて削除しますか？この操作は元に戻せません。",
+    "done": "キャッシュをクリアしました",
+    "failed": "キャッシュのクリアに失敗しました"
+  },
+  "cachedImages": {
+    "label": "キャッシュ済みイメージを管理",
+    "hint": "キャッシュ済みイメージの表示、削除、再利用ができます",
+    "title": "キャッシュ済みイメージ",
+    "empty": {
+      "label": "空",
+      "title": "キャッシュされたデータはありません",
+      "hint": "ダウンロードしたイメージはここに保存されるため、もう一度書き込むときはダウンロードを省略できます。"
+    },
+    "count_other": "{{count}} 件のイメージ",
+    "boardCount_other": "{{count}} 件のボード",
+    "size": "合計 {{size}}",
+    "unknownBoard": "不明なボード",
+    "actions": {
+      "use": "使用"
+    }
+  },
+  "deleteImage": {
+    "text": "このキャッシュ済みイメージを削除しますか？",
+    "done": "イメージを削除しました",
+    "failed": "イメージの削除に失敗しました"
+  },
+  "deleteImages": {
+    "label": "すべて削除",
+    "text_other": "このボードのキャッシュ済みイメージ {{count}} 件をすべて削除しますか？"
+  },
+  "network": {
+    "title": "ネットワーク"
+  },
+  "offline": {
+    "label": "オフラインモード",
+    "hint": "常にオフラインで動作します。接続チェックをスキップし、ローカルおよびキャッシュ済みのイメージのみを使用します。",
+    "saved": "オフラインモードを更新しました",
+    "failed": "オフラインモードの更新に失敗しました"
+  },
+  "about": {
+    "title": "情報とサポート",
+    "version": "バージョン {{version}}",
+    "text": "Armbian Imagerは、Armbianコミュニティが開発した、GPL-2.0-or-laterライセンスのフリーソフトウェアです。"
+  },
+  "links": {
+    "title": "リンク",
+    "website": "ウェブサイト",
+    "documentation": "ドキュメント",
+    "forum": "コミュニティフォーラム",
+    "repository": "GitHubリポジトリ",
+    "issues": "問題を報告",
+    "issuesHint": "GitHubのIssue",
+    "donate": "Armbianを支援"
+  },
+  "log": {
+    "title": "ログ",
+    "label": "セッションログ",
+    "hint": "このセッションのログ。バグ報告に添付できます",
+    "actions": {
+      "open": "開く",
+      "upload": "アップロード",
+      "uploading": "アップロード中..."
+    }
+  },
+  "logViewer": {
+    "title": "ログを表示",
+    "empty": "ログがありません",
+    "copied": "コピーしました！",
+    "actions": {
+      "copy": "ログをコピー"
+    }
+  },
+  "developer": {
+    "title": "開発者",
+    "label": "開発者モード",
+    "hint": "詳細なログとデバッグ情報を有効にします"
+  },
+  "licenses": {
+    "title": "ライブラリのライセンス",
+    "count_other": "{{count}} 件のプロジェクト",
+    "placeholder": "ライブラリを検索",
+    "empty": "ライブラリが見つかりません",
+    "failed": "ライセンスの一覧を開けませんでした。",
+    "group": {
+      "main": "主要",
+      "others": "その他"
+    },
+    "name": "{{name}} ライセンス",
+    "libraries": "対象: {{libraries}}",
+    "actions": {
+      "openSource": "ソースコード"
+    }
+  },
+  "setting": {
+    "failed": "設定を保存できませんでした",
+    "unreadable": "保存された設定を読み取れなかったため、既定値を表示しています"
+  }
+}

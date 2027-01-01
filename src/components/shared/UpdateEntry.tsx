@@ -39,7 +39,7 @@ export function UpdateEntry({ onOpenDetails }: { onOpenDetails: () => void }) {
         onClick={restart}
         disabled={status === 'installing' || restartBlocked}
       >
-        {t(status === 'installing' ? 'update.restarting' : 'update.restartNow')}
+        {t(status === 'installing' ? 'updates:actions.restarting' : 'updates:actions.restart')}
       </button>
     );
   } else if (status === 'error') {
@@ -50,7 +50,7 @@ export function UpdateEntry({ onOpenDetails }: { onOpenDetails: () => void }) {
         onClick={retry}
         disabled={restartBlocked && failedAt !== 'download'}
       >
-        {t('update.retry')}
+        {t('updates:actions.retry')}
       </button>
     );
   }

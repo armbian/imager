@@ -23,9 +23,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
+use crate::devices::invalid_path_error;
 #[cfg(target_os = "windows")]
 use crate::devices::FlashTarget;
-use crate::utils::{tagged, TAG_IMAGE_INVALID};
+use crate::errors::{AppError, ErrorCode};
+use crate::utils::missing_or;
 use crate::{log_error, log_info};
 
 const MODULE: &str = "flash";
@@ -82,14 +84,13 @@ impl SessionRefusal {
         }
     }
 
-    /// Message for the block-device path; QDL callers map `Cancelled` to their own error.
-    pub fn message(&self) -> String {
+    /// For the block-device path; QDL callers map `Cancelled` to their own error.
+    pub fn error(&self) -> AppError {
         match self {
             SessionRefusal::Cancelled(_) => cancelled_err(),
-            SessionRefusal::Busy(_) => crate::utils::tagged(
-                crate::utils::TAG_FLASH_BUSY,
-                crate::config::flash::BUSY_ERROR,
-            ),
+            SessionRefusal::Busy(_) => {
+                AppError::new(ErrorCode::FlashBusy, crate::config::flash::BUSY_ERROR)
+            }
         }
     }
 }
@@ -120,7 +121,6 @@ pub struct FlashState {
     pub verified_bytes: AtomicU64,
     pub is_verifying: AtomicBool,
     pub is_cancelled: AtomicBool,
-    pub error: Mutex<Option<String>>,
     pub qdl: QdlProgress,
     prep_stage: std::sync::Mutex<Option<&'static str>>,
     slot: Arc<Mutex<()>>,
@@ -137,7 +137,6 @@ impl FlashState {
             verified_bytes: AtomicU64::new(0),
             is_verifying: AtomicBool::new(false),
             is_cancelled: AtomicBool::new(false),
-            error: Mutex::new(None),
             qdl: QdlProgress::new(),
             prep_stage: std::sync::Mutex::new(None),
             slot: Arc::new(Mutex::new(())),
@@ -224,7 +223,7 @@ impl FlashState {
         *self.prep_stage.lock().unwrap_or_else(|p| p.into_inner())
     }
 
-    pub fn ensure_not_cancelled(&self) -> Result<(), String> {
+    pub fn ensure_not_cancelled(&self) -> Result<(), AppError> {
         if self.is_cancelled.load(Ordering::SeqCst) {
             return Err(cancelled_err());
         }
@@ -262,7 +261,7 @@ pub use macos::request_authorization;
 
 /// Nothing to ask here: Windows asked for Administrator when the app started.
 #[cfg(target_os = "windows")]
-pub fn request_authorization(target: &FlashTarget) -> Result<bool, String> {
+pub fn request_authorization(target: &FlashTarget) -> Result<bool, AppError> {
     reject_simulated(target.path())?;
     Ok(true)
 }
@@ -274,52 +273,62 @@ pub(crate) fn is_simulated_path(path: &str) -> bool {
 }
 
 /// Called again at every writer entry so a simulated path can never reach real device I/O.
-pub(crate) fn reject_simulated(path: &str) -> Result<(), String> {
+pub(crate) fn reject_simulated(path: &str) -> Result<(), AppError> {
     if is_simulated_path(path) {
         // The prefix is formatted as data so the release binary check can find it.
-        return Err(format!(
-            "{} simulated device path refused: {path:?} ({} paths are never written)",
-            crate::devices::TAG_INVALID_PATH,
+        return Err(invalid_path_error(format!(
+            "simulated device path refused: {path:?} ({} paths are never written)",
             crate::config::flash::SIMULATED_DEVICE_PREFIX
-        ));
+        )));
     }
     Ok(())
 }
 
 /// Open the image and take its length from the handle, refusing anything but a non-empty regular file, unpacked.
-pub(crate) fn open_image(path: &Path) -> Result<(File, u64), String> {
-    crate::utils::ensure_raw_image(path)?;
+pub(crate) fn open_image(path: &Path) -> Result<(File, u64), AppError> {
+    crate::utils::check_raw_image(path)?;
     let file = File::open(path).map_err(|e| {
-        let e = format!("Failed to open image {path:?}: {e}");
+        let code = missing_or(ErrorCode::Unknown, &e);
+        let e = AppError::new(code, format!("Failed to open image {path:?}: {e}"));
         log_error!(MODULE, "{}", e);
         e
     })?;
     // Re-checked on the handle: the path may have been swapped since the stat.
     let meta = file.metadata().map_err(|e| {
-        let e = format!("Failed to read image file info for {path:?}: {e}");
+        let e = AppError::new(
+            ErrorCode::Unknown,
+            format!("Failed to read image file info for {path:?}: {e}"),
+        );
         log_error!(MODULE, "{}", e);
         e
     })?;
-    let len = crate::utils::ensure_regular_nonempty_metadata(path, &meta)?;
+    let len = crate::utils::check_image_metadata(path, &meta)?;
     Ok((file, len))
 }
 
 /// The image delivered fewer (or more) bytes than its length said.
-pub(crate) fn image_length_changed_err(read: u64, expected: u64) -> String {
-    tagged(
-        TAG_IMAGE_INVALID,
+pub(crate) fn image_length_changed_err(read: u64, expected: u64) -> AppError {
+    AppError::new(
+        ErrorCode::ImageInvalid,
         format!("image delivered {read} bytes, expected {expected}"),
     )
 }
 
-pub(crate) fn check_capacity(image_size: u64, device_size: u64) -> Result<(), String> {
+pub(crate) fn check_capacity(image_size: u64, device_size: u64) -> Result<(), AppError> {
     if image_size == 0 {
-        return Err(tagged(TAG_IMAGE_INVALID, "image is empty (0 bytes)"));
+        return Err(AppError::new(
+            ErrorCode::ImageInvalid,
+            "image is empty (0 bytes)",
+        ));
     }
     // Device sizes are whole sectors, so this also covers the sector padding of the last write.
     if device_size == 0 || image_size > device_size {
-        return Err(format!(
-            "[DEVICE_TOO_SMALL:{image_size}:{device_size}] image needs {image_size} bytes, device has {device_size}"
+        return Err(AppError::new(
+            ErrorCode::DeviceTooSmall {
+                needed: image_size,
+                available: device_size,
+            },
+            format!("image needs {image_size} bytes, device has {device_size}"),
         ));
     }
     Ok(())
@@ -327,7 +336,7 @@ pub(crate) fn check_capacity(image_size: u64, device_size: u64) -> Result<(), St
 
 /// Unmount a device before flashing (platform-specific)
 #[allow(dead_code)]
-pub(crate) fn unmount_device(device_path: &str) -> Result<(), String> {
+pub(crate) fn unmount_device(device_path: &str) -> Result<(), AppError> {
     #[cfg(target_os = "macos")]
     {
         let _ = Command::new("diskutil")
@@ -358,9 +367,46 @@ pub(crate) fn unmount_device(device_path: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Tagged device-write failure; the frontend maps `[WRITE_FAILED:<offset>]` to a translated message.
-pub(crate) fn write_failed_err(offset: u64, e: impl std::fmt::Display) -> String {
-    format!("[WRITE_FAILED:{}] {}", offset, e)
+pub(crate) fn write_failed_err(offset: u64, e: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::WriteFailed { offset }, e)
+}
+
+/// What stopped the first write of all. Part of it may have reached the disk.
+pub(crate) fn first_write_err(offset: u64, e: &io::Error) -> AppError {
+    let code = if cfg!(target_os = "linux") {
+        linux_first_write_code(e.raw_os_error(), offset)
+    } else {
+        ErrorCode::DeviceNotWritable
+    };
+    AppError::new(code, format!("First write failed at byte {offset}: {e}"))
+}
+
+/// Linux refuses a write to a read-only disk with EPERM, and one past its end with ENOSPC (`block/fops.c`).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn linux_first_write_code(errno: Option<i32>, offset: u64) -> ErrorCode {
+    const EPERM: i32 = 1;
+    const ENOSPC: i32 = 28;
+    match errno {
+        // Past the first byte something is already erased, and a read-only disk is told as unchanged.
+        Some(EPERM) if offset == 0 => ErrorCode::DeviceReadOnly,
+        Some(ENOSPC) => ErrorCode::WriteFailed { offset },
+        _ => ErrorCode::DeviceNotWritable,
+    }
+}
+
+/// Windows says that somebody else holds the disk with two codes only: a refused access is not one of them.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn windows_open_code(error: u32) -> ErrorCode {
+    const ERROR_SHARING_VIOLATION: u32 = 32;
+    const ERROR_LOCK_VIOLATION: u32 = 33;
+    match error {
+        ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION => ErrorCode::DeviceInUse,
+        _ => ErrorCode::DeviceOpenFailed,
+    }
+}
+
+pub(crate) fn image_read_err(e: io::Error) -> AppError {
+    AppError::new(ErrorCode::ImageReadFailed, e).context("Failed to read image")
 }
 
 #[cfg_attr(target_os = "linux", allow(dead_code))]
@@ -385,7 +431,7 @@ pub(crate) fn fill_chunk<R: Read>(reader: &mut R, buf: &mut [u8]) -> io::Result<
 
 /// Accept only a logical sector size that a padded write of `chunk` bytes can align to.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(crate) fn validate_sector_size(sector: u64, chunk: usize) -> Result<usize, String> {
+pub(crate) fn validate_sector_size(sector: u64, chunk: usize) -> Result<usize, AppError> {
     use crate::config::flash::{MAX_SECTOR_SIZE, MIN_SECTOR_SIZE};
     usize::try_from(sector)
         .ok()
@@ -394,7 +440,12 @@ pub(crate) fn validate_sector_size(sector: u64, chunk: usize) -> Result<usize, S
                 && s.is_power_of_two()
                 && chunk.is_multiple_of(*s)
         })
-        .ok_or_else(|| format!("Device reported an unsupported sector size: {sector} bytes"))
+        .ok_or_else(|| {
+            AppError::new(
+                ErrorCode::Unknown,
+                format!("Device reported an unsupported sector size: {sector} bytes"),
+            )
+        })
 }
 
 /// Windows refuses raw writes only inside a mounted file system, so other volumes don't need the lock.
@@ -407,15 +458,12 @@ pub(crate) fn refused_lock_stops_write(
     has_file_system && volume_start.is_none_or(|start| start < write_len)
 }
 
-pub(crate) fn cancelled_err() -> String {
-    crate::utils::tagged(
-        crate::utils::TAG_CANCELLED,
-        crate::config::flash::CANCELLED_ERROR,
-    )
+pub(crate) fn cancelled_err() -> AppError {
+    AppError::new(ErrorCode::Cancelled, crate::config::flash::CANCELLED_ERROR)
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-pub(crate) fn fsync_checked(fd: i32, written: u64) -> Result<(), String> {
+pub(crate) fn fsync_checked(fd: i32, written: u64) -> Result<(), AppError> {
     if unsafe { libc::fsync(fd) } != 0 {
         return Err(write_failed_err(written, std::io::Error::last_os_error()));
     }
@@ -429,14 +477,14 @@ pub(crate) fn write_zeros(
     device: &mut impl std::io::Write,
     total: usize,
     chunk_size: usize,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let zero_buffer = vec![0u8; chunk_size];
     let mut erased: usize = 0;
     while erased < total {
         let to_write = std::cmp::min(chunk_size, total - erased);
         device
             .write_all(&zero_buffer[..to_write])
-            .map_err(|e| format!("Quick erase failed at byte {}: {}", erased, e))?;
+            .map_err(|e| first_write_err(erased as u64, &e))?;
         erased += to_write;
     }
     Ok(())

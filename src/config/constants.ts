@@ -3,6 +3,9 @@
 
 /** Application constants and configuration values */
 
+/** Keeps two words on one line */
+export const NBSP = '\u00a0';
+
 /** `prep_stage` values from get_flash_progress; twin of config::flash::PREP_STAGE_* in Rust */
 export const FLASH_PREP_STAGE = {
   COPYING: 'copying',
@@ -38,6 +41,12 @@ export type DeviceType = 'system' | 'sd' | 'usb' | 'sata' | 'sas' | 'nvme' | 'hd
 const GITHUB = 'https://github.com';
 const GITHUB_REPO = `${GITHUB}/armbian/imager`;
 
+/** The reference of an error, read aloud or copied by hand: no letter or digit that looks like another */
+export const ERROR_REFERENCE = {
+  ALPHABET: '23456789ABCDEFGHJKMNPQRSTVWXYZ',
+  LENGTH: 6,
+} as const;
+
 export const LINKS = {
   GITHUB,
   GITHUB_REPO,
@@ -63,27 +72,22 @@ export const TIMING = {
 } as const;
 
 const UPDATER_TITLE_KEY = {
-  available: 'update.title',
-  downloading: 'update.railDownloading',
-  ready: 'update.ready',
-  installing: 'update.ready',
-  error: 'update.error',
+  available: 'updates:available.title',
+  downloading: 'updates:downloading.title',
+  ready: 'updates:ready.title',
+  installing: 'updates:ready.title',
+  error: 'updates:failed.title',
 } as const;
 
 export const UPDATER = {
   /** The plugin reports one event per network chunk; state follows at most this often */
   PROGRESS_FLUSH_MS: 100,
-  ERROR_KEY: {
-    download: 'update.errorMessage',
-    install: 'update.installErrorMessage',
-    relaunch: 'update.relaunchErrorMessage',
-  },
-  NOT_IN_APPLICATIONS_KEY: 'update.errorNotInApplications',
+  NOT_IN_APPLICATIONS_KEY: 'updates:failed.location',
   TITLE_KEY: UPDATER_TITLE_KEY,
-  ANNOUNCE_KEY: { ...UPDATER_TITLE_KEY, installing: 'update.restarting' },
+  ANNOUNCE_KEY: { ...UPDATER_TITLE_KEY, installing: 'updates:actions.restarting' },
 } as const;
 
-export type UpdateFailure = keyof typeof UPDATER.ERROR_KEY;
+export type UpdateFailure = 'download' | 'install' | 'relaunch';
 
 export const ZERO_BYTES_LABEL = '0 B';
 export const BYTES_PER_KB = 1024;
@@ -299,7 +303,10 @@ export const UI = {
     BUTTON: 16,
     CHEVRON: 14,
     UPDATE_ENTRY: 15,
-    ERROR_HERO: 72,
+    ERROR_STEP: 18,
+    ERROR_WARNING: 19,
+    ERROR_COPY: 15,
+    ERROR_CLOSE: 17,
     UPLOAD_ERROR: 14,
     MODAL: 20,
   },
@@ -375,6 +382,17 @@ export const UI = {
   /** Marks focus moved by code after a mouse action, so base.css hides the keyboard ring there */
   POINTER_FOCUS_ATTR: 'data-pointer-focus',
   PANEL_ERROR_CLASS: 'panel-fail',
+  /** The error screen of a flash; its movements are in config/errorMotion.ts */
+  ERROR_SCREEN: {
+    /** Longest wait for the pieces of a picture: past it the picture shows with what is there */
+    DECODE_MAX_MS: 1500,
+    /** A hidden page never says that an animation ended: this long after its time it counts as ended */
+    END_GRACE_MS: 250,
+    /** Longest a pressed Retry waits for the picture */
+    SOLVE_MAX_MS: 500,
+    /** Two measures of a place closer than this are the same place */
+    SAME_PLACE_PX: 0.5,
+  },
   /** Choose boards sheet: page sizes, list caps, and timings twinned with styles/theme.css */
   BOARD_SHEET: {
     PER_PAGE: 8,

@@ -129,7 +129,7 @@ src/                        Frontend, React and TypeScript
 ├── config/                 Constants, badges, logos, languages
 ├── utils/                  Helpers shared by components and hooks
 ├── styles/                 CSS
-└── locales/                Translations
+└── locales/                Texts, one folder for each language
 
 src-tauri/src/              Backend, Rust
 ├── commands/               What the frontend can call
@@ -144,6 +144,7 @@ src-tauri/src/              Backend, Rust
 ├── working_copy.rs         The temporary copy of one flash
 └── cache.rs
 
+catalog/errors.json         Every error code: whether Retry helps, whether the image is to blame
 crates/armbian-write-conf/  Edits files inside an image without mounting it
 scripts/                    Setup, builds, checks
 tests/

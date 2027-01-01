@@ -3,6 +3,7 @@
 
 import type { BlockDevice, QdlDevice } from '../types';
 import type { DeviceType } from '../config/constants';
+import type { ErrorCode } from './appError';
 
 export function devicesChanged(prev: BlockDevice[] | null, next: BlockDevice[]): boolean {
   if (!prev || prev.length !== next.length) return true;
@@ -21,22 +22,20 @@ export async function getDeviceSelectionError(
   current: BlockDevice | undefined,
   getAllowSystemDevices: () => Promise<boolean>,
   edl: boolean,
-) {
+): Promise<ErrorCode | null> {
   if (!current || current.path !== selected.path) {
-    return edl ? 'error.qdlDeviceNotFound' : 'error.deviceNotFound';
+    return edl ? 'QDL_DEVICE_NOT_FOUND' : 'DEVICE_NOT_FOUND';
   }
-  if (current.obstacle === 'driver') return 'error.qdlDriverMissing';
-  if (current.obstacle) return 'error.qdlPermissionDenied';
-  if (current.size !== selected.size || current.model !== selected.model) return 'error.deviceChanged';
-  if (current.is_read_only) return 'error.deviceReadOnly';
+  if (current.obstacle === 'driver') return 'QDL_DRIVER_MISSING';
+  if (current.obstacle) return 'QDL_PERMISSION_DENIED';
+  if (current.size !== selected.size || current.model !== selected.model) return 'DEVICE_CHANGED';
+  if (current.is_read_only) return 'DEVICE_READ_ONLY';
   if (current.is_system && !(await getAllowSystemDevices().catch(() => false))) {
-    return 'error.deviceSystemBlocked';
+    return 'DEVICE_SYSTEM_BLOCKED';
   }
-  if (current.is_system !== selected.is_system) return 'error.deviceChanged';
+  if (current.is_system !== selected.is_system) return 'DEVICE_CHANGED';
   return null;
 }
-
-export type DeviceSelectionError = NonNullable<Awaited<ReturnType<typeof getDeviceSelectionError>>>;
 
 export function consumeDeviceSelection(selection: { current: BlockDevice | null }, device: BlockDevice): boolean {
   if (selection.current !== device) return false;

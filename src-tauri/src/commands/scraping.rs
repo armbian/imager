@@ -5,12 +5,13 @@
 //! cache as base64 data URIs, downloading from the Armbian API on first access.
 
 use crate::config;
+use crate::errors::AppError;
 use crate::picture_cache;
 
 /// Get a board image from cache as a `data:image/png;base64,...` URI, downloading
 /// if needed. Returns `None` when unavailable (offline and not cached).
 #[tauri::command]
-pub async fn get_cached_board_image(board_slug: String) -> Result<Option<String>, String> {
+pub async fn get_cached_board_image(board_slug: String) -> Result<Option<String>, AppError> {
     let url = format!(
         "{}{}/{}.png",
         config::urls::BOARD_IMAGES_BASE,
@@ -28,7 +29,7 @@ pub async fn get_cached_board_image(board_slug: String) -> Result<Option<String>
 /// Get a vendor logo from cache as a `data:image/png;base64,...` URI, downloading
 /// if needed. Returns `None` when unavailable (offline and not cached).
 #[tauri::command]
-pub async fn get_cached_vendor_logo(vendor_slug: String) -> Result<Option<String>, String> {
+pub async fn get_cached_vendor_logo(vendor_slug: String) -> Result<Option<String>, AppError> {
     let url = format!("{}{}.png", config::urls::VENDOR_IMAGES_BASE, vendor_slug);
 
     let path = picture_cache::get_asset("vendors", &vendor_slug, &url).await;

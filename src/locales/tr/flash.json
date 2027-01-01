@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Seçimi onayla",
+    "text": "Yazmadan önce son bir kez göz atın.",
+    "systemWarning": "Buraya yazmak çalışan işletim sistemini yok edebilir.",
+    "warning": "TÜM VERİLER SİLİNECEK",
+    "actions": {
+      "start": "Sil ve yaz"
+    }
+  },
+  "noChecksum": {
+    "title": "Sağlama toplamı yok",
+    "text": "Bu imajın SHA sağlama toplamı yok, bu nedenle yazılan veriler doğrulanamaz. Yazma işlemi yine de sürecek."
+  },
+  "stage": {
+    "authorizing": "Yetkilendirme isteniyor...",
+    "downloading": "İmaj indiriliyor...",
+    "verifying_sha": "İndirme bütünlüğü doğrulanıyor...",
+    "decompressing": "İmaj açılıyor...",
+    "preparing": "İmaj hazırlanıyor...",
+    "extracting": "Arşiv çıkarılıyor...",
+    "fetching_keys": "SSH anahtarları alınıyor...",
+    "applying_profile": "Profiliniz uygulanıyor...",
+    "qdl_sahara": "Donanım yazılımı yükleyicisi gönderiliyor...",
+    "qdl_firehose": "Bölümler yazılıyor...",
+    "flashing": "İmaj cihaza yazılıyor...",
+    "verifying": "Yazılan veriler doğrulanıyor...",
+    "complete": "Yazma tamamlandı!",
+    "cancelled": "Yazma iptal edildi",
+    "error": "Bir hata oluştu"
+  },
+  "success": {
+    "device": "Yazma tamamlandı. Cihazı güvenle çıkarabilir ve {{boardName}} cihazınıza takabilirsiniz.",
+    "customImage": "Yazma tamamlandı. Cihazı güvenle çıkarabilirsiniz.",
+    "edl": "Cihaz önyüklemeye hazır.",
+    "unverified": "Doğrulama durduruldu: yazma doğrulanmadı.",
+    "actions": {
+      "repeat": "Başka bir tane yaz"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Karta hiçbir şey yazılmadı.",
+    "duringWrite": "Karta yalnızca kısmen yazıldı. Baştan başlamak için kartı tekrar seçin. Listede görünmüyorsa kartı yeniden EDL moduna alın."
+  }
+}

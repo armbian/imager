@@ -1,0 +1,79 @@
+{
+  "actions": {
+    "confirm": "确认",
+    "cancel": "取消",
+    "back": "上一步",
+    "close": "关闭",
+    "done": "完成",
+    "retry": "重试",
+    "retrying": "正在重试……",
+    "refresh": "刷新",
+    "delete": "删除"
+  },
+  "step": {
+    "manufacturer": "制造商",
+    "board": "开发板",
+    "operatingSystem": "系统",
+    "image": "镜像",
+    "storage": "存储设备",
+    "device": "设备",
+    "actions": {
+      "change": "更改{{step}}",
+      "reset": "重新开始"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "没有匹配项",
+      "hint": "换个名称试试，或清除搜索。"
+    },
+    "actions": {
+      "clear": "清除搜索"
+    }
+  },
+  "list": {
+    "empty": "列表为空。请刷新后重试。"
+  },
+  "password": {
+    "label": "密码",
+    "actions": {
+      "show": "显示密码",
+      "hide": "隐藏密码"
+    }
+  },
+  "logs": {
+    "title": "日志已上传",
+    "label": "Armbian 日志",
+    "copied": "已复制",
+    "steps": {
+      "scan": "扫描二维码或复制链接",
+      "report": "在 GitHub 上提交问题",
+      "paste": "粘贴链接并描述问题"
+    },
+    "actions": {
+      "upload": "上传日志",
+      "uploadForSupport": "上传日志以获取支持",
+      "uploading": "正在上传日志……",
+      "showLink": "显示日志链接",
+      "copyLink": "复制链接",
+      "open": "在浏览器中打开"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "上传日志",
+      "showLink": "显示链接"
+    }
+  },
+  "timeAgo": {
+    "now": "刚刚",
+    "minutes": "{{count}} 分钟前",
+    "hours": "{{count}} 小时前",
+    "days_other": "{{count}} 天前"
+  },
+  "choice": {
+    "placeholder": "选择……"
+  },
+  "loading": "加载中……",
+  "unknown": "未知"
+}

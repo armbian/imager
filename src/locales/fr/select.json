@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Bienvenue dans Armbian Imager",
+    "text": "Choisissez votre carte et une image. On s'occupe de la télécharger, de l'écrire sur votre carte SD ou clé USB et de la vérifier.",
+    "actions": {
+      "start": "Commencer"
+    }
+  },
+  "detectedBoard": {
+    "text": "Cet appareil exécute Armbian. Souhaitez-vous présélectionner cette carte et ignorer la sélection manuelle ?",
+    "hint": "Si vous annulez, la détection automatique de carte sera désactivée.",
+    "disabled": "Détection automatique de carte désactivée. Réactivez-la dans les paramètres."
+  },
+  "offline": {
+    "title": "Vous êtes hors ligne !",
+    "hint": "Flashez depuis un fichier local ou une image téléchargée précédemment.",
+    "restored": "Connexion rétablie",
+    "actions": {
+      "openCache": "Images en cache"
+    }
+  },
+  "manufacturer": {
+    "label": "Fabricant",
+    "placeholder": "Rechercher un fabricant...",
+    "empty": "Aucun fabricant trouvé",
+    "actions": {
+      "choose": "Choisir un fabricant"
+    }
+  },
+  "board": {
+    "label": "Carte",
+    "placeholder": "Rechercher des cartes...",
+    "empty": "Aucune carte trouvée",
+    "count_one": "{{count}} carte",
+    "count_other": "{{count}} cartes",
+    "unsupported": {
+      "label": "Mise à jour requise",
+      "hint": "Cette carte n'est pas prise en charge par cette version d'Armbian Imager. Veuillez mettre à jour."
+    },
+    "actions": {
+      "choose": "Choisir une carte"
+    }
+  },
+  "image": {
+    "label": "Système d'exploitation",
+    "kind": {
+      "all": "Toutes les images",
+      "recommended": "Recommandées",
+      "stable": "Stable",
+      "rolling": "Rolling Release",
+      "apps": "Apps",
+      "barebone": "Minimale"
+    },
+    "group": {
+      "desktop": "Bureau",
+      "minimal": "Minimal / IoT",
+      "apps": "Application dédiée",
+      "rolling": "Rolling Release"
+    },
+    "empty": {
+      "title": "Aucune image trouvée",
+      "hint": "Aucune image n'est publiée pour cette carte pour le moment."
+    },
+    "warning": {
+      "title": "Avant de continuer",
+      "rolling": "Les images rolling release sont compilées automatiquement à partir du code le plus récent. Elles peuvent contenir des modifications non testées et des bugs, et risquent de ne pas démarrer ou de mal fonctionner.",
+      "community": "Cette carte est maintenue par la communauté, ses images peuvent donc ne pas démarrer ou fonctionner correctement, et le support est limité. Utilisez les versions officielles dès que possible."
+    },
+    "actions": {
+      "choose": "Choisir un OS"
+    },
+    "cached": "Image présente dans le cache"
+  },
+  "customImage": {
+    "label": "Image personnalisée",
+    "failed": "Impossible d'ouvrir l'image sélectionnée",
+    "actions": {
+      "choose": "Utiliser une image personnalisée",
+      "change": "Changer l'image personnalisée",
+      "changeCached": "Changer l'image en cache"
+    }
+  },
+  "storage": {
+    "label": "Stockage",
+    "warning": "Toutes les données sur le périphérique sélectionné seront effacées",
+    "kind": {
+      "system": "Système",
+      "sd": "Carte SD",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Aucun périphérique trouvé",
+      "hint": "Insérez une carte SD ou une clé USB"
+    },
+    "actions": {
+      "choose": "Choisir un stockage",
+      "showSystem": "Afficher les disques système",
+      "hideSystem": "Masquer les disques système"
+    },
+    "locked": "Verrouillé"
+  },
+  "edlDevice": {
+    "label": "Périphérique",
+    "empty": "Aucun périphérique EDL trouvé. Mettez votre carte en mode EDL et connectez-la en USB.",
+    "hint": {
+      "jumper": "Placez le cavalier sur les broches JCTL, puis connectez le câble USB-C.",
+      "button": "Maintenez le bouton EDL enfoncé à la mise sous tension, puis branchez le câble USB."
+    },
+    "actions": {
+      "choose": "Choisir un périphérique"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows a besoin du pilote Qualcomm pour cette carte",
+    "hint": "Installez le pilote USB de Qualcomm. Si ce message s'affiche encore après, relancez le programme d'installation.",
+    "actions": {
+      "download": "Télécharger le pilote"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux a besoin de votre accord pour utiliser cette carte",
+    "hint": "Votre mot de passe sera demandé une seule fois. Ensuite, la carte fonctionnera sans.",
+    "actions": {
+      "allow": "Autoriser l'accès",
+      "allowing": "Attente du mot de passe..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux bloque toujours cette carte",
+    "hint": "Débranchez-la et rebranchez-la. Si cela ne suffit pas, configurez l'accès à la main.",
+    "actions": {
+      "showSteps": "Voir les étapes"
+    }
+  }
+}

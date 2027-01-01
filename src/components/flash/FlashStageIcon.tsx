@@ -18,24 +18,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { UI, FLASH_PREP_STAGE } from '../../config';
-import type { FlashPhase, FlashPrepStage } from '../../types';
-
-export type FlashStage =
-  | 'authorizing'
-  | 'downloading'
-  | 'verifying_sha'
-  | typeof FLASH_PREP_STAGE.DECOMPRESSING
-  | 'preparing'
-  | typeof FLASH_PREP_STAGE.EXTRACTING
-  | typeof FLASH_PREP_STAGE.FETCHING_KEYS
-  | typeof FLASH_PREP_STAGE.APPLYING_PROFILE
-  | 'qdl_sahara'
-  | 'qdl_firehose'
-  | 'flashing'
-  | 'verifying'
-  | 'complete'
-  | 'cancelled'
-  | 'error';
+import type { FlashPhase, FlashPrepStage, FlashStage } from '../../types';
 
 interface FlashStageIconProps {
   stage: FlashStage;
@@ -74,42 +57,6 @@ export function FlashStageIcon({ stage, size = UI.ICON_SIZE.FLASH_STAGE }: Flash
       return <CircleStop size={size} className="stage-icon cancelled" />;
     case 'error':
       return <CircleX size={size} className="stage-icon error" />;
-  }
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function getStageKey(stage: FlashStage): string {
-  switch (stage) {
-    case 'authorizing':
-      return 'flash.authorizing';
-    case 'downloading':
-      return 'flash.downloading';
-    case 'verifying_sha':
-      return 'flash.verifyingSha';
-    case FLASH_PREP_STAGE.DECOMPRESSING:
-      return 'flash.decompressing';
-    case 'preparing':
-      return 'flash.preparingImage';
-    case FLASH_PREP_STAGE.EXTRACTING:
-      return 'flash.extracting';
-    case FLASH_PREP_STAGE.FETCHING_KEYS:
-      return 'flash.fetchingKeys';
-    case FLASH_PREP_STAGE.APPLYING_PROFILE:
-      return 'flash.applyingProfile';
-    case 'qdl_sahara':
-      return 'flash.qdlSahara';
-    case 'qdl_firehose':
-      return 'flash.qdlFirehose';
-    case 'flashing':
-      return 'flash.writing';
-    case 'verifying':
-      return 'flash.verifying';
-    case 'complete':
-      return 'flash.complete';
-    case 'cancelled':
-      return 'flash.cancelledTitle';
-    case 'error':
-      return 'flash.failed';
   }
 }
 

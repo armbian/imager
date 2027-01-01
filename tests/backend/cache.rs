@@ -162,7 +162,7 @@ fn only_a_cut_image_is_removed_before_its_download() {
 
     fs::create_dir(&cut).unwrap();
     let error = remove_cut_image(&f.images, "cut.img.xz").unwrap_err();
-    assert!(error.starts_with("[IMAGE_NOT_SAVED] "), "{error}");
+    assert_eq!(error.code(), ErrorCode::ImageNotSaved, "{error}");
 }
 
 #[test]
@@ -336,6 +336,20 @@ fn clear_removes_files_but_keeps_the_dirs() {
     assert!(f.assets.is_dir());
     assert_eq!(fs::read_dir(&f.images).unwrap().count(), 0);
     assert_eq!(fs::read_dir(&f.assets).unwrap().count(), 0);
+}
+
+#[test]
+fn a_folder_that_cannot_be_read_says_so() {
+    let root = tempfile::tempdir().unwrap();
+    let not_a_dir = root.path().join("images");
+    fs::write(&not_a_dir, b"x").unwrap();
+
+    let listed = list_cached_images_internal(&not_a_dir).unwrap_err();
+    let by_age = get_cached_files_by_age_internal(&not_a_dir).unwrap_err();
+
+    for error in [listed, by_age] {
+        assert_eq!(error.code(), ErrorCode::CacheUnreadable, "{error}");
+    }
 }
 
 #[test]

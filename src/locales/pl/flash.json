@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Potwierdź wybór",
+    "text": "Rzuć okiem jeszcze raz przed zapisem.",
+    "systemWarning": "Zapis na to urządzenie może zniszczyć działający system operacyjny.",
+    "warning": "WSZYSTKIE DANE ZOSTANĄ USUNIĘTE",
+    "actions": {
+      "start": "Wymaż i zapisz"
+    }
+  },
+  "noChecksum": {
+    "title": "Brak sumy kontrolnej",
+    "text": "Ten obraz nie ma sumy kontrolnej SHA, więc nie można zweryfikować zapisanych danych. Zapis i tak będzie kontynuowany."
+  },
+  "stage": {
+    "authorizing": "Prośba o uprawnienia...",
+    "downloading": "Pobieranie obrazu...",
+    "verifying_sha": "Weryfikowanie pobranego pliku...",
+    "decompressing": "Rozpakowywanie obrazu...",
+    "preparing": "Przygotowywanie obrazu...",
+    "extracting": "Wyodrębnianie archiwum...",
+    "fetching_keys": "Pobieranie kluczy SSH...",
+    "applying_profile": "Stosowanie profilu...",
+    "qdl_sahara": "Przesyłanie programu ładującego firmware...",
+    "qdl_firehose": "Zapisywanie partycji...",
+    "flashing": "Zapisywanie obrazu na urządzeniu...",
+    "verifying": "Weryfikowanie zapisanych danych...",
+    "complete": "Zapis zakończony!",
+    "cancelled": "Zapis anulowany",
+    "error": "Coś poszło nie tak"
+  },
+  "success": {
+    "device": "Zapis zakończony. Możesz bezpiecznie odłączyć urządzenie i włożyć je do płytki {{boardName}}.",
+    "customImage": "Zapis zakończony. Możesz bezpiecznie odłączyć urządzenie.",
+    "edl": "Urządzenie jest gotowe do uruchomienia.",
+    "unverified": "Weryfikacja przerwana: zapis nie został sprawdzony.",
+    "actions": {
+      "repeat": "Zapisz kolejny"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Nic nie zapisano na płytce.",
+    "duringWrite": "Płytka została zapisana tylko częściowo. Wybierz ją jeszcze raz, aby zacząć od nowa. Jeśli nie ma jej na liście, przełącz ją ponownie w tryb EDL."
+  }
+}

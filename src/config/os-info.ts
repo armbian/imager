@@ -104,5 +104,5 @@ export function getImageVariantLabel(image: ImageInfo, t: (key: string) => strin
   const appInfo = getAppInfo(image.preinstalled_application);
   if (appInfo) return appInfo.badge ?? appInfo.name;
 
-  return getVariantBadge(image.image_variant)?.label ?? t('modal.minimal');
+  return getVariantBadge(image.image_variant)?.label ?? t('select:image.kind.barebone');
 }

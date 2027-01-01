@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "back": "Back",
+    "close": "Close",
+    "done": "Done",
+    "retry": "Retry",
+    "retrying": "Trying again...",
+    "refresh": "Refresh",
+    "delete": "Delete"
+  },
+  "step": {
+    "manufacturer": "Manufacturer",
+    "board": "Board",
+    "operatingSystem": "OS",
+    "image": "Image",
+    "storage": "Storage",
+    "device": "Device",
+    "actions": {
+      "change": "Change {{step}}",
+      "reset": "Start over"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Nothing matches",
+      "hint": "Try another name or clear the search."
+    },
+    "actions": {
+      "clear": "Clear search"
+    }
+  },
+  "list": {
+    "empty": "The list came back empty. Refresh to try again."
+  },
+  "password": {
+    "label": "Password",
+    "actions": {
+      "show": "Show password",
+      "hide": "Hide password"
+    }
+  },
+  "logs": {
+    "title": "Logs uploaded",
+    "label": "Armbian logs",
+    "copied": "Copied",
+    "steps": {
+      "scan": "Scan the code or copy the link",
+      "report": "Open an issue on GitHub",
+      "paste": "Paste the link and describe the problem"
+    },
+    "actions": {
+      "upload": "Upload logs",
+      "uploadForSupport": "Upload logs for support",
+      "uploading": "Uploading logs...",
+      "showLink": "Show log link",
+      "copyLink": "Copy link",
+      "open": "Open in browser"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Upload the logs",
+      "showLink": "Show the link"
+    }
+  },
+  "timeAgo": {
+    "now": "just now",
+    "minutes": "{{count}}m ago",
+    "hours": "{{count}}h ago",
+    "days_one": "{{count}}d ago",
+    "days_other": "{{count}}d ago"
+  },
+  "choice": {
+    "placeholder": "Select..."
+  },
+  "loading": "Loading...",
+  "unknown": "Unknown"
+}

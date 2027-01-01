@@ -5,13 +5,14 @@
 //! so the app can run as a normal user.
 
 use crate::devices::FlashTarget;
+use crate::errors::AppError;
 use crate::flash::reject_simulated;
 use crate::log_info;
 
 const MODULE: &str = "flash::linux::privileges";
 
 /// No-op authorization: polkit prompts later when the device is opened, so just signal go-ahead.
-pub fn request_authorization(target: &FlashTarget) -> Result<bool, String> {
+pub fn request_authorization(target: &FlashTarget) -> Result<bool, AppError> {
     reject_simulated(target.path())?;
     log_info!(
         MODULE,

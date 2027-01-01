@@ -1,0 +1,140 @@
+{
+  "welcome": {
+    "title": "Dobrodošli v Armbian Imager",
+    "text": "Izberite ploščo in sliko. Mi jo prenesemo, zapišemo na kartico SD ali pogon USB in preverimo namesto vas.",
+    "actions": {
+      "start": "Začni zdaj"
+    }
+  },
+  "detectedBoard": {
+    "text": "Ta naprava uporablja Armbian. Želite to ploščo izbrati vnaprej in preskočiti ročne korake?",
+    "hint": "Preklic bo izklopil samodejno zaznavanje plošče.",
+    "disabled": "Samodejno zaznavanje plošče je izklopljeno. Znova ga vklopite v nastavitvah."
+  },
+  "offline": {
+    "title": "Brez povezave ste!",
+    "hint": "Zapišite iz lokalne datoteke ali predhodno prenesene slike.",
+    "restored": "Povezava vzpostavljena",
+    "actions": {
+      "openCache": "Predpomnjene slike"
+    }
+  },
+  "manufacturer": {
+    "label": "Proizvajalec",
+    "placeholder": "Išči proizvajalca...",
+    "empty": "Proizvajalcev ni mogoče najti",
+    "actions": {
+      "choose": "Izberi proizvajalca"
+    }
+  },
+  "board": {
+    "label": "Plošča",
+    "placeholder": "Išči plošče...",
+    "empty": "Plošč ni mogoče najti",
+    "count_one": "{{count}} plošča",
+    "count_two": "{{count}} plošči",
+    "count_few": "{{count}} plošče",
+    "count_other": "{{count}} plošč",
+    "unsupported": {
+      "label": "Potrebna posodobitev",
+      "hint": "Ta plošča ni podprta v tej različici Armbian Imagerja. Posodobite aplikacijo."
+    },
+    "actions": {
+      "choose": "Izberi ploščo"
+    }
+  },
+  "image": {
+    "label": "Operacijski sistem",
+    "kind": {
+      "all": "Vse slike",
+      "recommended": "Priporočeno",
+      "stable": "Stabilna",
+      "rolling": "Sprotna izdaja",
+      "apps": "Aplikacije",
+      "barebone": "Minimalna"
+    },
+    "group": {
+      "desktop": "Namizje",
+      "minimal": "Minimal / IoT",
+      "apps": "Namenska aplikacija",
+      "rolling": "Sprotne izdaje"
+    },
+    "empty": {
+      "title": "Slik ni mogoče najti",
+      "hint": "Za to ploščo trenutno ni objavljenih slik."
+    },
+    "warning": {
+      "title": "Preden nadaljujete",
+      "rolling": "Slike sprotnih izdaj se samodejno zgradijo iz najnovejše kode. Lahko vsebujejo nepreizkušene spremembe in napake, zato se morda ne bodo zagnale ali delovale pravilno.",
+      "community": "To ploščo vzdržuje skupnost, zato se njene slike morda ne bodo zagnale ali delovale pravilno, podpora pa je omejena. Kadar je mogoče, uporabite uradne izdaje."
+    },
+    "actions": {
+      "choose": "Izberi OS"
+    },
+    "cached": "Slika je na voljo v predpomnilniku"
+  },
+  "customImage": {
+    "label": "Slika po meri",
+    "failed": "Izbrane slike ni bilo mogoče odpreti",
+    "actions": {
+      "choose": "Uporabi sliko po meri",
+      "change": "Spremeni sliko po meri",
+      "changeCached": "Spremeni predpomnjeno sliko"
+    }
+  },
+  "storage": {
+    "label": "Shramba",
+    "warning": "Vsi podatki na izbrani napravi bodo izbrisani",
+    "kind": {
+      "system": "Sistemska",
+      "sd": "Kartica SD",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Naprav ni mogoče najti",
+      "hint": "Vstavite kartico SD ali pogon USB"
+    },
+    "actions": {
+      "choose": "Izberi shrambo",
+      "showSystem": "Prikaži sistemske pogone",
+      "hideSystem": "Skrij sistemske pogone"
+    },
+    "locked": "Zaklenjeno"
+  },
+  "edlDevice": {
+    "label": "Naprava",
+    "empty": "Naprava EDL ni bila najdena. Preklopite ploščo v način EDL in jo povežite prek USB.",
+    "hint": {
+      "jumper": "Namestite mostiček na pine JCTL, nato priključite kabel USB-C.",
+      "button": "Med vklopom držite gumb EDL, nato priključite kabel USB."
+    },
+    "actions": {
+      "choose": "Izberi napravo"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows za to ploščo potrebuje gonilnik Qualcomm",
+    "hint": "Namestite gonilnik USB podjetja Qualcomm. Če po tem še vedno vidite to sporočilo, znova zaženite namestitveni program.",
+    "actions": {
+      "download": "Prenesi gonilnik"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux potrebuje vaše dovoljenje za to ploščo",
+    "hint": "Geslo boste morali vnesti samo enkrat. Potem plošča deluje brez njega.",
+    "actions": {
+      "allow": "Dovoli dostop",
+      "allowing": "Čakanje na geslo..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux še vedno blokira to ploščo",
+    "hint": "Odklopite jo in znova priključite. Če to ne pomaga, ročno nastavite dostop.",
+    "actions": {
+      "showSteps": "Prikaži korake"
+    }
+  }
+}

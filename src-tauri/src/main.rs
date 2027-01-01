@@ -16,6 +16,7 @@ mod decompress;
 mod dev_scenarios;
 mod devices;
 mod download;
+mod errors;
 mod flash;
 mod images;
 mod logging;

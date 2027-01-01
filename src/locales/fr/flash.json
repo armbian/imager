@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Confirmer la sélection",
+    "text": "Jetez un dernier coup d'œil avant d'écrire.",
+    "systemWarning": "Écrire dessus peut détruire le système d'exploitation en cours d'exécution.",
+    "warning": "TOUTES LES DONNÉES SERONT EFFACÉES",
+    "actions": {
+      "start": "Effacer et flasher"
+    }
+  },
+  "noChecksum": {
+    "title": "Aucune somme de contrôle disponible",
+    "text": "Cette image n'a pas de somme de contrôle SHA, les données écrites ne peuvent donc pas être vérifiées. Le flash se poursuivra malgré tout."
+  },
+  "stage": {
+    "authorizing": "Demande d'autorisation...",
+    "downloading": "Téléchargement de l'image...",
+    "verifying_sha": "Vérification de l'intégrité du téléchargement...",
+    "decompressing": "Décompression de l'image...",
+    "preparing": "Préparation de l'image...",
+    "extracting": "Extraction de l'archive...",
+    "fetching_keys": "Récupération des clés SSH...",
+    "applying_profile": "Application du profil...",
+    "qdl_sahara": "Chargement du chargeur de firmware...",
+    "qdl_firehose": "Écriture des partitions...",
+    "flashing": "Écriture de l'image sur le périphérique...",
+    "verifying": "Vérification des données écrites...",
+    "complete": "Flash terminé !",
+    "cancelled": "Flash annulé",
+    "error": "Une erreur s'est produite"
+  },
+  "success": {
+    "device": "Flash terminé. Vous pouvez retirer le périphérique en toute sécurité et le brancher sur votre {{boardName}}.",
+    "customImage": "Flash terminé. Vous pouvez retirer le périphérique en toute sécurité.",
+    "edl": "L'appareil est prêt à démarrer.",
+    "unverified": "Vérification interrompue : l'écriture n'a pas été contrôlée.",
+    "actions": {
+      "repeat": "Flasher une autre image"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Rien n'a été écrit sur la carte.",
+    "duringWrite": "La carte n'a été écrite que partiellement. Sélectionnez-la à nouveau pour recommencer. Si elle n'apparaît pas, remettez-la en mode EDL."
+  }
+}

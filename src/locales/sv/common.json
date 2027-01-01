@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "confirm": "Bekräfta",
+    "cancel": "Avbryt",
+    "back": "Tillbaka",
+    "close": "Stäng",
+    "done": "Klar",
+    "retry": "Försök igen",
+    "retrying": "Försöker igen...",
+    "refresh": "Uppdatera",
+    "delete": "Ta bort"
+  },
+  "step": {
+    "manufacturer": "Tillverkare",
+    "board": "Kort",
+    "operatingSystem": "OS",
+    "image": "Avbildning",
+    "storage": "Lagring",
+    "device": "Enhet",
+    "actions": {
+      "change": "Ändra {{step}}",
+      "reset": "Börja om"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Inga träffar",
+      "hint": "Prova ett annat namn eller rensa sökningen."
+    },
+    "actions": {
+      "clear": "Rensa sökningen"
+    }
+  },
+  "list": {
+    "empty": "Listan blev tom. Uppdatera och försök igen."
+  },
+  "password": {
+    "label": "Lösenord",
+    "actions": {
+      "show": "Visa lösenord",
+      "hide": "Dölj lösenord"
+    }
+  },
+  "logs": {
+    "title": "Loggar uppladdade",
+    "label": "Armbian-loggar",
+    "copied": "Kopierat",
+    "steps": {
+      "scan": "Skanna koden eller kopiera länken",
+      "report": "Öppna ett ärende på GitHub",
+      "paste": "Klistra in länken och beskriv problemet"
+    },
+    "actions": {
+      "upload": "Ladda upp loggar",
+      "uploadForSupport": "Ladda upp loggar för support",
+      "uploading": "Laddar upp loggar...",
+      "showLink": "Visa logglänk",
+      "copyLink": "Kopiera länk",
+      "open": "Öppna i webbläsaren"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Ladda upp loggarna",
+      "showLink": "Visa länken"
+    }
+  },
+  "timeAgo": {
+    "now": "just nu",
+    "minutes": "för {{count}} min sedan",
+    "hours": "för {{count}} tim sedan",
+    "days_one": "för {{count}} d sedan",
+    "days_other": "för {{count}} d sedan"
+  },
+  "choice": {
+    "placeholder": "Välj…"
+  },
+  "loading": "Laddar...",
+  "unknown": "Okänd"
+}

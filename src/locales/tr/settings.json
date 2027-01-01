@@ -1,0 +1,248 @@
+{
+  "title": "Ayarlar",
+  "back": {
+    "manufacturer": "Üreticilere dön",
+    "board": "Kartlara dön",
+    "image": "İşletim sistemlerine dön",
+    "device": "Depolama seçimine dön",
+    "edlDevice": "Cihazlara dön",
+    "confirm": "Onaya dön",
+    "home": "Geri"
+  },
+  "general": {
+    "title": "Genel",
+    "hint": "Dil, görünüm ve bildirimler"
+  },
+  "theme": {
+    "label": "Tema",
+    "options": {
+      "light": "Açık",
+      "dark": "Koyu",
+      "auto": "Otomatik"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animasyonlar ve dil"
+  },
+  "motion": {
+    "label": "Animasyon düzeyi",
+    "hint": "Eski bilgisayarlarda animasyonları azaltmak işe yarar.",
+    "options": {
+      "full": "Tam",
+      "reduce": "Azaltılmış",
+      "auto": "Otomatik"
+    }
+  },
+  "language": {
+    "label": "Dil",
+    "hint": "Sistem dilini izler",
+    "placeholder": "Dilleri ara...",
+    "auto": {
+      "label": "Otomatik",
+      "badge": "Otomatik"
+    },
+    "failed": "Dil değiştirilemedi"
+  },
+  "notices": {
+    "title": "Bildirimler"
+  },
+  "welcome": {
+    "label": "Karşılama ekranını göster",
+    "hint": "Uygulama açılırken karşılama ekranını gösterir",
+    "saved": "Karşılama ekranı ayarı güncellendi",
+    "failed": "Karşılama ekranı ayarı güncellenemedi"
+  },
+  "tips": {
+    "label": "İpuçları göster",
+    "hint": "Zaman zaman ipuçları ve duyurular görün",
+    "saved": "İpucu ayarı güncellendi",
+    "failed": "İpucu ayarı güncellenemedi"
+  },
+  "updateNotice": {
+    "label": "Güncelleme bildirimlerini göster",
+    "hint": "Yeni bir güncelleme çıktığında sizi bilgilendirir",
+    "saved": "Güncelleme bildirimleri güncellendi",
+    "failed": "Bildirim ayarı güncellenemedi"
+  },
+  "writing": {
+    "title": "Yazma",
+    "hint": "İmajların nasıl yazılıp denetlendiği"
+  },
+  "flow": {
+    "title": "Neler olur",
+    "verified": {
+      "label": "Yaz ve doğrula",
+      "hint": "Denetlenir, yazılır, geri okunur"
+    },
+    "unverified": {
+      "label": "Yalnızca yaz",
+      "hint": "İndirilir ve yazılır, geri okunmaz"
+    },
+    "steps": {
+      "download": "İndirme",
+      "write": "Yazma",
+      "verify": "Doğrulama"
+    }
+  },
+  "verify": {
+    "label": "Yazdıktan sonra doğrula",
+    "hint": "Cihazı geri okur ve imajla karşılaştırır. Daha uzun sürer",
+    "on": "Doğrulama açık",
+    "off": "Doğrulama kapalı",
+    "saved": "Doğrulama ayarı güncellendi",
+    "failed": "Doğrulama ayarı güncellenemedi"
+  },
+  "boardDetection": {
+    "label": "Kartı otomatik algıla",
+    "hint": "Bu cihaz Armbian çalıştırırken kartı otomatik olarak tanımla",
+    "unavailable": "Yalnızca bu bilgisayar Armbian çalıştırırken",
+    "options": {
+      "disabled": "Devre dışı",
+      "interactive": "Etkileşimli",
+      "silent": "Sessiz"
+    },
+    "saved": "Kart algılama güncellendi",
+    "failed": "Algılama modu güncellenemedi"
+  },
+  "danger": {
+    "title": "Tehlikeli bölge"
+  },
+  "systemDrives": {
+    "label": "Sistem sürücülerine izin ver",
+    "hint": "Riskli: çalışan işletim sisteminin üzerine yazabilirsiniz.",
+    "saved": "Sistem sürücüleri ayarı güncellendi",
+    "failed": "Sistem sürücüleri ayarı güncellenemedi"
+  },
+  "profiles": {
+    "title": "İlk açılış profilleri",
+    "hint": "İlk açılış ayarları, yalnızca bir profil seçtiğinizde uygulanır",
+    "count_one": "{{count}} profil",
+    "count_other": "{{count}} profil"
+  },
+  "downloads": {
+    "title": "İndirmeler ve depolama",
+    "hint": "İmaj önbelleği ve ağ"
+  },
+  "cache": {
+    "title": "İmaj önbelleği",
+    "label": "İmaj önbelleğini etkinleştir",
+    "hint": "Yazma başarısız olursa yeniden deneme daha hızlı olsun diye indirilen imajları sakla",
+    "saved": "Önbellek ayarı güncellendi",
+    "failed": "Önbellek ayarı güncellenemedi"
+  },
+  "cacheUsage": {
+    "label": "Önbellek kullanımı",
+    "text": "{{used}} / {{limit}} kullanılıyor",
+    "images": "İmajlar",
+    "data": "Veriler"
+  },
+  "cacheLimit": {
+    "label": "Maksimum önbellek boyutu",
+    "hint": "Boyut sınırına ulaşıldığında en eski imajları otomatik olarak siler",
+    "saved": "Önbellek boyut sınırı güncellendi",
+    "failed": "Önbellek boyutu güncellenemedi"
+  },
+  "clearCache": {
+    "label": "Önbelleği temizle",
+    "text": "Önbelleğe alınmış tüm verileri silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "done": "Önbellek temizlendi",
+    "failed": "Önbellek temizlenemedi"
+  },
+  "cachedImages": {
+    "label": "Önbellekteki imajları yönet",
+    "hint": "Önbellekteki imajları görüntüleyin, silin veya yeniden kullanın",
+    "title": "Önbelleğe alınmış imajlar",
+    "empty": {
+      "label": "Boş",
+      "title": "Önbelleğe alınmış veri yok",
+      "hint": "İndirilen imajlar burada saklanır, bu yüzden bir imajı yeniden yazarken indirme atlanır."
+    },
+    "count_one": "{{count}} imaj",
+    "count_other": "{{count}} imaj",
+    "boardCount_one": "{{count}} kart",
+    "boardCount_other": "{{count}} kart",
+    "size": "toplam {{size}}",
+    "unknownBoard": "Bilinmeyen kart",
+    "actions": {
+      "use": "Kullan"
+    }
+  },
+  "deleteImage": {
+    "text": "Önbellekteki bu imaj silinsin mi?",
+    "done": "İmaj silindi",
+    "failed": "İmaj silinemedi"
+  },
+  "deleteImages": {
+    "label": "Tümünü sil",
+    "text_one": "Bu kart için önbelleğe alınmış {{count}} imajı silmek istiyor musunuz?",
+    "text_other": "Bu kart için önbelleğe alınmış {{count}} imajın tümünü silmek istiyor musunuz?"
+  },
+  "network": {
+    "title": "Ağ"
+  },
+  "offline": {
+    "label": "Çevrimdışı mod",
+    "hint": "Her zaman çevrimdışı çalışır: bağlantı kontrolünü atlar ve yalnızca yerel ve önbellekteki imajları kullanır.",
+    "saved": "Çevrimdışı mod güncellendi",
+    "failed": "Çevrimdışı mod güncellenemedi"
+  },
+  "about": {
+    "title": "Hakkında ve destek",
+    "version": "Sürüm {{version}}",
+    "text": "Armbian Imager, Armbian topluluğunun geliştirdiği, GPL-2.0-or-later lisanslı bir özgür yazılımdır."
+  },
+  "links": {
+    "title": "Bağlantılar",
+    "website": "Web sitesi",
+    "documentation": "Belgeler",
+    "forum": "Topluluk forumu",
+    "repository": "GitHub deposu",
+    "issues": "Sorun bildir",
+    "issuesHint": "GitHub sorunları",
+    "donate": "Armbian'a destek ol"
+  },
+  "log": {
+    "title": "Günlükler",
+    "label": "Oturum günlüğü",
+    "hint": "Bu oturumun günlüğü, hata raporlarına eklemek için",
+    "actions": {
+      "open": "Aç",
+      "upload": "Yükle",
+      "uploading": "Yükleniyor..."
+    }
+  },
+  "logViewer": {
+    "title": "Günlükleri görüntüle",
+    "empty": "Kullanılabilir günlük yok",
+    "copied": "Kopyalandı!",
+    "actions": {
+      "copy": "Günlükleri kopyala"
+    }
+  },
+  "developer": {
+    "title": "Geliştirici",
+    "label": "Geliştirici modu",
+    "hint": "Ayrıntılı günlük kaydını ve hata ayıklama bilgilerini etkinleştirir"
+  },
+  "licenses": {
+    "title": "Kütüphane lisansları",
+    "count_one": "{{count}} proje",
+    "count_other": "{{count}} proje",
+    "placeholder": "Kütüphane ara",
+    "empty": "Kütüphane bulunamadı",
+    "failed": "Lisans listesi açılamadı.",
+    "group": {
+      "main": "Başlıca",
+      "others": "Diğerleri"
+    },
+    "name": "{{name}} lisansı",
+    "libraries": "Geçerli olduğu kütüphaneler: {{libraries}}",
+    "actions": {
+      "openSource": "Kaynak kodu"
+    }
+  },
+  "setting": {
+    "failed": "Ayar kaydedilemedi",
+    "unreadable": "Kaydedilmiş bir ayar okunamadı, varsayılanı gösteriliyor"
+  }
+}

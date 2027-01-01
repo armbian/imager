@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "First-boot profile",
+    "none": "None",
+    "empty": "No changes",
+    "failed": "Couldn't load saved profiles.",
+    "missing": {
+      "label": "Profile unavailable",
+      "hint": "Choose another profile."
+    },
+    "actions": {
+      "edit": "Edit profile"
+    }
+  },
+  "warning": {
+    "notReady": "Not ready yet, edit it first",
+    "passwordsStay": "Passwords stay readable on this drive",
+    "noZsh": "This image has no zsh, the board will use bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Create a profile to preset network, locale and accounts on first boot.",
+      "text": "Profiles are applied only when you pick one before writing."
+    },
+    "pages": "Profile pages"
+  },
+  "new": {
+    "title": "New profile",
+    "hint": "Network, user and language set on first boot",
+    "form": {
+      "label": "Fill in the form",
+      "hint": "Every option on one page"
+    },
+    "guided": {
+      "label": "Guided setup",
+      "hint": "One question at a time"
+    }
+  },
+  "wizard": {
+    "progress": "Step <b>{{current}}</b> of {{total}}",
+    "unnamed": "No name yet",
+    "actions": {
+      "skip": "Skip this step",
+      "next": "Next"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Name",
+      "title": "What should we call it?",
+      "hint": "You pick it by name on the summary."
+    },
+    "network": {
+      "label": "Network",
+      "title": "How does it connect?",
+      "hint": "You can change it later in Settings."
+    },
+    "user": {
+      "label": "User",
+      "title": "Who logs in?",
+      "hint": "The account you use on the board, for login and for sudo."
+    },
+    "locale": {
+      "label": "Language and time",
+      "title": "Language and time",
+      "hint": "Set on the first login, whether or not a user is created now."
+    },
+    "access": {
+      "label": "Access",
+      "title": "How do you get in?",
+      "hint": "SSH keys let you log in without typing a password."
+    },
+    "review": {
+      "label": "Review",
+      "title": "Ready to create {{name}}",
+      "hint": "Check it once. Then it is selected on the summary."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "Nothing set in {{name}} yet",
+      "hint": "Every area keeps Armbian's defaults, so there is nothing to write. Edit one to create it."
+    },
+    "actions": {
+      "edit": "Edit"
+    },
+    "hint": "Check it once. Then it shows in your profile list."
+  },
+  "editor": {
+    "progress": "{{done}} of {{total}} set",
+    "progressLabel": "{{done}} of {{total}} sections set",
+    "unnamed": "Untitled",
+    "toolbar": "Profile actions",
+    "ready": "Ready to create",
+    "unsaved": "Unsaved changes",
+    "created": "Profile created",
+    "saved": "Profile updated",
+    "failed": "Couldn't save the profile",
+    "actions": {
+      "create": "Create profile",
+      "save": "Save",
+      "saving": "Saving...",
+      "discard": "Discard"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Name the profile to create it",
+      "board": "Pick at least one board to create it",
+      "empty": "Set at least one thing to create it",
+      "fix": "Fix the marked fields to create it"
+    },
+    "save": {
+      "name": "Name the profile to save",
+      "board": "Pick at least one board to save",
+      "empty": "Set at least one thing to save",
+      "fix": "Fix the marked fields to save"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Name and scope",
+      "hint": "The profile name and the boards it is offered for."
+    },
+    "network": {
+      "title": "Network",
+      "hint": "How the board connects to the network on first boot."
+    },
+    "advanced": {
+      "title": "Advanced",
+      "hint": "Optional settings for experienced users."
+    }
+  },
+  "summary": {
+    "title": "At first boot",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Cable + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, cable automatic",
+    "user": "User {{name}}",
+    "keys_one": "{{count}} SSH key · {{source}}",
+    "keys_other": "{{count}} SSH keys · {{source}}",
+    "keysFromAccount": "SSH keys from {{forge}}",
+    "keysFromLink": "SSH keys from a link",
+    "keysMissing": "SSH keys not found"
+  },
+  "name": {
+    "label": "Profile name",
+    "placeholder": "My profile",
+    "hint": "Every next step is optional. Skip what you do not need.",
+    "required": "Enter a profile name"
+  },
+  "boards": {
+    "label": "Offered for",
+    "options": {
+      "all": "All boards",
+      "some": "Specific boards"
+    },
+    "all": {
+      "title": "Every board",
+      "text": "Offered for every board you flash, whatever the brand."
+    },
+    "empty": {
+      "label": "Board scope",
+      "title": "No boards yet",
+      "text": "This profile is offered only for the boards you pick here.",
+      "hint": "Search by name or filter by brand"
+    },
+    "actions": {
+      "add": "Add board",
+      "remove": "Remove {{name}}"
+    },
+    "count_one": "{{count}} board",
+    "count_other": "{{count}} boards",
+    "selected": "{{count}} selected",
+    "none": "No board picked",
+    "required": "Pick at least one board",
+    "pages": "Board pages"
+  },
+  "defaults": {
+    "label": "Armbian defaults",
+    "actions": {
+      "use": "Use Armbian defaults"
+    }
+  },
+  "more": {
+    "label": "More options",
+    "wifi": "Country and IP address",
+    "cable": "IP address",
+    "user": "Full name and login shell"
+  },
+  "connection": {
+    "label": "Connection",
+    "options": {
+      "cable": "Cable",
+      "wifi": "Wi-Fi",
+      "both": "Both"
+    },
+    "unset": "Keeps Armbian defaults",
+    "cable": {
+      "text": "Plug the cable in before the first start. The board gets its address from your router.",
+      "hint": "Plug in the cable before the first boot"
+    },
+    "wifi": {
+      "hint": "If the board has no Wi-Fi, first boot stops. Choose Cable instead."
+    }
+  },
+  "wifiName": {
+    "label": "Network name",
+    "required": "Type the network name, or pick Cable.",
+    "invalid": "Imager can't use a network name with \" or \\",
+    "tooLong": "Use up to 32 characters (accented letters count as two)"
+  },
+  "wifiPassword": {
+    "hint": "Leave empty for an open network",
+    "valid": "Valid Wi-Fi password",
+    "validKey": "64-character Wi-Fi key",
+    "leadingSpace": "The password cannot start with a space",
+    "invalid": "Imager can't use a password with \\",
+    "wrongLength": "Use 8 to 63 characters (accented letters count as two), or a 64-character key of 0-9 and a-f"
+  },
+  "country": {
+    "label": "Country",
+    "hint": "Sets the allowed Wi-Fi channels",
+    "placeholder": "Search countries"
+  },
+  "addressMode": {
+    "label": "IP address",
+    "wifiLabel": "IP address (Wi-Fi)",
+    "options": {
+      "auto": "Automatic",
+      "fixed": "Fixed"
+    },
+    "hint": {
+      "auto": "Your router assigns the address",
+      "fixed": "Pick a free address on your network",
+      "both": "The cable always gets an automatic address"
+    },
+    "summary": {
+      "auto": "Automatic address",
+      "fixed": "Fixed, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Address",
+    "required": "Type the address, or pick Automatic.",
+    "valid": "Valid address",
+    "invalid": "Enter a valid IPv4 address (e.g. 192.168.1.50)",
+    "reserved": "This is the network or broadcast address of the subnet, not a usable device address. Pick one like 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Netmask",
+    "required": "Enter the netmask (e.g. 255.255.255.0)",
+    "invalid": "Enter a valid netmask (e.g. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Gateway",
+    "invalid": "Enter a valid IPv4 address for the gateway (e.g. 192.168.1.1)",
+    "unreachable": "The gateway must be in the same subnet as the IP address",
+    "sameAsAddress": "The gateway can't be the device's own address"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Enter IPv4 addresses separated by spaces or commas (e.g. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Who logs in",
+    "options": {
+      "now": "Create it now",
+      "later": "At first login"
+    },
+    "hint": "At first boot, the board waits for you to create the account, over SSH or with a keyboard and monitor."
+  },
+  "username": {
+    "label": "Username",
+    "valid": "Valid username",
+    "changed": "Created as {{name}}",
+    "required": "Type a username, or pick At first login.",
+    "pattern": "Start with a letter, then use only letters, digits, - and _",
+    "tooLong": "Use at most {{max}} characters",
+    "reserved": "{{name}} is a system account. Pick another name."
+  },
+  "password": {
+    "required": "Needed to log in"
+  },
+  "fullName": {
+    "label": "Full name",
+    "hint": "If empty, the board uses {{name}}",
+    "empty": "Full name not set",
+    "invalid": "Remove the colon (:)"
+  },
+  "shell": {
+    "label": "Login shell",
+    "options": {
+      "default": "Armbian default"
+    },
+    "hint": "Images without zsh, such as Minimal, use bash."
+  },
+  "region": {
+    "options": {
+      "location": "Like this computer",
+      "choose": "I choose"
+    },
+    "hint": "Read from this computer when you flash",
+    "text": "The board gets this computer's language and time zone, read when you flash.",
+    "unset": "Armbian defaults: English (US), and the time zone found from the board's internet connection"
+  },
+  "language": {
+    "label": "Language",
+    "hint": "If empty, the board uses English (US)",
+    "invalid": "Choose a language from the list"
+  },
+  "timezone": {
+    "label": "Time zone",
+    "hint": "If empty, the board finds it from its internet connection",
+    "placeholder": "Search time zones"
+  },
+  "login": {
+    "label": "How you log in",
+    "options": {
+      "keys": "SSH keys",
+      "password": "Password only"
+    },
+    "keys": {
+      "hint": "Imager adds the keys to the image when you flash. You need internet then."
+    },
+    "password": {
+      "hint": "Log in with your password",
+      "text": "You log in with your password, over SSH or with a keyboard and monitor."
+    }
+  },
+  "keySource": {
+    "label": "Keys from",
+    "options": {
+      "link": "Link"
+    }
+  },
+  "keyAccount": {
+    "label": "{{forge}} username",
+    "required": "Enter a username",
+    "invalid": "That is not a valid username."
+  },
+  "keyLink": {
+    "label": "Link to the public keys",
+    "hint": "Any https address that serves public keys, one per line.",
+    "required": "Paste a link to the public keys",
+    "invalid": "Enter an HTTPS link to public SSH keys. Don't include a username or password in the link."
+  },
+  "keyCheck": {
+    "loading": "Checking the keys...",
+    "count_one": "{{count}} key found. Imager adds it to the image when you flash.",
+    "count_other": "{{count}} keys found. Imager adds them to the image when you flash.",
+    "failed": "Couldn't check the keys right now. Imager downloads them when you flash, so you need internet then.",
+    "notFound": {
+      "account": "No {{forge}} account with this username.",
+      "link": "Nothing found at this link."
+    },
+    "empty": {
+      "account": "This {{forge}} account has no public SSH keys yet.",
+      "link": "This link serves no public SSH keys."
+    },
+    "tooLarge": "This address serves too much to be a list of public keys.",
+    "wrongAccount": "This is not a valid {{forge}} username.",
+    "wrongContent": "This address returns lines that are not public SSH keys"
+  },
+  "rootKey": {
+    "label": "Link to root SSH keys (optional)",
+    "conflict": "To use both sets of SSH keys, set up a user in this profile, or remove one."
+  },
+  "rootPassword": {
+    "label": "Root password",
+    "hint": {
+      "withUser": "If empty, root gets the same password as the user",
+      "withoutUser": "If empty, Armbian asks for it at first login"
+    },
+    "placeholder": {
+      "withUser": "Same as the user's",
+      "withoutUser": "Not set"
+    },
+    "summary": {
+      "set": "Root password set",
+      "withUser": "Root password same as the user's",
+      "withoutUser": "Root password not set"
+    }
+  },
+  "remoteConfig": {
+    "label": "Remote config URL",
+    "hint": "Applied at first boot",
+    "invalid": "Enter a valid URL (http or https)",
+    "needsCable": "The board fetches the remote config before Wi-Fi is up. Choose Both under Network or remove the link.",
+    "overrides": "If the remote config sets the same account settings, its values win."
+  },
+  "delete": {
+    "label": "Delete profile",
+    "hint": "Removes it from Imager. Cards already written keep their settings.",
+    "title": "Delete profile?",
+    "text": "{{name}} will be permanently removed.",
+    "done": "Profile deleted"
+  },
+  "discard": {
+    "title": "Discard changes?",
+    "text": "Your unsaved changes to this profile will be lost."
+  },
+  "boardPicker": {
+    "title": "Choose boards",
+    "placeholder": "Search boards or brands",
+    "count_one": "<b>{{count}}</b> board from {{brands}} brands",
+    "count_other": "<b>{{count}}</b> boards from {{brands}} brands",
+    "found_one": "<b>{{count}}</b> board",
+    "found_other": "<b>{{count}}</b> boards",
+    "inBrand_one": "<b>{{count}}</b> board · {{selected}} selected",
+    "inBrand_other": "<b>{{count}}</b> boards · {{selected}} selected",
+    "empty": {
+      "title": "Nothing matches “{{query}}”",
+      "hint": "No board or brand name contains it. Try a shorter word.",
+      "hintInBrand": "No {{brand}} board contains it."
+    },
+    "actions": {
+      "selectAll": "Select all {{count}}",
+      "deselectAll": "Deselect all",
+      "undo": "Undo",
+      "done": "Done"
+    }
+  },
+  "foundBrands": {
+    "label": "Brands",
+    "empty": "No brand matches",
+    "more": "+{{count}} more",
+    "actions": {
+      "clear": "Show all brands"
+    }
+  },
+  "brandMenu": {
+    "title": "Choose a brand",
+    "label": "Filter brands",
+    "placeholder": "Search {{count}} brands",
+    "count": "{{brands}} brands · {{partners}} partners",
+    "found": "{{count}} of {{total}}",
+    "current": "Showing now",
+    "bestMatch": "Best match",
+    "matches": "Matches",
+    "all": {
+      "title": "All brands",
+      "hint": "Clear the brand filter"
+    },
+    "recent": {
+      "title": "Recent",
+      "hint": "From your other profiles"
+    },
+    "partners": {
+      "title": "Partners",
+      "hint": "Platinum, gold and silver"
+    },
+    "empty": {
+      "title": "No brand matches “{{query}}”",
+      "hint": "It may be part of a board name instead."
+    },
+    "actions": {
+      "searchBoards": "Search boards for “{{query}}”"
+    },
+    "keys": {
+      "move": "move",
+      "open": "open brand",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} board selected",
+    "count_other": "{{count}} boards selected",
+    "empty": "No boards selected",
+    "actions": {
+      "review": "Show only the selection",
+      "back": "Back to all boards"
+    }
+  },
+  "boardReview": {
+    "title": "Review selection",
+    "hint": "Remove any board this profile should skip",
+    "count_one": "board gets this profile",
+    "count_other": "boards get this profile",
+    "tiers": "By support tier",
+    "brands": "By brand",
+    "moreBrands_one": "{{count}} more brand",
+    "moreBrands_other": "{{count}} more brands",
+    "removed": "Removed {{name}}",
+    "cleared_one": "Cleared {{count}} board",
+    "cleared_other": "Cleared {{count}} boards",
+    "pages": "Selection pages",
+    "empty": {
+      "title": "No boards in this profile",
+      "hint": "Go back and pick the boards it should appear for."
+    },
+    "actions": {
+      "clear": "Clear all",
+      "showAll": "Show all",
+      "browse": "Browse boards"
+    }
+  }
+}

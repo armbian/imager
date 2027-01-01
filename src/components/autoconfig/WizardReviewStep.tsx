@@ -32,7 +32,7 @@ function ReviewRow({ icon, label, value, tone = 'ok', onEdit }: ReviewRowProps) 
         <span className="pw-review__value">{value}</span>
       </dd>
       <button type="button" className="pw-review__edit" onClick={onEdit}>
-        {t('settings.autoconfig.edit')}
+        {t('profiles:review.actions.edit')}
       </button>
     </div>
   );
@@ -48,7 +48,7 @@ export function WizardReviewStep({ wizard }: { wizard: ProfileWizardState }) {
     <dl className="pw-review">
       <ReviewRow
         icon={<ScopeIcon size={UI.ICON_SIZE.WIZARD_ITEM} />}
-        label={t('settings.autoconfig.editor.offeredFor')}
+        label={t('profiles:boards.label')}
         value={profileScopeLabel(scoped, t)}
         onEdit={() => go(0)}
       />
@@ -58,7 +58,7 @@ export function WizardReviewStep({ wizard }: { wizard: ProfileWizardState }) {
           <ReviewRow
             key={item}
             icon={<WizardItemIcon item={item} cable={model.network.apply && model.network.mode === 'cable'} />}
-            label={t(`settings.autoconfig.wizard.steps.${item}`)}
+            label={t(`profiles:step.${item}.label`)}
             value={fact.text}
             tone={fact.tone}
             onEdit={() => go(WIZARD_STEPS.indexOf(item))}

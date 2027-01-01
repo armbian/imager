@@ -30,14 +30,14 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
   const ssidProblem = wifiProblems.ssid && (attempted || !!n.ssid.trim()) ? wifiProblems.ssid : undefined;
   const missing: ReturnType<typeof editorIpMissing> = attempted && !!stepError ? editorIpMissing(n) : {};
   const ipMessages = [
-    missing.ip && t(`settings.autoconfig.${missing.ip}`),
-    missing.mask && t(`settings.autoconfig.${missing.mask}`),
-    ...Object.values(ipErrors).map((key) => t(`settings.autoconfig.${key}`)),
+    missing.ip && t(`profiles:${missing.ip}`),
+    missing.mask && t(`profiles:${missing.mask}`),
+    ...Object.values(ipErrors).map((key) => t(`profiles:${key}`)),
   ].filter((message): message is string => !!message);
 
   const countries = useMemo<SelectOption<string>[]>(
     () => [
-      { value: '', label: t('settings.autoconfig.selectPlaceholder'), icon: <Globe aria-hidden="true" /> },
+      { value: '', label: t('common:choice.placeholder'), icon: <Globe aria-hidden="true" /> },
       ...WIFI_COUNTRY_CODES.map((c) => ({
         value: c.code,
         label: countryName(c.code, c.name, i18n.language),
@@ -52,21 +52,21 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
     <>
       <SegmentedControl<NetMode>
         value={n.apply ? n.mode : null}
-        ariaLabel={t('settings.autoconfig.wizard.network.title')}
+        ariaLabel={t('profiles:step.network.title')}
         options={[
-          { value: 'cable', label: t('settings.autoconfig.wizard.network.cable'), icon: <Cable aria-hidden="true" /> },
-          { value: 'wifi', label: t('settings.autoconfig.wizard.network.wifi'), icon: <Wifi aria-hidden="true" /> },
-          { value: 'both', label: t('settings.autoconfig.wizard.network.both'), icon: <Network aria-hidden="true" /> },
+          { value: 'cable', label: t('profiles:connection.options.cable'), icon: <Cable aria-hidden="true" /> },
+          { value: 'wifi', label: t('profiles:connection.options.wifi'), icon: <Wifi aria-hidden="true" /> },
+          { value: 'both', label: t('profiles:connection.options.both'), icon: <Network aria-hidden="true" /> },
         ]}
         onChange={(mode) => patch('network', { mode, apply: true })}
       />
       {!n.apply ? (
-        <p className="pw-line">{t('settings.autoconfig.wizard.pending.network')}</p>
+        <p className="pw-line">{t('profiles:connection.unset')}</p>
       ) : wifi ? (
         <>
           <div className="pw-two">
             <WizardField
-              label={t('settings.autoconfig.wizard.network.ssid')}
+              label={t('profiles:wifiName.label')}
               htmlFor={`${uid}-ssid`}
               hint={ssidProblem ? <FieldHint id={`${uid}-ssid-hint`} tone="warn">{t(ssidProblem)}</FieldHint> : undefined}
             >
@@ -81,7 +81,7 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
               />
             </WizardField>
             <WizardField
-              label={t('settings.autoconfig.wizard.password')}
+              label={t('common:password.label')}
               htmlFor={`${uid}-key`}
               hint={<WifiKeyHint id={`${uid}-key-hint`} wifiKey={n.key} issue={wifiProblems.key} />}
             >
@@ -94,14 +94,14 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
               />
             </WizardField>
           </div>
-          <FieldHint>{t('settings.autoconfig.editor.wifiNoAdapterHint')}</FieldHint>
+          <FieldHint>{t('profiles:connection.wifi.hint')}</FieldHint>
         </>
       ) : (
-        <p className="pw-line">{t('settings.autoconfig.wizard.network.cableLine')}</p>
+        <p className="pw-line">{t('profiles:connection.cable.text')}</p>
       )}
       {n.apply && (
         <WizardMore
-          label={t(wifi ? 'settings.autoconfig.wizard.network.moreWifi' : 'settings.autoconfig.wizard.network.moreCable')}
+          label={t(wifi ? 'profiles:more.wifi' : 'profiles:more.cable')}
           open={!!more.network}
           onToggle={() => toggleMore('network')}
         />
@@ -109,27 +109,27 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
       {n.apply && more.network && (
         <div className="pw-two">
           {wifi && (
-            <WizardField label={t('settings.autoconfig.wizard.network.country')}>
+            <WizardField label={t('profiles:country.label')}>
               <SelectMenu
                 value={n.country}
                 options={countries}
                 onChange={(country) => patch('network', { country })}
-                ariaLabel={t('settings.autoconfig.wizard.network.country')}
+                ariaLabel={t('profiles:country.label')}
                 searchable
-                searchPlaceholder={t('settings.autoconfig.wizard.network.searchCountry')}
+                searchPlaceholder={t('profiles:country.placeholder')}
               />
             </WizardField>
           )}
           <WizardField
-            label={t(n.mode === 'both' ? 'settings.autoconfig.editor.ipLabelWifi' : 'settings.autoconfig.wizard.network.ip')}
-            hint={n.mode === 'both' ? <FieldHint>{t('settings.autoconfig.editor.bothCableAuto')}</FieldHint> : undefined}
+            label={t(n.mode === 'both' ? 'profiles:addressMode.wifiLabel' : 'profiles:addressMode.label')}
+            hint={n.mode === 'both' ? <FieldHint>{t('profiles:addressMode.hint.both')}</FieldHint> : undefined}
           >
             <SegmentedControl<IpMode>
               value={n.ip}
-              ariaLabel={t('settings.autoconfig.wizard.network.ip')}
+              ariaLabel={t('profiles:addressMode.label')}
               options={[
-                { value: 'auto', label: t('settings.autoconfig.wizard.network.ipAuto') },
-                { value: 'fixed', label: t('settings.autoconfig.wizard.network.ipFixed') },
+                { value: 'auto', label: t('profiles:addressMode.options.auto') },
+                { value: 'fixed', label: t('profiles:addressMode.options.fixed') },
               ]}
               onChange={(ip) => patch('network', { ip })}
             />
@@ -139,7 +139,7 @@ export function WizardNetworkStep({ wizard, uid }: { wizard: ProfileWizardState;
       {n.apply && more.network && n.ip === 'fixed' && (
         <div className="pw-four">
           {IP_FIELDS.map(({ field, key, label, placeholder }) => (
-            <WizardField key={key} label={t(`settings.autoconfig.wizard.network.${label}`)} htmlFor={`${uid}-ip-${key}`}>
+            <WizardField key={key} label={t(`profiles:${label}.label`)} htmlFor={`${uid}-ip-${key}`}>
               <WizardTextField
                 id={`${uid}-ip-${key}`}
                 mono

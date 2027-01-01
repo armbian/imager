@@ -12,15 +12,18 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use crate::config;
-use crate::devices::{device_changed_error, FlashTarget, TAG_INVALID_PATH};
+use crate::devices::{device_changed_error, invalid_path_error, FlashTarget};
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::{open_image, reject_simulated, sync_device, unmount_device, FlashState};
 use crate::utils::{bytes_to_gb, ProgressTracker};
 use crate::{log_debug, log_error, log_info};
 
 use super::authorization::{free_authorization, SAVED_AUTH};
-use super::bindings::AuthorizationRef;
+use super::bindings::{AuthorizationExternalForm, AuthorizationRef};
 
 const MODULE: &str = "flash::macos::writer";
+
+const NO_AUTHORIZATION: &str = "No authorization saved - call request_authorization first";
 
 /// Sector size for raw device I/O alignment on macOS (/dev/rdisk)
 const SECTOR_SIZE: usize = 512;
@@ -39,42 +42,73 @@ pub struct OpenDeviceResult {
     pub auth_ref: SendableAuthRef,
 }
 
+/// `authopen` only says that it failed, never why.
+fn not_opened(detail: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::DeviceOpenFailed, detail)
+}
+
 /// Open device using the authorization saved before flash `generation` began
 pub fn open_device_with_saved_auth(
     device_path: &str,
     generation: u64,
-) -> Result<OpenDeviceResult, String> {
+) -> Result<OpenDeviceResult, AppError> {
     let mut saved_guard = SAVED_AUTH.lock().unwrap();
     // A newer authorization belongs to a later flash: leave it for that one.
     if !saved_guard
         .as_ref()
         .is_some_and(|auth| crate::flash::saved_before(auth.saved_at, generation))
     {
-        return Err("No authorization saved - call request_authorization first".to_string());
+        return Err(not_opened(NO_AUTHORIZATION));
     }
     let Some(auth) = saved_guard.take() else {
-        return Err("No authorization saved - call request_authorization first".to_string());
+        return Err(not_opened(NO_AUTHORIZATION));
     };
 
     if auth.device_path != device_path {
         // Restore the saved auth before bailing.
         *saved_guard = Some(auth);
-        return Err(format!(
+        return Err(not_opened(format!(
             "Authorization mismatch: saved for {} but trying to open {}",
             saved_guard.as_ref().unwrap().device_path,
             device_path
-        ));
+        )));
     }
 
-    let external_form = auth.external_form;
-    let auth_ref = auth.auth_ref.0;
     drop(saved_guard); // Release lock before fork
 
-    let result = unsafe {
+    let opened = open_with_authopen(device_path, &auth.external_form);
+    keep_authorization(opened, auth.auth_ref.0, |auth_ref| unsafe {
+        free_authorization(auth_ref)
+    })
+}
+
+/// Nobody else frees the authorization once it left the store, so a disk that did not open must.
+fn keep_authorization(
+    opened: Result<File, AppError>,
+    auth_ref: AuthorizationRef,
+    free: impl FnOnce(AuthorizationRef),
+) -> Result<OpenDeviceResult, AppError> {
+    match opened {
+        Ok(file) => Ok(OpenDeviceResult {
+            file,
+            auth_ref: SendableAuthRef(auth_ref),
+        }),
+        Err(e) => {
+            free(auth_ref);
+            Err(e)
+        }
+    }
+}
+
+fn open_with_authopen(
+    device_path: &str,
+    external_form: &AuthorizationExternalForm,
+) -> Result<File, AppError> {
+    unsafe {
         // Socket pair receives the device fd back from authopen via SCM_RIGHTS.
         let mut sock_pair: [i32; 2] = [0; 2];
         if libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM, 0, sock_pair.as_mut_ptr()) != 0 {
-            return Err("Failed to create socket pair".to_string());
+            return Err(not_opened("Failed to create socket pair"));
         }
 
         // Pipe feeds the external auth form to authopen's stdin.
@@ -82,7 +116,7 @@ pub fn open_device_with_saved_auth(
         if libc::pipe(stdin_pipe.as_mut_ptr()) != 0 {
             libc::close(sock_pair[0]);
             libc::close(sock_pair[1]);
-            return Err("Failed to create stdin pipe".to_string());
+            return Err(not_opened("Failed to create stdin pipe"));
         }
 
         let pid = libc::fork();
@@ -91,7 +125,7 @@ pub fn open_device_with_saved_auth(
             libc::close(sock_pair[1]);
             libc::close(stdin_pipe[0]);
             libc::close(stdin_pipe[1]);
-            return Err("Failed to fork".to_string());
+            return Err(not_opened("Failed to fork"));
         }
 
         if pid == 0 {
@@ -173,46 +207,43 @@ pub fn open_device_with_saved_auth(
         libc::close(sock_pair[0]);
 
         if size <= 0 {
-            return Err(format!("Failed to receive file descriptor (size={})", size));
+            return Err(not_opened(format!(
+                "Failed to receive file descriptor (size={size})"
+            )));
         }
 
         if libc::WIFEXITED(status) && libc::WEXITSTATUS(status) != 0 {
-            return Err(format!(
+            return Err(not_opened(format!(
                 "authopen failed with exit code {}",
                 libc::WEXITSTATUS(status)
-            ));
+            )));
         }
 
         // Pull the fd out of the SCM_RIGHTS control message.
         let cmsg = libc::CMSG_FIRSTHDR(&msg);
         if cmsg.is_null() {
-            return Err("No control message received".to_string());
+            return Err(not_opened("No control message received"));
         }
 
         let cmsg_ref = &*cmsg;
         if cmsg_ref.cmsg_type != libc::SCM_RIGHTS {
-            return Err("Unexpected control message type".to_string());
+            return Err(not_opened("Unexpected control message type"));
         }
 
         let fd_ptr = libc::CMSG_DATA(cmsg) as *const i32;
         let fd = *fd_ptr;
 
         if fd < 0 {
-            return Err("Received invalid file descriptor".to_string());
+            return Err(not_opened("Received invalid file descriptor"));
         }
 
         log_debug!(MODULE, "Successfully received fd: {}", fd);
-        OpenDeviceResult {
-            file: File::from_raw_fd(fd),
-            auth_ref: SendableAuthRef(auth_ref),
-        }
-    };
-
-    Ok(result)
+        Ok(File::from_raw_fd(fd))
+    }
 }
 
 /// Zero the first portion of the device to wipe the old partition table.
-pub fn quick_erase(device: &mut File, device_fd: i32) -> Result<(), String> {
+pub fn quick_erase(device: &mut File, device_fd: i32) -> Result<(), AppError> {
     let erase_size = config::flash::QUICK_ERASE_SIZE;
     let chunk_size = config::flash::ERASE_CHUNK_SIZE;
 
@@ -243,15 +274,18 @@ pub fn quick_erase(device: &mut File, device_fd: i32) -> Result<(), String> {
 }
 
 // Size via ioctl: SEEK_END is not usable on rdisk.
-fn check_opened_device(device: &File, target: &FlashTarget) -> Result<(), String> {
-    let metadata = device
-        .metadata()
-        .map_err(|e| format!("Failed to stat device {}: {}", target.path(), e))?;
+fn check_opened_device(device: &File, target: &FlashTarget) -> Result<(), AppError> {
+    let metadata = device.metadata().map_err(|e| {
+        AppError::new(
+            ErrorCode::Unknown,
+            format!("Failed to stat device {}: {}", target.path(), e),
+        )
+    })?;
     if !metadata.file_type().is_char_device() {
-        return Err(format!(
-            "{TAG_INVALID_PATH} {:?} did not open as a raw device",
+        return Err(invalid_path_error(format!(
+            "{:?} did not open as a raw device",
             target.path()
-        ));
+        )));
     }
 
     let fd = device.as_raw_fd();
@@ -262,9 +296,12 @@ fn check_opened_device(device: &File, target: &FlashTarget) -> Result<(), String
             && libc::ioctl(fd, DKIOCGETBLOCKCOUNT, &mut block_count as *mut u64) == 0
     };
     if !ok {
-        return Err(format!(
-            "Failed to read device size: {}",
-            std::io::Error::last_os_error()
+        return Err(AppError::new(
+            ErrorCode::Unknown,
+            format!(
+                "Failed to read device size: {}",
+                std::io::Error::last_os_error()
+            ),
         ));
     }
 
@@ -281,7 +318,7 @@ pub async fn flash_image(
     target: &FlashTarget,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     reject_simulated(target.path())?;
     let device_path = target.path();
     state.reset_progress();
@@ -346,14 +383,17 @@ pub(crate) async fn flash_to_vdisk(
     mut file: File,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
-    let metadata = file
-        .metadata()
-        .map_err(|e| format!("Failed to stat virtual disk {label}: {e}"))?;
+) -> Result<(), AppError> {
+    let metadata = file.metadata().map_err(|e| {
+        AppError::new(
+            ErrorCode::Unknown,
+            format!("Failed to stat virtual disk {label}: {e}"),
+        )
+    })?;
     if !metadata.is_file() {
-        return Err(format!(
-            "{TAG_INVALID_PATH} {label:?} is not a regular file"
-        ));
+        return Err(invalid_path_error(format!(
+            "{label:?} is not a regular file"
+        )));
     }
 
     let (mut image_file, image_size) = open_image(image_path)?;
@@ -391,7 +431,7 @@ async fn do_flash_work(
     image_size: u64,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     state.ensure_not_cancelled()?;
     quick_erase(device, device_fd)?;
 
@@ -417,7 +457,7 @@ async fn do_flash_work(
         state.ensure_not_cancelled()?;
 
         let bytes_read = crate::flash::fill_chunk(image_file, &mut buffer)
-            .map_err(|e| format!("Failed to read image: {}", e))?;
+            .map_err(crate::flash::image_read_err)?;
 
         if bytes_read == 0 {
             break;
@@ -494,7 +534,7 @@ fn verify_written_data(
     device: &mut File,
     device_fd: i32,
     state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     unsafe {
         libc::lseek(device_fd, 0, libc::SEEK_SET);
     }

@@ -197,11 +197,17 @@ fn body_with_crlf_and_comments() {
 
 #[test]
 fn empty_body_is_none_and_junk_is_invalid() {
-    assert_eq!(parse_keys(b"").unwrap_err(), TAG_NONE);
-    assert_eq!(parse_keys(b"# nothing\n\n").unwrap_err(), TAG_NONE);
+    assert_eq!(
+        parse_keys(b"").unwrap_err(),
+        refusal(ErrorCode::SshKeysNone)
+    );
+    assert_eq!(
+        parse_keys(b"# nothing\n\n").unwrap_err(),
+        refusal(ErrorCode::SshKeysNone)
+    );
     assert_eq!(
         parse_keys(b"Not Found\n<html>").unwrap_err(),
-        TAG_INVALID_KEY
+        refusal(ErrorCode::SshKeysInvalidKey)
     );
 }
 
@@ -244,7 +250,7 @@ fn body_cap() {
     assert_eq!(buf.len(), 16);
     assert_eq!(
         append_capped(&mut buf, &[0; 1], 16).unwrap_err(),
-        TAG_TOO_LARGE
+        refusal(ErrorCode::SshKeysTooLarge)
     );
     assert_eq!(buf.len(), 16);
     let mut fresh = Vec::new();
@@ -255,7 +261,7 @@ fn body_cap() {
             cfg::MAX_BODY_BYTES
         )
         .unwrap_err(),
-        TAG_TOO_LARGE
+        refusal(ErrorCode::SshKeysTooLarge)
     );
 }
 
@@ -296,10 +302,16 @@ fn a_body_without_any_key_says_whether_it_held_something_else() {
         b"\xff\xfe",
         b"# note\nssh-dss AAAA",
     ] {
-        assert_eq!(authorized_keys(junk).unwrap_err(), TAG_INVALID_KEY);
+        assert_eq!(
+            authorized_keys(junk).unwrap_err(),
+            refusal(ErrorCode::SshKeysInvalidKey)
+        );
     }
     for nothing in [&b""[..], b"# only a comment\r\n\n"] {
-        assert_eq!(authorized_keys(nothing).unwrap_err(), TAG_NONE);
+        assert_eq!(
+            authorized_keys(nothing).unwrap_err(),
+            refusal(ErrorCode::SshKeysNone)
+        );
     }
 }
 
@@ -315,12 +327,38 @@ async fn a_non_https_key_url_is_refused_before_any_request() {
         fetch_authorized_keys("http://example.com/keys")
             .await
             .unwrap_err(),
-        TAG_INVALID_INPUT
+        refusal(ErrorCode::SshKeysInvalidInput)
     );
     assert_eq!(
         fetch_authorized_keys("  ").await.unwrap_err(),
-        TAG_INVALID_INPUT
+        refusal(ErrorCode::SshKeysInvalidInput)
     );
+}
+
+#[tokio::test]
+async fn a_failed_lookup_says_its_code_and_nothing_about_the_source() {
+    // Nothing listens there once the listener is gone.
+    let gone = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap();
+    let link = format!("https://{gone}/my-account/keys");
+    for (source, value, text) in [
+        (SshKeySource::Url, link.as_str(), "[SSH_KEYS_NETWORK]"),
+        (
+            SshKeySource::Url,
+            "http://my-account.test",
+            "[SSH_KEYS_INVALID_INPUT]",
+        ),
+        (
+            SshKeySource::Github,
+            "my--account",
+            "[SSH_KEYS_INVALID_INPUT]",
+        ),
+    ] {
+        let error = lookup(source, value).await.unwrap_err();
+        assert_eq!(error.to_string(), text);
+    }
 }
 
 #[test]

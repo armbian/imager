@@ -6,7 +6,7 @@ import { KeyRound, Link2, Loader2, Lock } from 'lucide-react';
 import { AUTOCONFIG_PLACEHOLDERS, GITHUB_KEYS, type SshKeySource } from '../../../config/autoconfig';
 import { createsUser, extraRootKeyError, keySourceError, rootPasswordCopy, type AccessMode } from '../../../config/profileEditorModel';
 import type { SshKeyCheck } from '../../../hooks/useSshKeyCheck';
-import { isSshKeysSourceError, translateSshKeysError } from '../../../utils/errorUtils';
+import { isSshKeysSourceError, sshKeysErrorText } from '../../../utils/appError';
 import { GitHubLogo } from '../../shared/GitHubLogo';
 import { PasswordInput } from '../../shared/PasswordInput';
 import { SegmentedControl, SettingsRow } from '../controls';
@@ -23,15 +23,15 @@ export function KeyCheckHint({ check, forge }: { check: SshKeyCheck; forge: stri
       return (
         <span className="pe-hint is-plain" role="status">
           <Loader2 size={12} className="spinning" aria-hidden="true" />
-          <span className="pe-hint__text">{t('settings.autoconfig.keys.checking')}</span>
+          <span className="pe-hint__text">{t('profiles:keyCheck.loading')}</span>
         </span>
       );
     case 'found':
-      return <FieldHint tone="ok">{t('settings.autoconfig.keys.foundAtFlash', { count: check.lookup.total })}</FieldHint>;
+      return <FieldHint tone="ok">{t('profiles:keyCheck.count', { count: check.lookup.total })}</FieldHint>;
     case 'failed':
       return (
         <FieldHint tone={isSshKeysSourceError(check.error) ? 'warn' : 'plain'}>
-          {translateSshKeysError(check.error, t, forge)}
+          {sshKeysErrorText(check.error, t, forge)}
         </FieldHint>
       );
   }
@@ -53,25 +53,25 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
   return (
     <EditorSection
       id="access"
-      eyebrow={t('settings.autoconfig.wizard.steps.access')}
-      description={t('settings.autoconfig.wizard.access.sub')}
+      eyebrow={t('profiles:step.access.label')}
+      description={t('profiles:step.access.hint')}
       attention={status === 'attn'}
     >
       <SettingsRow
-        label={t('settings.autoconfig.editor.howYouGetIn')}
+        label={t('profiles:login.label')}
         tall
         description={
           <FieldHint>
-            {t(a.mode === 'password' ? 'settings.autoconfig.editor.passwordLoginHint' : 'settings.autoconfig.editor.keysAtFlash')}
+            {t(a.mode === 'password' ? 'profiles:login.password.hint' : 'profiles:login.keys.hint')}
           </FieldHint>
         }
         control={
           <SegmentedControl<AccessMode>
             value={a.mode}
-            ariaLabel={t('settings.autoconfig.editor.howYouGetIn')}
+            ariaLabel={t('profiles:login.label')}
             options={[
-              { value: 'keys', label: t('settings.autoconfig.wizard.access.keys'), icon: <KeyRound aria-hidden="true" /> },
-              { value: 'password', label: t('settings.autoconfig.wizard.access.passwordOnly'), icon: <Lock aria-hidden="true" /> },
+              { value: 'keys', label: t('profiles:login.options.keys'), icon: <KeyRound aria-hidden="true" /> },
+              { value: 'password', label: t('profiles:login.options.password'), icon: <Lock aria-hidden="true" /> },
             ]}
             onChange={(mode) => patch('access', { mode })}
           />
@@ -80,21 +80,21 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
       {a.mode === 'keys' && (
         <>
           <SettingsRow
-            label={t('settings.autoconfig.editor.keysFrom')}
+            label={t('profiles:keySource.label')}
             control={
               <SegmentedControl<SshKeySource>
                 value={a.source}
-                ariaLabel={t('settings.autoconfig.editor.keysFrom')}
+                ariaLabel={t('profiles:keySource.label')}
                 options={[
                   { value: 'github', label: GITHUB_KEYS.label, icon: <GitHubLogo /> },
-                  { value: 'link', label: t('settings.autoconfig.wizard.access.link'), icon: <Link2 aria-hidden="true" /> },
+                  { value: 'link', label: t('profiles:keySource.options.link'), icon: <Link2 aria-hidden="true" /> },
                 ]}
                 onChange={(source) => patch('access', { source })}
               />
             }
           />
           <SettingsRow
-            label={forge ? t('settings.autoconfig.wizard.access.forgeUser', { forge }) : t('settings.autoconfig.wizard.access.linkLabel')}
+            label={forge ? t('profiles:keyAccount.label', { forge }) : t('profiles:keyLink.label')}
             controlId={keyId}
             tall
             description={
@@ -120,13 +120,13 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
         </>
       )}
       <MoreRow
-        label={t('settings.autoconfig.editor.moreOptions')}
+        label={t('profiles:more.label')}
         value={t(
           a.rootPassword
-            ? 'settings.autoconfig.editor.rootSet'
+            ? 'profiles:rootPassword.summary.set'
             : userNow
-              ? 'settings.autoconfig.editor.rootSameAsUserSummary'
-              : 'settings.autoconfig.editor.rootNotSet'
+              ? 'profiles:rootPassword.summary.withUser'
+              : 'profiles:rootPassword.summary.withoutUser'
         )}
         open={more}
         controls={subId}
@@ -135,12 +135,12 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
       <div id={subId} className="pe-sub" hidden={!more}>
         {a.mode === 'keys' && (userNow || a.extraRootKeyUrl) && (
           <SettingsRow
-            label={t('settings.autoconfig.editor.rootKeyLink')}
+            label={t('profiles:rootKey.label')}
             controlId={rootKeyId}
             tall
             description={
               <FieldHint id={`${rootKeyId}-hint`} tone={rootKeyIssue ? 'warn' : 'plain'}>
-                {t(rootKeyIssue ?? 'settings.autoconfig.wizard.access.linkHint')}
+                {t(rootKeyIssue ?? 'profiles:keyLink.hint')}
               </FieldHint>
             }
             control={
@@ -157,7 +157,7 @@ export function AccessGroup({ model, status, uid, patch, more, toggleMore, keyCh
           />
         )}
         <SettingsRow
-          label={t('settings.autoconfig.rootPassword')}
+          label={t('profiles:rootPassword.label')}
           controlId={fieldId(uid, 'root')}
           tall
           description={<FieldHint>{t(rootCopy.hint)}</FieldHint>}

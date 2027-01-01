@@ -1,0 +1,81 @@
+{
+  "actions": {
+    "confirm": "Potvrdi",
+    "cancel": "Odustani",
+    "back": "Natrag",
+    "close": "Zatvori",
+    "done": "Gotovo",
+    "retry": "Pokušaj ponovno",
+    "retrying": "Ponovni pokušaj...",
+    "refresh": "Osvježi",
+    "delete": "Izbriši"
+  },
+  "step": {
+    "manufacturer": "Proizvođač",
+    "board": "Ploča",
+    "operatingSystem": "OS",
+    "image": "Slika",
+    "storage": "Pohrana",
+    "device": "Uređaj",
+    "actions": {
+      "change": "Promijeni {{step}}",
+      "reset": "Počni ispočetka"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Nema podudaranja",
+      "hint": "Pokušajte s drugim nazivom ili očistite pretragu."
+    },
+    "actions": {
+      "clear": "Očisti pretragu"
+    }
+  },
+  "list": {
+    "empty": "Popis je prazan. Osvježite ga i pokušajte ponovno."
+  },
+  "password": {
+    "label": "Lozinka",
+    "actions": {
+      "show": "Prikaži lozinku",
+      "hide": "Sakrij lozinku"
+    }
+  },
+  "logs": {
+    "title": "Zapisi poslani",
+    "label": "Armbian zapisi",
+    "copied": "Kopirano",
+    "steps": {
+      "scan": "Skenirajte kod ili kopirajte poveznicu",
+      "report": "Prijavite problem na GitHubu",
+      "paste": "Zalijepite poveznicu i opišite problem"
+    },
+    "actions": {
+      "upload": "Pošalji zapise",
+      "uploadForSupport": "Pošalji zapise za podršku",
+      "uploading": "Slanje zapisa...",
+      "showLink": "Prikaži poveznicu na zapise",
+      "copyLink": "Kopiraj poveznicu",
+      "open": "Otvori u pregledniku"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Pošaljite zapise",
+      "showLink": "Prikaži poveznicu"
+    }
+  },
+  "timeAgo": {
+    "now": "upravo sada",
+    "minutes": "prije {{count}} min",
+    "hours": "prije {{count}} h",
+    "days_one": "prije {{count}} dan",
+    "days_few": "prije {{count}} dana",
+    "days_other": "prije {{count}} dana"
+  },
+  "choice": {
+    "placeholder": "Odaberi…"
+  },
+  "loading": "Učitavanje...",
+  "unknown": "Nepoznato"
+}

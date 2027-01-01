@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "İlk açılış profili",
+    "none": "Yok",
+    "empty": "Değişiklik yok",
+    "failed": "Kayıtlı profiller yüklenemedi.",
+    "missing": {
+      "label": "Profil kullanılamıyor",
+      "hint": "Başka bir profil seçin."
+    },
+    "actions": {
+      "edit": "Profili düzenle"
+    }
+  },
+  "warning": {
+    "notReady": "Henüz hazır değil, önce düzenleyin",
+    "passwordsStay": "Parolalar sürücüde okunabilir kalır",
+    "noZsh": "Bu imajda zsh yok, kart bash kullanacak"
+  },
+  "list": {
+    "empty": {
+      "hint": "İlk açılışta ağı, yerel ayarı ve hesapları önceden ayarlamak için bir profil oluşturun.",
+      "text": "Profiller yalnızca yazmadan önce birini seçtiğinizde uygulanır."
+    },
+    "pages": "Profil sayfaları"
+  },
+  "new": {
+    "title": "Yeni profil",
+    "hint": "İlk açılışta ağ, kullanıcı ve dil ayarlanır",
+    "form": {
+      "label": "Formu doldur",
+      "hint": "Tüm seçenekler tek sayfada"
+    },
+    "guided": {
+      "label": "Rehberli kurulum",
+      "hint": "Her seferinde bir soru"
+    }
+  },
+  "wizard": {
+    "progress": "Adım <b>{{current}}</b> / {{total}}",
+    "unnamed": "Henüz ad yok",
+    "actions": {
+      "skip": "Bu adımı atla",
+      "next": "İleri"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Ad",
+      "title": "Adı ne olsun?",
+      "hint": "Özette onu adıyla seçersiniz."
+    },
+    "network": {
+      "label": "Ağ",
+      "title": "Nasıl bağlanıyor?",
+      "hint": "Bunu daha sonra Ayarlar'dan değiştirebilirsiniz."
+    },
+    "user": {
+      "label": "Kullanıcı",
+      "title": "Kim oturum açıyor?",
+      "hint": "Kartta oturum açmak ve sudo için kullandığınız hesap."
+    },
+    "locale": {
+      "label": "Dil ve saat",
+      "title": "Dil ve saat",
+      "hint": "İlk oturum açmada ayarlanır, kullanıcı şimdi oluşturulsa da oluşturulmasa da."
+    },
+    "access": {
+      "label": "Erişim",
+      "title": "Nasıl giriyorsunuz?",
+      "hint": "SSH anahtarlarıyla parola yazmadan oturum açabilirsiniz."
+    },
+    "review": {
+      "label": "Gözden geçir",
+      "title": "{{name}} oluşturmaya hazır",
+      "hint": "Bir kez kontrol edin. Sonra özette seçili olur."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "{{name}} içinde henüz hiçbir şey ayarlanmadı",
+      "hint": "Her alan Armbian varsayılanlarını korur, bu yüzden yazılacak bir şey yok. Oluşturmak için birini düzenleyin."
+    },
+    "actions": {
+      "edit": "Düzenle"
+    },
+    "hint": "Bir kez kontrol edin. Sonra profil listenizde görünür."
+  },
+  "editor": {
+    "progress": "{{total}} bölümden {{done}} ayarlandı",
+    "progressLabel": "{{total}} bölümden {{done}} tanesi ayarlandı",
+    "unnamed": "Adsız",
+    "toolbar": "Profil işlemleri",
+    "ready": "Oluşturmaya hazır",
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "created": "Profil oluşturuldu",
+    "saved": "Profil güncellendi",
+    "failed": "Profil kaydedilemedi",
+    "actions": {
+      "create": "Profil oluştur",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor...",
+      "discard": "Vazgeç"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Oluşturmak için profile bir ad verin",
+      "board": "Oluşturmak için en az bir kart seçin",
+      "empty": "Oluşturmak için en az bir şey ayarlayın",
+      "fix": "Oluşturmak için işaretli alanları düzeltin"
+    },
+    "save": {
+      "name": "Kaydetmek için profile bir ad verin",
+      "board": "Kaydetmek için en az bir kart seçin",
+      "empty": "Kaydetmek için en az bir şey ayarlayın",
+      "fix": "Kaydetmek için işaretli alanları düzeltin"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Ad ve kapsam",
+      "hint": "Profil adı ve profilin sunulduğu kartlar."
+    },
+    "network": {
+      "title": "Ağ",
+      "hint": "Kartın ilk açılışta ağa nasıl bağlanacağı."
+    },
+    "advanced": {
+      "title": "Gelişmiş",
+      "hint": "Deneyimli kullanıcılar için isteğe bağlı ayarlar."
+    }
+  },
+  "summary": {
+    "title": "İlk açılışta",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Kablo + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, kablo otomatik",
+    "user": "Kullanıcı {{name}}",
+    "keys_one": "{{count}} SSH anahtarı · {{source}}",
+    "keys_other": "{{count}} SSH anahtarı · {{source}}",
+    "keysFromAccount": "{{forge}} üzerinden SSH anahtarları",
+    "keysFromLink": "Bağlantıdan SSH anahtarları",
+    "keysMissing": "SSH anahtarları bulunamadı"
+  },
+  "name": {
+    "label": "Profil adı",
+    "placeholder": "Profilim",
+    "hint": "Sonraki adımların hepsi isteğe bağlıdır. İhtiyacınız olmayanları atlayın.",
+    "required": "Bir profil adı girin"
+  },
+  "boards": {
+    "label": "Sunulduğu kartlar",
+    "options": {
+      "all": "Tüm kartlar",
+      "some": "Belirli kartlar"
+    },
+    "all": {
+      "title": "Her kart",
+      "text": "Üretici fark etmeksizin yazdığınız her kart için sunulur."
+    },
+    "empty": {
+      "label": "Kart kapsamı",
+      "title": "Henüz kart yok",
+      "text": "Bu profil yalnızca burada seçtiğiniz kartlar için sunulur.",
+      "hint": "Ada göre arayın veya üreticiye göre filtreleyin"
+    },
+    "actions": {
+      "add": "Kart ekle",
+      "remove": "{{name}} kartını kaldır"
+    },
+    "count_one": "{{count}} kart",
+    "count_other": "{{count}} kart",
+    "selected": "{{count}} seçili",
+    "none": "Kart seçilmedi",
+    "required": "En az bir kart seçin",
+    "pages": "Kart sayfaları"
+  },
+  "defaults": {
+    "label": "Armbian varsayılanları",
+    "actions": {
+      "use": "Armbian varsayılanlarını kullan"
+    }
+  },
+  "more": {
+    "label": "Diğer seçenekler",
+    "wifi": "Ülke ve IP adresi",
+    "cable": "IP adresi",
+    "user": "Tam ad ve oturum açma kabuğu"
+  },
+  "connection": {
+    "label": "Bağlantı",
+    "options": {
+      "cable": "Kablo",
+      "wifi": "Wi-Fi",
+      "both": "İkisi de"
+    },
+    "unset": "Armbian varsayılanlarını korur",
+    "cable": {
+      "text": "İlk açılıştan önce kabloyu takın. Kart adresini yönlendiricinizden alır.",
+      "hint": "İlk açılıştan önce kabloyu takın"
+    },
+    "wifi": {
+      "hint": "Kartta Wi-Fi yoksa ilk açılış durur. Bunun yerine Kablo seçin."
+    }
+  },
+  "wifiName": {
+    "label": "Ağ adı",
+    "required": "Ağ adını yazın veya Kablo seçeneğini seçin.",
+    "invalid": "Imager \" veya \\ içeren bir ağ adını kullanamaz",
+    "tooLong": "En fazla 32 karakter (ç, ş, ğ gibi harfler iki sayılır)"
+  },
+  "wifiPassword": {
+    "hint": "Açık ağ için boş bırakın",
+    "valid": "Geçerli Wi-Fi parolası",
+    "validKey": "64 karakterlik Wi-Fi anahtarı",
+    "leadingSpace": "Parola boşlukla başlayamaz",
+    "invalid": "Imager \\ içeren bir parolayı kullanamaz",
+    "wrongLength": "8 ile 63 karakter (ç, ş, ğ gibi harfler iki sayılır) veya 0-9 ve a-f'den oluşan 64 karakterlik anahtar"
+  },
+  "country": {
+    "label": "Ülke",
+    "hint": "İzin verilen Wi-Fi kanallarını belirler",
+    "placeholder": "Ülke ara"
+  },
+  "addressMode": {
+    "label": "IP adresi",
+    "wifiLabel": "IP adresi (Wi-Fi)",
+    "options": {
+      "auto": "Otomatik",
+      "fixed": "Sabit"
+    },
+    "hint": {
+      "auto": "Adresi yönlendiriciniz atar",
+      "fixed": "Ağınızda boş bir adres seçin",
+      "both": "Kablo her zaman otomatik adres alır"
+    },
+    "summary": {
+      "auto": "Otomatik adres",
+      "fixed": "Sabit, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Adres",
+    "required": "Adresi yazın veya Otomatik seçeneğini seçin.",
+    "valid": "Geçerli adres",
+    "invalid": "Geçerli bir IPv4 adresi girin (örn. 192.168.1.50)",
+    "reserved": "Bu, alt ağın ağ veya yayın (broadcast) adresidir, cihaz için kullanılabilir bir adres değildir. 192.168.1.50 gibi bir adres seçin"
+  },
+  "netmask": {
+    "label": "Ağ maskesi",
+    "required": "Ağ maskesini girin (örn. 255.255.255.0)",
+    "invalid": "Geçerli bir ağ maskesi girin (örn. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Ağ geçidi",
+    "invalid": "Ağ geçidi için geçerli bir IPv4 adresi girin (örn. 192.168.1.1)",
+    "unreachable": "Ağ geçidi, IP adresiyle aynı alt ağda olmalıdır",
+    "sameAsAddress": "Ağ geçidi cihazın kendi adresi olamaz"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "IPv4 adreslerini boşluk veya virgülle ayırarak girin (örn. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Kim oturum açıyor",
+    "options": {
+      "now": "Şimdi oluştur",
+      "later": "İlk oturum açmada"
+    },
+    "hint": "İlk açılışta kart, hesabı SSH ile veya klavye ve monitörle oluşturmanızı bekler."
+  },
+  "username": {
+    "label": "Kullanıcı adı",
+    "valid": "Geçerli kullanıcı adı",
+    "changed": "{{name}} olarak oluşturulur",
+    "required": "Bir kullanıcı adı yazın veya İlk oturum açmada seçeneğini seçin.",
+    "pattern": "Bir harfle başlayın, sonra yalnızca harf, rakam, - ve _ kullanın",
+    "tooLong": "En fazla {{max}} karakter kullanın",
+    "reserved": "{{name}} bir sistem hesabıdır. Başka bir ad seçin."
+  },
+  "password": {
+    "required": "Oturum açmak için gerekli"
+  },
+  "fullName": {
+    "label": "Tam ad",
+    "hint": "Boşsa kart {{name}} adını kullanır",
+    "empty": "Tam ad ayarlanmadı",
+    "invalid": "İki noktayı (:) kaldırın"
+  },
+  "shell": {
+    "label": "Oturum açma kabuğu",
+    "options": {
+      "default": "Armbian varsayılanı"
+    },
+    "hint": "Minimal gibi zsh içermeyen imajlar bash kullanır."
+  },
+  "region": {
+    "options": {
+      "location": "Bu bilgisayar gibi",
+      "choose": "Ben seçerim"
+    },
+    "hint": "Yazarken bu bilgisayardan okunur",
+    "text": "Kart, yazarken okunan bu bilgisayarın dilini ve saat dilimini alır.",
+    "unset": "Armbian varsayılanları: İngilizce (ABD) ve kartın internet bağlantısından bulduğu saat dilimi"
+  },
+  "language": {
+    "label": "Dil",
+    "hint": "Boşsa kart İngilizce (ABD) kullanır",
+    "invalid": "Listeden bir dil seçin"
+  },
+  "timezone": {
+    "label": "Saat dilimi",
+    "hint": "Boşsa kart internet bağlantısından bulur",
+    "placeholder": "Saat dilimi ara"
+  },
+  "login": {
+    "label": "Nasıl oturum açıyorsunuz",
+    "options": {
+      "keys": "SSH anahtarları",
+      "password": "Yalnızca parola"
+    },
+    "keys": {
+      "hint": "Imager yazarken anahtarları imaja ekler. O sırada internet gerekir."
+    },
+    "password": {
+      "hint": "Parolanızla oturum açın",
+      "text": "SSH üzerinden veya klavye ve monitörle, parolanızla oturum açarsınız."
+    }
+  },
+  "keySource": {
+    "label": "Anahtarların kaynağı",
+    "options": {
+      "link": "Bağlantı"
+    }
+  },
+  "keyAccount": {
+    "label": "{{forge}} kullanıcı adı",
+    "required": "Bir kullanıcı adı girin",
+    "invalid": "Bu geçerli bir kullanıcı adı değil."
+  },
+  "keyLink": {
+    "label": "Açık anahtarların bağlantısı",
+    "hint": "Açık anahtarları satır başına bir tane sunan herhangi bir https adresi.",
+    "required": "Açık anahtarların bağlantısını yapıştırın",
+    "invalid": "Herkese açık SSH anahtarları için bir HTTPS bağlantısı girin. Bağlantıda kullanıcı adı veya parola bulunmamalı."
+  },
+  "keyCheck": {
+    "loading": "Anahtarlar denetleniyor...",
+    "count_one": "{{count}} anahtar bulundu. Imager bunu yazarken imaja ekler.",
+    "count_other": "{{count}} anahtar bulundu. Imager bunları yazarken imaja ekler.",
+    "failed": "Anahtarlar şu anda denetlenemiyor. Imager bunları yazarken indirir, bu yüzden o sırada internet gerekir.",
+    "notFound": {
+      "account": "Bu kullanıcı adına sahip bir {{forge}} hesabı yok.",
+      "link": "Bu bağlantıda hiçbir şey bulunamadı."
+    },
+    "empty": {
+      "account": "Bu {{forge}} hesabında henüz açık SSH anahtarı yok.",
+      "link": "Bu bağlantı açık SSH anahtarı sunmuyor."
+    },
+    "tooLarge": "Bu adres, açık anahtar listesi olamayacak kadar fazla veri sunuyor.",
+    "wrongAccount": "Bu geçerli bir {{forge}} kullanıcı adı değil.",
+    "wrongContent": "Bu adres, açık SSH anahtarı olmayan satırlar döndürüyor"
+  },
+  "rootKey": {
+    "label": "Root SSH anahtarlarının bağlantısı (isteğe bağlı)",
+    "conflict": "İki SSH anahtar grubunu da kullanmak için bu profilde bir kullanıcı ayarlayın veya birini kaldırın."
+  },
+  "rootPassword": {
+    "label": "Root parolası",
+    "hint": {
+      "withUser": "Boşsa root, kullanıcıyla aynı parolayı alır",
+      "withoutUser": "Boşsa Armbian ilk oturum açmada sorar"
+    },
+    "placeholder": {
+      "withUser": "Kullanıcınınkiyle aynı",
+      "withoutUser": "Ayarlanmadı"
+    },
+    "summary": {
+      "set": "Root parolası ayarlandı",
+      "withUser": "Root parolası kullanıcınınkiyle aynı",
+      "withoutUser": "Root parolası ayarlanmadı"
+    }
+  },
+  "remoteConfig": {
+    "label": "Uzak yapılandırma URL'si",
+    "hint": "İlk açılışta uygulanır",
+    "invalid": "Geçerli bir URL girin (http veya https)",
+    "needsCable": "Kart, uzak yapılandırmayı Wi-Fi bağlanmadan önce alır. Ağ bölümünde “İkisi de” seçeneğini seçin veya bağlantıyı kaldırın.",
+    "overrides": "Uzak yapılandırma aynı hesap ayarlarını belirliyorsa onun değerleri geçerli olur."
+  },
+  "delete": {
+    "label": "Profili sil",
+    "hint": "Imager'dan kaldırılır. Daha önce yazılmış bellek kartları ayarlarını korur.",
+    "title": "Profil silinsin mi?",
+    "text": "{{name}} kalıcı olarak kaldırılacak.",
+    "done": "Profil silindi"
+  },
+  "discard": {
+    "title": "Değişikliklerden vazgeçilsin mi?",
+    "text": "Bu profildeki kaydedilmemiş değişiklikler kaybolacak."
+  },
+  "boardPicker": {
+    "title": "Kart seç",
+    "placeholder": "Kart veya üretici ara",
+    "count_one": "{{brands}} üreticiden <b>{{count}}</b> kart",
+    "count_other": "{{brands}} üreticiden <b>{{count}}</b> kart",
+    "found_one": "<b>{{count}}</b> kart",
+    "found_other": "<b>{{count}}</b> kart",
+    "inBrand_one": "<b>{{count}}</b> kart · {{selected}} seçili",
+    "inBrand_other": "<b>{{count}}</b> kart · {{selected}} seçili",
+    "empty": {
+      "title": "“{{query}}” ile eşleşen yok",
+      "hint": "Hiçbir kart veya üretici adı bunu içermiyor. Daha kısa bir sözcük deneyin.",
+      "hintInBrand": "Hiçbir {{brand}} kartı bunu içermiyor."
+    },
+    "actions": {
+      "selectAll": "{{count}} kartın tümünü seç",
+      "deselectAll": "Seçimi kaldır",
+      "undo": "Geri al",
+      "done": "Bitti"
+    }
+  },
+  "foundBrands": {
+    "label": "Üreticiler",
+    "empty": "Eşleşen üretici yok",
+    "more": "+{{count}} daha",
+    "actions": {
+      "clear": "Tüm üreticileri göster"
+    }
+  },
+  "brandMenu": {
+    "title": "Üretici seç",
+    "label": "Üreticileri filtrele",
+    "placeholder": "{{count}} üretici içinde ara",
+    "count": "{{brands}} üretici · {{partners}} ortak",
+    "found": "{{count}} / {{total}}",
+    "current": "Şu an gösterilen",
+    "bestMatch": "En iyi eşleşme",
+    "matches": "Eşleşmeler",
+    "all": {
+      "title": "Tüm üreticiler",
+      "hint": "Üretici filtresini temizle"
+    },
+    "recent": {
+      "title": "Son kullanılanlar",
+      "hint": "Diğer profillerinizden"
+    },
+    "partners": {
+      "title": "Ortaklar",
+      "hint": "Platin, altın ve gümüş"
+    },
+    "empty": {
+      "title": "“{{query}}” ile eşleşen üretici yok",
+      "hint": "Bunun yerine bir kart adının parçası olabilir."
+    },
+    "actions": {
+      "searchBoards": "“{{query}}” için kart ara"
+    },
+    "keys": {
+      "move": "gezin",
+      "open": "üreticiyi aç",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} kart seçildi",
+    "count_other": "{{count}} kart seçildi",
+    "empty": "Kart seçilmedi",
+    "actions": {
+      "review": "Yalnızca seçimi göster",
+      "back": "Tüm kartlara dön"
+    }
+  },
+  "boardReview": {
+    "title": "Seçimi gözden geçir",
+    "hint": "Bu profilin atlaması gereken kartları çıkarın",
+    "count_one": "kart bu profili alıyor",
+    "count_other": "kart bu profili alıyor",
+    "tiers": "Destek düzeyine göre",
+    "brands": "Üreticiye göre",
+    "moreBrands_one": "{{count}} üretici daha",
+    "moreBrands_other": "{{count}} üretici daha",
+    "removed": "{{name}} çıkarıldı",
+    "cleared_one": "{{count}} kart temizlendi",
+    "cleared_other": "{{count}} kart temizlendi",
+    "pages": "Seçim sayfaları",
+    "empty": {
+      "title": "Bu profilde kart yok",
+      "hint": "Geri dönün ve profilin görüneceği kartları seçin."
+    },
+    "actions": {
+      "clear": "Tümünü temizle",
+      "showAll": "Tümünü göster",
+      "browse": "Kartlara göz at"
+    }
+  }
+}

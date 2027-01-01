@@ -3,6 +3,7 @@
 
 //! Platform-specific system utilities: opening URLs, locale and Armbian detection.
 
+use crate::errors::{AppError, ErrorCode};
 use crate::{log_debug, log_info, log_warn};
 use serde::{Deserialize, Serialize};
 use sys_locale::get_locale;
@@ -43,19 +44,26 @@ pub fn get_system_locale() -> String {
 }
 
 /// Some links come from the network: only web pages may leave the app, never a file or another program.
-fn web_address(url: &str) -> Result<String, String> {
+fn web_address(url: &str) -> Result<String, AppError> {
     match url::Url::parse(url) {
         Ok(parsed) if crate::config::urls::WEB_SCHEMES.contains(&parsed.scheme()) => {
             Ok(parsed.into())
         }
-        _ => Err("Refused to open a link that is not a web page".to_string()),
+        _ => Err(AppError::new(
+            ErrorCode::Unknown,
+            "Refused to open a link that is not a web page",
+        )),
     }
 }
 
 /// Open a web page in the default browser; on Linux running as root, opens as the original user.
 #[tauri::command(async)]
-pub fn open_url(url: String) -> Result<(), String> {
-    let url = web_address(&url).inspect_err(|e| log_warn!(MODULE, "{}: {:?}", e, url))?;
+pub fn open_url(url: String) -> Result<(), AppError> {
+    open_web_page(&url)
+}
+
+fn open_web_page(url: &str) -> Result<(), AppError> {
+    let url = web_address(url).inspect_err(|e| log_warn!(MODULE, "{}: {:?}", e, url))?;
     log_info!(MODULE, "Opening URL: {}", url);
 
     #[cfg(target_os = "linux")]
@@ -75,7 +83,7 @@ pub fn open_url(url: String) -> Result<(), String> {
 }
 
 #[cfg(target_os = "linux")]
-fn open_url_linux(url: &str) -> Result<(), String> {
+fn open_url_linux(url: &str) -> Result<(), AppError> {
     use std::process::Command;
 
     let euid = unsafe { libc::geteuid() };
@@ -158,7 +166,7 @@ fn open_url_linux(url: &str) -> Result<(), String> {
     Command::new("xdg-open")
         .arg(url)
         .spawn()
-        .map_err(|e| format!("Failed to open URL: {}", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Unknown, e).context("Failed to open URL"))?;
 
     Ok(())
 }
@@ -186,20 +194,20 @@ fn get_username_from_uid(uid: u32) -> Option<String> {
 }
 
 #[cfg(target_os = "macos")]
-fn open_url_macos(url: &str) -> Result<(), String> {
+fn open_url_macos(url: &str) -> Result<(), AppError> {
     use std::process::Command;
 
     Command::new("open")
         .arg(url)
         .spawn()
-        .map_err(|e| format!("Failed to open URL: {}", e))?;
+        .map_err(|e| AppError::new(ErrorCode::Unknown, e).context("Failed to open URL"))?;
 
     Ok(())
 }
 
 // Never through cmd: it does not pass a link on as it is.
 #[cfg(target_os = "windows")]
-fn open_url_windows(url: &str) -> Result<(), String> {
+fn open_url_windows(url: &str) -> Result<(), AppError> {
     use windows_sys::Win32::System::Com::{
         CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
     };
@@ -229,12 +237,15 @@ fn open_url_windows(url: &str) -> Result<(), String> {
         code
     })
     .join()
-    .map_err(|_| "Failed to open URL".to_string())?;
+    .map_err(|_| AppError::new(ErrorCode::Unknown, "Failed to open URL"))?;
 
     if code > LAST_ERROR_CODE {
         Ok(())
     } else {
-        Err(format!("Failed to open URL: ShellExecuteW returned {code}"))
+        Err(AppError::new(
+            ErrorCode::Unknown,
+            format!("Failed to open URL: ShellExecuteW returned {code}"),
+        ))
     }
 }
 

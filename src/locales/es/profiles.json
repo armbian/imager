@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "Perfil de autoconfiguración",
+    "none": "Ninguno",
+    "empty": "Sin cambios",
+    "failed": "No se pudieron cargar los perfiles guardados.",
+    "missing": {
+      "label": "Perfil no disponible",
+      "hint": "Elige otro perfil."
+    },
+    "actions": {
+      "edit": "Editar perfil"
+    }
+  },
+  "warning": {
+    "notReady": "Aún no está listo, edítalo primero",
+    "passwordsStay": "Las contraseñas quedan legibles en la unidad",
+    "noZsh": "Esta imagen no tiene zsh, la placa usará bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Crea un perfil para preconfigurar la red, el idioma y las cuentas en el primer arranque.",
+      "text": "Los perfiles solo se aplican cuando eliges uno antes de escribir."
+    },
+    "pages": "Páginas de perfiles"
+  },
+  "new": {
+    "title": "Nuevo perfil",
+    "hint": "Red, usuario e idioma en el primer arranque",
+    "form": {
+      "label": "Rellenar el formulario",
+      "hint": "Todas las opciones en una página"
+    },
+    "guided": {
+      "label": "Configuración guiada",
+      "hint": "Una pregunta cada vez"
+    }
+  },
+  "wizard": {
+    "progress": "Paso <b>{{current}}</b> de {{total}}",
+    "unnamed": "Sin nombre todavía",
+    "actions": {
+      "skip": "Omitir este paso",
+      "next": "Siguiente"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Nombre",
+      "title": "¿Cómo lo llamamos?",
+      "hint": "Lo eliges por su nombre en el resumen."
+    },
+    "network": {
+      "label": "Red",
+      "title": "¿Cómo se conecta?",
+      "hint": "Puedes cambiarlo más tarde en Configuración."
+    },
+    "user": {
+      "label": "Usuario",
+      "title": "¿Quién inicia sesión?",
+      "hint": "La cuenta que usas en la placa, para iniciar sesión y para sudo."
+    },
+    "locale": {
+      "label": "Idioma y hora",
+      "title": "Idioma y hora",
+      "hint": "Se establecen en el primer inicio de sesión, se cree o no un usuario ahora."
+    },
+    "access": {
+      "label": "Acceso",
+      "title": "¿Cómo entras?",
+      "hint": "Las claves SSH te permiten iniciar sesión sin escribir una contraseña."
+    },
+    "review": {
+      "label": "Revisión",
+      "title": "Listo para crear {{name}}",
+      "hint": "Revísalo una vez. Después queda seleccionado en el resumen."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "Aún no hay nada configurado en {{name}}",
+      "hint": "Todas las áreas mantienen los valores predeterminados de Armbian, así que no hay nada que escribir. Edita una para crearlo."
+    },
+    "actions": {
+      "edit": "Editar"
+    },
+    "hint": "Revísalo una vez. Después aparece en tu lista de perfiles."
+  },
+  "editor": {
+    "progress": "{{done}} de {{total}} definidas",
+    "progressLabel": "{{done}} de {{total}} secciones definidas",
+    "unnamed": "Sin título",
+    "toolbar": "Acciones del perfil",
+    "ready": "Listo para crear",
+    "unsaved": "Cambios sin guardar",
+    "created": "Perfil creado",
+    "saved": "Perfil actualizado",
+    "failed": "No se pudo guardar el perfil",
+    "actions": {
+      "create": "Crear perfil",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "discard": "Descartar"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Ponle nombre al perfil para crearlo",
+      "board": "Elige al menos una placa para crearlo",
+      "empty": "Configura al menos una cosa para crearlo",
+      "fix": "Corrige los campos marcados para crearlo"
+    },
+    "save": {
+      "name": "Ponle nombre al perfil para guardarlo",
+      "board": "Elige al menos una placa para guardarlo",
+      "empty": "Configura al menos una cosa para guardarlo",
+      "fix": "Corrige los campos marcados para guardarlo"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Nombre y alcance",
+      "hint": "El nombre del perfil y las placas para las que se ofrece."
+    },
+    "network": {
+      "title": "Red",
+      "hint": "Cómo se conecta la placa a la red en el primer arranque."
+    },
+    "advanced": {
+      "title": "Avanzado",
+      "hint": "Ajustes opcionales para usuarios con experiencia."
+    }
+  },
+  "summary": {
+    "title": "En el primer arranque",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Cable + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, cable automático",
+    "user": "Usuario {{name}}",
+    "keys_one": "{{count}} clave SSH · {{source}}",
+    "keys_other": "{{count}} claves SSH · {{source}}",
+    "keysFromAccount": "Claves SSH de {{forge}}",
+    "keysFromLink": "Claves SSH desde un enlace",
+    "keysMissing": "No se encontraron claves SSH"
+  },
+  "name": {
+    "label": "Nombre del perfil",
+    "placeholder": "Mi perfil",
+    "hint": "Todos los pasos siguientes son opcionales. Omite lo que no necesites.",
+    "required": "Introduce un nombre de perfil"
+  },
+  "boards": {
+    "label": "Se ofrece para",
+    "options": {
+      "all": "Todas las placas",
+      "some": "Placas concretas"
+    },
+    "all": {
+      "title": "Todas las placas",
+      "text": "Se ofrece para cada placa en la que escribas, sea cual sea el fabricante."
+    },
+    "empty": {
+      "label": "Ámbito de placas",
+      "title": "Aún no hay placas",
+      "text": "Este perfil se ofrece solo para las placas que elijas aquí.",
+      "hint": "Busca por nombre o filtra por fabricante"
+    },
+    "actions": {
+      "add": "Añadir placa",
+      "remove": "Quitar {{name}}"
+    },
+    "count_one": "{{count}} placa",
+    "count_other": "{{count}} placas",
+    "selected": "Seleccionadas: {{count}}",
+    "none": "Ninguna placa elegida",
+    "required": "Elige al menos una placa",
+    "pages": "Páginas de placas"
+  },
+  "defaults": {
+    "label": "Valores de Armbian",
+    "actions": {
+      "use": "Usar valores de Armbian"
+    }
+  },
+  "more": {
+    "label": "Más opciones",
+    "wifi": "País y dirección IP",
+    "cable": "Dirección IP",
+    "user": "Nombre completo y shell de inicio de sesión"
+  },
+  "connection": {
+    "label": "Conexión",
+    "options": {
+      "cable": "Cable",
+      "wifi": "Wi-Fi",
+      "both": "Ambos"
+    },
+    "unset": "Mantiene los valores de Armbian",
+    "cable": {
+      "text": "Conecta el cable antes del primer arranque. La placa obtiene su dirección de tu router.",
+      "hint": "Conecta el cable antes del primer arranque"
+    },
+    "wifi": {
+      "hint": "Si la placa no tiene Wi-Fi, el primer arranque se detiene. Elige Cable."
+    }
+  },
+  "wifiName": {
+    "label": "Nombre de la red",
+    "required": "Escribe el nombre de la red o elige Cable.",
+    "invalid": "Imager no puede usar un nombre de red con \" o \\",
+    "tooLong": "Usa como máximo 32 caracteres (las letras acentuadas cuentan doble)"
+  },
+  "wifiPassword": {
+    "hint": "Déjala vacía para una red abierta",
+    "valid": "Contraseña Wi-Fi válida",
+    "validKey": "Clave Wi-Fi de 64 caracteres",
+    "leadingSpace": "La contraseña no puede empezar por un espacio",
+    "invalid": "Imager no puede usar una contraseña con \\",
+    "wrongLength": "Usa de 8 a 63 caracteres (las letras acentuadas cuentan doble) o una clave de 64 caracteres de 0-9 y a-f"
+  },
+  "country": {
+    "label": "País",
+    "hint": "Define los canales Wi-Fi permitidos",
+    "placeholder": "Buscar países"
+  },
+  "addressMode": {
+    "label": "Dirección IP",
+    "wifiLabel": "Dirección IP (Wi-Fi)",
+    "options": {
+      "auto": "Automática",
+      "fixed": "Fija"
+    },
+    "hint": {
+      "auto": "Tu router asigna la dirección",
+      "fixed": "Elige una dirección libre de tu red",
+      "both": "El cable siempre recibe una dirección automática"
+    },
+    "summary": {
+      "auto": "Dirección automática",
+      "fixed": "Fija, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Dirección",
+    "required": "Escribe la dirección o elige Automática.",
+    "valid": "Dirección válida",
+    "invalid": "Introduce una dirección IPv4 válida (p. ej. 192.168.1.50)",
+    "reserved": "Es la dirección de red o de difusión de la subred, no una dirección de dispositivo utilizable. Elige una como 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Máscara de red",
+    "required": "Introduce la máscara de red (p. ej., 255.255.255.0)",
+    "invalid": "Introduce una máscara de red válida (p. ej. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Puerta de enlace",
+    "invalid": "Introduce una dirección IPv4 válida para la puerta de enlace (p. ej. 192.168.1.1)",
+    "unreachable": "La puerta de enlace debe estar en la misma subred que la dirección IP",
+    "sameAsAddress": "La puerta de enlace no puede ser la propia dirección del dispositivo"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Introduce direcciones IPv4 separadas por espacios o comas (p. ej. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Quién inicia sesión",
+    "options": {
+      "now": "Crearlo ahora",
+      "later": "En el primer inicio de sesión"
+    },
+    "hint": "En el primer arranque, la placa espera a que crees la cuenta, por SSH o con teclado y monitor."
+  },
+  "username": {
+    "label": "Nombre de usuario",
+    "valid": "Nombre de usuario válido",
+    "changed": "Se creará como {{name}}",
+    "required": "Escribe un nombre de usuario o elige En el primer inicio de sesión.",
+    "pattern": "Empieza por una letra y usa solo letras, dígitos, - y _",
+    "tooLong": "Usa como máximo {{max}} caracteres",
+    "reserved": "{{name}} es una cuenta del sistema. Elige otro nombre."
+  },
+  "password": {
+    "required": "Necesaria para iniciar sesión"
+  },
+  "fullName": {
+    "label": "Nombre completo",
+    "hint": "Si se deja vacío, la placa usa {{name}}",
+    "empty": "Nombre completo sin definir",
+    "invalid": "Quita los dos puntos (:)"
+  },
+  "shell": {
+    "label": "Shell de inicio de sesión",
+    "options": {
+      "default": "Predeterminado de Armbian"
+    },
+    "hint": "Las imágenes sin zsh, como las Mínimas, usan bash."
+  },
+  "region": {
+    "options": {
+      "location": "Como este equipo",
+      "choose": "Elijo yo"
+    },
+    "hint": "Se leen de este equipo al grabar",
+    "text": "La placa recibe el idioma y la zona horaria de este equipo, leídos al grabar.",
+    "unset": "Valores de Armbian: inglés (EE. UU.) y la zona horaria que la placa averigua por su conexión a internet"
+  },
+  "language": {
+    "label": "Idioma",
+    "hint": "Si se deja vacío, la placa usa inglés (EE. UU.)",
+    "invalid": "Elige un idioma de la lista"
+  },
+  "timezone": {
+    "label": "Zona horaria",
+    "hint": "Si se deja vacía, la placa la averigua por su conexión a internet",
+    "placeholder": "Buscar zonas horarias"
+  },
+  "login": {
+    "label": "Cómo inicias sesión",
+    "options": {
+      "keys": "Claves SSH",
+      "password": "Solo contraseña"
+    },
+    "keys": {
+      "hint": "Imager añade las claves a la imagen al grabar. Entonces necesitarás internet."
+    },
+    "password": {
+      "hint": "Inicia sesión con tu contraseña",
+      "text": "Inicias sesión con tu contraseña, por SSH o con teclado y monitor."
+    }
+  },
+  "keySource": {
+    "label": "Claves de",
+    "options": {
+      "link": "Enlace"
+    }
+  },
+  "keyAccount": {
+    "label": "Usuario de {{forge}}",
+    "required": "Introduce un nombre de usuario",
+    "invalid": "Ese nombre de usuario no es válido."
+  },
+  "keyLink": {
+    "label": "Enlace a las claves públicas",
+    "hint": "Cualquier dirección https que sirva claves públicas, una por línea.",
+    "required": "Pega un enlace a las claves públicas",
+    "invalid": "Introduce un enlace HTTPS a claves SSH públicas. No incluyas un nombre de usuario ni una contraseña en el enlace."
+  },
+  "keyCheck": {
+    "loading": "Comprobando las claves...",
+    "count_one": "{{count}} clave encontrada. Imager la añade a la imagen al grabar.",
+    "count_other": "{{count}} claves encontradas. Imager las añade a la imagen al grabar.",
+    "failed": "No se han podido comprobar las claves ahora. Imager las descarga al grabar, así que entonces necesitarás internet.",
+    "notFound": {
+      "account": "No existe ninguna cuenta de {{forge}} con este nombre de usuario.",
+      "link": "No se ha encontrado nada en este enlace."
+    },
+    "empty": {
+      "account": "Esta cuenta de {{forge}} aún no tiene claves SSH públicas.",
+      "link": "Este enlace no sirve claves SSH públicas."
+    },
+    "tooLarge": "Esta dirección sirve demasiado contenido para ser una lista de claves públicas.",
+    "wrongAccount": "Este no es un nombre de usuario de {{forge}} válido.",
+    "wrongContent": "Esta dirección devuelve líneas que no son claves SSH públicas"
+  },
+  "rootKey": {
+    "label": "Enlace a las claves SSH de root (opcional)",
+    "conflict": "Para usar los dos grupos de claves SSH, configura un usuario en este perfil o quita uno."
+  },
+  "rootPassword": {
+    "label": "Contraseña de root",
+    "hint": {
+      "withUser": "Si se deja vacía, root recibe la misma contraseña que el usuario",
+      "withoutUser": "Si se deja vacía, Armbian la pide en el primer inicio de sesión"
+    },
+    "placeholder": {
+      "withUser": "La misma que la del usuario",
+      "withoutUser": "Sin definir"
+    },
+    "summary": {
+      "set": "Contraseña de root definida",
+      "withUser": "Contraseña de root igual a la del usuario",
+      "withoutUser": "Contraseña de root sin definir"
+    }
+  },
+  "remoteConfig": {
+    "label": "URL de configuración remota",
+    "hint": "Se aplica en el primer arranque",
+    "invalid": "Introduce una URL válida (http o https)",
+    "needsCable": "La placa descarga la configuración remota antes de que el Wi-Fi esté activo. Elige «Ambos» en Red o quita el enlace.",
+    "overrides": "Si la configuración remota define los mismos ajustes de cuenta, prevalecen sus valores."
+  },
+  "delete": {
+    "label": "Eliminar perfil",
+    "hint": "Se quita de Imager. Las tarjetas de memoria ya escritas conservan sus ajustes.",
+    "title": "¿Eliminar perfil?",
+    "text": "{{name}} se eliminará permanentemente.",
+    "done": "Perfil eliminado"
+  },
+  "discard": {
+    "title": "¿Descartar los cambios?",
+    "text": "Los cambios sin guardar de este perfil se perderán."
+  },
+  "boardPicker": {
+    "title": "Elegir placas",
+    "placeholder": "Buscar placas o fabricantes",
+    "count_one": "<b>{{count}}</b> placa de {{brands}} fabricantes",
+    "count_other": "<b>{{count}}</b> placas de {{brands}} fabricantes",
+    "found_one": "<b>{{count}}</b> placa",
+    "found_other": "<b>{{count}}</b> placas",
+    "inBrand_one": "<b>{{count}}</b> placa · seleccionadas: {{selected}}",
+    "inBrand_other": "<b>{{count}}</b> placas · seleccionadas: {{selected}}",
+    "empty": {
+      "title": "Nada coincide con «{{query}}»",
+      "hint": "Ningún nombre de placa o fabricante lo contiene. Prueba con una palabra más corta.",
+      "hintInBrand": "Ninguna placa de {{brand}} lo contiene."
+    },
+    "actions": {
+      "selectAll": "Seleccionar las {{count}}",
+      "deselectAll": "Deseleccionar todo",
+      "undo": "Deshacer",
+      "done": "Hecho"
+    }
+  },
+  "foundBrands": {
+    "label": "Fabricantes",
+    "empty": "Ningún fabricante coincide",
+    "more": "+{{count}} más",
+    "actions": {
+      "clear": "Mostrar todos los fabricantes"
+    }
+  },
+  "brandMenu": {
+    "title": "Elegir un fabricante",
+    "label": "Filtrar fabricantes",
+    "placeholder": "Buscar entre {{count}} fabricantes",
+    "count": "{{brands}} fabricantes · {{partners}} socios",
+    "found": "{{count}} de {{total}}",
+    "current": "Mostrando ahora",
+    "bestMatch": "Mejor coincidencia",
+    "matches": "Coincidencias",
+    "all": {
+      "title": "Todos los fabricantes",
+      "hint": "Quitar el filtro de fabricante"
+    },
+    "recent": {
+      "title": "Recientes",
+      "hint": "De tus otros perfiles"
+    },
+    "partners": {
+      "title": "Socios",
+      "hint": "Platino, oro y plata"
+    },
+    "empty": {
+      "title": "Ningún fabricante coincide con «{{query}}»",
+      "hint": "Puede ser parte del nombre de una placa."
+    },
+    "actions": {
+      "searchBoards": "Buscar placas para «{{query}}»"
+    },
+    "keys": {
+      "move": "mover",
+      "open": "abrir fabricante",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} placa seleccionada",
+    "count_other": "{{count}} placas seleccionadas",
+    "empty": "Ninguna placa seleccionada",
+    "actions": {
+      "review": "Mostrar solo la selección",
+      "back": "Volver a todas las placas"
+    }
+  },
+  "boardReview": {
+    "title": "Revisar selección",
+    "hint": "Quita las placas que este perfil deba omitir",
+    "count_one": "placa recibe este perfil",
+    "count_other": "placas reciben este perfil",
+    "tiers": "Por nivel de soporte",
+    "brands": "Por fabricante",
+    "moreBrands_one": "{{count}} fabricante más",
+    "moreBrands_other": "{{count}} fabricantes más",
+    "removed": "Se quitó {{name}}",
+    "cleared_one": "Se quitó {{count}} placa",
+    "cleared_other": "Se quitaron {{count}} placas",
+    "pages": "Páginas de la selección",
+    "empty": {
+      "title": "No hay placas en este perfil",
+      "hint": "Vuelve atrás y elige las placas para las que debe aparecer."
+    },
+    "actions": {
+      "clear": "Borrar todo",
+      "showAll": "Mostrar todo",
+      "browse": "Explorar placas"
+    }
+  }
+}

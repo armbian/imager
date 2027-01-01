@@ -15,6 +15,7 @@ use windows_sys::Win32::System::IO::DeviceIoControl;
 use crate::devices::{
     clear_read_only_partitions, device_in_use_error, DRIVE_LAYOUT_HEADER_SIZE, PARTITION_ENTRY_SIZE,
 };
+use crate::errors::AppError;
 use crate::{log_error, log_info, log_warn};
 
 const MODULE: &str = "flash::windows";
@@ -26,7 +27,7 @@ pub(super) fn clear_read_only(
     device: &File,
     disk_number: u32,
     write_len: u64,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let mut layout = vec![0u8; DRIVE_LAYOUT_HEADER_SIZE + MAX_PARTITIONS * PARTITION_ENTRY_SIZE];
     let mut returned = 0u32;
     let read = unsafe {

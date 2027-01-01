@@ -40,7 +40,7 @@ export function PasswordInput({ value, onChange, placeholder, id, trailing, inva
         type="button"
         className="ac-input__btn"
         onClick={() => setShow((s) => !s)}
-        aria-label={show ? t('common.hidePassword') : t('common.showPassword')}
+        aria-label={show ? t('common:password.actions.hide') : t('common:password.actions.show')}
         aria-pressed={show}
       >
         {show ? <EyeOff size={15} /> : <Eye size={15} />}

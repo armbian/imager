@@ -9,9 +9,10 @@ use super::model::{ApiFault, DownloadFault, NetworkSim};
 use super::state;
 use super::MODULE;
 use crate::config::dev::SIM_EXPECTED_SHA;
-use crate::download::{sha_mismatch_err, TAG_DOWNLOAD_FAILED};
+use crate::download::{download_failed, sha_mismatch_err};
+use crate::errors::{AppError, ErrorCode};
 use crate::log_warn;
-use crate::utils::{tagged, KB};
+use crate::utils::KB;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ApiAction {
@@ -19,19 +20,21 @@ pub enum ApiAction {
     Empty,
 }
 
-/// Err mimics the message of the real fetch.
-pub fn api_action(net: &NetworkSim, what: &str) -> Result<ApiAction, String> {
+/// Err mimics the real fetch.
+pub fn api_action(net: &NetworkSim, what: &str) -> Result<ApiAction, AppError> {
     match net.api {
         ApiFault::Normal => Ok(ApiAction::Proceed { delay_ms: 0 }),
         ApiFault::Slow => Ok(ApiAction::Proceed {
             delay_ms: net.api_delay_ms,
         }),
         ApiFault::Empty => Ok(ApiAction::Empty),
-        ApiFault::Offline => Err(format!(
-            "Failed to fetch {what}: error sending request (simulated offline)"
+        ApiFault::Offline => Err(AppError::new(
+            ErrorCode::CatalogUnavailable,
+            format!("Failed to fetch {what}: error sending request (simulated offline)"),
         )),
-        ApiFault::ServerError => Err(format!(
-            "{what} API returned error: HTTP status server error (500 Internal Server Error) (simulated)"
+        ApiFault::ServerError => Err(AppError::new(
+            ErrorCode::CatalogServerError,
+            format!("{what} API returned error: HTTP status server error (500 Internal Server Error) (simulated)"),
         )),
     }
 }
@@ -49,11 +52,10 @@ fn download_bytes_per_sec(net: &NetworkSim) -> Option<u64> {
 }
 
 /// Cached images never get here.
-pub fn check_download_start() -> Result<(), String> {
+pub fn check_download_start() -> Result<(), AppError> {
     if download_offline(&state::view().scenario.network) {
         log_warn!(MODULE, "Simulated offline download");
-        return Err(tagged(
-            TAG_DOWNLOAD_FAILED,
+        return Err(download_failed(
             "Failed to start download: error sending request (simulated offline)",
         ));
     }
@@ -75,7 +77,7 @@ impl Throttle {
 }
 
 /// The caller then deletes only its temp file.
-pub fn override_sha(net: &NetworkSim, verified: Result<(), String>) -> Result<(), String> {
+pub fn override_sha(net: &NetworkSim, verified: Result<(), AppError>) -> Result<(), AppError> {
     match verified {
         Ok(()) if net.download == DownloadFault::ShaMismatch => Err(sha_mismatch_err(
             SIM_EXPECTED_SHA,
@@ -85,7 +87,7 @@ pub fn override_sha(net: &NetworkSim, verified: Result<(), String>) -> Result<()
     }
 }
 
-pub fn sha_result(verified: Result<(), String>) -> Result<(), String> {
+pub fn sha_result(verified: Result<(), AppError>) -> Result<(), AppError> {
     let net = state::view().scenario.network;
     let result = override_sha(&net, verified);
     if net.download == DownloadFault::ShaMismatch {

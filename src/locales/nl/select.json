@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Welkom bij Armbian Imager",
+    "text": "Kies je board en een image. Wij downloaden het, schrijven het naar je SD-kaart of USB-stick en controleren het voor je.",
+    "actions": {
+      "start": "Nu beginnen"
+    }
+  },
+  "detectedBoard": {
+    "text": "Dit apparaat draait Armbian. Wil je dit board alvast selecteren en de handmatige stappen overslaan?",
+    "hint": "Als je annuleert, wordt automatische boarddetectie uitgeschakeld.",
+    "disabled": "Automatische boarddetectie uitgeschakeld. Schakel die weer in bij Instellingen."
+  },
+  "offline": {
+    "title": "Je bent offline!",
+    "hint": "Flash vanaf een lokaal bestand of een image die je eerder hebt gedownload.",
+    "restored": "Weer online",
+    "actions": {
+      "openCache": "Gecachte images"
+    }
+  },
+  "manufacturer": {
+    "label": "Fabrikant",
+    "placeholder": "Zoek fabrikant...",
+    "empty": "Geen fabrikanten gevonden",
+    "actions": {
+      "choose": "Kies fabrikant"
+    }
+  },
+  "board": {
+    "label": "Board",
+    "placeholder": "Zoek boards...",
+    "empty": "Geen boards gevonden",
+    "count_one": "{{count}} board",
+    "count_other": "{{count}} boards",
+    "unsupported": {
+      "label": "Update vereist",
+      "hint": "Dit board wordt niet ondersteund door deze versie van Armbian Imager. Werk de app bij."
+    },
+    "actions": {
+      "choose": "Kies board"
+    }
+  },
+  "image": {
+    "label": "Besturingssysteem",
+    "kind": {
+      "all": "Alle images",
+      "recommended": "Aanbevolen",
+      "stable": "Stabiel",
+      "rolling": "Rolling Release",
+      "apps": "Apps",
+      "barebone": "Minimaal"
+    },
+    "group": {
+      "desktop": "Desktop",
+      "minimal": "Minimal / IoT",
+      "apps": "Speciale toepassing",
+      "rolling": "Rolling release"
+    },
+    "empty": {
+      "title": "Geen images gevonden",
+      "hint": "Er zijn momenteel geen images gepubliceerd voor dit board."
+    },
+    "warning": {
+      "title": "Voordat je verdergaat",
+      "rolling": "Rolling-release-images worden automatisch gebouwd uit de nieuwste code. Ze kunnen ongeteste wijzigingen en bugs bevatten en starten mogelijk niet op of werken niet goed.",
+      "community": "Dit board wordt door de community onderhouden, dus de images starten mogelijk niet op of werken niet goed, en de ondersteuning is beperkt. Gebruik waar mogelijk de officiële builds."
+    },
+    "actions": {
+      "choose": "Kies OS"
+    },
+    "cached": "Image aanwezig in cache"
+  },
+  "customImage": {
+    "label": "Aangepaste image",
+    "failed": "Kan de geselecteerde image niet openen",
+    "actions": {
+      "choose": "Aangepaste image gebruiken",
+      "change": "Aangepaste image wijzigen",
+      "changeCached": "Gecachte image wijzigen"
+    }
+  },
+  "storage": {
+    "label": "Opslag",
+    "warning": "Alle data op het geselecteerde apparaat wordt gewist",
+    "kind": {
+      "system": "Systeem",
+      "sd": "SD-kaart",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Geen apparaten gevonden",
+      "hint": "Plaats een SD-kaart of USB-stick"
+    },
+    "actions": {
+      "choose": "Kies opslag",
+      "showSystem": "Systeemschijven weergeven",
+      "hideSystem": "Systeemschijven verbergen"
+    },
+    "locked": "Vergrendeld"
+  },
+  "edlDevice": {
+    "label": "Apparaat",
+    "empty": "Geen EDL-apparaat gevonden. Zet je board in EDL-modus en sluit het aan via USB.",
+    "hint": {
+      "jumper": "Plaats de jumper op de JCTL-pinnen en sluit de USB-C-kabel aan.",
+      "button": "Houd de EDL-knop ingedrukt bij het inschakelen en sluit dan de USB-kabel aan."
+    },
+    "actions": {
+      "choose": "Kies apparaat"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows heeft voor dit board het stuurprogramma van Qualcomm nodig",
+    "hint": "Installeer het USB-stuurprogramma van Qualcomm. Zie je deze melding daarna nog steeds, voer het installatieprogramma dan opnieuw uit.",
+    "actions": {
+      "download": "Stuurprogramma ophalen"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux heeft je toestemming nodig voor dit board",
+    "hint": "Je wachtwoord wordt één keer gevraagd. Daarna werkt het board zonder.",
+    "actions": {
+      "allow": "Toegang toestaan",
+      "allowing": "Wachten op wachtwoord..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux blokkeert dit board nog steeds",
+    "hint": "Koppel het los en sluit het opnieuw aan. Helpt dat niet, stel de toegang dan handmatig in.",
+    "actions": {
+      "showSteps": "Stappen bekijken"
+    }
+  }
+}

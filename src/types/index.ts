@@ -165,7 +165,6 @@ export interface DownloadProgress {
   downloaded_bytes: number;
   is_verifying_sha: boolean;
   progress_percent: number;
-  error: string | null;
 }
 
 export interface FlashProgress {
@@ -174,7 +173,6 @@ export interface FlashProgress {
   verified_bytes: number;
   is_verifying: boolean;
   progress_percent: number;
-  error: string | null;
   /** Whether the current operation is a QDL (Qualcomm EDL) flash */
   is_qdl_mode: boolean;
   /** Current QDL stage (e.g., "sahara", "firehose", "partition:boot.img") */
@@ -193,6 +191,23 @@ export interface FlashProgress {
 export type FlashPhase = 'download' | 'prepare' | 'write' | 'verify';
 
 export type FlashPrepStage = (typeof FLASH_PREP_STAGE)[keyof typeof FLASH_PREP_STAGE];
+
+export type FlashStage =
+  | 'authorizing'
+  | 'downloading'
+  | 'verifying_sha'
+  | typeof FLASH_PREP_STAGE.DECOMPRESSING
+  | 'preparing'
+  | typeof FLASH_PREP_STAGE.EXTRACTING
+  | typeof FLASH_PREP_STAGE.FETCHING_KEYS
+  | typeof FLASH_PREP_STAGE.APPLYING_PROFILE
+  | 'qdl_sahara'
+  | 'qdl_firehose'
+  | 'flashing'
+  | 'verifying'
+  | 'complete'
+  | 'cancelled'
+  | 'error';
 
 /** A freshly reset flash state: nothing prepared, written or verified yet. */
 export function isIdleFlashProgress(prog: FlashProgress): boolean {

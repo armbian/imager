@@ -65,6 +65,7 @@
   /* Amber text that keeps contrast on neutral surfaces (the plain amber fails on white) */
   --color-warning-ink: #b45309;
   --color-success-ink: #059669;
+  --accent-ink: #c2410c;
 
   /* RGB channels for alpha compositing */
   --accent-rgb: 242, 101, 34;
@@ -271,6 +272,7 @@
 
   /* RGB channels for alpha compositing */
   --accent-rgb: 242, 101, 34;
+  --accent-ink: var(--accent);
   --color-error-rgb: 239, 68, 68;
   --color-warning-rgb: 245, 158, 11;
   --color-success-rgb: 16, 185, 129;
@@ -344,6 +346,7 @@
 
     /* RGB channels for alpha compositing */
     --accent-rgb: 242, 101, 34;
+    --accent-ink: var(--accent);
     --color-error-rgb: 239, 68, 68;
     --color-success-rgb: 16, 185, 129;
     --color-neutral-rgb: 140, 140, 140;

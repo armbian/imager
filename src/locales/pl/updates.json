@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Sprawdzanie…",
+    "current": "Aktualna wersja",
+    "never": "Jeszcze nie sprawdzono",
+    "failed": "Nie udało się sprawdzić aktualizacji",
+    "actions": {
+      "start": "Sprawdź teraz",
+      "repeat": "Sprawdź ponownie"
+    }
+  },
+  "available": {
+    "title": "Dostępna aktualizacja",
+    "text": "Armbian Imager {{version}} jest dostępny"
+  },
+  "downloading": {
+    "title": "Pobieranie aktualizacji",
+    "text": "Pobieranie {{version}}",
+    "progress": "{{done}} z {{total}}"
+  },
+  "ready": {
+    "title": "Aktualizacja gotowa",
+    "text": "{{version}} jest gotowa",
+    "hint": "Aktualizacja została pobrana. Uruchom ponownie aplikację, aby zakończyć instalację.",
+    "blocked": "Możesz uruchomić ponownie po zakończeniu zapisu."
+  },
+  "failed": {
+    "title": "Błąd aktualizacji",
+    "download": "Nie udało się pobrać aktualizacji. Spróbuj ponownie później.",
+    "install": "Nie udało się zainstalować aktualizacji. Spróbuj ponownie.",
+    "location": "Przenieś aplikację do folderu Aplikacje i spróbuj ponownie.",
+    "relaunch": "Aktualizacja została zainstalowana. Zamknij aplikację i otwórz ją ponownie, aby zakończyć."
+  },
+  "actions": {
+    "install": "Zainstaluj",
+    "download": "Pobierz",
+    "restart": "Uruchom ponownie",
+    "restarting": "Ponowne uruchamianie...",
+    "retry": "Ponów",
+    "showNotes": "Co nowego"
+  },
+  "notes": {
+    "title": "Co nowego",
+    "loading": "Wczytywanie listy zmian...",
+    "empty": "Brak listy zmian",
+    "failed": "Sprawdź, czy masz połączenie z internetem i czy ta wersja istnieje na GitHub.",
+    "contributors": "Współtwórcy",
+    "actions": {
+      "open": "Zobacz na GitHub"
+    }
+  }
+}

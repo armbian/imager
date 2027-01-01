@@ -1,0 +1,82 @@
+{
+  "actions": {
+    "confirm": "Potrdi",
+    "cancel": "Prekliči",
+    "back": "Nazaj",
+    "close": "Zapri",
+    "done": "Končano",
+    "retry": "Poskusi znova",
+    "retrying": "Ponovni poskus...",
+    "refresh": "Osveži",
+    "delete": "Izbriši"
+  },
+  "step": {
+    "manufacturer": "Proizvajalec",
+    "board": "Plošča",
+    "operatingSystem": "OS",
+    "image": "Slika",
+    "storage": "Shramba",
+    "device": "Naprava",
+    "actions": {
+      "change": "Spremeni {{step}}",
+      "reset": "Začni znova"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Ni zadetkov",
+      "hint": "Poskusite z drugim imenom ali počistite iskanje."
+    },
+    "actions": {
+      "clear": "Počisti iskanje"
+    }
+  },
+  "list": {
+    "empty": "Seznam je prazen. Osvežite ga in poskusite znova."
+  },
+  "password": {
+    "label": "Geslo",
+    "actions": {
+      "show": "Pokaži geslo",
+      "hide": "Skrij geslo"
+    }
+  },
+  "logs": {
+    "title": "Dnevniki naloženi",
+    "label": "Dnevniki Armbian",
+    "copied": "Kopirano",
+    "steps": {
+      "scan": "Skenirajte kodo ali kopirajte povezavo",
+      "report": "Prijavite težavo na GitHubu",
+      "paste": "Prilepite povezavo in opišite težavo"
+    },
+    "actions": {
+      "upload": "Naloži dnevnike",
+      "uploadForSupport": "Naloži dnevnike za podporo",
+      "uploading": "Nalaganje dnevnikov...",
+      "showLink": "Prikaži povezavo do dnevnikov",
+      "copyLink": "Kopiraj povezavo",
+      "open": "Odpri v brskalniku"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Naložite dnevnike",
+      "showLink": "Prikaži povezavo"
+    }
+  },
+  "timeAgo": {
+    "now": "pravkar",
+    "minutes": "pred {{count}} min",
+    "hours": "pred {{count}} h",
+    "days_one": "pred {{count}} dnevom",
+    "days_two": "pred {{count}} dnevoma",
+    "days_few": "pred {{count}} dnevi",
+    "days_other": "pred {{count}} dnevi"
+  },
+  "choice": {
+    "placeholder": "Izberi…"
+  },
+  "loading": "Nalaganje...",
+  "unknown": "Neznano"
+}

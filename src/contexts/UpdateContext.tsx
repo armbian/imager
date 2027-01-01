@@ -9,6 +9,7 @@ import { getSystemInfo, isAppInApplications, logInfo, logWarn, openExternal } fr
 import { getShowUpdaterModal } from '../hooks/useSettings';
 import { useToasts } from '../hooks/useToasts';
 import { LINKS, UPDATER, type UpdateFailure } from '../config/constants';
+import { describeError } from '../utils/appError';
 
 export type UpdateCheckState = 'unchecked' | 'done' | 'failed';
 export type UpdateStatus = 'available' | 'downloading' | 'ready' | 'installing' | 'error';
@@ -121,7 +122,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       try {
         setUpdatesItself((await getSystemInfo()).updates_itself);
       } catch (err) {
-        logWarn('updater', `Failed to read the system info: ${err}`);
+        logWarn('updater', `Failed to read the system info: ${describeError(err)}`);
       }
       const notify = await getShowUpdaterModal();
       if (!notify) {
@@ -183,12 +184,12 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       if (updateRef.current !== target) return;
       logInfo('updater', `Update ${target.version} downloaded, signature verified`);
       changeStatus('ready');
-      showSuccess(t('update.readyMessage'));
+      showSuccess(t('updates:ready.hint'));
     } catch (err) {
       if (updateRef.current !== target) return;
       logWarn('updater', `Update download failed: ${err}`);
-      changeStatus('error', { step: 'download', key: UPDATER.ERROR_KEY.download });
-      showError(t(UPDATER.ERROR_KEY.download));
+      changeStatus('error', { step: 'download', key: 'updates:failed.download' });
+      showError(t('updates:failed.download'));
     } finally {
       if (downloadingRef.current === target) downloadingRef.current = null;
     }
@@ -204,7 +205,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         // Fall through to the install error itself
       }
     }
-    return { step: 'install', key: UPDATER.ERROR_KEY.install };
+    return { step: 'install', key: 'updates:failed.install' };
   }, []);
 
   const restart = useCallback(async () => {
@@ -252,7 +253,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         await relaunchProcess();
       } catch (err) {
         logWarn('updater', `Relaunch after update failed: ${err}`);
-        changeStatus('error', { step: 'relaunch', key: UPDATER.ERROR_KEY.relaunch });
+        changeStatus('error', { step: 'relaunch', key: 'updates:failed.relaunch' });
       }
     } finally {
       if (installingRef.current === target) installingRef.current = null;
@@ -285,7 +286,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       failedAt: failure?.step ?? null,
       restartBlocked,
       setRestartBlocked,
-      offerKey: updatesItself ? 'update.install' : 'update.download',
+      offerKey: updatesItself ? 'updates:actions.install' : 'updates:actions.download',
       download,
       restart,
       retry,

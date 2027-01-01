@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "confirm": "Bevestigen",
+    "cancel": "Annuleren",
+    "back": "Terug",
+    "close": "Sluiten",
+    "done": "Klaar",
+    "retry": "Opnieuw proberen",
+    "retrying": "Opnieuw proberen...",
+    "refresh": "Vernieuwen",
+    "delete": "Verwijderen"
+  },
+  "step": {
+    "manufacturer": "Fabrikant",
+    "board": "Board",
+    "operatingSystem": "OS",
+    "image": "Image",
+    "storage": "Opslag",
+    "device": "Apparaat",
+    "actions": {
+      "change": "{{step}} wijzigen",
+      "reset": "Opnieuw beginnen"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Geen overeenkomsten",
+      "hint": "Probeer een andere naam of wis de zoekopdracht."
+    },
+    "actions": {
+      "clear": "Zoekopdracht wissen"
+    }
+  },
+  "list": {
+    "empty": "De lijst is leeg. Vernieuw om het opnieuw te proberen."
+  },
+  "password": {
+    "label": "Wachtwoord",
+    "actions": {
+      "show": "Wachtwoord tonen",
+      "hide": "Wachtwoord verbergen"
+    }
+  },
+  "logs": {
+    "title": "Logs geüpload",
+    "label": "Armbian-logs",
+    "copied": "Gekopieerd",
+    "steps": {
+      "scan": "Scan de code of kopieer de link",
+      "report": "Open een issue op GitHub",
+      "paste": "Plak de link en beschrijf het probleem"
+    },
+    "actions": {
+      "upload": "Logs uploaden",
+      "uploadForSupport": "Logs uploaden voor ondersteuning",
+      "uploading": "Logs uploaden...",
+      "showLink": "Loglink tonen",
+      "copyLink": "Link kopiëren",
+      "open": "Openen in browser"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Upload de logs",
+      "showLink": "Toon de link"
+    }
+  },
+  "timeAgo": {
+    "now": "zojuist",
+    "minutes": "{{count}}m geleden",
+    "hours": "{{count}}u geleden",
+    "days_one": "{{count}}d geleden",
+    "days_other": "{{count}}d geleden"
+  },
+  "choice": {
+    "placeholder": "Selecteren…"
+  },
+  "loading": "Laden...",
+  "unknown": "Onbekend"
+}

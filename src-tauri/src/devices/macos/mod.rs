@@ -17,6 +17,7 @@ use disk::process_disk;
 use system::get_system_disk;
 
 use super::types::BlockDevice;
+use crate::errors::{AppError, ErrorCode};
 use crate::log_error;
 
 static SYSTEM_DISK: OnceLock<Option<String>> = OnceLock::new();
@@ -32,10 +33,13 @@ extern "C" fn disk_appeared_callback(disk: da::DADiskRef, context: *mut std::ffi
     }
 }
 
-pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
+pub fn get_block_devices() -> Result<Vec<BlockDevice>, AppError> {
     let session = da::SafeSession::new().ok_or_else(|| {
         log_error!("devices", "Failed to create DiskArbitration session");
-        "Failed to create DiskArbitration session".to_string()
+        AppError::new(
+            ErrorCode::Unknown,
+            "Failed to create DiskArbitration session",
+        )
     })?;
 
     let devices: Mutex<Vec<BlockDevice>> = Mutex::new(Vec::new());
@@ -72,7 +76,7 @@ pub fn get_block_devices() -> Result<Vec<BlockDevice>, String> {
 
     let mut result = devices.into_inner().map_err(|e| {
         log_error!("devices", "Failed to collect devices: {}", e);
-        format!("Failed to collect devices: {}", e)
+        AppError::new(ErrorCode::Unknown, e).context("Failed to collect devices")
     })?;
 
     let system_disk = SYSTEM_DISK.get_or_init(get_system_disk);

@@ -9,9 +9,9 @@ import { getDeviceType } from '../../utils/deviceUtils';
 import { DeviceIcon, getDeviceBadge } from '../shared';
 
 const OBSTACLE_ACTION: Record<EdlObstacle, string> = {
-  driver: 'device.qdlDriverGet',
-  permission: 'device.edlAccessAllow',
-  permission_stuck: 'device.edlStuckSteps',
+  driver: 'select:edlDriver.actions.download',
+  permission: 'select:edlPermission.actions.allow',
+  permission_stuck: 'select:edlStuck.actions.showSteps',
 };
 
 interface DeviceCardProps {
@@ -59,7 +59,7 @@ export function DeviceCard({ device, obstacle, disabled, isSystemUnlocked, onSel
       ) : device.is_read_only ? (
         <span className="device-card__lock">
           <Lock size={11} />
-          {t('device.locked')}
+          {t('select:storage.locked')}
         </span>
       ) : (
         !disabled && <ArrowRight className="device-card__arrow" size={18} />

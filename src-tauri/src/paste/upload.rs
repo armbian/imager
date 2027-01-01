@@ -7,6 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::config;
+use crate::errors::{AppError, ErrorCode};
 use crate::logging::{get_current_log_path, get_log_dir};
 use crate::utils::{local_now, stamp};
 use crate::{log_error, log_info};
@@ -24,12 +25,16 @@ pub struct UploadResult {
     pub key: String,
 }
 
+fn upload_failed(why: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::LogsUploadFailed, why)
+}
+
 /// Collect all relevant log content for upload
-fn collect_logs() -> Result<String, String> {
+fn collect_logs() -> Result<String, AppError> {
     collect_logs_from(&get_log_dir(), get_current_log_path())
 }
 
-fn collect_logs_from(log_dir: &Path, current_log: Option<PathBuf>) -> Result<String, String> {
+fn collect_logs_from(log_dir: &Path, current_log: Option<PathBuf>) -> Result<String, AppError> {
     let mut content = String::new();
 
     content.push_str("=== Armbian Imager Log Upload ===\n");
@@ -62,7 +67,7 @@ fn collect_logs_from(log_dir: &Path, current_log: Option<PathBuf>) -> Result<Str
     // Also attach recent prior-session logs, useful after a crash.
     if log_dir.exists() {
         let mut log_files: Vec<_> = fs::read_dir(log_dir)
-            .map_err(|e| format!("Failed to read log directory: {}", e))?
+            .map_err(|e| upload_failed(e).context("Failed to read log directory"))?
             .filter_map(|entry| entry.ok())
             .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "log"))
             .collect();
@@ -126,18 +131,19 @@ fn collect_logs_from(log_dir: &Path, current_log: Option<PathBuf>) -> Result<Str
 
 /// Upload logs to paste.armbian.com, returning the paste URL and key.
 #[tauri::command]
-pub async fn upload_logs() -> Result<UploadResult, String> {
+pub async fn upload_logs() -> Result<UploadResult, AppError> {
     log_info!("paste", "Starting log upload to paste.armbian.com");
 
     let content = collect_logs()?;
 
     if content.trim().is_empty() {
-        return Err("No log content available to upload".to_string());
+        return Err(upload_failed("No log content available to upload"));
     }
 
     log_info!("paste", "Collected {} bytes of log data", content.len());
 
-    let client = crate::utils::build_client(std::time::Duration::from_secs(30))?;
+    let timeout = std::time::Duration::from_secs(config::paste::UPLOAD_TIMEOUT_SECS);
+    let client = crate::utils::build_client(timeout).map_err(upload_failed)?;
 
     let url = format!("{}{}", PASTE_URL, PASTE_ENDPOINT);
     let response = client
@@ -148,14 +154,14 @@ pub async fn upload_logs() -> Result<UploadResult, String> {
         .await
         .map_err(|e| {
             log_error!("paste", "Failed to upload: {}", e);
-            format!("Failed to upload logs: {}", e)
+            upload_failed(e).context("Failed to upload logs")
         })?;
 
     if !response.status().is_success() {
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
         log_error!("paste", "Upload failed: HTTP {} - {}", status, body);
-        return Err(format!("Upload failed: HTTP {}", status));
+        return Err(upload_failed(format!("Upload failed: HTTP {}", status)));
     }
 
     // The response body is the full paste URL as plain text.
@@ -164,7 +170,7 @@ pub async fn upload_logs() -> Result<UploadResult, String> {
         .await
         .map_err(|e| {
             log_error!("paste", "Failed to read response: {}", e);
-            format!("Failed to read response: {}", e)
+            upload_failed(e).context("Failed to read response")
         })?
         .trim()
         .to_string();

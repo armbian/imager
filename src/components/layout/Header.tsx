@@ -52,7 +52,7 @@ function HeaderStep({ index, label, completed, onSelect }: HeaderStepProps) {
     <div
       className={`header-step ${completed ? 'completed' : ''} ${onSelect ? 'clickable' : ''}`}
       onClick={onSelect}
-      title={onSelect ? t('header.stepTooltip', { step: label }) : undefined}
+      title={onSelect ? t('common:step.actions.change', { step: label }) : undefined}
     >
       <span className="header-step-indicator">{completed ? <Check size={14} /> : index + 1}</span>
       <span className="header-step-label">{label}</span>
@@ -73,7 +73,7 @@ function BackButton({ place, shown, onClick, ref }: BackButtonProps) {
   return (
     <button ref={ref} type="button" className="header-back" onClick={onClick} aria-hidden={!shown || undefined} inert={!shown || undefined}>
       <ArrowLeft size={16} aria-hidden="true" />
-      {t(`settings.backTo.${place}`)}
+      {t(`settings:back.${place}`)}
     </button>
   );
 }
@@ -103,10 +103,10 @@ export function Header({
   // EDL targets are USB devices in download mode, not storage drives.
   const isEdl = !!selectedImage && isEdlImage(selectedImage);
   const labels: Record<SelectionStep, string> = {
-    manufacturer: t('header.stepManufacturer'),
-    board: t('header.stepBoard'),
-    image: t(isGenericFile(selection) ? 'header.stepImage' : 'header.stepOs'),
-    device: t(isEdl ? 'header.stepDevice' : 'header.stepStorage'),
+    manufacturer: t('common:step.manufacturer'),
+    board: t('common:step.board'),
+    image: t(isGenericFile(selection) ? 'common:step.image' : 'common:step.operatingSystem'),
+    device: t(isEdl ? 'common:step.device' : 'common:step.storage'),
   };
 
   const canReset = !isFlashing && !settingsOpen && !!onReset;
@@ -129,7 +129,7 @@ export function Header({
         <div
           className={`header-left ${canReset ? 'clickable' : ''}`}
           onClick={handleLogoClick}
-          title={canReset ? t('header.resetTooltip') : undefined}
+          title={canReset ? t('common:step.actions.reset') : undefined}
         >
           {/* Black wordmark on light theme, white on dark; toggled via CSS to also cover 'auto'. */}
           <img src={armbianLogoBlack} alt="Armbian" className="logo-main logo-main--light" />

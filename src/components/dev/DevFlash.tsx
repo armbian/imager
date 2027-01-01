@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { DevNumberField, DevRadioList, DevSegButtons, DevSwitch } from './DevControls';
 import { DEV_FLASH_OUTCOMES, DEV_OUTCOMES_WITH_FAIL_POINT, DEV_SCENARIOS, devSizeOptions } from '../../config/devScenarios';
-import { formatBytes, getErrorMessage, tailPath } from '../../utils';
+import { formatBytes, tailPath } from '../../utils';
+import { describeError } from '../../utils/appError';
 import { useToasts } from '../../hooks/useToasts';
 import type { DevScenarioApi } from '../../hooks/useDevScenario';
 import type { CustomImageInfo, DevFlashSim, DevScenariosStatus } from '../../types';
@@ -37,7 +38,7 @@ export function DevFlash({ dev, status, isFlashing, onUseCustomImage }: DevFlash
       await onUseCustomImage({ path: image.path, name, size: image.sizeBytes });
       showSuccess(`Test image selected: ${name} (${formatBytes(image.sizeBytes)})`);
     } catch (err) {
-      showError(getErrorMessage(err, 'Could not select the test image'));
+      showError(describeError(err));
     }
   };
 

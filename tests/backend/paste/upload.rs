@@ -37,3 +37,11 @@ fn missing_log_dir_still_yields_the_header() {
     let content = collect_logs_from(&dir.path().join("missing"), None).unwrap();
     assert!(content.contains("No current log file available."));
 }
+
+#[test]
+fn a_log_folder_that_cannot_be_read_stops_the_upload_with_its_code() {
+    let dir = tempfile::tempdir().unwrap();
+    let not_a_dir = write_log(dir.path(), "logs", "x", 0);
+    let error = collect_logs_from(&not_a_dir, None).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::LogsUploadFailed, "{error}");
+}

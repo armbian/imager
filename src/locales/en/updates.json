@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Checking...",
+    "current": "Up to date",
+    "never": "Not checked yet",
+    "failed": "Couldn't check for updates",
+    "actions": {
+      "start": "Check now",
+      "repeat": "Check again"
+    }
+  },
+  "available": {
+    "title": "Update available",
+    "text": "Armbian Imager {{version}} is available"
+  },
+  "downloading": {
+    "title": "Downloading update",
+    "text": "Downloading {{version}}",
+    "progress": "{{done}} of {{total}}"
+  },
+  "ready": {
+    "title": "Update ready",
+    "text": "{{version}} is ready",
+    "hint": "The update is downloaded. Restart the app to finish installing.",
+    "blocked": "You can restart once flashing finishes."
+  },
+  "failed": {
+    "title": "Update failed",
+    "download": "Couldn't download the update. Try again later.",
+    "install": "Couldn't install the update. Try again.",
+    "location": "Move the app to the Applications folder and try again.",
+    "relaunch": "The update is installed. Quit and reopen the app to finish."
+  },
+  "actions": {
+    "install": "Install",
+    "download": "Download",
+    "restart": "Restart now",
+    "restarting": "Restarting...",
+    "retry": "Retry",
+    "showNotes": "What's new"
+  },
+  "notes": {
+    "title": "What's new",
+    "loading": "Loading changelog...",
+    "empty": "No changelog available",
+    "failed": "Check that you're online and that the version exists on GitHub.",
+    "contributors": "Contributors",
+    "actions": {
+      "open": "View on GitHub"
+    }
+  }
+}

@@ -29,13 +29,13 @@ export function WizardNameStep({ wizard, uid, board }: WizardNameStepProps) {
   return (
     <>
       <WizardField
-        label={t('settings.autoconfig.nameLabel')}
+        label={t('profiles:name.label')}
         htmlFor={`${uid}-name`}
         hint={
           nameMissing && stepError ? (
             <FieldHint tone="warn">{t(stepError)}</FieldHint>
           ) : (
-            <FieldHint>{t('settings.autoconfig.wizard.nameHint')}</FieldHint>
+            <FieldHint>{t('profiles:name.hint')}</FieldHint>
           )
         }
       >
@@ -44,7 +44,7 @@ export function WizardNameStep({ wizard, uid, board }: WizardNameStepProps) {
           value={model.name}
           autoFocus
           icon={<Tag size={15} className="pe-input__icon" aria-hidden="true" />}
-          placeholder={t('settings.autoconfig.namePlaceholder')}
+          placeholder={t('profiles:name.placeholder')}
           invalid={nameMissing}
           onChange={(name) => set({ name })}
           onEnter={next}
@@ -58,7 +58,7 @@ export function WizardNameStep({ wizard, uid, board }: WizardNameStepProps) {
         onScope={setScope}
         onBoards={(boards) => set({ boards })}
         onRemove={(slug) => set({ boards: model.boards.filter((b) => b.slug !== slug) })}
-        allContent={<BoardsEmpty title={t('settings.autoconfig.editor.scopeAll')} text={t('settings.autoconfig.wizard.allBoardsLine')} />}
+        allContent={<BoardsEmpty title={t('profiles:boards.all.title')} text={t('profiles:boards.all.text')} />}
       />
     </>
   );

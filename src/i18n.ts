@@ -8,18 +8,16 @@ import { invoke } from '@tauri-apps/api/core';
 import { getLanguageFromLocale, getDefaultLanguage, AUTO_LANGUAGE_CODE } from './config/i18n';
 import { getLanguage, setLanguage, clearLanguage, loadSettingsStore } from './hooks/useSettings';
 
-// Load every locale JSON via Vite glob so new languages are picked up automatically
-const localeModules = import.meta.glob('./locales/*.json', { eager: true });
+type LocaleFile = Record<string, unknown>;
 
-// Build the i18next resources map keyed by language code
-const resources = Object.entries(localeModules).reduce((acc, [path, module]) => {
-  // './locales/en.json' -> 'en'
-  const langCode = path.match(/\.\/locales\/(.+)\.json$/)?.[1];
-  if (langCode && module) {
-    acc[langCode] = { translation: module as Record<string, unknown> };
-  }
-  return acc;
-}, {} as Record<string, { translation: Record<string, unknown> }>);
+const localeFiles = import.meta.glob<LocaleFile>('./locales/*/*.json', { eager: true, import: 'default' });
+
+// './locales/en/errors.json' becomes resources.en.errors: the folder is the language, the file is the namespace
+const resources: Record<string, Record<string, LocaleFile>> = {};
+for (const [path, texts] of Object.entries(localeFiles)) {
+  const [language, file] = path.split('/').slice(-2);
+  (resources[language] ??= {})[file.replace('.json', '')] = texts;
+}
 
 const syncDocumentLang = (lng: string) => {
   document.documentElement.lang = lng;
@@ -53,6 +51,8 @@ export async function initI18n(): Promise<void> {
       resources,
       lng: language,
       fallbackLng: getDefaultLanguage(),
+      ns: Object.keys(resources[getDefaultLanguage()]),
+      defaultNS: false, // A key without its file must show up as a raw key, not be looked up in one of them
       returnEmptyString: true, // Preserve the pre-v27 behavior for empty translations
       interpolation: {
         escapeValue: false, // React already escapes values

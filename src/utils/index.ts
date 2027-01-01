@@ -27,10 +27,10 @@ export function formatRelativeTime(
   const now = Math.floor(Date.now() / 1000);
   const diff = now - timestamp;
 
-  if (diff < 60) return t('settings.cache.justNow');
-  if (diff < 3600) return t('settings.cache.minutesAgo', { count: Math.floor(diff / 60) });
-  if (diff < 86400) return t('settings.cache.hoursAgo', { count: Math.floor(diff / 3600) });
-  return t('settings.cache.daysAgo', { count: Math.floor(diff / 86400) });
+  if (diff < 60) return t('common:timeAgo.now');
+  if (diff < 3600) return t('common:timeAgo.minutes', { count: Math.floor(diff / 60) });
+  if (diff < 86400) return t('common:timeAgo.hours', { count: Math.floor(diff / 3600) });
+  return t('common:timeAgo.days', { count: Math.floor(diff / 86400) });
 }
 
 /** Fisher-Yates shuffle returning a new array. */
@@ -82,7 +82,7 @@ export function formatTransfer(
 ): string {
   const doneText = formatFileSize(done, ZERO_BYTES_LABEL, true);
   return total
-    ? t('update.transferProgress', { done: doneText, total: formatFileSize(total, ZERO_BYTES_LABEL, true) })
+    ? t('updates:downloading.progress', { done: doneText, total: formatFileSize(total, ZERO_BYTES_LABEL, true) })
     : doneText;
 }
 
@@ -255,7 +255,7 @@ function netmaskPrefix(value: string): number | null {
   return firstZero === -1 ? 32 : firstZero;
 }
 
-/** Per-field i18n key (under settings.autoconfig) for an invalid static IP setting; absent fields are fine. */
+/** Per-field i18n key (in profiles.json) for an invalid static IP setting; absent fields are fine. */
 export interface StaticIpErrors {
   ip?: string;
   mask?: string;
@@ -269,26 +269,26 @@ export function staticIpErrors(ip?: string, mask?: string, gateway?: string, dns
   const errors: StaticIpErrors = {};
   const addr = ip ? parseIpv4(ip) : null;
   const prefix = mask ? netmaskPrefix(mask) : null;
-  if (ip && addr === null) errors.ip = 'ipInvalid';
-  if (mask && prefix === null) errors.mask = 'maskInvalid';
+  if (ip && addr === null) errors.ip = 'address.invalid';
+  if (mask && prefix === null) errors.mask = 'netmask.invalid';
 
   // Arithmetic, not bitwise: JS bitwise ops are signed 32-bit and break above 127.x.x.x.
   const size = prefix === null ? 0 : 2 ** (32 - prefix);
   if (addr !== null && prefix !== null && prefix <= 30) {
     const host = addr % size;
-    if (host === 0 || host === size - 1) errors.ip = 'ipNotHost';
+    if (host === 0 || host === size - 1) errors.ip = 'address.reserved';
   }
 
   if (gateway) {
     const gw = parseIpv4(gateway);
-    if (gw === null) errors.gateway = 'gatewayInvalid';
+    if (gw === null) errors.gateway = 'gateway.invalid';
     else if (addr !== null && prefix !== null) {
-      if (Math.floor(gw / size) !== Math.floor(addr / size)) errors.gateway = 'gatewayOutsideSubnet';
-      else if (gw === addr) errors.gateway = 'gatewaySameAsIp';
+      if (Math.floor(gw / size) !== Math.floor(addr / size)) errors.gateway = 'gateway.unreachable';
+      else if (gw === addr) errors.gateway = 'gateway.sameAsAddress';
     }
   }
 
-  if (dns && dns.split(/[\s,]+/).filter(Boolean).some((d) => parseIpv4(d) === null)) errors.dns = 'dnsInvalid';
+  if (dns && dns.split(/[\s,]+/).filter(Boolean).some((d) => parseIpv4(d) === null)) errors.dns = 'dns.invalid';
   return errors;
 }
 
@@ -382,7 +382,7 @@ export function formatImageIdentity(
     const parsed = parseArmbianFilename(image.distro_release || '');
     if (parsed?.version) {
       const version = splitArmbianVersion(parsed.version).base;
-      const variant = getVariantBadge(parsed.desktop)?.label ?? t('modal.minimal');
+      const variant = getVariantBadge(parsed.desktop)?.label ?? t('select:image.kind.barebone');
       const os = parsed.distro ? getOsInfo(parsed.distro)?.name ?? null : null;
       return {
         title: `Armbian ${version} ${variant}`.replace(/\s+/g, ' ').trim(),
@@ -420,13 +420,6 @@ export function formatKernelLabel(image: ImageInfo): string | null {
   const type = getKernelType(image.kernel_branch);
   const label = type ? KERNEL_BADGES[type].label : image.kernel_branch;
   return `${label ?? ''} ${image.kernel_version ?? ''}`.trim() || null;
-}
-
-/** Extract a message from an unknown error value, using `fallback` if none found */
-export function getErrorMessage(error: unknown, fallback: string = 'An error occurred'): string {
-  if (error instanceof Error) return error.message;
-  if (typeof error === 'string') return error;
-  return fallback;
 }
 
 type LocalImageVariant = (typeof IMAGE_VARIANT)[keyof typeof IMAGE_VARIANT];

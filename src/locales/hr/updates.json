@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Provjera…",
+    "current": "Ažurno",
+    "never": "Još nije provjereno",
+    "failed": "Provjera ažuriranja nije uspjela",
+    "actions": {
+      "start": "Provjeri sada",
+      "repeat": "Provjeri ponovno"
+    }
+  },
+  "available": {
+    "title": "Dostupno je ažuriranje",
+    "text": "Armbian Imager {{version}} je dostupan"
+  },
+  "downloading": {
+    "title": "Preuzimanje ažuriranja",
+    "text": "Preuzimanje {{version}}",
+    "progress": "{{done}} od {{total}}"
+  },
+  "ready": {
+    "title": "Ažuriranje je spremno",
+    "text": "Verzija {{version}} je spremna",
+    "hint": "Ažuriranje je preuzeto. Ponovno pokrenite aplikaciju za dovršetak instalacije.",
+    "blocked": "Ponovno pokretanje moguće je nakon što zapisivanje završi."
+  },
+  "failed": {
+    "title": "Ažuriranje nije uspjelo",
+    "download": "Preuzimanje ažuriranja nije uspjelo. Pokušajte ponovno kasnije.",
+    "install": "Ažuriranje nije moguće instalirati. Pokušajte ponovno.",
+    "location": "Premjestite aplikaciju u mapu Aplikacije i pokušajte ponovno.",
+    "relaunch": "Ažuriranje je instalirano. Zatvorite aplikaciju i ponovno je otvorite za završetak."
+  },
+  "actions": {
+    "install": "Instaliraj",
+    "download": "Preuzmi",
+    "restart": "Ponovno pokreni sada",
+    "restarting": "Ponovno pokretanje...",
+    "retry": "Pokušaj ponovno",
+    "showNotes": "Što je novo"
+  },
+  "notes": {
+    "title": "Što je novo",
+    "loading": "Učitavanje popisa promjena...",
+    "empty": "Popis promjena nije dostupan",
+    "failed": "Provjerite imate li internetsku vezu i postoji li ta verzija na GitHubu.",
+    "contributors": "Suradnici",
+    "actions": {
+      "open": "Pogledaj na GitHubu"
+    }
+  }
+}

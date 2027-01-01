@@ -78,13 +78,13 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
       ? Cable
       : STEP_ICON[step];
   const title = step === 'review'
-    ? t(reviewEmpty ? 'settings.autoconfig.wizard.review.titleEmpty' : 'settings.autoconfig.wizard.review.title', { name: model.name.trim() })
-    : t(`settings.autoconfig.wizard.${step}.title`);
+    ? t(reviewEmpty ? 'profiles:review.empty.title' : 'profiles:step.review.title', { name: model.name.trim() })
+    : t(`profiles:step.${step}.title`);
   const sub = reviewEmpty
-    ? t('settings.autoconfig.wizard.review.subEmpty')
+    ? t('profiles:review.empty.hint')
     : step === 'review' && !fromFlash
-      ? t('settings.autoconfig.wizard.review.subSettings')
-      : t(`settings.autoconfig.wizard.${step}.sub`);
+      ? t('profiles:review.hint')
+      : t(`profiles:step.${step}.hint`);
 
   return createPortal(
     <div className={`modal-overlay pw-overlay ${isExiting ? 'modal-exiting' : 'modal-entering'}`} data-tauri-drag-region>
@@ -106,7 +106,7 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
               <h2 id={titleId} className="pw-head__title">{title}</h2>
               <p className="pw-head__sub">{sub}</p>
             </div>
-            <button type="button" className="pw-x" onClick={leave} disabled={saving} aria-label={t('common.close')}>
+            <button type="button" className="pw-x" onClick={leave} disabled={saving} aria-label={t('common:actions.close')}>
               <X size={17} aria-hidden="true" />
             </button>
           </header>
@@ -115,11 +115,11 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
           </div>
           <footer className="pw-foot">
             <span className="pw-foot__sp" aria-live="polite">
-              {reviewEmpty && <FieldHint tone="warn">{t('settings.autoconfig.editor.createNeedsSomething')}</FieldHint>}
+              {reviewEmpty && <FieldHint tone="warn">{t('profiles:blocked.create.empty')}</FieldHint>}
             </span>
             {isWizardItem(step) && (
               <button type="button" className="pw-skip" onClick={skip}>
-                {t('settings.autoconfig.wizard.skip')}
+                {t('profiles:wizard.actions.skip')}
               </button>
             )}
             <button
@@ -127,15 +127,15 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
               className="btn btn-secondary btn-pill pw-foot__btn"
               onClick={stepIndex === 0 ? leave : () => go(stepIndex - 1)}
             >
-              {stepIndex === 0 ? t('common.cancel') : t('settings.autoconfig.wizard.back')}
+              {stepIndex === 0 ? t('common:actions.cancel') : t('common:actions.back')}
             </button>
             {step === 'review' ? (
               <button type="button" className="btn btn-primary btn-pill pw-foot__btn" onClick={create} disabled={saving} aria-disabled={empty || undefined}>
-                {saving ? t('settings.autoconfig.saving') : t('settings.autoconfig.wizard.create')}
+                {saving ? t('profiles:editor.actions.saving') : t('profiles:editor.actions.create')}
               </button>
             ) : (
               <button type="button" className="btn btn-primary btn-pill pw-foot__btn" onClick={next} aria-disabled={blocked && attempted}>
-                {t('settings.autoconfig.wizard.next')}
+                {t('profiles:wizard.actions.next')}
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
             )}
@@ -144,9 +144,9 @@ export function ProfileWizard({ board, boardImage, fromFlash = false, returnFocu
       </div>
       <ConfirmationDialog
         isOpen={confirmDiscard}
-        title={t('settings.profiles.discardTitle')}
-        message={t('settings.profiles.discardBody')}
-        confirmText={t('settings.autoconfig.editor.discard')}
+        title={t('profiles:discard.title')}
+        message={t('profiles:discard.text')}
+        confirmText={t('profiles:editor.actions.discard')}
         onCancel={() => setConfirmDiscard(false)}
         onConfirm={() => {
           setConfirmDiscard(false);

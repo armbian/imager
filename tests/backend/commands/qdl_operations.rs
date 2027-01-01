@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 use super::*;
+use crate::utils::test_archives::compressed;
 use std::time::Duration;
 
 fn tar_fixture(path: &Path, rootfs: &[u8], window: u64, attrs: &str) {
@@ -42,15 +43,15 @@ async fn a_tar_that_cannot_take_the_profile_is_refused_and_left_unchanged() {
     let refusal = preflight_tar_profile(&tar.program, &profile())
         .err()
         .unwrap();
-    assert!(refusal.starts_with("[QDL_AUTOCONFIG_FAILED] "), "{refusal}");
+    assert_eq!(refusal.code(), ErrorCode::QdlAutoconfigFailed, "{refusal}");
 
     let none = resolve_tar_profile(None, state.clone(), |_, _| async {
         panic!("no profile, no keys")
     })
     .await
     .unwrap();
-    let failed = inject_then_write(none, &state, || Err("fixture write failed".into()));
-    assert_eq!(failed.unwrap_err(), "fixture write failed");
+    let failed = inject_then_write(none, &state, || Err(qdl::failed("fixture write failed")));
+    assert_eq!(failed.unwrap_err(), qdl::failed("fixture write failed"));
     inject_then_write(None, &state, || Ok(())).unwrap();
 
     assert_eq!(std::fs::read(&tar_path).unwrap(), original);
@@ -61,10 +62,7 @@ async fn a_tar_that_cannot_take_the_profile_is_refused_and_left_unchanged() {
 
 #[tokio::test]
 async fn tar_account_preflight_refuses_before_resolution_and_rechecks_before_the_writer() {
-    use crate::autoconfig::{
-        self,
-        tests::{fixture_rootfs, NEW_FIRSTLOGIN},
-    };
+    use crate::autoconfig::tests::{fixture_rootfs, NEW_FIRSTLOGIN};
     use armbian_write_conf::read_bare_ext4_file_capped;
 
     let dir = tempfile::tempdir().unwrap();
@@ -83,26 +81,26 @@ async fn tar_account_preflight_refuses_before_resolution_and_rechecks_before_the
     let sector_size = qdl::QdlStorage::Emmc.sector_size() as u64;
     let state = Arc::new(FlashState::new());
     let config = profile();
-    for (passwd, group, marker, tag) in [
+    for (passwd, group, marker, code) in [
         (
             occupied.as_str(),
             root_group,
             Some(NEW_FIRSTLOGIN),
-            autoconfig::TAG_EXISTING_USER,
+            ErrorCode::AutoconfigExistingUser,
         ),
         (
             clean.as_str(),
             "root:x:0:\nimager:x:115:\n",
             Some(NEW_FIRSTLOGIN),
-            autoconfig::TAG_USER_NAME_TAKEN,
+            ErrorCode::AutoconfigUserNameTaken,
         ),
         (
             root,
             "malformed group",
             Some(NEW_FIRSTLOGIN),
-            autoconfig::TAG_USERS_UNREADABLE,
+            ErrorCode::AutoconfigUsersUnreadable,
         ),
-        (root, root_group, None, autoconfig::TAG_NOT_ARMBIAN),
+        (root, root_group, None, ErrorCode::AutoconfigNotArmbian),
     ] {
         let image = fixture_rootfs(dir.path(), passwd, group, marker).unwrap();
         let bytes = std::fs::read(image).unwrap();
@@ -117,10 +115,7 @@ async fn tar_account_preflight_refuses_before_resolution_and_rechecks_before_the
         let refusal = preflight_tar_profile(&tar.program, &config)
             .err()
             .expect("preflight must refuse");
-        assert!(
-            refusal.starts_with(qdl::TAG_QDL_AUTOCONFIG_FAILED) && refusal.contains(tag),
-            "{refusal}"
-        );
+        assert_eq!(refusal.code(), code, "{refusal}");
         assert!(std::fs::read(tar.flash_dir.join("../root.img")).unwrap() == bytes);
     }
 
@@ -139,8 +134,9 @@ async fn tar_account_preflight_refuses_before_resolution_and_rechecks_before_the
         let session = state.begin_session().await.unwrap();
         let tar = ExtractedTar::open(&tar_path, &output, session, &state).unwrap();
         let refusal = preflight_tar_profile(&tar.program, &config).err().unwrap();
-        assert!(
-            refusal.starts_with(qdl::TAG_QDL_AUTOCONFIG_FAILED),
+        assert_eq!(
+            refusal.code(),
+            ErrorCode::QdlAutoconfigFailed,
             "{attrs}, {window}: {refusal}"
         );
     }
@@ -181,7 +177,7 @@ async fn tar_account_preflight_refuses_before_resolution_and_rechecks_before_the
         panic!("refusal must precede the writer")
     })
     .unwrap_err();
-    assert!(err.contains(autoconfig::TAG_EXISTING_USER), "{err}");
+    assert_eq!(err.code(), ErrorCode::AutoconfigExistingUser, "{err}");
     assert!(std::fs::read(rootfs).unwrap() == occupied_bytes);
     assert!(std::fs::read(tar_path).unwrap() == original);
 }
@@ -234,4 +230,126 @@ async fn the_extraction_is_gone_before_the_next_flash_starts() {
     .unwrap();
 
     assert_eq!(next.await.unwrap(), (true, false));
+}
+
+/// `end_edl_flash` as the interface sees it.
+fn told(error: AppError) -> (ErrorCode, String) {
+    let error = end_edl_flash(Err(error)).unwrap_err();
+    (error.code(), error.to_string())
+}
+
+#[test]
+fn an_edl_flash_never_ends_in_an_error_without_a_code_or_with_another_file_as_the_way_out() {
+    for (error, code, line) in [
+        (
+            AppError::new(ErrorCode::Unknown, "Failed to enumerate USB devices: gone"),
+            ErrorCode::QdlError,
+            "[QDL_ERROR] Failed to enumerate USB devices: gone",
+        ),
+        (
+            AppError::new(ErrorCode::Unknown, "\"/a: [CANCELLED]\" is gone"),
+            ErrorCode::QdlError,
+            "[QDL_ERROR] \"/a: [CANCELLED]\" is gone",
+        ),
+        (
+            AppError::new(ErrorCode::ImageMissing, "gone"),
+            ErrorCode::QdlError,
+            "[QDL_ERROR] [IMAGE_MISSING] gone",
+        ),
+        (
+            AppError::new(ErrorCode::ImageDamaged, "corrupt xz stream"),
+            ErrorCode::ImageDamaged,
+            "[IMAGE_DAMAGED] corrupt xz stream",
+        ),
+        (
+            AppError::new(ErrorCode::NoSpace, "full"),
+            ErrorCode::NoSpace,
+            "[NO_SPACE] full",
+        ),
+        (
+            qdl::cancelled(),
+            ErrorCode::QdlCancelled,
+            "[QDL_CANCELLED] Flash cancelled by user",
+        ),
+        (
+            SessionRefusal::Busy(1).error(),
+            ErrorCode::FlashBusy,
+            "[FLASH_BUSY] ",
+        ),
+    ] {
+        let (told_code, told_line) = told(error);
+        assert_eq!(told_code, code, "{told_line}");
+        assert!(told_line.starts_with(line), "{told_line}");
+    }
+    assert_eq!(end_edl_flash(Ok(())), Ok(()));
+}
+
+#[test]
+fn a_failed_preparation_keeps_its_code_and_a_cancelled_one_is_a_cancel_of_the_board() {
+    for code in [
+        ErrorCode::AutoconfigUserNameTaken,
+        ErrorCode::AutoconfigNoSpace,
+        ErrorCode::AutoconfigFailed,
+        ErrorCode::SshKeysNone,
+    ] {
+        let profile = AppError::new(code, "why");
+        let crossing = qdl_prep_error(PrepError::Failed(profile));
+        assert_eq!(told(crossing).0, code);
+    }
+    let image = AppError::new(ErrorCode::DecompressFailed, "why");
+    let crossing = qdl_prep_error(PrepError::Image(image));
+    assert_eq!(told(crossing).0, ErrorCode::DecompressFailed);
+    let crossing = qdl_prep_error(PrepError::Cancelled);
+    assert_eq!(told(crossing).0, ErrorCode::QdlCancelled);
+}
+
+#[test]
+fn of_the_board_archives_that_do_not_open_only_the_damaged_one_is_deleted() {
+    let dir = tempfile::tempdir().unwrap();
+    let tar_path = dir.path().join("source.tar");
+    tar_fixture(&tar_path, b"rootfs", 8, "");
+    let good = compressed(&std::fs::read(&tar_path).unwrap(), "xz");
+    let mut link = tar::Builder::new(Vec::new());
+    let mut header = tar::Header::new_gnu();
+    header.set_entry_type(tar::EntryType::Symlink);
+    header.set_size(0);
+    link.append_link(&mut header, "an x: [IMAGE_DAMAGED] y", "z")
+        .unwrap();
+    let quoting = compressed(&link.into_inner().unwrap(), "xz");
+
+    let file = |name: &str, bytes: &[u8]| {
+        let path = dir.path().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path
+    };
+    let damaged = file("damaged.tar.xz", &good[..good.len() / 2]);
+    let quoting = file("quoting.tar.xz", &quoting);
+    let missing = dir.path().join("missing.tar.xz");
+    // The system reads no bytes from a folder, as from a disk that fails.
+    let unreadable = dir.path().join("unreadable.tar.xz");
+    std::fs::create_dir(&unreadable).unwrap();
+
+    let output = dir.path().join("extraction");
+    let state = FlashState::new();
+    for (archive, code, deleted) in [
+        (&damaged, ErrorCode::ImageDamaged, true),
+        (&quoting, ErrorCode::ImageInvalid, false),
+        (&missing, ErrorCode::ImageInvalid, false),
+        (&unreadable, ErrorCode::ImageInvalid, false),
+    ] {
+        let mut removed = false;
+        let error = extract_or_discard(archive, &output, &state, |path| {
+            assert_eq!(path, archive);
+            removed = true;
+        })
+        .unwrap_err();
+        assert_eq!(error.code(), code, "{error}");
+        assert_eq!(removed, deleted, "{error}");
+    }
+
+    state.cancel();
+    let cancelled = extract_or_discard(&damaged, &output, &state, |_| {
+        panic!("a cancel says nothing about the archive")
+    });
+    assert_eq!(cancelled.unwrap_err(), qdl::cancelled());
 }

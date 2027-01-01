@@ -104,17 +104,17 @@ export function ArmbianBoardModal({
 
           {boardInfo && <BoardBadges board={boardInfo} className="centered" />}
 
-          <p className="armbian-board-description">{t('armbian.description')}</p>
+          <p className="armbian-board-description">{t('select:detectedBoard.text')}</p>
 
           <div className="armbian-board-actions">
             <button className="btn btn-secondary" onClick={handleCloseWithCallback} disabled={isExiting}>
-              {t('common.cancel')}
+              {t('common:actions.cancel')}
             </button>
             <button className="btn btn-primary" onClick={handleConfirm} disabled={isExiting}>
-              {t('common.confirm')}
+              {t('common:actions.confirm')}
             </button>
           </div>
-          <p className="armbian-board-hint">{t('armbian.cancelHint')}</p>
+          <p className="armbian-board-hint">{t('select:detectedBoard.hint')}</p>
         </div>
       </div>
     </div>

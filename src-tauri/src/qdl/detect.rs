@@ -6,13 +6,11 @@
 
 use nusb::{DeviceInfo, MaybeFuture};
 
-use super::{
-    EdlObstacle, QdlDevice, EDL_PID, EDL_RAMDUMP_PID, QDL_PATH_PREFIX, QUALCOMM_VID,
-    TAG_QDL_DEVICE_NOT_FOUND, TAG_QDL_MULTIPLE_DEVICES,
-};
+use super::{EdlObstacle, QdlDevice, EDL_PID, EDL_RAMDUMP_PID, QDL_PATH_PREFIX, QUALCOMM_VID};
 #[cfg(target_os = "windows")]
 use crate::config::devices::DEVICE_LIST_ATTEMPTS;
-use crate::devices::TAG_INVALID_PATH;
+use crate::devices::invalid_path_error;
+use crate::errors::{AppError, ErrorCode};
 use crate::log_debug;
 #[cfg(target_os = "windows")]
 use crate::log_warn;
@@ -111,16 +109,21 @@ fn boards_without_driver(connected: &[String], listed: &[String]) -> Vec<QdlDevi
         .collect()
 }
 
-fn edl_boards() -> Result<Vec<DeviceInfo>, String> {
-    Ok(nusb::list_devices()
-        .wait()
-        .map_err(|e| format!("Failed to enumerate USB devices: {}", e))?
+/// Fails without a code: the list of the boards asks too, and `QDL_ERROR` speaks of a flash.
+fn usb_devices() -> Result<impl Iterator<Item = DeviceInfo>, AppError> {
+    nusb::list_devices().wait().map_err(|e| {
+        AppError::new(ErrorCode::Unknown, e).context("Failed to enumerate USB devices")
+    })
+}
+
+fn edl_boards() -> Result<Vec<DeviceInfo>, AppError> {
+    Ok(usb_devices()?
         .filter(|dev| dev.vendor_id() == QUALCOMM_VID && dev.product_id() == EDL_PID)
         .collect())
 }
 
 #[cfg(target_os = "linux")]
-pub fn allow_access() -> Result<bool, String> {
+pub fn allow_access() -> Result<bool, AppError> {
     super::access::allow(|| {
         Ok(edl_boards()?
             .iter()
@@ -130,7 +133,7 @@ pub fn allow_access() -> Result<bool, String> {
 }
 
 /// Detect connected Qualcomm devices in EDL (Emergency Download) mode over USB
-pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, String> {
+pub fn get_qdl_devices() -> Result<Vec<QdlDevice>, AppError> {
     let boards = edl_boards()?;
     #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
     let mut devices: Vec<QdlDevice> = boards
@@ -174,10 +177,8 @@ pub(crate) struct EdlCandidate {
 }
 
 /// Same filter as qdlrs `setup_usb_device`: Qualcomm VID with the EDL or ramdump PID.
-fn edl_candidates() -> Result<Vec<EdlCandidate>, String> {
-    Ok(nusb::list_devices()
-        .wait()
-        .map_err(|e| format!("Failed to enumerate USB devices: {}", e))?
+fn edl_candidates() -> Result<Vec<EdlCandidate>, AppError> {
+    Ok(usb_devices()?
         .filter(|dev| {
             dev.vendor_id() == QUALCOMM_VID
                 && [EDL_PID, EDL_RAMDUMP_PID].contains(&dev.product_id())
@@ -197,29 +198,32 @@ fn product_sn(product: &str) -> Option<&str> {
         .map(|i| &product[i + PRODUCT_SN_MARKER.len()..])
 }
 
+pub(crate) fn board_not_found(path: &str) -> AppError {
+    AppError::new(
+        ErrorCode::QdlDeviceNotFound,
+        format!("{path:?} is not a connected EDL device"),
+    )
+}
+
 /// Serial that makes qdlrs open exactly the device at `path`; None only when it is the sole candidate.
 pub(crate) fn select_edl_serial(
     path: &str,
     candidates: &[EdlCandidate],
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, AppError> {
     if !path.starts_with(QDL_PATH_PREFIX) {
-        return Err(format!(
-            "{TAG_INVALID_PATH} {path:?} is not an EDL device path"
-        ));
+        return Err(invalid_path_error(format!(
+            "{path:?} is not an EDL device path"
+        )));
     }
 
     let matches: Vec<&EdlCandidate> = candidates.iter().filter(|c| c.path == path).collect();
     let selected = match matches.as_slice() {
-        [] => {
-            return Err(format!(
-                "{TAG_QDL_DEVICE_NOT_FOUND} {path:?} is not a connected EDL device"
-            ))
-        }
+        [] => return Err(board_not_found(path)),
         [one] => *one,
         many => {
-            return Err(format!(
-                "{TAG_QDL_MULTIPLE_DEVICES} {path:?} matches {} EDL devices",
-                many.len()
+            return Err(AppError::new(
+                ErrorCode::QdlMultipleDevices,
+                format!("{path:?} matches {} EDL devices", many.len()),
             ))
         }
     };
@@ -239,9 +243,10 @@ pub(crate) fn select_edl_serial(
     }
 
     let ambiguous = || {
-        format!(
-            "{TAG_QDL_MULTIPLE_DEVICES} {} EDL devices connected and {path:?} cannot be told apart by serial",
-            candidates.len()
+        let found = candidates.len();
+        AppError::new(
+            ErrorCode::QdlMultipleDevices,
+            format!("{found} EDL devices connected and {path:?} cannot be told apart by serial"),
         )
     };
     let sn = sn.ok_or_else(ambiguous)?;
@@ -260,7 +265,7 @@ pub(crate) fn select_edl_serial(
 }
 
 /// Scan now and pick the serial for `path`; call right before connecting.
-pub(crate) fn resolve_edl_serial(path: &str) -> Result<Option<String>, String> {
+pub(crate) fn resolve_edl_serial(path: &str) -> Result<Option<String>, AppError> {
     select_edl_serial(path, &edl_candidates()?)
 }
 

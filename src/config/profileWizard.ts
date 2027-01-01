@@ -4,7 +4,6 @@
 import type { AutoconfigProfile, ProfileBoard } from '../types';
 import type { Translate } from '../types/i18n';
 import {
-  USER_NAME_ISSUE_KEY,
   editorIpErrors,
   editorIpMissing,
   extraRootKeyError,
@@ -40,10 +39,10 @@ export const wizardItemFact = (item: WizardItem, facts: readonly ProfileFact[]):
 
 /** What an untouched or skipped item keeps, worded like the choice its step opens on */
 export const WIZARD_DEFAULT_KEY: Record<WizardItem, string> = {
-  network: 'settings.autoconfig.armbianDefaults',
-  user: 'settings.autoconfig.wizard.user.later',
-  locale: 'settings.autoconfig.armbianDefaults',
-  access: 'settings.autoconfig.wizard.access.passwordOnly',
+  network: 'profiles:defaults.label',
+  user: 'profiles:account.options.later',
+  locale: 'profiles:defaults.label',
+  access: 'profiles:login.options.password',
 };
 
 /** Each step opens on what Next would save untouched: Armbian's defaults (the editor's empty profile); a known board scopes it. */
@@ -55,8 +54,8 @@ export function emptyWizardModel(defaults: { timezone: string; locale: string },
 export function wizardStepError(step: WizardStep, m: EditorModel): string | null {
   switch (step) {
     case 'name':
-      if (!m.name.trim()) return 'settings.autoconfig.nameRequired';
-      return m.scope === 'some' && !m.boards.length ? 'settings.autoconfig.editor.pickBoard' : null;
+      if (!m.name.trim()) return 'profiles:name.required';
+      return m.scope === 'some' && !m.boards.length ? 'profiles:boards.required' : null;
     case 'network': {
       if (!m.network.apply) return null;
       const wifi = wifiIssues(m.network);
@@ -66,8 +65,8 @@ export function wizardStepError(step: WizardStep, m: EditorModel): string | null
     case 'user': {
       if (m.user.mode !== 'now') return null;
       const issue = userNameIssue(m.user.name);
-      if (issue) return USER_NAME_ISSUE_KEY[issue];
-      if (!m.user.password) return 'settings.autoconfig.editor.passwordRequired';
+      if (issue) return `profiles:username.${issue}`;
+      if (!m.user.password) return 'profiles:password.required';
       return realNameIssue(m.user.realName);
     }
     case 'locale':
@@ -83,7 +82,7 @@ export function wizardStepError(step: WizardStep, m: EditorModel): string | null
 function wizardIpMissing(m: EditorModel): string | null {
   const missing = editorIpMissing(m.network);
   const key = missing.ip ?? missing.mask;
-  return key ? `settings.autoconfig.${key}` : null;
+  return key ? `profiles:${key}` : null;
 }
 
 export const wizardStepBlocked = (step: WizardStep, m: EditorModel): boolean =>

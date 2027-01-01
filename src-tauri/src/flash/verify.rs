@@ -6,7 +6,8 @@
 #![allow(dead_code)]
 
 use crate::config;
-use crate::utils::{bytes_to_gb, tagged, ProgressTracker, TAG_CANCELLED, TAG_IMAGE_INVALID};
+use crate::errors::{AppError, ErrorCode};
+use crate::utils::{bytes_to_gb, ProgressTracker};
 use crate::{log_error, log_info};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -17,25 +18,23 @@ use super::FlashState;
 
 const MODULE: &str = "flash::verify";
 
-pub(crate) const TAG_VERIFY_MISMATCH: &str = "[VERIFY_MISMATCH]";
-pub(crate) const TAG_VERIFY_READ_FAILED: &str = "[VERIFY_READ_FAILED]";
 pub(crate) const VERIFY_CANCELLED: &str = "Verification cancelled";
 
-pub(crate) fn verify_cancelled_err() -> String {
-    tagged(TAG_CANCELLED, VERIFY_CANCELLED)
+pub(crate) fn verify_cancelled_err() -> AppError {
+    AppError::new(ErrorCode::Cancelled, VERIFY_CANCELLED)
 }
 
-pub(crate) fn data_mismatch_err(offset: u64) -> String {
-    tagged(
-        TAG_VERIFY_MISMATCH,
+pub(crate) fn data_mismatch_err(offset: u64) -> AppError {
+    AppError::new(
+        ErrorCode::VerifyMismatch,
         format!("Verification failed: data mismatch at byte {}", offset),
     )
 }
 
 /// The device returned fewer bytes than the image chunk it is compared with.
-pub(crate) fn short_read_err(offset: u64, expected: usize, got: usize) -> String {
-    let e = tagged(
-        TAG_VERIFY_MISMATCH,
+pub(crate) fn short_read_err(offset: u64, expected: usize, got: usize) -> AppError {
+    let e = AppError::new(
+        ErrorCode::VerifyMismatch,
         format!(
             "Verification failed: size mismatch at byte {} (expected {}, got {})",
             offset, expected, got
@@ -51,22 +50,25 @@ pub trait VerificationReader: Read + Send {}
 impl<T: Read + Send> VerificationReader for T {}
 
 /// Seek the image handle the writer used back to its start for the read-back.
-pub(crate) fn rewind_image(image_file: &mut File) -> Result<(), String> {
+pub(crate) fn rewind_image(image_file: &mut File) -> Result<(), AppError> {
     image_file
         .seek(SeekFrom::Start(0))
         .map(|_| ())
         .map_err(|e| {
-            tagged(
-                TAG_VERIFY_READ_FAILED,
+            AppError::new(
+                ErrorCode::VerifyReadFailed,
                 format!("Failed to rewind image for verification: {}", e),
             )
         })
 }
 
 /// Refuse a verification with nothing to compare, or one where the image ended early.
-pub(crate) fn check_verified_length(verified: u64, image_size: u64) -> Result<(), String> {
+pub(crate) fn check_verified_length(verified: u64, image_size: u64) -> Result<(), AppError> {
     let e = if image_size == 0 {
-        tagged(TAG_IMAGE_INVALID, "nothing to verify: image length is 0")
+        AppError::new(
+            ErrorCode::ImageInvalid,
+            "nothing to verify: image length is 0",
+        )
     } else if verified < image_size {
         super::image_length_changed_err(verified, image_size)
     } else {
@@ -81,7 +83,7 @@ pub fn verify_data<I: Read, R: Read>(
     image_file: &mut I,
     device_reader: &mut R,
     state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     state.is_verifying.store(true, Ordering::SeqCst);
     state.verified_bytes.store(0, Ordering::SeqCst);
 
@@ -113,12 +115,9 @@ pub fn verify_data<I: Read, R: Read>(
 
         let to_read = std::cmp::min(chunk_size as u64, image_size - verified) as usize;
 
-        let image_read = image_file.read(&mut image_buffer[..to_read]).map_err(|e| {
-            tagged(
-                TAG_VERIFY_READ_FAILED,
-                format!("Failed to read image: {}", e),
-            )
-        })?;
+        let image_read = image_file
+            .read(&mut image_buffer[..to_read])
+            .map_err(super::image_read_err)?;
 
         if image_read == 0 {
             break;
@@ -130,8 +129,8 @@ pub fn verify_data<I: Read, R: Read>(
             let n = device_reader
                 .read(&mut device_buffer[device_read..image_read])
                 .map_err(|e| {
-                    tagged(
-                        TAG_VERIFY_READ_FAILED,
+                    AppError::new(
+                        ErrorCode::VerifyReadFailed,
                         format!("Failed to read device: {}", e),
                     )
                 })?;

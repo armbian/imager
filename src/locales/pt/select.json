@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Bem-vindo ao Armbian Imager",
+    "text": "Escolha a sua placa e uma imagem. Nós tratamos de a transferir, gravar no seu cartão SD ou unidade USB e verificá-la.",
+    "actions": {
+      "start": "Começar agora"
+    }
+  },
+  "detectedBoard": {
+    "text": "Este dispositivo utiliza Armbian. Pretende pré-selecionar esta placa e saltar a seleção manual?",
+    "hint": "Se cancelar, a deteção automática de placas é desativada.",
+    "disabled": "Deteção automática de placas desativada. Reative-a nas Definições."
+  },
+  "offline": {
+    "title": "Está offline!",
+    "hint": "Grave a partir de um ficheiro local ou de uma imagem que tenha transferido antes.",
+    "restored": "Ligação restabelecida",
+    "actions": {
+      "openCache": "Imagens em cache"
+    }
+  },
+  "manufacturer": {
+    "label": "Fabricante",
+    "placeholder": "Pesquisar fabricante...",
+    "empty": "Nenhum fabricante encontrado",
+    "actions": {
+      "choose": "Escolher fabricante"
+    }
+  },
+  "board": {
+    "label": "Placa",
+    "placeholder": "Pesquisar placas...",
+    "empty": "Nenhuma placa encontrada",
+    "count_one": "{{count}} placa",
+    "count_other": "{{count}} placas",
+    "unsupported": {
+      "label": "Atualização necessária",
+      "hint": "Esta placa não é suportada por esta versão do Armbian Imager. Atualize a aplicação."
+    },
+    "actions": {
+      "choose": "Escolher placa"
+    }
+  },
+  "image": {
+    "label": "Sistema operativo",
+    "kind": {
+      "all": "Todas as imagens",
+      "recommended": "Recomendadas",
+      "stable": "Estável",
+      "rolling": "Rolling Release",
+      "apps": "Apps",
+      "barebone": "Mínima"
+    },
+    "group": {
+      "desktop": "Ambiente de trabalho",
+      "minimal": "Minimal / IoT",
+      "apps": "Aplicação dedicada",
+      "rolling": "Rolling Release"
+    },
+    "empty": {
+      "title": "Nenhuma imagem encontrada",
+      "hint": "Neste momento, não há imagens publicadas para esta placa."
+    },
+    "warning": {
+      "title": "Antes de continuar",
+      "rolling": "As imagens rolling release são compiladas automaticamente a partir do código mais recente. Podem conter alterações não testadas e erros, por isso podem não arrancar ou não funcionar corretamente.",
+      "community": "Esta placa é mantida pela comunidade, por isso as suas imagens podem não arrancar ou não funcionar corretamente e o suporte é limitado. Sempre que possível, use as versões oficiais."
+    },
+    "actions": {
+      "choose": "Escolher SO"
+    },
+    "cached": "Imagem disponível na cache"
+  },
+  "customImage": {
+    "label": "Imagem personalizada",
+    "failed": "Não foi possível abrir a imagem selecionada",
+    "actions": {
+      "choose": "Usar imagem personalizada",
+      "change": "Alterar imagem personalizada",
+      "changeCached": "Alterar imagem em cache"
+    }
+  },
+  "storage": {
+    "label": "Armazenamento",
+    "warning": "Todos os dados no dispositivo selecionado serão apagados",
+    "kind": {
+      "system": "Sistema",
+      "sd": "Cartão SD",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Nenhum dispositivo encontrado",
+      "hint": "Insira um cartão SD ou uma unidade USB"
+    },
+    "actions": {
+      "choose": "Escolher armazenamento",
+      "showSystem": "Mostrar discos do sistema",
+      "hideSystem": "Ocultar discos do sistema"
+    },
+    "locked": "Bloqueado"
+  },
+  "edlDevice": {
+    "label": "Dispositivo",
+    "empty": "Nenhum dispositivo EDL encontrado. Coloque a placa em modo EDL e ligue por USB.",
+    "hint": {
+      "jumper": "Coloque o jumper nos pinos JCTL e ligue o cabo USB-C.",
+      "button": "Mantenha o botão EDL premido ao ligar e ligue o cabo USB."
+    },
+    "actions": {
+      "choose": "Escolher dispositivo"
+    }
+  },
+  "edlDriver": {
+    "title": "O Windows precisa do controlador da Qualcomm para esta placa",
+    "hint": "Instale o controlador USB da Qualcomm. Se depois continuar a ver esta mensagem, execute novamente o instalador.",
+    "actions": {
+      "download": "Obter controlador"
+    }
+  },
+  "edlPermission": {
+    "title": "O Linux precisa da sua autorização para usar esta placa",
+    "hint": "A palavra-passe será pedida uma única vez. Depois disso, a placa funciona sem ela.",
+    "actions": {
+      "allow": "Permitir acesso",
+      "allowing": "A aguardar a palavra-passe..."
+    }
+  },
+  "edlStuck": {
+    "title": "O Linux continua a bloquear esta placa",
+    "hint": "Desligue-a e volte a ligá-la. Se não resultar, configure o acesso manualmente.",
+    "actions": {
+      "showSteps": "Ver os passos"
+    }
+  }
+}

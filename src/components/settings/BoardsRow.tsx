@@ -67,22 +67,22 @@ export function BoardsRow({ boards, onEdit, onRemove, required = false, slots: f
   const { data: catalog } = useAsyncData<BoardInfo[]>(() => getBoards().catch(() => []), []);
   const bySlug = useMemo(() => new Map((catalog ?? []).map((b) => [b.slug, b])), [catalog]);
 
-  const addLabel = t('settings.autoconfig.editor.addBoard');
+  const addLabel = t('profiles:boards.actions.add');
 
   return (
     <div className="boards-row">
       {empty ? (
         <BoardsEmpty
           warn={required}
-          title={t('settings.autoconfig.editor.boardsEmptyTitle')}
-          text={t('settings.autoconfig.editor.boardsEmptyText')}
+          title={t('profiles:boards.empty.title')}
+          text={t('profiles:boards.empty.text')}
           action={
             <>
               <button type="button" className="btn btn-primary btn-pill boards-row__add" onClick={onEdit}>
                 <Plus size={16} aria-hidden="true" />
                 {addLabel}
               </button>
-              <span className="boards-empty__hint">{t('settings.autoconfig.editor.boardsEmptyHint')}</span>
+              <span className="boards-empty__hint">{t('profiles:boards.empty.hint')}</span>
             </>
           }
         />
@@ -111,8 +111,8 @@ export function BoardsRow({ boards, onEdit, onRemove, required = false, slots: f
                     <button
                       type="button"
                       className="boards-row__remove"
-                      aria-label={t('settings.autoconfig.editor.removeBoard', { name: b.name })}
-                      title={t('settings.autoconfig.editor.removeBoard', { name: b.name })}
+                      aria-label={t('profiles:boards.actions.remove', { name: b.name })}
+                      title={t('profiles:boards.actions.remove', { name: b.name })}
                       disabled={leaving !== null}
                       onClick={() => remove(b.slug)}
                     >
@@ -123,7 +123,7 @@ export function BoardsRow({ boards, onEdit, onRemove, required = false, slots: f
               );
             })}
           </ul>
-          <GridPager compact pageCount={pageCount} page={safePage} onChange={setPage} ariaLabel={t('settings.autoconfig.editor.boardPages')} />
+          <GridPager compact pageCount={pageCount} page={safePage} onChange={setPage} ariaLabel={t('profiles:boards.pages')} />
         </>
       )}
     </div>

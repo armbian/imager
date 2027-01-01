@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Armbian sunucuları yanıt vermiyor",
+      "hint": "Sorun sizin bağlantınızda değil. Birkaç dakika sonra tekrar deneyin."
+    },
+    "network": {
+      "title": "Armbian'a ulaşılamıyor",
+      "hint": "İnternet bağlantınızı kontrol edin veya birkaç dakika sonra tekrar deneyin."
+    },
+    "other": {
+      "title": "Bu liste yüklenemedi",
+      "hint": "Tekrar deneyin. Sorun devam ederse Armbian ekibi inceleyebilsin diye günlükleri yükleyin."
+    },
+    "devices": {
+      "title": "Depolama cihazlarınız kontrol edilemedi",
+      "hint": "Kart okuyucuyu veya sürücüyü yeniden bağlayıp tekrar deneyin."
+    },
+    "edl": {
+      "title": "EDL modundaki cihazlar aranamadı",
+      "hint": "Kartı EDL modunda yeniden bağlayıp tekrar deneyin."
+    },
+    "retryFailed": "Hâlâ çalışmıyor."
+  },
+  "screen": {
+    "untouched": "Hiçbir şey değiştirilmedi.",
+    "incomplete": "Kopya eksik."
+  },
+  "page": {
+    "learnMore": "Daha fazla bilgi",
+    "steps": "Yapılacaklar",
+    "reference": "Referans",
+    "copy": "Kodu ve referansı kopyala",
+    "copied": "Kod ve referans kopyalandı.",
+    "notCopied": "Kod ve referans kopyalanamadı."
+  },
+  "UNKNOWN": {
+    "title": "Bir şeyler ters gitti",
+    "text": "İşlem, uygulamanın tanımadığı bir hata yüzünden durdu.",
+    "cause": "Sistem veya uygulamanın bir parçası, bilinen hatalar listesinde olmayan bir sorun bildirdi.",
+    "steps": [
+      "Cihazı veya kartı seçerek yeniden başlayın.",
+      "Yine durursa diğer programları kapatıp baştan başlayın."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Cihaz kullanılamıyor",
+    "text": "Uygulama seçilen cihaza yazamıyor.",
+    "cause": "Uygulama yalnızca tanıyabildiği bir diskin tamamına yazar. Bu seçim o denetimi geçemedi.",
+    "steps": [
+      "Geri dönüp cihazı yeniden seçin.",
+      "Yine reddedilirse cihazı çıkarıp takın ve seçin.",
+      "Sorun sürerse başka bir okuyucu veya sürücü kullanın."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Cihaz bulunamadı",
+    "text": "Seçilen cihaz artık bağlı değil.",
+    "cause": "Cihaz çıkarıldı ya da sistem onu artık başka bir yerde gösteriyor. Gevşek bir okuyucu veya kablo buna yol açabilir.",
+    "steps": [
+      "Cihazı yeniden takın.",
+      "“Yeniden dene” düğmesine basın.",
+      "Yetmezse geri dönüp cihazı tekrar seçin."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Cihaz değişti",
+    "text": "Cihazınızın yerinde artık başka bir cihaz var.",
+    "cause": "Başka bir kart veya sürücü takıldı ya da sistem aynı adresi farklı bir cihaza verdi.",
+    "steps": [
+      "Hangi SD kartın veya sürücünün takılı olduğuna bakın.",
+      "Geri dönüp adına ve boyutuna bakarak yeniden seçin."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Cihaz yazma korumalı",
+    "text": "Cihaz okunabiliyor ama üzerine yazılmasına izin vermiyor.",
+    "cause": "Genellikle SD kartın veya adaptörünün kilit anahtarı açıktır.",
+    "steps": [
+      "SD kartta yandaki kilit anahtarını kaydırıp kartı yeniden takın.",
+      "“Yeniden dene” düğmesine basın.",
+      "Kilitli kalırsa başka bir SD kart veya sürücü kullanın."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Cihaz meşgul",
+    "text": "Cihazı başka bir program kullanıyor.",
+    "cause": "Genellikle cihazdaki bir pencere veya dosya açıktır. Windows veya bir antivirüs de cihazı tutuyor olabilir.",
+    "steps": [
+      "Cihazda açık olan pencereleri ve dosyaları kapatın.",
+      "“Yeniden dene” düğmesine basın.",
+      "Yetmezse cihazı çıkarıp takın ve yeniden seçin."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Sistem sürücüsü engellendi",
+    "text": "Bu bir sistem sürücüsü, bu yüzden uygulama onu koruyor.",
+    "cause": "Sistem bunu sistem diski olarak işaretliyor ve sistem disklerine yazma kapalı.",
+    "steps": [
+      "Geri dönüp başka bir cihaz seçin.",
+      "Gerçekten bu diski istiyorsanız Ayarlar'da “Sistem sürücülerine izin ver” seçeneğini açın."
+    ],
+    "avoid": {
+      "order": "Sistem diskine yazmayın",
+      "reason": "İşletim sistemini ve dosyalarınızı silebilir."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Cihaz çok küçük",
+    "text": "İmaj için {{needed}} gerekiyor, cihazın kapasitesi {{available}}.",
+    "cause": "Açılmış imaj, boş alandan büyük. Bir kart genellikle etiketinde yazandan biraz daha az yer sunar.",
+    "steps": [
+      "Geri dönüp daha büyük bir SD kart veya sürücü seçin.",
+      "Ya da Minimal gibi daha küçük bir imaj seçin."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Cihaz açılamadı",
+    "text": "Sistem, uygulamanın cihazı açmasına izin vermedi.",
+    "cause": "Sistem isteği reddetti. Yaygın bir neden, cihazı başka bir programın kullanmasıdır.",
+    "steps": [
+      "Cihazı kullanıyor olabilecek programları kapatın.",
+      "Cihazı yeniden takıp “Yeniden dene” düğmesine basın.",
+      "Yine olmazsa başka bir okuyucu veya bağlantı noktası deneyin."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Cihaz veri kabul etmiyor",
+    "text": "Cihaz verileri en baştan reddetti.",
+    "cause": "Genellikle kart hasarlı veya kilitlidir, okuyucu arızalıdır ya da cihaz çekilip çıkarılmıştır.",
+    "steps": [
+      "Cihazı yeniden takıp “Yeniden dene” düğmesine basın.",
+      "Yine olmazsa başka bir okuyucu veya bağlantı noktası deneyin.",
+      "Hâlâ olmuyorsa başka bir SD kart veya sürücü kullanın."
+    ],
+    "avoid": {
+      "order": "Eski içeriğe güvenmeyin",
+      "reason": "Bir kısmı şimdiden silinmiş olabilir."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Cihaz bağlantısı kesildi",
+    "text": "Cihaz bilgisayardan ayrıldı.",
+    "cause": "Cihaz çekilip çıkarıldı ya da okuyucu, kablo veya bağlantı noktası teması kaybetti.",
+    "steps": [
+      "Cihazı yeniden takın.",
+      "“Yeniden dene” düğmesine basın ve işlem bitene kadar çıkarmayın.",
+      "Yine kesilirse bağlantı noktasını veya okuyucuyu değiştirin."
+    ],
+    "avoid": {
+      "order": "Cihazı henüz kullanmayın",
+      "reason": "Yazma yarıda kaldı ve sistem eksik."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Henüz tamamlanıyor",
+    "text": "Önceki yazma işlemi cihazı daha bırakmadı.",
+    "cause": "İptal edilen veya başarısız olan bir yazma hâlâ kapanıyor. Bunun nedeni genellikle cihazın yavaş yanıt vermesidir.",
+    "steps": [
+      "Birkaç saniye bekleyin.",
+      "“Yeniden dene” düğmesine basın."
+    ],
+    "avoid": {
+      "order": "Cihazı çıkarmayın",
+      "reason": "Diğer yazma işlemi hâlâ kapanıyor: cihaza zarar verebilirsiniz."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "İzin verilmedi",
+    "text": "İzin isteği kapatıldı veya reddedildi.",
+    "cause": "İzin isteyen sistem penceresi kapatıldı ya da sistem isteği geri çevirdi.",
+    "steps": [
+      "“Yeniden dene” düğmesine basın.",
+      "Sistem penceresindeki isteği onaylayın."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "İzin reddedildi",
+    "text": "Sistem cihaza yazılmasına izin vermedi.",
+    "cause": "Genellikle parola yanlıştır ya da hesabın disklere yazma yetkisi yoktur.",
+    "steps": [
+      "“Yeniden dene” düğmesine basıp parolayı dikkatle yazın.",
+      "Yine olmazsa bir yönetici hesabı kullanın."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Yazma durdu",
+    "text": "Cihaz {{offset}} konumunda veri almayı bıraktı.",
+    "cause": "Genellikle bağlantı kararsız, okuyucu arızalı veya kart hasarlıdır.",
+    "steps": [
+      "Cihazı yeniden takıp “Yeniden dene” düğmesine basın.",
+      "Yine durursa USB bağlantı noktasını veya okuyucuyu değiştirin.",
+      "Hâlâ duruyorsa başka bir SD kart veya sürücü deneyin."
+    ],
+    "avoid": {
+      "order": "Cihazı henüz kullanmayın",
+      "reason": "Üzerinde sistemin yalnızca bir kısmı var."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Doğrulama başarısız",
+    "text": "Cihazdan geri okunan veri imajla eşleşmiyor.",
+    "cause": "Genellikle kart hasarlı veya sahtedir. Arızalı bir okuyucu da buna yol açabilir.",
+    "steps": [
+      "“Yeniden dene” düğmesine basın.",
+      "Yine olmazsa başka bir okuyucu veya bağlantı noktası deneyin.",
+      "Hâlâ olmuyorsa başka bir SD kart veya sürücü kullanın."
+    ],
+    "avoid": {
+      "order": "Cihazı henüz kullanmayın",
+      "reason": "Sistem açılmayabilir veya sonradan bozulabilir."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Doğrulanamadı",
+    "text": "Yazma bitti ama kontrol edilemedi.",
+    "cause": "Genellikle okuma sırasında okuyucu, bağlantı veya kart yanıt vermeyi bırakmıştır.",
+    "steps": [
+      "Cihazı yeniden takın.",
+      "“Yeniden dene” düğmesine basın.",
+      "Yine olursa başka bir okuyucu veya SD kart deneyin."
+    ]
+  },
+  "CANCELLED": {
+    "title": "İşlem iptal edildi",
+    "text": "İşlem bitmeden durduruldu.",
+    "cause": "İşlem sürerken “İptal” düğmesine bastınız.",
+    "steps": [
+      "Baştan başlamak için “Yeniden dene” düğmesine basın."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "İndirme başarısız",
+    "text": "İmajın indirilmesi tamamlanmadı.",
+    "cause": "Genellikle bağlantı kopmuştur ya da sunucu dosyayı gönderememiştir.",
+    "steps": [
+      "İnternet bağlantısını kontrol edin.",
+      "“Yeniden dene” düğmesine basın.",
+      "Yine olmazsa birkaç dakika bekleyin."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Bozuk indirme",
+    "text": "İndirilen dosya aslından farklı.",
+    "cause": "Genellikle dosya yolda bozulmuştur ya da bir yansı sunucu yanlış bir kopya göndermiştir.",
+    "steps": [
+      "Yeniden indirmek için “Yeniden dene” düğmesine basın.",
+      "Yine olursa biraz bekleyin veya başka bir ağ kullanın."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "İndirme kontrol edilemiyor",
+    "text": "Dosyayı kontrol etmek için gereken kod gelmedi.",
+    "cause": "Sunucu sağlama toplamını göndermedi ya da sağlama toplamı olmayan bir şey gönderdi.",
+    "steps": [
+      "İnternet bağlantısını kontrol edin.",
+      "“Yeniden dene” düğmesine basın."
+    ],
+    "avoid": {
+      "order": "Kontrol olmadan devam etmeyin",
+      "reason": "Bozuk bir imaj yazabilirsiniz."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "İmaj açılamadı",
+    "text": "İmajın açılması yarıda kaldı.",
+    "cause": "Genellikle yeterli boş bellek yoktur ya da dosya okunamamıştır. Dosyanın kendisi sağlam olabilir.",
+    "steps": [
+      "Diğer programları kapatıp “Yeniden dene” düğmesine basın.",
+      "Yine olursa bilgisayarı yeniden başlatın.",
+      "Sorun sürerse başka bir imaj seçin."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Bozuk imaj",
+    "text": "İmaj dosyası bozuk veya eksik.",
+    "cause": "Genellikle indirme yarıda kalmıştır ya da kopyalama düzgün yapılmamıştır.",
+    "steps": [
+      "Uygulama indirdiyse yeniden almak için “Yeniden dene” düğmesine basın.",
+      "Kendi dosyanızsa geri dönüp başka bir kopyasını seçin."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Kullanılamayan imaj",
+    "text": "Bu dosya imaj olarak yazılamaz.",
+    "cause": "Dosya boş, normal bir dosya değil veya işlem sırasında değişti. Kart için olan arşiv eksik de olabilir.",
+    "steps": [
+      "Geri dönüp başka bir imaj seçin.",
+      "Uygulama indirdiyse önbellekteki imajlardan silin.",
+      "Ardından yeniden indirin."
+    ],
+    "avoid": {
+      "order": "Cihazı henüz kullanmayın",
+      "reason": "Yazma başladıysa sistem eksik olabilir."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "İmaj dosyası bulunamadı",
+    "text": "İmaj dosyası artık yerinde değil.",
+    "cause": "Dosya taşınmış, adı değiştirilmiş veya silinmiş ya da bulunduğu sürücünün bağlantısı kesilmiş.",
+    "steps": [
+      "Kendi dosyanızsa yerini bulup yeniden seçin. Harici diskteyse önce diski bağlayın.",
+      "İmajı uygulama indirdiyse “Yeniden dene” düğmesine basın: yeniden indirilir."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "İmaj okunamadı",
+    "text": "İmaj dosyası artık okunamaz oldu.",
+    "cause": "Genellikle dosyanın bulunduğu sürücünün bağlantısı kesilmiştir veya sürücü arızalıdır.",
+    "steps": [
+      "Dosya harici diskteyse diskin bağlı olduğunu kontrol edin.",
+      "“Yeniden dene” düğmesine basın.",
+      "Yine olursa dosyayı bu bilgisayara kopyalayıp kopyayı seçin."
+    ],
+    "avoid": {
+      "order": "Cihazı henüz kullanmayın",
+      "reason": "Yazma başladıysa sistem eksik olabilir."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "İmaj kaydedilemedi",
+    "text": "Dosya bu bilgisayara kaydedilemedi.",
+    "cause": "Genellikle bir antivirüs dosyayı tutuyordur ya da uygulamanın o klasöre yazma izni yoktur.",
+    "steps": [
+      "Biraz bekleyip “Yeniden dene” düğmesine basın.",
+      "Yine olursa antivirüsün uygulamayı engellemediğini kontrol edin."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Bilgisayarda yer kalmadı",
+    "text": "İmajı hazırlamak için yeterli yer yok.",
+    "cause": "Bilgisayarın diski veya size ayrılan alan dolu.",
+    "steps": [
+      "Bu bilgisayarda yer açın.",
+      "Ayarlar'dan imaj önbelleğini temizlemek de işe yarar.",
+      "“Yeniden dene” düğmesine basın."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Dosya adına izin verilmiyor",
+    "text": "Uygulama bu adda bir dosyayı kullanamıyor.",
+    "cause": "Ad çok uzun, eğik çizgi veya iki nokta üst üste içeriyor, nokta ya da boşlukla bitiyor veya Windows'a ayrılmış.",
+    "steps": [
+      "Geri dönüp başka bir imaj seçin.",
+      "Kendi dosyanızsa kısa ve sade bir ad verip yeniden seçin."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profil uygulanamıyor",
+    "text": "Bu imaj ilk açılış profili almıyor.",
+    "cause": "Uygulama imajın içinde bu kurulumu bulamadı.",
+    "steps": [
+      "Geri dönüp profili kaldırın.",
+      "Ya da bir Armbian imajı seçin."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Kullanıcı adı geçerli değil",
+    "text": "Profildeki kullanıcı adı kabul edilmiyor.",
+    "cause": "Bir harfle başlamıyor, 32 karakterden uzun veya izin verilmeyen bir simge içeriyor.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Adı bir harfle başlatın; harf, rakam, tire veya alt çizgi kullanın.",
+      "32 karakteri aşmayın."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Kullanıcı adı zaten alınmış",
+    "text": "Profildeki kullanıcı adı bu imajda zaten var.",
+    "cause": "İmaj bu adı bir kullanıcı veya grup için zaten kullanıyor.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Başka bir kullanıcı adı seçin."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "İmajdaki kullanıcılar okunamıyor",
+    "text": "Uygulama imajdaki hesapları kontrol edemedi.",
+    "cause": "İmajdaki hesap listesi yok, okunamıyor veya beklenen biçimde değil.",
+    "steps": [
+      "Geri dönüp kullanıcıyı profilden kaldırın.",
+      "Ya da başka bir imaj seçin."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Zaten bir kullanıcı var",
+    "text": "Bu imajın zaten kendi kullanıcısı var.",
+    "cause": "İmaj, içinde bir hesapla birlikte hazırlanmış.",
+    "steps": [
+      "Geri dönüp kullanıcıyı profilden kaldırın.",
+      "Ya da henüz kullanıcısı olmayan bir imaj seçin."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Wi-Fi parolası geçerli değil",
+    "text": "Profildeki Wi-Fi parolası kabul edilmiyor.",
+    "cause": "8 karakterden kısa veya 63 karakterden uzun ve 64 karakterlik bir anahtar da değil.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Ağınızın parolasını 8-63 karakter olarak yazın. ç, ş, ğ gibi harfler iki sayılır.",
+      "Anahtar kullanıyorsanız 64 karakterin tamamını girin: rakamlar ve a'dan f'ye harfler."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Kullanıcı adı desteklenmiyor",
+    "text": "Bu imaj kullanıcı adında yalnızca harf ve rakam kabul ediyor.",
+    "cause": "İmaj eski ve ilk açılış kurulumu tire veya alt çizgi kabul etmiyor.",
+    "steps": [
+      "Geri dönüp addaki tire ve alt çizgileri kaldırın.",
+      "Ya da daha yeni bir imaj seçin."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Wi-Fi parolası desteklenmiyor",
+    "text": "Bu imaj parolada çift tırnak kabul etmiyor.",
+    "cause": "İmaj eski ve ilk açılış kurulumu çift tırnağı işleyemiyor.",
+    "steps": [
+      "Geri dönüp daha yeni bir imaj seçin.",
+      "Ya da Wi-Fi parolasını yönlendiricinizde ve profilde değiştirin."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Wi-Fi adı geçerli değil",
+    "text": "Profildeki ağ adı kabul edilmiyor.",
+    "cause": "32 karakterden uzun veya içinde çift tırnak ya da ters eğik çizgi var.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Ağ adını kontrol edin, en fazla 32 karakter. ç, ş, ğ gibi harfler iki sayılır.",
+      "Adda çift tırnak veya ters eğik çizgi varsa yönlendiricide ağın adını değiştirin."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Dil geçerli değil",
+    "text": "Profildeki dil geçerli değil.",
+    "cause": "Kayıtlı değer, Linux'un beklediği biçimde bir dil kodu değil.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Listeden bir dil seçin."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "İmaj profil için güvenli değil",
+    "text": "İmajda profilin yazılacağı yerde beklenmeyen bir şey var.",
+    "cause": "Ayarların yazılması gereken yerde bir bağlantı veya alışılmadık bir dosya duruyor.",
+    "steps": [
+      "Geri dönüp profili kaldırın.",
+      "Ya da başka bir imaj seçin."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profil eklenemedi",
+    "text": "Profil bu imaja eklenemedi.",
+    "cause": "Genellikle imajın düzeni veya dosya sistemi uygulamanın yazamayacağı türdendir.",
+    "steps": [
+      "Geri dönüp profili kaldırın.",
+      "Ya da başka bir imaj seçin."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profil eklenemedi",
+    "text": "Profil bu imaja eklenemedi.",
+    "cause": "Genellikle imajın düzeni veya dosya sistemi uygulamanın yazamayacağı türdendir.",
+    "steps": [
+      "Geri dönüp profili kaldırın.",
+      "Ya da başka bir imaj seçin."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Profil için yer yok",
+    "text": "Profili eklemek için yeterli yer yok.",
+    "cause": "Bilgisayarın diski veya size ayrılan alan dolu.",
+    "steps": [
+      "Bu bilgisayarda yer açın.",
+      "“Yeniden dene” düğmesine basın."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "SSH anahtarları alınamadı",
+    "text": "SSH anahtarlarınızın bulunduğu site düzgün yanıt vermedi.",
+    "cause": "Genellikle bağlantı yoktur ya da site kapalıdır veya hata veriyordur.",
+    "steps": [
+      "İnternet bağlantısını kontrol edin.",
+      "“Yeniden dene” düğmesine basın.",
+      "Yine olmazsa birkaç dakika bekleyin."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "SSH anahtarları bulunamadı",
+    "text": "Profildeki adreste anahtar yok.",
+    "cause": "Genellikle kullanıcı adında veya bağlantıda yazım hatası vardır ya da hesabın adı değişmiştir.",
+    "steps": [
+      "Bu ekrandan çıkıp profili düzenleyin.",
+      "Kullanıcı adını veya bağlantıyı kontrol edin.",
+      "Hesap yeni açıldıysa biraz bekleyip “Yeniden dene” düğmesine basın."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Genel SSH anahtarı yok",
+    "text": "Hesapta veya bağlantıda genel anahtar yok.",
+    "cause": "Oraya henüz genel bir SSH anahtarı eklenmemiş.",
+    "steps": [
+      "Hesaba genel bir anahtar ekleyin.",
+      "“Yeniden dene” düğmesine basın.",
+      "Ya da bu ekrandan çıkıp profili düzenleyin."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Bunlar SSH anahtarı değil",
+    "text": "Bağlantı genel SSH anahtarı döndürmüyor.",
+    "cause": "Genellikle bağlantı anahtarlar yerine bir web sayfasına veya başka bir dosyaya gider.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Her satırda bir genel anahtar olan düz listenin bağlantısını kullanın."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Anahtar listesi çok büyük",
+    "text": "Bağlantı, anahtar listesi olamayacak kadar çok veri döndürüyor.",
+    "cause": "Genellikle bağlantı büyük bir sayfaya veya dosyaya gider.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Yalnızca anahtarları içeren bir bağlantı kullanın."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Anahtar adresi geçerli değil",
+    "text": "Profildeki anahtar kaynağı geçerli değil.",
+    "cause": "Kullanıcı adında izin verilmeyen karakterler var ya da bağlantı düz bir https adresi değil.",
+    "steps": [
+      "Geri dönüp profili düzenleyin.",
+      "Geçerli bir kullanıcı adı veya içinde parola olmayan bir https bağlantısı yazın."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "Kart yanıt vermeyi bıraktı",
+    "text": "Kartla bağlantı koptu.",
+    "cause": "Genellikle neden USB kablosu, bağlantı noktası veya kartın güç beslemesidir.",
+    "steps": [
+      "Karttan güç ve USB kablolarını çıkarın.",
+      "Kartı tekrar EDL moduna alıp yeniden seçin.",
+      "Yine olursa kabloyu veya bağlantı noktasını değiştirin."
+    ],
+    "avoid": {
+      "order": "Kartı henüz başlatmayın",
+      "reason": "Yarıda kalan yazmadan sonra açılmayabilir: önce yeniden yazın."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Kart bulunamadı",
+    "text": "Seçilen kart artık bağlı değil.",
+    "cause": "Kart çıkarıldı veya yeniden başladı. Yeniden bağlanınca yeni bir adres de alabilir.",
+    "steps": [
+      "Kartı EDL modunda yeniden bağlayın.",
+      "Kartı tekrar seçin."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Karta bağlanılamadı",
+    "text": "Kart beklendiği gibi yanıt vermedi.",
+    "cause": "Genellikle neden USB kablosu veya bağlantı noktasıdır. Önceki bir denemede takılı kalan kart da buna yol açabilir.",
+    "steps": [
+      "Karttan güç ve USB kablolarını çıkarın.",
+      "Kartı tekrar EDL moduna alıp yeniden seçin.",
+      "Yine olmazsa USB kablosunu veya bağlantı noktasını değiştirin."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Qualcomm sürücü yazılımı eksik",
+    "text": "Windows'ta bu kartın sürücü yazılımı yok.",
+    "cause": "Qualcomm'un WinUSB sürücü yazılımı bu kart için kurulu değil.",
+    "steps": [
+      "Qualcomm'un USB sürücü yazılımını kurun.",
+      "Kartı yeniden seçin.",
+      "İleti hâlâ çıkıyorsa kurulum programını bir kez daha çalıştırın."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Karta erişim reddedildi",
+    "text": "Sistem, uygulamanın bu kartı kullanmasına izin vermiyor.",
+    "cause": "Linux'ta genellikle izin henüz ayarlanmamıştır. Diğer sistemlerde çoğunlukla kartı başka bir program tutuyordur.",
+    "steps": [
+      "Linux'ta “Erişime izin ver” düğmesi görününce ona basın.",
+      "Kartı kullanıyor olabilecek diğer programları kapatın.",
+      "Kartı yeniden seçin."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "UFS modülü hazır değil",
+    "text": "UFS modülü ayarlanamadı.",
+    "cause": "Genellikle modül yenidir veya iyi oturmamıştır. Hazırlık dosyası eksik veya indirilmemiş de olabilir.",
+    "steps": [
+      "Gücü kesip modülün yerine oturduğunu kontrol edin.",
+      "İnternet bağlantısını kontrol edin.",
+      "Kartı tekrar EDL moduna alıp yeniden seçin."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Karta yazılamadı",
+    "text": "Karta yazma işlemi tamamlanmadı.",
+    "cause": "Kart bir komutu reddetti veya işlem yarıda kesildi. Uygulama daha kesin bir neden bilmiyor.",
+    "steps": [
+      "Karttan güç ve USB kablolarını çıkarın.",
+      "Kartı tekrar EDL moduna alıp yeniden seçin.",
+      "Yine olmazsa USB kablosunu veya bağlantı noktasını değiştirin."
+    ],
+    "avoid": {
+      "order": "Kartı henüz başlatmayın",
+      "reason": "Bir yazma tamamlanana kadar açılmayabilir."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "EDL modunda birden fazla kart",
+    "text": "Uygulama hangi kartın sizinki olduğunu anlayamıyor.",
+    "cause": "Bağlı kartlar birbirinden ayırt edilemiyor, bu yüzden uygulama tahmin yürütmüyor.",
+    "steps": [
+      "Yalnızca yazmak istediğiniz kartı bağlı bırakın.",
+      "“Yeniden dene” düğmesine basın."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Kart dosyası alınamadı",
+    "text": "Bu kartın ihtiyaç duyduğu bir dosya indirilemedi.",
+    "cause": "Genellikle bağlantı yoktur ya da indirilen dosya sağlam ulaşmamıştır.",
+    "steps": [
+      "İnternet bağlantısını kontrol edin.",
+      "“Yeniden dene” düğmesine basın."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Karta yazma iptal edildi",
+    "text": "Karta yazma işlemi durduruldu.",
+    "cause": "Kart hazırlanırken veya yazılırken “İptal” düğmesine bastınız.",
+    "steps": [
+      "“Yeniden dene” düğmesine basın.",
+      "Başlamazsa kartı tekrar EDL moduna alıp yeniden seçin."
+    ],
+    "avoid": {
+      "order": "Kartı henüz başlatmayın",
+      "reason": "Yazma başladıysa kart açılmayabilir."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Liste yüklenemedi",
+    "text": "Liste indirilemedi.",
+    "cause": "Genellikle uygulama ilk kez kullanılırken bağlantı yoktur.",
+    "steps": [
+      "İnternet bağlantısını kontrol edin.",
+      "“Yeniden dene” düğmesine basın."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Armbian sunucuları yanıt vermiyor",
+    "text": "Liste şu anda kullanılamıyor.",
+    "cause": "Armbian sunucusu bir hatayla veya uygulamanın okuyamadığı verilerle yanıt verdi.",
+    "steps": [
+      "Birkaç dakika bekleyin.",
+      "“Yeniden dene” düğmesine basın."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Günlükler yüklenmedi",
+    "text": "Günlükler gönderilemedi.",
+    "cause": "Genellikle bağlantı yoktur ya da hizmet yüklemeyi kabul etmemiştir.",
+    "steps": [
+      "İnternet bağlantısını kontrol edin.",
+      "Günlükleri yeniden yükleyin."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Günlük okunamıyor",
+    "text": "Günlük dosyası okunamadı.",
+    "cause": "Sistem, uygulamanın dosyayı açmasına veya okumasına izin vermedi.",
+    "steps": [
+      "“Yeniden dene” düğmesine basın.",
+      "Yine olursa bilgisayarı yeniden başlatın."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Önbellek okunamıyor",
+    "text": "İndirilen imajlar okunamadı.",
+    "cause": "Sistem, uygulamanın önbellek klasörünü okumasına izin vermedi.",
+    "steps": [
+      "“Yeniden dene” düğmesine basın.",
+      "Yine olursa bilgisayarı yeniden başlatın."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Sürüm notları alınamadı",
+    "text": "Bu sürümün notları yüklenemedi.",
+    "cause": "Genellikle bağlantı yoktur, sürümün orada notu yoktur ya da GitHub istekleri sınırlıyordur.",
+    "steps": [
+      "İnternet bağlantısını kontrol edin.",
+      "“Yeniden dene” düğmesine basın."
+    ]
+  }
+}

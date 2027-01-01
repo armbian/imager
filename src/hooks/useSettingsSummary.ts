@@ -12,6 +12,7 @@ import { formatBytes } from '../utils';
 import type { SettingsView } from '../types';
 import { getAutoconfigProfiles, getCacheMaxSize, getLanguage, getSkipVerify } from './useSettings';
 import { getCacheBreakdown, logWarn } from './useTauri';
+import { describeError } from '../utils/appError';
 
 interface SummarySnapshot {
   language: string | null;
@@ -22,12 +23,6 @@ interface SummarySnapshot {
   cacheLimit: number;
   version: string;
 }
-
-const THEME_LABEL_KEY = {
-  [SETTINGS.THEME_MODES.LIGHT]: 'settings.themeLight',
-  [SETTINGS.THEME_MODES.DARK]: 'settings.themeDark',
-  [SETTINGS.THEME_MODES.AUTO]: 'settings.themeAuto',
-} as const;
 
 async function readSnapshot(): Promise<SummarySnapshot> {
   // One failing source must not blank the whole nav
@@ -65,7 +60,7 @@ export function useSettingsSummary(): Record<SettingsView, string> {
           if (!cancelled) setSnapshot(next);
         })
         .catch((error) => {
-          logWarn('settings', `Failed to read the settings summary: ${error}`);
+          logWarn('settings', `Failed to read the settings summary: ${describeError(error)}`);
         });
     };
 
@@ -82,20 +77,20 @@ export function useSettingsSummary(): Record<SettingsView, string> {
   const languageCode = snapshot ? (snapshot.language && snapshot.language !== AUTO_LANGUAGE_CODE ? snapshot.language : snapshot.systemLanguage) : null;
   const languageName = languageCode
     ? (SUPPORTED_LANGUAGES.find((l) => l.code === languageCode)?.name ?? languageCode)
-    : t('settings.languageAuto');
+    : t('settings:language.auto.label');
 
   return {
-    [SETTINGS_VIEW.GENERAL]: [t(THEME_LABEL_KEY[theme]), languageName].join(UI.SUMMARY_SEPARATOR),
+    [SETTINGS_VIEW.GENERAL]: [t(`settings:theme.options.${theme}`), languageName].join(UI.SUMMARY_SEPARATOR),
     [SETTINGS_VIEW.WRITING]: snapshot
-      ? t(snapshot.skipVerify ? 'settings.nav.verifyOff' : 'settings.nav.verifyOn')
+      ? t(snapshot.skipVerify ? 'settings:verify.off' : 'settings:verify.on')
       : '',
-    [SETTINGS_VIEW.PROFILES]: snapshot ? t('settings.nav.profileCount', { count: snapshot.profileCount }) : '',
+    [SETTINGS_VIEW.PROFILES]: snapshot ? t('settings:profiles.count', { count: snapshot.profileCount }) : '',
     [SETTINGS_VIEW.DOWNLOADS]: snapshot
-      ? t('settings.nav.cacheUsed', {
+      ? t('settings:cacheUsage.text', {
           used: formatBytes(snapshot.cacheUsed),
           limit: formatBytes(snapshot.cacheLimit),
         })
       : '',
-    [SETTINGS_VIEW.ABOUT]: snapshot?.version ? t('settings.nav.versionLine', { version: snapshot.version }) : '',
+    [SETTINGS_VIEW.ABOUT]: snapshot?.version ? t('settings:about.version', { version: snapshot.version }) : '',
   };
 }

@@ -13,12 +13,13 @@ import {
   getForceOffline,
   setForceOffline,
 } from '../../hooks/useSettings';
-import { clearCache, getCacheBreakdown } from '../../hooks/useTauri';
+import { clearCache, getCacheBreakdown, logWarn } from '../../hooks/useTauri';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useSettingToggle } from '../../hooks/useSettingToggle';
 import { useToasts } from '../../hooks/useToasts';
 import type { CacheBreakdown } from '../../types';
 import { formatBytes } from '../../utils';
+import { describeError, errorText } from '../../utils/appError';
 import { ConfirmationDialog } from '../shared/ConfirmationDialog';
 import { ErrorDisplay } from '../shared/ErrorDisplay';
 import { CacheManagerModal } from './CacheManagerModal';
@@ -45,14 +46,14 @@ function UsageBar({ breakdown, limit, muted }: { breakdown: CacheBreakdown; limi
       </span>
       <span className="downloads-usage__legend">
         {empty ? (
-          <span className="downloads-usage__key downloads-usage__key--empty">{t('settings.cache.noCachedImages')}</span>
+          <span className="downloads-usage__key downloads-usage__key--empty">{t('settings:cachedImages.empty.title')}</span>
         ) : (
           <>
             <span className="downloads-usage__key downloads-usage__key--images">
-              {t('settings.cache.legendImages')} {formatBytes(breakdown.images)}
+              {t('settings:cacheUsage.images')} {formatBytes(breakdown.images)}
             </span>
             <span className="downloads-usage__key downloads-usage__key--assets">
-              {t('settings.cache.legendData')} {formatBytes(breakdown.assets)}
+              {t('settings:cacheUsage.data')} {formatBytes(breakdown.assets)}
             </span>
           </>
         )}
@@ -66,15 +67,15 @@ export function DownloadsSection() {
   const { showSuccess, showError } = useToasts();
   const cacheEnabled = useSettingToggle(getCacheEnabled, setCacheEnabled, {
     fallback: SETTINGS.DEFAULTS.CACHE_ENABLED,
-    toastKey: 'settings.toast.cacheToggle',
+    textGroup: 'cache',
   });
   const maxSize = useSettingToggle(getCacheMaxSize, setCacheMaxSize, {
     fallback: CACHE.DEFAULT_SIZE,
-    toastKey: 'settings.toast.cacheSize',
+    textGroup: 'cacheLimit',
   });
   const offline = useSettingToggle(getForceOffline, setForceOffline, {
     fallback: SETTINGS.DEFAULTS.FORCE_OFFLINE,
-    toastKey: 'settings.toast.forceOffline',
+    textGroup: 'offline',
   });
   const { data, loading, error, reload } = useAsyncData<CacheBreakdown>(getCacheBreakdown, []);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -110,9 +111,10 @@ export function DownloadsSection() {
     setClearing(true);
     try {
       await clearCache();
-      showSuccess(t('settings.toast.cacheClearSuccess'));
-    } catch {
-      showError(t('settings.toast.cacheClearError'));
+      showSuccess(t('settings:clearCache.done'));
+    } catch (err) {
+      logWarn('settings', `Failed to clear the cache: ${describeError(err)}`);
+      showError(t('settings:clearCache.failed'));
     } finally {
       setClearing(false);
       refreshUsage();
@@ -120,15 +122,15 @@ export function DownloadsSection() {
   };
 
   const usageDescription = loading
-    ? t('modal.loading')
-    : t('settings.nav.cacheUsed', { used: formatBytes(breakdown.total), limit: limitLabel });
+    ? t('common:loading')
+    : t('settings:cacheUsage.text', { used: formatBytes(breakdown.total), limit: limitLabel });
 
   return (
     <>
       <SettingsHero
         hero="downloads"
-        title={t('settings.nav.downloads')}
-        lead={t('settings.downloads.lead')}
+        title={t('settings:downloads.title')}
+        lead={t('settings:downloads.hint')}
         heroState={{ offline: String(isOffline) }}
         loading={offline.value === undefined}
         actions={
@@ -136,61 +138,61 @@ export function DownloadsSection() {
           !loading && (
             <button type="button" className="btn btn-secondary btn-pill" onClick={() => setConfirmClear(true)} disabled={clearing}>
               <Trash2 size={16} aria-hidden="true" />
-              {t('settings.cache.clear')}
+              {t('settings:clearCache.label')}
             </button>
           )
         }
       />
 
-      <SettingsGroup eyebrow={t('settings.downloads.cacheEyebrow')}>
+      <SettingsGroup eyebrow={t('settings:cache.title')}>
         {error ? (
           <div className="downloads-usage-error">
-            <ErrorDisplay error={error} onRetry={reload} compact />
+            <ErrorDisplay error={errorText(error, t)} onRetry={reload} />
           </div>
         ) : (
           <SettingsRow
-            label={t('settings.cache.usageTitle')}
+            label={t('settings:cacheUsage.label')}
             description={usageDescription}
             control={<UsageBar breakdown={breakdown} limit={limit} muted={!enabled || loading} />}
           />
         )}
         <ToggleRow
-          label={t('settings.cache.enable')}
-          description={t('settings.cache.enableDescription')}
+          label={t('settings:cache.label')}
+          description={t('settings:cache.hint')}
           checked={enabled}
           loading={cacheEnabled.value === undefined}
           busy={cacheEnabled.busy}
           onChange={cacheEnabled.set}
         />
         <SettingsRow
-          label={t('settings.cache.maxSize')}
-          description={t('settings.cache.maxSizeDescription')}
+          label={t('settings:cacheLimit.label')}
+          description={t('settings:cacheLimit.hint')}
           control={
             <SelectMenu
               value={String(limit)}
               options={sizeOptions}
               onChange={handleMaxSize}
-              ariaLabel={t('settings.cache.maxSize')}
+              ariaLabel={t('settings:cacheLimit.label')}
               disabled={!enabled || maxSize.value === undefined || maxSize.busy}
             />
           }
         />
         <SettingsRow
-          label={t('settings.cache.manage')}
-          description={t('settings.cache.manageDescription')}
+          label={t('settings:cachedImages.label')}
+          description={t('settings:cachedImages.hint')}
           onClick={(event) => {
             managerRowRef.current = event.currentTarget;
             setManagerOpen(true);
           }}
-          control={nothingCached ? <span className="downloads-value">{t('settings.downloads.manageEmpty')}</span> : null}
+          control={nothingCached ? <span className="downloads-value">{t('settings:cachedImages.empty.label')}</span> : null}
           trailing={<ChevronRight size={16} aria-hidden="true" />}
         />
       </SettingsGroup>
 
-      <SettingsGroup eyebrow={t('settings.downloads.networkEyebrow')}>
+      <SettingsGroup eyebrow={t('settings:network.title')}>
         <ToggleRow
-          label={t('settings.forceOffline')}
-          description={t('settings.forceOfflineDescription')}
+          label={t('settings:offline.label')}
+          description={t('settings:offline.hint')}
           checked={isOffline}
           loading={offline.value === undefined}
           busy={offline.busy}
@@ -200,9 +202,9 @@ export function DownloadsSection() {
 
       <ConfirmationDialog
         isOpen={confirmClear}
-        title={t('settings.cache.clear')}
-        message={t('settings.cache.clearConfirm')}
-        confirmText={t('common.confirm')}
+        title={t('settings:clearCache.label')}
+        message={t('settings:clearCache.text')}
+        confirmText={t('common:actions.confirm')}
         isDanger
         onCancel={() => setConfirmClear(false)}
         onConfirm={handleClear}

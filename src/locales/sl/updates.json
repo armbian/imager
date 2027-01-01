@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Preverjanje…",
+    "current": "Posodobljeno",
+    "never": "Še ni preverjeno",
+    "failed": "Posodobitev ni bilo mogoče preveriti",
+    "actions": {
+      "start": "Preveri zdaj",
+      "repeat": "Preveri znova"
+    }
+  },
+  "available": {
+    "title": "Na voljo posodobitev",
+    "text": "Armbian Imager {{version}} je na voljo"
+  },
+  "downloading": {
+    "title": "Prenašanje posodobitve",
+    "text": "Prenašanje {{version}}",
+    "progress": "{{done}} od {{total}}"
+  },
+  "ready": {
+    "title": "Posodobitev pripravljena",
+    "text": "Različica {{version}} je pripravljena",
+    "hint": "Posodobitev je prenesena. Znova zaženite aplikacijo za dokončanje namestitve.",
+    "blocked": "Znova zaženete lahko, ko se zapisovanje konča."
+  },
+  "failed": {
+    "title": "Posodobitev ni uspela",
+    "download": "Posodobitve ni bilo mogoče prenesti. Poskusite pozneje.",
+    "install": "Posodobitve ni bilo mogoče namestiti. Poskusite znova.",
+    "location": "Premaknite aplikacijo v mapo Programi in poskusite znova.",
+    "relaunch": "Posodobitev je nameščena. Zaprite aplikacijo in jo znova odprite za dokončanje."
+  },
+  "actions": {
+    "install": "Namesti",
+    "download": "Prenesi",
+    "restart": "Znova zaženi",
+    "restarting": "Ponovni zagon...",
+    "retry": "Poskusi znova",
+    "showNotes": "Kaj je novega"
+  },
+  "notes": {
+    "title": "Kaj je novega",
+    "loading": "Nalaganje dnevnika sprememb...",
+    "empty": "Dnevnik sprememb ni na voljo",
+    "failed": "Prepričajte se, da imate internetno povezavo in da različica obstaja na GitHubu.",
+    "contributors": "Avtorji",
+    "actions": {
+      "open": "Ogled na GitHubu"
+    }
+  }
+}

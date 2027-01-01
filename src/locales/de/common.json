@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "confirm": "Bestätigen",
+    "cancel": "Abbrechen",
+    "back": "Zurück",
+    "close": "Schließen",
+    "done": "Fertig",
+    "retry": "Erneut versuchen",
+    "retrying": "Neuer Versuch...",
+    "refresh": "Aktualisieren",
+    "delete": "Löschen"
+  },
+  "step": {
+    "manufacturer": "Hersteller",
+    "board": "Board",
+    "operatingSystem": "OS",
+    "image": "Image",
+    "storage": "Speicher",
+    "device": "Gerät",
+    "actions": {
+      "change": "{{step}} ändern",
+      "reset": "Von vorn beginnen"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Keine Treffer",
+      "hint": "Versuche es mit einem anderen Namen oder lösche die Suche."
+    },
+    "actions": {
+      "clear": "Suche löschen"
+    }
+  },
+  "list": {
+    "empty": "Die Liste ist leer. Aktualisiere sie und versuche es erneut."
+  },
+  "password": {
+    "label": "Passwort",
+    "actions": {
+      "show": "Passwort anzeigen",
+      "hide": "Passwort verbergen"
+    }
+  },
+  "logs": {
+    "title": "Logs hochgeladen",
+    "label": "Armbian-Logs",
+    "copied": "Kopiert",
+    "steps": {
+      "scan": "Code scannen oder Link kopieren",
+      "report": "Issue auf GitHub öffnen",
+      "paste": "Link einfügen und Problem beschreiben"
+    },
+    "actions": {
+      "upload": "Logs hochladen",
+      "uploadForSupport": "Logs für Support hochladen",
+      "uploading": "Logs werden hochgeladen...",
+      "showLink": "Log-Link anzeigen",
+      "copyLink": "Link kopieren",
+      "open": "Im Browser öffnen"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Logs hochladen",
+      "showLink": "Link anzeigen"
+    }
+  },
+  "timeAgo": {
+    "now": "gerade eben",
+    "minutes": "vor {{count}} Min.",
+    "hours": "vor {{count}} Std.",
+    "days_one": "vor {{count}} Tg.",
+    "days_other": "vor {{count}} Tg."
+  },
+  "choice": {
+    "placeholder": "Auswählen…"
+  },
+  "loading": "Wird geladen...",
+  "unknown": "Unbekannt"
+}

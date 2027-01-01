@@ -1,0 +1,248 @@
+{
+  "title": "Einstellungen",
+  "back": {
+    "manufacturer": "Zurück zu den Herstellern",
+    "board": "Zurück zu den Boards",
+    "image": "Zurück zu den Betriebssystemen",
+    "device": "Zurück zur Speicherauswahl",
+    "edlDevice": "Zurück zur Geräteauswahl",
+    "confirm": "Zurück zur Bestätigung",
+    "home": "Zurück"
+  },
+  "general": {
+    "title": "Allgemein",
+    "hint": "Sprache, Darstellung und Hinweise"
+  },
+  "theme": {
+    "label": "Design",
+    "options": {
+      "light": "Hell",
+      "dark": "Dunkel",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animationen und Sprache"
+  },
+  "motion": {
+    "label": "Animationsstufe",
+    "hint": "Weniger Animationen helfen auf älteren Rechnern.",
+    "options": {
+      "full": "Voll",
+      "reduce": "Reduziert",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Sprache",
+    "hint": "Folgt der Systemsprache",
+    "placeholder": "Sprachen suchen...",
+    "auto": {
+      "label": "Automatisch",
+      "badge": "Auto"
+    },
+    "failed": "Die Sprache konnte nicht geändert werden"
+  },
+  "notices": {
+    "title": "Hinweise"
+  },
+  "welcome": {
+    "label": "Willkommensbildschirm anzeigen",
+    "hint": "Den Willkommensbildschirm beim Start der App anzeigen",
+    "saved": "Einstellung für Willkommensbildschirm aktualisiert",
+    "failed": "Einstellung für Willkommensbildschirm konnte nicht aktualisiert werden"
+  },
+  "tips": {
+    "label": "Tipps anzeigen",
+    "hint": "Gelegentlich Tipps und Ankündigungen anzeigen",
+    "saved": "Tipps-Einstellung aktualisiert",
+    "failed": "Tipps-Einstellung konnte nicht aktualisiert werden"
+  },
+  "updateNotice": {
+    "label": "Update-Benachrichtigungen anzeigen",
+    "hint": "Benachrichtigen, wenn ein Update verfügbar ist",
+    "saved": "Update-Benachrichtigungen aktualisiert",
+    "failed": "Benachrichtigungseinstellung konnte nicht aktualisiert werden"
+  },
+  "writing": {
+    "title": "Schreiben",
+    "hint": "Wie Images geschrieben und geprüft werden"
+  },
+  "flow": {
+    "title": "Was passiert",
+    "verified": {
+      "label": "Schreiben und überprüfen",
+      "hint": "Geprüft, geschrieben, zurückgelesen"
+    },
+    "unverified": {
+      "label": "Nur schreiben",
+      "hint": "Heruntergeladen und geschrieben, nicht zurückgelesen"
+    },
+    "steps": {
+      "download": "Download",
+      "write": "Schreiben",
+      "verify": "Überprüfen"
+    }
+  },
+  "verify": {
+    "label": "Nach dem Schreiben überprüfen",
+    "hint": "Liest das Gerät zurück und vergleicht es mit dem Image. Dauert länger",
+    "on": "Überprüfung an",
+    "off": "Überprüfung aus",
+    "saved": "Überprüfungseinstellung aktualisiert",
+    "failed": "Fehler beim Aktualisieren der Überprüfungseinstellung"
+  },
+  "boardDetection": {
+    "label": "Board automatisch erkennen",
+    "hint": "Das Board automatisch erkennen, wenn dieses Gerät mit Armbian läuft",
+    "unavailable": "Nur wenn dieser Computer Armbian ausführt",
+    "options": {
+      "disabled": "Deaktiviert",
+      "interactive": "Interaktiv",
+      "silent": "Automatisch"
+    },
+    "saved": "Board-Erkennung aktualisiert",
+    "failed": "Erkennungsmodus konnte nicht aktualisiert werden"
+  },
+  "danger": {
+    "title": "Gefahrenbereich"
+  },
+  "systemDrives": {
+    "label": "Systemlaufwerke zulassen",
+    "hint": "Riskant: Das laufende Betriebssystem kann überschrieben werden.",
+    "saved": "Einstellung für Systemlaufwerke aktualisiert",
+    "failed": "Einstellung für Systemlaufwerke konnte nicht aktualisiert werden"
+  },
+  "profiles": {
+    "title": "Profile für den ersten Start",
+    "hint": "Einstellungen für den ersten Start, nur angewendet, wenn du ein Profil auswählst",
+    "count_one": "{{count}} Profil",
+    "count_other": "{{count}} Profile"
+  },
+  "downloads": {
+    "title": "Downloads und Speicher",
+    "hint": "Image-Cache und Netzwerk"
+  },
+  "cache": {
+    "title": "Image-Cache",
+    "label": "Image-Cache aktivieren",
+    "hint": "Heruntergeladene Images behalten, damit ein erneuter Versuch nach einem fehlgeschlagenen Flash schneller geht",
+    "saved": "Cache-Einstellung aktualisiert",
+    "failed": "Cache-Einstellung konnte nicht aktualisiert werden"
+  },
+  "cacheUsage": {
+    "label": "Cache-Nutzung",
+    "text": "{{used}} von {{limit}} belegt",
+    "images": "Images",
+    "data": "Daten"
+  },
+  "cacheLimit": {
+    "label": "Maximale Cache-Größe",
+    "hint": "Entfernt automatisch die ältesten Images, sobald das Größenlimit erreicht ist",
+    "saved": "Cache-Größenlimit aktualisiert",
+    "failed": "Cache-Größe konnte nicht aktualisiert werden"
+  },
+  "clearCache": {
+    "label": "Cache leeren",
+    "text": "Möchtest du wirklich alle zwischengespeicherten Daten löschen? Das lässt sich nicht rückgängig machen.",
+    "done": "Cache geleert",
+    "failed": "Cache konnte nicht geleert werden"
+  },
+  "cachedImages": {
+    "label": "Zwischengespeicherte Images verwalten",
+    "hint": "Zwischengespeicherte Images anzeigen, löschen oder wiederverwenden",
+    "title": "Zwischengespeicherte Images",
+    "empty": {
+      "label": "Leer",
+      "title": "Keine zwischengespeicherten Daten",
+      "hint": "Heruntergeladene Images werden hier aufbewahrt, sodass beim erneuten Schreiben der Download entfällt."
+    },
+    "count_one": "{{count}} Image",
+    "count_other": "{{count}} Images",
+    "boardCount_one": "{{count}} Board",
+    "boardCount_other": "{{count}} Boards",
+    "size": "{{size}} gesamt",
+    "unknownBoard": "Unbekanntes Board",
+    "actions": {
+      "use": "Verwenden"
+    }
+  },
+  "deleteImage": {
+    "text": "Dieses zwischengespeicherte Image löschen?",
+    "done": "Image gelöscht",
+    "failed": "Image konnte nicht gelöscht werden"
+  },
+  "deleteImages": {
+    "label": "Alle löschen",
+    "text_one": "{{count}} zwischengespeichertes Image dieses Boards löschen?",
+    "text_other": "Alle {{count}} zwischengespeicherten Images dieses Boards löschen?"
+  },
+  "network": {
+    "title": "Netzwerk"
+  },
+  "offline": {
+    "label": "Offline-Modus",
+    "hint": "Immer offline arbeiten: die Verbindungsprüfung überspringen und nur lokale und zwischengespeicherte Images verwenden.",
+    "saved": "Offline-Modus aktualisiert",
+    "failed": "Fehler beim Aktualisieren des Offline-Modus"
+  },
+  "about": {
+    "title": "Info und Support",
+    "version": "Version {{version}}",
+    "text": "Armbian Imager ist freie Software unter der Lizenz GPL-2.0-or-later, entwickelt von der Armbian-Community."
+  },
+  "links": {
+    "title": "Links",
+    "website": "Website",
+    "documentation": "Dokumentation",
+    "forum": "Community-Forum",
+    "repository": "GitHub-Repository",
+    "issues": "Problem melden",
+    "issuesHint": "GitHub-Issues",
+    "donate": "Armbian unterstützen"
+  },
+  "log": {
+    "title": "Logs",
+    "label": "Sitzungslog",
+    "hint": "Log dieser Sitzung, zum Anhängen an Fehlerberichte",
+    "actions": {
+      "open": "Öffnen",
+      "upload": "Hochladen",
+      "uploading": "Wird hochgeladen..."
+    }
+  },
+  "logViewer": {
+    "title": "Logs anzeigen",
+    "empty": "Keine Logs verfügbar",
+    "copied": "Kopiert!",
+    "actions": {
+      "copy": "Logs kopieren"
+    }
+  },
+  "developer": {
+    "title": "Entwickler",
+    "label": "Entwicklermodus",
+    "hint": "Ausführliche Protokollierung und Debug-Infos aktivieren"
+  },
+  "licenses": {
+    "title": "Lizenzen der Bibliotheken",
+    "count_one": "{{count}} Projekt",
+    "count_other": "{{count}} Projekte",
+    "placeholder": "Bibliotheken suchen",
+    "empty": "Keine Bibliothek gefunden",
+    "failed": "Die Liste der Lizenzen konnte nicht geöffnet werden.",
+    "group": {
+      "main": "Wichtigste",
+      "others": "Weitere"
+    },
+    "name": "{{name}}-Lizenz",
+    "libraries": "Gilt für {{libraries}}",
+    "actions": {
+      "openSource": "Quellcode"
+    }
+  },
+  "setting": {
+    "failed": "Die Einstellung konnte nicht gespeichert werden",
+    "unreadable": "Eine gespeicherte Einstellung konnte nicht gelesen werden, der Standardwert wird angezeigt"
+  }
+}

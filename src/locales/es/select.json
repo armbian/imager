@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Bienvenido a Armbian Imager",
+    "text": "Elige tu placa y una imagen. Nosotros la descargamos, la escribimos en tu tarjeta SD o unidad USB y la verificamos por ti.",
+    "actions": {
+      "start": "Empezar ahora"
+    }
+  },
+  "detectedBoard": {
+    "text": "Este dispositivo ejecuta Armbian. ¿Quieres preseleccionar esta placa y saltarte los pasos manuales?",
+    "hint": "Si cancelas, se desactivará la detección automática de placas.",
+    "disabled": "Detección automática de placas desactivada. Vuelve a activarla en Configuración."
+  },
+  "offline": {
+    "title": "¡Estás sin conexión!",
+    "hint": "Graba desde un archivo local o una imagen que descargaste antes.",
+    "restored": "De nuevo en línea",
+    "actions": {
+      "openCache": "Imágenes en caché"
+    }
+  },
+  "manufacturer": {
+    "label": "Fabricante",
+    "placeholder": "Buscar fabricante...",
+    "empty": "No se encontraron fabricantes",
+    "actions": {
+      "choose": "Elegir fabricante"
+    }
+  },
+  "board": {
+    "label": "Placa",
+    "placeholder": "Buscar placas...",
+    "empty": "No se encontraron placas",
+    "count_one": "{{count}} placa",
+    "count_other": "{{count}} placas",
+    "unsupported": {
+      "label": "Actualización necesaria",
+      "hint": "Esta placa no es compatible con esta versión de Armbian Imager. Actualiza la aplicación."
+    },
+    "actions": {
+      "choose": "Elegir placa"
+    }
+  },
+  "image": {
+    "label": "Sistema operativo",
+    "kind": {
+      "all": "Todas las imágenes",
+      "recommended": "Recomendadas",
+      "stable": "Estable",
+      "rolling": "Rolling Release",
+      "apps": "Apps",
+      "barebone": "Mínima"
+    },
+    "group": {
+      "desktop": "Escritorio",
+      "minimal": "Minimal / IoT",
+      "apps": "Aplicación dedicada",
+      "rolling": "Rolling Release"
+    },
+    "empty": {
+      "title": "No se encontraron imágenes",
+      "hint": "Ahora mismo no hay imágenes publicadas para esta placa."
+    },
+    "warning": {
+      "title": "Antes de continuar",
+      "rolling": "Las imágenes rolling release se compilan automáticamente a partir del código más reciente. Pueden contener cambios sin probar y errores, así que podrían no arrancar o no funcionar correctamente.",
+      "community": "Esta placa la mantiene la comunidad, por lo que sus imágenes podrían no arrancar o no funcionar bien, y el soporte es limitado. Usa las versiones oficiales siempre que puedas."
+    },
+    "actions": {
+      "choose": "Elegir SO"
+    },
+    "cached": "Imagen disponible en la caché"
+  },
+  "customImage": {
+    "label": "Imagen personalizada",
+    "failed": "No se pudo abrir la imagen seleccionada",
+    "actions": {
+      "choose": "Usar imagen personalizada",
+      "change": "Cambiar imagen personalizada",
+      "changeCached": "Cambiar imagen en caché"
+    }
+  },
+  "storage": {
+    "label": "Almacenamiento",
+    "warning": "Se borrarán todos los datos del dispositivo seleccionado",
+    "kind": {
+      "system": "Sistema",
+      "sd": "Tarjeta SD",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "No se encontraron dispositivos",
+      "hint": "Inserta una tarjeta SD o unidad USB"
+    },
+    "actions": {
+      "choose": "Elegir almacenamiento",
+      "showSystem": "Mostrar unidades del sistema",
+      "hideSystem": "Ocultar unidades del sistema"
+    },
+    "locked": "Bloqueado"
+  },
+  "edlDevice": {
+    "label": "Dispositivo",
+    "empty": "No se encontró ningún dispositivo EDL. Pon tu placa en modo EDL y conéctala por USB.",
+    "hint": {
+      "jumper": "Coloca el jumper en los pines JCTL y conecta el cable USB-C.",
+      "button": "Mantén pulsado el botón EDL al encender y conecta el cable USB."
+    },
+    "actions": {
+      "choose": "Elegir dispositivo"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows necesita el controlador de Qualcomm para esta placa",
+    "hint": "Instala el controlador USB de Qualcomm. Si después sigues viendo este mensaje, vuelve a ejecutar el instalador.",
+    "actions": {
+      "download": "Descargar controlador"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux necesita tu permiso para usar esta placa",
+    "hint": "Se te pedirá la contraseña una sola vez. Después, la placa funcionará sin ella.",
+    "actions": {
+      "allow": "Permitir acceso",
+      "allowing": "Esperando la contraseña..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux sigue bloqueando esta placa",
+    "hint": "Desenchúfala y vuelve a conectarla. Si no funciona, configura el acceso a mano.",
+    "actions": {
+      "showSteps": "Ver los pasos"
+    }
+  }
+}

@@ -11,17 +11,15 @@ use sha2::{Digest, Sha256};
 use url::Url;
 
 use crate::config::ssh_keys as cfg;
+use crate::errors::{AppError, ErrorCode};
 use crate::{log_info, log_warn};
 
 const MODULE: &str = "ssh_keys";
 
-pub const TAG_INVALID_INPUT: &str = "[SSH_KEYS_INVALID_INPUT]";
-pub const TAG_NOT_FOUND: &str = "[SSH_KEYS_NOT_FOUND]";
-pub const TAG_NONE: &str = "[SSH_KEYS_NONE]";
-pub const TAG_TOO_LARGE: &str = "[SSH_KEYS_TOO_LARGE]";
-pub const TAG_NETWORK: &str = "[SSH_KEYS_NETWORK]";
-/// The key source served something, but no plain public key (twin in errorUtils.ts).
-pub const TAG_INVALID_KEY: &str = "[SSH_KEYS_INVALID_KEY]";
+/// Only the code: a detail ends in the logs, and the link, the account and the body are private.
+fn refusal(code: ErrorCode) -> AppError {
+    AppError::new(code, "")
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -258,7 +256,7 @@ fn parse_key_line(line: &str) -> Option<SshKeyInfo> {
 }
 
 /// The one parser behind the editor check and the flash; lines that hold no key are skipped.
-fn parse_body(body: &[u8]) -> Result<Vec<ParsedKey<'_>>, String> {
+fn parse_body(body: &[u8]) -> Result<Vec<ParsedKey<'_>>, AppError> {
     let mut keys = Vec::new();
     let mut skipped = 0;
     for line in body.split(|b| *b == b'\n') {
@@ -277,13 +275,13 @@ fn parse_body(body: &[u8]) -> Result<Vec<ParsedKey<'_>>, String> {
     }
     match (keys.is_empty(), skipped) {
         (false, _) => Ok(keys),
-        (true, 0) => Err(TAG_NONE.to_string()),
-        (true, _) => Err(TAG_INVALID_KEY.to_string()),
+        (true, 0) => Err(refusal(ErrorCode::SshKeysNone)),
+        (true, _) => Err(refusal(ErrorCode::SshKeysInvalidKey)),
     }
 }
 
 /// An authorized_keys body rebuilt line by line from parsed keys, plus the key count; refusals as [`parse_body`].
-pub fn authorized_keys(body: &[u8]) -> Result<(String, usize), String> {
+pub fn authorized_keys(body: &[u8]) -> Result<(String, usize), AppError> {
     let keys = parse_body(body)?;
     let mut out = String::new();
     for key in &keys {
@@ -300,7 +298,7 @@ pub fn authorized_keys(body: &[u8]) -> Result<(String, usize), String> {
 }
 
 /// Parse a keys body into the lookup result; refusals as [`parse_body`], so the editor never accepts what the flash refuses.
-pub fn parse_keys(body: &[u8]) -> Result<SshKeyLookup, String> {
+pub fn parse_keys(body: &[u8]) -> Result<SshKeyLookup, AppError> {
     let keys = parse_body(body)?;
     let total = keys.len();
     let keys = keys
@@ -311,9 +309,9 @@ pub fn parse_keys(body: &[u8]) -> Result<SshKeyLookup, String> {
     Ok(SshKeyLookup { total, keys })
 }
 
-pub fn append_capped(buf: &mut Vec<u8>, chunk: &[u8], cap: usize) -> Result<(), String> {
+pub fn append_capped(buf: &mut Vec<u8>, chunk: &[u8], cap: usize) -> Result<(), AppError> {
     if buf.len().saturating_add(chunk.len()) > cap {
-        return Err(TAG_TOO_LARGE.to_string());
+        return Err(refusal(ErrorCode::SshKeysTooLarge));
     }
     buf.extend_from_slice(chunk);
     Ok(())
@@ -331,11 +329,11 @@ fn redirect_policy() -> reqwest::redirect::Policy {
     })
 }
 
-async fn fetch_body(url: Url) -> Result<Vec<u8>, String> {
+async fn fetch_body(url: Url) -> Result<Vec<u8>, AppError> {
     let client = crate::utils::client_builder(Duration::from_secs(cfg::TIMEOUT_SECS))
         .redirect(redirect_policy())
         .build()
-        .map_err(|_| TAG_NETWORK.to_string())?;
+        .map_err(|_| refusal(ErrorCode::SshKeysNetwork))?;
     let mut response = client.get(url).send().await.map_err(|e| {
         log_warn!(
             MODULE,
@@ -343,27 +341,27 @@ async fn fetch_body(url: Url) -> Result<Vec<u8>, String> {
             e.is_timeout(),
             e.is_redirect()
         );
-        TAG_NETWORK.to_string()
+        refusal(ErrorCode::SshKeysNetwork)
     })?;
     let status = response.status();
     if status == reqwest::StatusCode::NOT_FOUND {
-        return Err(TAG_NOT_FOUND.to_string());
+        return Err(refusal(ErrorCode::SshKeysNotFound));
     }
     if !status.is_success() {
         log_warn!(MODULE, "Unexpected status {}", status.as_u16());
-        return Err(TAG_NETWORK.to_string());
+        return Err(refusal(ErrorCode::SshKeysNetwork));
     }
     if response
         .content_length()
         .is_some_and(|len| len > cfg::MAX_BODY_BYTES as u64)
     {
-        return Err(TAG_TOO_LARGE.to_string());
+        return Err(refusal(ErrorCode::SshKeysTooLarge));
     }
     let mut body = Vec::new();
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|_| TAG_NETWORK.to_string())?
+        .map_err(|_| refusal(ErrorCode::SshKeysNetwork))?
     {
         append_capped(&mut body, &chunk, cfg::MAX_BODY_BYTES)?;
     }
@@ -381,18 +379,18 @@ pub fn url_kind(url: &str) -> &'static str {
     source.log_label()
 }
 
-/// Fetch a profile's key URL and rebuild it as an authorized_keys body with its key count; errors are `TAG_*` codes.
-pub async fn fetch_authorized_keys(url: &str) -> Result<(String, usize), String> {
-    let url = parse_key_url(url.trim()).ok_or_else(|| TAG_INVALID_INPUT.to_string())?;
+/// Fetch a profile's key URL and rebuild it as an authorized_keys body with its key count; its errors are codes only.
+pub async fn fetch_authorized_keys(url: &str) -> Result<(String, usize), AppError> {
+    let url = parse_key_url(url.trim()).ok_or_else(|| refusal(ErrorCode::SshKeysInvalidInput))?;
     authorized_keys(&fetch_body(url).await?)
 }
 
-/// Errors are the `TAG_*` codes only; logs carry the source kind and outcome, never the URL or the body.
-pub async fn lookup(source: SshKeySource, value: &str) -> Result<SshKeyLookup, String> {
+/// Its errors are codes only; logs carry the source kind and outcome, never the URL or the body.
+pub async fn lookup(source: SshKeySource, value: &str) -> Result<SshKeyLookup, AppError> {
     let kind = source.log_label();
     let result = match source_url(source, value) {
         Some(url) => fetch_body(url).await.and_then(|body| parse_keys(&body)),
-        None => Err(TAG_INVALID_INPUT.to_string()),
+        None => Err(refusal(ErrorCode::SshKeysInvalidInput)),
     };
     match &result {
         Ok(found) => log_info!(
@@ -400,7 +398,7 @@ pub async fn lookup(source: SshKeySource, value: &str) -> Result<SshKeyLookup, S
             "SSH key lookup: source={kind}, {} keys",
             found.total
         ),
-        Err(code) => log_warn!(MODULE, "SSH key lookup: source={kind}, {code}"),
+        Err(e) => log_warn!(MODULE, "SSH key lookup: source={kind}, {e}"),
     }
     result
 }

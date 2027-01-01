@@ -4,7 +4,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { LINKS } from '../config';
 import type { EdlObstacle } from '../types';
-import { getErrorMessage } from '../utils';
+import { toAppError } from '../utils/appError';
 import { allowEdlAccess, openExternal } from './useTauri';
 
 export function useEdlAccess(onAllowed: () => Promise<void>) {
@@ -25,7 +25,7 @@ export function useEdlAccess(onAllowed: () => Promise<void>) {
     try {
       if (await allowEdlAccess()) await onAllowed();
     } catch (error) {
-      if (getErrorMessage(error, '').includes('[QDL_PERMISSION_DENIED]')) setFailed(true);
+      if (toAppError(error).code === 'QDL_PERMISSION_DENIED') setFailed(true);
     } finally {
       askingRef.current = false;
       setAsking(false);

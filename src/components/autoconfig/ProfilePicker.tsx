@@ -146,7 +146,7 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
         style={{ '--widest': widest } as CSSProperties}
         role="listbox"
         tabIndex={closing ? -1 : 0}
-        aria-label={t('flash.profile.rowLabel')}
+        aria-label={t('profiles:picker.label')}
         aria-activedescendant={active >= 0 ? optionId(active) : undefined}
         onKeyDown={onListKey}
         onAnimationEnd={(event) => {
@@ -160,7 +160,7 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
               <span className="profile-picker__slot" />
               {!selectedId && check}
             </span>
-            {t('flash.profile.none')}
+            {t('profiles:picker.none')}
           </div>
         </div>
         <div
@@ -176,8 +176,8 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
             const isSelected = profile.id === selectedId;
             const warning = profileWarning(profile, imageTraits);
             const notReady = warning === 'notReady';
-            const caution = warning && !notReady ? t(`flash.profile.${warning}`) : undefined;
-            const values = notReady ? t('flash.profile.notReady') : facts.map((fact) => fact.text).join(UI.LIST_SEPARATOR) || t('flash.profile.noChanges');
+            const caution = warning && !notReady ? t(`profiles:warning.${warning}`) : undefined;
+            const values = notReady ? t('profiles:warning.notReady') : facts.map((fact) => fact.text).join(UI.LIST_SEPARATOR) || t('profiles:picker.empty');
             return (
               <div key={profile.id} {...cell(index, isSelected ? ' is-sel' : '')}>
                 <div
@@ -216,8 +216,8 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
                   ref={index === active ? editRef : undefined}
                   className="profile-picker__edit"
                   tabIndex={-1}
-                  title={t('flash.profile.edit')}
-                  aria-label={`${t('flash.profile.edit')}: ${profile.name}`}
+                  title={t('profiles:picker.actions.edit')}
+                  aria-label={`${t('profiles:picker.actions.edit')}: ${profile.name}`}
                   onKeyDown={leaveEdit}
                   onClick={() => {
                     onClose();
@@ -236,8 +236,8 @@ function Drawer({ profiles, selectedId, imageTraits, anchorRef, onSelect, onNewP
               <Plus size={18} strokeWidth={2.5} />
             </span>
             <span className="profile-picker__text">
-              <span className="profile-picker__newname">{t('flash.profile.newProfile')}</span>
-              <span className="profile-picker__values">{t('flash.profile.newHint')}</span>
+              <span className="profile-picker__newname">{t('profiles:new.title')}</span>
+              <span className="profile-picker__values">{t('profiles:new.hint')}</span>
             </span>
             <ChevronRight className="profile-picker__go" size={16} aria-hidden="true" />
           </div>

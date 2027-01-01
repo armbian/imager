@@ -1,0 +1,82 @@
+{
+  "actions": {
+    "confirm": "Potwierdź",
+    "cancel": "Anuluj",
+    "back": "Wstecz",
+    "close": "Zamknij",
+    "done": "Gotowe",
+    "retry": "Ponów",
+    "retrying": "Ponawianie...",
+    "refresh": "Odśwież",
+    "delete": "Usuń"
+  },
+  "step": {
+    "manufacturer": "Producent",
+    "board": "Płytka",
+    "operatingSystem": "OS",
+    "image": "Obraz",
+    "storage": "Pamięć",
+    "device": "Urządzenie",
+    "actions": {
+      "change": "Zmień {{step}}",
+      "reset": "Zacznij od nowa"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Brak dopasowań",
+      "hint": "Spróbuj innej nazwy lub wyczyść wyszukiwanie."
+    },
+    "actions": {
+      "clear": "Wyczyść wyszukiwanie"
+    }
+  },
+  "list": {
+    "empty": "Lista jest pusta. Odśwież, aby spróbować ponownie."
+  },
+  "password": {
+    "label": "Hasło",
+    "actions": {
+      "show": "Pokaż hasło",
+      "hide": "Ukryj hasło"
+    }
+  },
+  "logs": {
+    "title": "Logi przesłane",
+    "label": "Logi Armbian",
+    "copied": "Skopiowano",
+    "steps": {
+      "scan": "Zeskanuj kod lub skopiuj link",
+      "report": "Otwórz zgłoszenie na GitHubie",
+      "paste": "Wklej link i opisz problem"
+    },
+    "actions": {
+      "upload": "Prześlij logi",
+      "uploadForSupport": "Prześlij logi do wsparcia",
+      "uploading": "Przesyłanie logów...",
+      "showLink": "Pokaż link do logów",
+      "copyLink": "Kopiuj link",
+      "open": "Otwórz w przeglądarce"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Prześlij logi",
+      "showLink": "Pokaż link"
+    }
+  },
+  "timeAgo": {
+    "now": "przed chwilą",
+    "minutes": "{{count}} min temu",
+    "hours": "{{count}} godz. temu",
+    "days_one": "{{count}} dzień temu",
+    "days_few": "{{count}} dni temu",
+    "days_many": "{{count}} dni temu",
+    "days_other": "{{count}} dnia temu"
+  },
+  "choice": {
+    "placeholder": "Wybierz…"
+  },
+  "loading": "Ładowanie...",
+  "unknown": "Nieznany"
+}
