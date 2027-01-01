@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
-import { CACHED_ROWS, CACHED_WINDOW, FOLDER_CARDS, SIDE_TAB } from '../config/sceneWindow';
-
-/** The height the cached images need: every board in the side list, and the images of the fullest one up to a few */
-export function cachedWindowHeight(imagesOfBoards: number[]): number {
-  const { AROUND_TABS, AROUND_ROWS, MOST_ROWS, NEXT_ROW } = CACHED_WINDOW;
-  const most = Math.max(1, ...imagesOfBoards);
-  const list = Math.min(MOST_ROWS, most) * (CACHED_ROWS.ROW + CACHED_ROWS.GAP) + (most > MOST_ROWS ? NEXT_ROW : 0);
-  return Math.max(AROUND_TABS + imagesOfBoards.length * SIDE_TAB.HEIGHT, AROUND_ROWS + list);
-}
+import { FOLDER_CARDS } from '../config/sceneWindow';
 
 export interface SnapList {
   row: number;

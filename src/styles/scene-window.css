@@ -23,12 +23,17 @@
   animation: sceneIn 0.3s var(--ease-out-expo) backwards;
 }
 
+/* The cached images keep this size when none is left, or the window would jump at the last deletion */
+.scene-split,
+.cached-images {
+  width: clamp(940px, 60vw, 1120px);
+  height: clamp(548px, 62vh, 720px);
+}
+
 /* What it is about on the left, the page on the right */
 .scene-split {
   display: grid;
   grid-template: minmax(0, 1fr) / 296px minmax(0, 1fr);
-  width: clamp(940px, 60vw, 1120px);
-  height: clamp(548px, 62vh, 720px);
   overflow: hidden;
   border-radius: var(--radius-island);
   background: var(--bg-card);

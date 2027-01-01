@@ -4,15 +4,7 @@
 import { ok, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOLDER_CARDS } from '../../src/config/sceneWindow';
-import { cachedWindowHeight, cardPlace, snapPadding } from '../../src/utils/sceneWindow';
-
-test('the window of the cached images is as tall as what it holds', () => {
-  strictEqual(cachedWindowHeight([1]), 390);
-  strictEqual(cachedWindowHeight([1, 1, 1, 1, 1]), 582);
-  strictEqual(cachedWindowHeight([3]), 534);
-  strictEqual(cachedWindowHeight([4]), 646);
-  strictEqual(cachedWindowHeight([20]), 660);
-});
+import { cardPlace, snapPadding } from '../../src/utils/sceneWindow';
 
 const LIST = { row: 104, gap: 8, top: 14, bottom: 12 };
 
