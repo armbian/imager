@@ -4,7 +4,7 @@
 import { strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BlockDevice } from '../../src/types';
-import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, qdlToBlockDevice } from '../../src/utils/deviceUtils';
+import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, getDeviceType, qdlToBlockDevice } from '../../src/utils/deviceUtils';
 
 const card: BlockDevice = {
   path: 'test://sd-slot',
@@ -113,4 +113,36 @@ test('ignores a stale callback after cancelling and picking the same device agai
 
   strictEqual(consumeDeviceSelection(pending, first), false);
   strictEqual(consumeDeviceSelection(pending, next), true);
+});
+
+test('a disk on the USB bus is USB, an SSD too, unless its model names a card', () => {
+  for (const [model, want] of [
+    ['Portable SSD T7', 'usb'],
+    ['NVMe Enclosure', 'usb'],
+    ['Ultra Fit', 'usb'],
+    ['Card Reader', 'usb'],
+    ['SD Card Reader', 'sd'],
+    ['SD/MMC CRW', 'sd'],
+  ]) {
+    strictEqual(getDeviceType({ ...card, bus_type: 'USB', model }), want, model);
+  }
+});
+
+test('off the USB bus the kind comes from the bus, then from the path and the model', () => {
+  const disk: BlockDevice = { ...card, path: '/dev/sda', model: '', bus_type: undefined, is_removable: false };
+  for (const [name, fields, want] of [
+    ['a card', { bus_type: 'SD' }, 'sd'],
+    ['an NVMe', { bus_type: 'NVMe' }, 'nvme'],
+    ['a SATA SSD', { bus_type: 'SATA', model: 'Samsung SSD 870' }, 'sata'],
+    ['a SAS disk', { bus_type: 'SAS' }, 'sas'],
+    ['the path of an NVMe', { path: '/dev/nvme0n1' }, 'nvme'],
+    ['the path of a card', { path: '/dev/mmcblk0' }, 'sd'],
+    ['the SSD of a Mac', { bus_type: 'Apple Fabric', model: 'APPLE SSD AP0512Z' }, 'nvme'],
+    ['an unknown bus', { bus_type: 'SCSI' }, 'hdd'],
+    ['an unknown bus, removable', { bus_type: 'SCSI', is_removable: true }, 'usb'],
+    ['the eMMC of a Windows computer, without a name of its own in the picker', { bus_type: 'MMC', model: 'DF4064' }, 'hdd'],
+    ['a system disk', { bus_type: 'USB', is_system: true }, 'system'],
+  ] as const) {
+    strictEqual(getDeviceType({ ...disk, ...fields }), want, name);
+  }
 });

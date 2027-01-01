@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 import { COLORS, UI, SLUGS, SUPPORT_TIER, SUPPORT_TIER_ORDER, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, PLATFORM, PLATFORM_UA, BYTES_PER_KB, ZERO_BYTES_LABEL } from '../config';
-import { getAppInfo, getImageVariantLabel, getOsInfo } from '../config/os-info';
+import { APP_INFO, getAppInfo, getImageVariantLabel, getOsInfo } from '../config/os-info';
 import { getVariantBadge, getKernelType, KERNEL_BADGES } from '../config/badges';
 import { MINIMAL_VARIANT, keepsProfileOnDrive } from '../config/imageFilters';
 import { IMAGE_STABILITY, type ImageInfo, type ImageTraits, type BoardInfo, type Manufacturer } from '../types';
@@ -363,10 +363,21 @@ export function vendorInitials(name: string): string {
   return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
 }
 
+const ARMBIAN_VERSION = /^\d{1,2}\.\d{1,2}(\.\d{1,2})?(-|$)/;
+
+/** What the name of a file says, only when its version looks like one: the parser reads "Armbian_foo_bar_baz.img" too */
+export function trustedArmbianName(filename: string): ArmbianFilenameInfo | null {
+  const parsed = parseArmbianFilename(filename);
+  return ARMBIAN_VERSION.test(parsed?.version ?? '') ? parsed : null;
+}
+
+/** The part of a file name that says its application */
+export const nameExtras = ({ kernel, desktop }: ArmbianFilenameInfo): string => `${kernel}_${desktop}`;
+
 /** What a file name says is on top of the system: the app first, else the desktop */
-export function localImageLabel({ kernel, desktop }: ArmbianFilenameInfo, t: (key: string) => string): string {
-  const app = getAppInfo(`${kernel}_${desktop}`);
-  return app?.badge ?? app?.name ?? getVariantBadge(desktop)?.label ?? t('select:image.kind.barebone');
+export function localImageLabel(name: ArmbianFilenameInfo, t: (key: string) => string): string {
+  const app = getAppInfo(nameExtras(name));
+  return app?.badge ?? app?.name ?? getVariantBadge(name.desktop)?.label ?? t('select:image.kind.barebone');
 }
 
 /** Branded OS identity (title + meta) for home OS row and flash header. API images use structured fields;
@@ -376,7 +387,7 @@ export function formatImageIdentity(
   t: (key: string) => string
 ): { title: string; meta: string | null } {
   if (image.is_custom) {
-    const parsed = parseArmbianFilename(image.distro_release || '');
+    const parsed = trustedArmbianName(image.distro_release || '');
     if (parsed?.version) {
       const version = splitArmbianVersion(parsed.version).base;
       const os = parsed.distro ? getOsInfo(parsed.distro)?.name ?? null : null;
@@ -418,6 +429,13 @@ export function formatKernelLabel(image: ImageInfo): string | null {
   return `${label ?? ''} ${image.kernel_version ?? ''}`.trim() || null;
 }
 
+/** The application in the name of a file, as the catalog writes it: getMonoLogo does not know "Home Assistant" */
+function localApplication(filename: string): string {
+  const parsed = trustedArmbianName(filename);
+  const app = parsed && getAppInfo(nameExtras(parsed));
+  return Object.keys(APP_INFO).find((key) => APP_INFO[key] === app) ?? '';
+}
+
 type LocalImageVariant = (typeof IMAGE_VARIANT)[keyof typeof IMAGE_VARIANT];
 
 /** Synthetic ImageInfo for a local (cached or custom) image file; `storage` is set only when given. */
@@ -437,7 +455,7 @@ export function buildLocalImage({ variant, name, size, path, format, storage, su
     kernel_branch: '',
     kernel_version: '',
     image_variant: variant,
-    preinstalled_application: '',
+    preinstalled_application: localApplication(name),
     promoted: false,
     file_url: '',
     direct_url: '',

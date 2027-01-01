@@ -12,7 +12,7 @@ import { IMAGE_VARIANT } from '../../src/config/constants';
 import { wizardStepError } from '../../src/config/profileWizard';
 import { IMAGE_FORMAT, type AutoconfigConfig, type AutoconfigProfile } from '../../src/types';
 import type { Translate } from '../../src/types/i18n';
-import { buildLocalImage } from '../../src/utils';
+import { buildLocalImage, imageTraits } from '../../src/utils';
 
 const profile = (config: AutoconfigConfig): AutoconfigProfile => ({ id: 'test', updatedAt: 0, name: 'Test profile', config });
 const editor = (config: AutoconfigConfig) => toEditorModel(profile(config), { timezone: '', locale: '' });
@@ -262,6 +262,10 @@ test('the password warning needs a live image and a profile with something to hi
     buildLocalImage({ variant: IMAGE_VARIANT.CUSTOM, name, size: 1, path: `/images/${name}`, format: IMAGE_FORMAT.BLOCK, keepsProfile });
   strictEqual(image('renamed.img', true).keeps_profile, true);
   strictEqual(image('disk.iso', false).keeps_profile, false);
+  for (const keepsProfile of [true, false]) {
+    const withApplication = image('Armbian_26.11.11_Uefi-x86_trixie_cloud_6.18.71-sdk_minimal.iso', keepsProfile);
+    strictEqual(imageTraits(withApplication).keepsProfile, keepsProfile);
+  }
 
   strictEqual(hasSecrets({ userPassword: 'secret' }), true);
   strictEqual(hasSecrets({ rootPassword: 'secret' }), true);
