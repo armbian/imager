@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 /** On the root while one is open, read by styles/components.css */
 export const SCENE_WINDOW_CLASS = 'has-scene-window';

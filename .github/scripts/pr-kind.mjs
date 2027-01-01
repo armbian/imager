@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 // Says what a pull request is, fix or feature. Files cannot tell, so the title counts, but only from who can write here.
 
 const KINDS = { fix: 'bug', feat: 'enhancement', perf: 'enhancement', docs: 'documentation' };

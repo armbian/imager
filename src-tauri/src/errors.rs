@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 //! The one error a command returns. What the interface does with each code is in catalog/errors.json.
 

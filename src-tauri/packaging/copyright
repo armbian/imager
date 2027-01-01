@@ -8,28 +8,28 @@ Comment: The binary bundles the Twemoji flag graphics
  MIT and is not used here.
 
 Files: *
-Copyright: 2025-2026 Daniele Briguglio <superkali@armbian.com>
+Copyright: 2025-2027 Daniele Briguglio <superkali@armbian.com>
 License: GPL-2.0-or-later
 
 Files: src/assets/os-logos/index.ts
  src/config/badges.ts
  src/config/os-info.ts
-Copyright: 2025-2026 Daniele Briguglio <superkali@armbian.com>
+Copyright: 2025-2027 Daniele Briguglio <superkali@armbian.com>
  2026 Igor Pecovnik <igor@armbian.com>
 License: GPL-2.0-or-later
 
 Files: src/i18n.ts
-Copyright: 2025-2026 Daniele Briguglio <superkali@armbian.com>
+Copyright: 2025-2027 Daniele Briguglio <superkali@armbian.com>
  2025 Igor Pecovnik <igor@armbian.com>
 License: GPL-2.0-or-later
 
 Files: src/config/i18n.ts
-Copyright: 2025-2026 Daniele Briguglio <superkali@armbian.com>
+Copyright: 2025-2027 Daniele Briguglio <superkali@armbian.com>
  2026 Ricardo Pardini <ricardo@pardini.net>
 License: GPL-2.0-or-later
 
 Files: crates/armbian-write-conf/*
-Copyright: 2026 Daniele Briguglio <superkali@armbian.com>
+Copyright: 2025-2027 Daniele Briguglio <superkali@armbian.com>
 License: MIT
 
 Files: crates/armbian-write-conf/vendor/armbian-ext4fs/*

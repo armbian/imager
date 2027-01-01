@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 // What went wrong, as catalog/errors.json names it: the text to show, the way out and what it says about the image
 

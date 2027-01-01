@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 /// `image` compressed in two parts, one after the other, as pbzip2, bgzip and `cat a.gz b.gz` write it.
 pub fn in_two_parts(image: &[u8], ext: &str) -> Vec<u8> {

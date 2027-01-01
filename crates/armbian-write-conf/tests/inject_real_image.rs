@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 //! Opt-in tests against a regular raw image at ARMBIAN_TEST_IMAGE. Writes target temporary copies.
 
 mod common;

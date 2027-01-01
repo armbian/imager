@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 //! Armbian first-boot autoconfig: render a preset (mirrors client-side AutoconfigConfig) and inject it.
 //! First login reads it once, see https://docs.armbian.com/User-Guide_Autoconfig/.

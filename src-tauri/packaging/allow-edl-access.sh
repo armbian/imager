@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 rule=$1
 folder=/etc/udev/rules.d
 file=$folder/70-armbian-imager-edl.rules

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 // The one comment of the checks on a pull request. Runs from main, never from the code of the pull request.
 
 import { CHECKS, MARKER, readJobs, table, title, warnings } from './report.mjs';

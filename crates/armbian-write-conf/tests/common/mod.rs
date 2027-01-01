@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 #![allow(dead_code)]
 
 use std::fs::File;

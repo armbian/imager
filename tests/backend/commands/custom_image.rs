@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 use super::{autoconfig_rule, check_tar_for_qdl, is_live_image, AutoconfigRule, ISO9660_HEAD_LEN};
 use std::io::Write;

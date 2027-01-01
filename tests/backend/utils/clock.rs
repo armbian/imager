@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 use super::*;
 use crate::config::log_files::{FILE_NAME_TIME, FULL_TIME, PRECISE_TIME, SHORT_TIME};

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 // The table of the checks, the same in the summary of the run and in the comment on the pull request.
 
 export const MARKER = '<!-- imager-test-builds -->';

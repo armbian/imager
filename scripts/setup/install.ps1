@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 # Installs what is missing to build the app on Windows.
 # Usage, as Administrator: powershell -ExecutionPolicy Bypass -File scripts\setup\install.ps1
 

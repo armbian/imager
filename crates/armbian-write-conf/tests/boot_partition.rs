@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Igor Pecovnik, igor@armbian.com
+
 mod common;
 
 use std::io::{Cursor, Read};
