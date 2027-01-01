@@ -15,7 +15,6 @@ import { getBoards, getCacheBreakdown } from '../../hooks/useTauri';
 import type { CachedImageInfo } from '../../types';
 import { boardDisplayName, formatBytes } from '../../utils';
 import { cacheLimitLabel, readCachedImage, totalSize, usageShares, type CachedBoard } from '../../utils/cachedImages';
-import { cachedWindowHeight } from '../../utils/sceneWindow';
 import { ErrorWindow } from '../shared/ErrorWindow';
 import { SceneWindow } from '../shared/SceneWindow';
 import { SideTabs } from '../shared/SideTabs';
@@ -100,7 +99,6 @@ function CacheManagerDialog({ onClose, returnFocusRef }: CacheManagerDialogProps
 
   if (error) return <ErrorWindow error={error} retrying={retrying} onRetry={retry} onClose={onClose} returnFocusRef={returnFocusRef} />;
 
-  const size = { '--cached-need': boards ? `${cachedWindowHeight(boards.map(({ images: own }) => own.length))}px` : undefined } as CSSProperties;
   const nameOf = ({ slug, name }: CachedBoard) => {
     const info = known?.find((candidate) => candidate.slug === slug);
     return info ? boardDisplayName(info) : (name ?? t('settings:cachedImages.unknownBoard'));
@@ -132,7 +130,6 @@ function CacheManagerDialog({ onClose, returnFocusRef }: CacheManagerDialogProps
       onEscape={chosen ? () => setChosen(null) : undefined}
       returnFocusRef={returnFocusRef}
       replaces={hasFailed}
-      style={size}
     >
       <aside className="scene-split__side">
         <div className="scene-split__figure">

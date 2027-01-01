@@ -3,11 +3,6 @@
 
 /* CACHED IMAGES: the folder and the boards on the left, the images of the chosen board on the right. The frame is in scene-window.css */
 
-/* No taller than what it holds */
-.cached-images.scene-split {
-  max-height: var(--cached-need);
-}
-
 .cached-images__title {
   margin: 0;
   font-size: 22px;
@@ -585,11 +580,17 @@ img.cached-images__photo[data-fit] {
 }
 
 /* NOTHING IN THE CACHE: the scene of a window error, in the middle */
+.cached-images__empty .error-guide__figure {
+  align-items: center;
+  padding: 76px 0 100px;
+}
+
 .cached-images__empty .error-guide__words {
   justify-content: center;
   align-items: flex-start;
 }
 
 .cached-images__empty .error-guide__cause {
+  max-width: 428px;
   margin-bottom: 26px;
 }

@@ -4,15 +4,6 @@
 /** On the root while one is open, read by styles/components.css */
 export const SCENE_WINDOW_CLASS = 'has-scene-window';
 
-/** What stands around the two lists of the cached images: the figure, the title and the use of the cache; the card of the board */
-export const CACHED_WINDOW = {
-  AROUND_TABS: 342,
-  AROUND_ROWS: 198,
-  MOST_ROWS: 4,
-  /** Enough of the next row to see that the list goes on */
-  NEXT_ROW: 14,
-} as const;
-
 /** One tab of the side list; its height is in styles/scene-window.css */
 export const SIDE_TAB = { HEIGHT: 48, ROOM_FOR_CORNER: 16 } as const;
 
