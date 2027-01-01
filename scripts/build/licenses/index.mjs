@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 // Writes public/licenses.json for the system being built. Tauri runs it before a build, by hand it is: npm run licenses
 

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 # Installs what is missing to build the app on Linux or macOS. On Windows use install.ps1.
 set -euo pipefail
 IFS=$'\n\t'

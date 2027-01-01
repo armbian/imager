@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 //! Fetches and caches the Qualcomm firehose loader (`prog_firehose_ddr.elf`) for a
 //! board's SoC family from the armbian/qcombin repo, used to flash QDL/EDL devices.

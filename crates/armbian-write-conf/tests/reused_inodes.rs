@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 //! New and rewritten inodes whose on-disk bytes past the fixed fields are not zero.
 
 mod common;

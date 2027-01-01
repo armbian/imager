@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

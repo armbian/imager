@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 import { COLORS, UI, SLUGS, SUPPORT_TIER, SUPPORT_TIER_ORDER, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, PLATFORM, PLATFORM_UA, BYTES_PER_KB, ZERO_BYTES_LABEL } from '../config';
 import { getAppInfo, getImageVariantLabel, getOsInfo } from '../config/os-info';

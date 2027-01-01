@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 #
 # Fail if a release binary carries the debug-only dev scenarios emulator.
 # Fail too if it needs a library that only the computer that built it has.

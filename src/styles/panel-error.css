@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com */
+
 /* PANEL LOAD ERROR: a selection panel that failed to load, centered on its clay scene */
 
 /* Class name mirrored by UI.PANEL_ERROR_CLASS in config/constants.ts */

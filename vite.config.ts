@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 

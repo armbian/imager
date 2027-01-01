@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 # Usage: cargo.sh <folder of the crate> <cargo arguments...>
 # Runs cargo and writes its paths from the root of the repository, so GitHub marks the right line.
 set -euo pipefail

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 # Fails when the app version differs across the four files that carry it, or a build brings its own Tauri CLI.
 set -euo pipefail
 IFS=$'\n\t'

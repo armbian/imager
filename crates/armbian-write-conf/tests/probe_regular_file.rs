@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 use std::io::Cursor;
 
 use armbian_write_conf::{rootfs_has_regular_file, WriteConfError};

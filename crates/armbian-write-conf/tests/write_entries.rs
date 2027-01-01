@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 //! Directories and files with explicit mode and owner, on real mkfs.ext4 filesystems (bare and partitioned).
 
 mod common;

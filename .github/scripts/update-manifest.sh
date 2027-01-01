@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 # Writes latest.json, which the installed apps read to update. Usage: update-manifest.sh <tag> <owner/repository> > latest.json
 set -euo pipefail
 IFS=$'\n\t'

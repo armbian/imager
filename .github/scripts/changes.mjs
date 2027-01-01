@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 // Usage: changes.mjs [base commit]   says which checks a change needs. Without a base, or with one that is gone, all of them.
 
 import { execFileSync } from 'node:child_process';

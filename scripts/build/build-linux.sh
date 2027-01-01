@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
+
 # Builds the .deb for x64 and ARM64 into releases/, with Docker.
 set -euo pipefail
 IFS=$'\n\t'
