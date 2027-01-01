@@ -79,6 +79,10 @@ export const TIMING = {
   RETRY_MIN_BUSY: 1200,
   /** After a failed write, how long a card may take to leave the list: a Linux reader looks for it every 2 seconds */
   UNPLUG_WAIT: 3000,
+  /** How long a cancelled write may take to answer: a slow card still has up to 32 MiB to write */
+  CANCEL_WAIT: 30000,
+  /** The buttons of the end come up where Cancel was: a double click must not press both */
+  DOUBLE_PRESS: 500,
 } as const;
 
 const UPDATER_TITLE_KEY = {

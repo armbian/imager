@@ -13,6 +13,7 @@
     "text": "Ten obraz nie ma sumy kontrolnej SHA, więc nie można zweryfikować zapisanych danych. Zapis i tak będzie kontynuowany."
   },
   "stage": {
+    "stopping": "Anulowanie",
     "authorizing": "Prośba o uprawnienia...",
     "downloading": "Pobieranie obrazu...",
     "verifying_sha": "Weryfikowanie pobranego pliku...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Nic nie zapisano na płytce.",
-    "duringWrite": "Płytka została zapisana tylko częściowo. Wybierz ją jeszcze raz, aby zacząć od nowa. Jeśli nie ma jej na liście, przełącz ją ponownie w tryb EDL."
+    "duringWrite": "Płytka została zapisana tylko częściowo. Wybierz ją jeszcze raz, aby zacząć od nowa. Jeśli nie ma jej na liście, przełącz ją ponownie w tryb EDL.",
+    "device": "Na urządzeniu może być tylko część systemu. Zapisz je ponownie przed użyciem."
   }
 }

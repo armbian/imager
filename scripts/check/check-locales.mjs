@@ -33,6 +33,7 @@ const COMPOSED = {
   'errors:*.text': [CODES],
   'errors:panel.*.title': [PANELS],
   'errors:panel.*.hint': [PANELS],
+  'flash:cancelled.*': [['beforeWrite', 'duringWrite', 'device']],
   'flash:stage.*': [STAGES],
   'profiles:*': [[
     'address.required', 'address.invalid', 'address.reserved', 'netmask.required', 'netmask.invalid',

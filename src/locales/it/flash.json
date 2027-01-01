@@ -13,6 +13,7 @@
     "text": "Questa immagine non ha un checksum SHA, quindi non è possibile verificare i dati scritti. La scrittura proseguirà comunque."
   },
   "stage": {
+    "stopping": "Annullamento in corso",
     "authorizing": "Richiesta di autorizzazione...",
     "downloading": "Download dell'immagine...",
     "verifying_sha": "Verifica del download...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Sulla scheda non è stato scritto niente.",
-    "duringWrite": "La scheda è stata scritta solo in parte. Sceglila di nuovo per ricominciare. Se non compare, rimettila in modalità EDL."
+    "duringWrite": "La scheda è stata scritta solo in parte. Sceglila di nuovo per ricominciare. Se non compare, rimettila in modalità EDL.",
+    "device": "Il dispositivo può contenere solo una parte del sistema. Scrivilo di nuovo prima di usarlo."
   }
 }

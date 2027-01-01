@@ -4,6 +4,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { usePressGuard } from '../../hooks/usePressGuard';
 import { UI } from '../../config';
 
 interface ErrorLayoutProps {
@@ -37,6 +38,7 @@ export function ErrorLayout({
   onTry,
 }: ErrorLayoutProps) {
   const { t } = useTranslation();
+  const guarded = usePressGuard();
 
   return (
     <div className={`error-screen${isLent ? ' is-lent' : ''}${isAway ? ' is-away' : ''}`}>
@@ -52,11 +54,11 @@ export function ErrorLayout({
           <p className="error-screen__text">{children}</p>
         </div>
         <div className="error-screen__buttons">
-          <button type="button" className={`btn btn-pill error-pill ${onRetry ? 'btn-secondary' : 'btn-primary'}`} onClick={onBack}>
+          <button type="button" className={`btn btn-pill error-pill ${onRetry ? 'btn-secondary' : 'btn-primary'}`} onClick={guarded(onBack)}>
             {t('common:actions.back')}
           </button>
           {onRetry && (
-            <button type="button" className="btn btn-pill btn-primary error-pill error-screen__retry" onClick={onRetry} onPointerEnter={onTry}>
+            <button type="button" className="btn btn-pill btn-primary error-pill error-screen__retry" onClick={guarded(onRetry)} onPointerEnter={onTry}>
               <RotateCcw size={UI.ICON_SIZE.BUTTON} />
               {t('common:actions.retry')}
             </button>

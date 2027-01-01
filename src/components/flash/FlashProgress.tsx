@@ -13,7 +13,7 @@ import { SLUGS, getOsName } from '../../config';
 import { getCachedBoardImage } from '../../hooks/useTauri';
 import { useFlashOperation } from '../../hooks/useFlashOperation';
 import { getDeviceType } from '../../utils/deviceUtils';
-import { flashScreen } from '../../utils/flashRun';
+import { flashScreen, hasEnded } from '../../utils/flashRun';
 import { FlashStageIcon, isIndeterminateStage } from './FlashStageIcon';
 import { FlashActions } from './FlashActions';
 import { FlashPhaseDots } from './FlashPhaseDots';
@@ -52,7 +52,8 @@ export function FlashProgress({
     written,
     showShaWarning,
     verifyAborted,
-    cancelledAfterWrite,
+    isStopping,
+    cancelled,
     handleCancel,
     handleRetry,
     handleBack,
@@ -86,7 +87,7 @@ export function FlashProgress({
   const isCancelled = screen === 'cancelled';
   const isComplete = stage === 'complete';
   const showHeader = screen === 'board';
-  const settled = isError || isCancelled || isComplete;
+  const settled = hasEnded(stage);
   const settledExit = useEffectEvent(() => (isComplete ? onComplete : handleBack));
 
   useEffect(() => {
@@ -169,7 +170,7 @@ export function FlashProgress({
               <div className={`flash-progress__head${isComplete ? ' is-done' : ''}`} key={stage}>
                 <FlashStageIcon stage={stage} />
                 <span className={`flash-progress__label${isComplete ? ' is-done' : ''}`}>
-                  {t(`flash:stage.${stage}`)}
+                  {isStopping ? t('flash:stage.stopping') : t(`flash:stage.${stage}`)}
                 </span>
               </div>
 
@@ -206,6 +207,7 @@ export function FlashProgress({
 
             <FlashActions
               stage={stage}
+              isStopping={isStopping}
               onComplete={onComplete}
               onAnother={handleAnother}
               onCancel={handleCancel}
@@ -221,8 +223,8 @@ export function FlashProgress({
           onRetry={retryHelps ? handleRetry : undefined}
           onBack={handleBack}
         />
-      ) : isCancelled ? (
-        <FlashCancelled partlyWritten={cancelledAfterWrite} onRetry={handleRetry} onBack={handleBack} />
+      ) : isCancelled && cancelled ? (
+        <FlashCancelled text={cancelled.text} onRetry={cancelled.canRetry ? handleRetry : undefined} onBack={handleBack} />
       ) : (
         <div className="flash-fallback">
           <div className="flash-status__head" key={stage}>
@@ -232,6 +234,7 @@ export function FlashProgress({
 
           <FlashActions
             stage={stage}
+            isStopping={isStopping}
             onComplete={onComplete}
             onAnother={handleAnother}
             onCancel={handleCancel}

@@ -9,9 +9,11 @@ import {
   NO_WRITES,
   beginWrite,
   cachedFileFor,
+  cancelEnd,
   endWrite,
   flashPhases,
   flashScreen,
+  hasEnded,
   needsPreparation,
   needsWarning,
   nextAttempt,
@@ -76,13 +78,12 @@ interface Attempt {
   code: ErrorCode;
 }
 
+const leftBy = (attempts: Attempt[]) =>
+  attempts.reduce((known, { seen = [], end, code }) => endWrite(seen.reduce(watchWrite, beginWrite(nextAttempt(known))), code, end), NO_WRITES);
+
 /** What the screen says after these attempts, each with what the polls saw, what was left at the end and its error */
 function after(...attempts: Attempt[]) {
-  const writes = attempts.reduce(
-    (known, { seen = [], end, code }) => endWrite(seen.reduce(watchWrite, beginWrite(nextAttempt(known))), code, end),
-    NO_WRITES
-  );
-  return writtenState(writes, attempts[attempts.length - 1].code);
+  return writtenState(leftBy(attempts), attempts[attempts.length - 1].code);
 }
 
 test('nothing was changed only when no write can have started', () => {
@@ -136,18 +137,57 @@ test('a device once written never becomes unchanged again', () => {
   strictEqual(after({ end: null, code: 'UNKNOWN' }, { end: null, code: 'DEVICE_IN_USE' }), null);
 });
 
+/** How Cancel ends when the last of these attempts is the one it stopped */
+function cancelledAfter(...attempts: Attempt[]) {
+  return cancelEnd(leftBy(attempts), attempts[attempts.length - 1].code);
+}
+
+const half: FlashProgress = { ...writing, written_bytes: 40 };
+const stopped = (seen: FlashProgress[], end: FlashProgress | null = seen[seen.length - 1], code: ErrorCode = 'CANCELLED'): Attempt => ({ seen, end, code });
+
+test('Cancel says what the device may hold, and nothing when it holds what it held', () => {
+  strictEqual(cancelledAfter(stopped([{ ...idle, prep_stage: 'decompressing' }])), 'untouched');
+  strictEqual(cancelledAfter(stopped([], { ...idle, prep_stage: 'decompressing' })), 'untouched', 'pressed before the first look');
+  strictEqual(cancelledAfter(stopped([], half)), 'partly', 'it began between two looks');
+  strictEqual(cancelledAfter(stopped([idle], null, 'AUTH_CANCELLED')), 'untouched', 'the password of Linux is asked after Cancel was pressed');
+  strictEqual(cancelledAfter(stopped([half])), 'partly');
+  strictEqual(cancelledAfter(stopped([writing])), 'partly', 'the start may be erased and nothing counted yet');
+  strictEqual(cancelledAfter(stopped([{ ...writing, written_bytes: 100 }])), 'partly', 'no word yet that the bytes were kept');
+  strictEqual(cancelledAfter(stopped([], null)), 'partly', 'it stopped before anybody could look');
+});
+
+test('Cancel during the check keeps a copy that is whole', () => {
+  strictEqual(cancelledAfter(stopped([checking])), 'unchecked');
+  strictEqual(cancelledAfter(stopped([half], checking)), 'unchecked', 'the check began between two looks');
+});
+
 test('until this flash has its turn the numbers of the one before count as zeros', () => {
   const BEFORE = idle.session - 1;
-  const half = { ...writing, written_bytes: 40 };
   const numbers = [checking, half, { ...board, qdl_stage: 'complete', written_bytes: 100 }].map((prog) => numbersAfter(BEFORE, { ...prog, session: BEFORE }));
   for (const stale of numbers) {
     ok(!writeStarted(stale));
-    strictEqual(after({ seen: [stale], end: stale, code: 'CANCELLED' }), 'untouched', 'it never had its turn');
+    strictEqual(cancelledAfter(stopped([stale])), 'untouched', 'it never had its turn');
+    strictEqual(cancelledAfter(stopped([stale, half])), 'partly');
     strictEqual(after({ seen: [stale, half], end: null, code: 'DEVICE_DISCONNECTED' }), 'partly');
     strictEqual(after({ seen: [stale], end: stale, code: 'FLASH_BUSY' }), null, 'the one before may still be writing');
   }
   strictEqual(numbersAfter(BEFORE, half), half);
   strictEqual(numbersAfter(null, half), half);
+});
+
+test('a write that failed by itself says so, whatever was pressed meanwhile', () => {
+  for (const code of ['WRITE_FAILED', 'VERIFY_MISMATCH', 'VERIFY_READ_FAILED', 'DEVICE_NOT_WRITABLE', 'UNKNOWN'] as const) {
+    strictEqual(cancelledAfter(stopped([checking], checking, code)), 'failed', code);
+  }
+});
+
+test('Cancel in a later attempt remembers what the first one wrote', () => {
+  const first: Attempt = { seen: [half], end: half, code: 'WRITE_FAILED' };
+  strictEqual(cancelledAfter(first, stopped([{ ...idle, prep_stage: 'decompressing' }])), 'partly');
+  strictEqual(cancelEnd(nextAttempt(leftBy([first])), 'CANCELLED'), 'partly', 'before the command was sent');
+  strictEqual(cancelEnd(nextAttempt(NO_WRITES), 'CANCELLED'), 'untouched');
+  const whole: Attempt = { seen: [checking], end: checking, code: 'VERIFY_MISMATCH' };
+  strictEqual(cancelEnd(nextAttempt(leftBy([whole])), 'CANCELLED'), 'partly', 'the copy of another attempt is not this one');
 });
 
 test('beside a device that was not changed only the warning about a choice stays', () => {
@@ -178,4 +218,8 @@ const SCREENS: Record<FlashStage, FlashScreen> = {
 
 test('the board stays in front from the download to the end, and only an error shows the error screen', () => {
   for (const [stage, screen] of Object.entries(SCREENS)) strictEqual(flashScreen(stage as FlashStage), screen, stage);
+});
+
+test('a flash has ended only when it is done, cancelled or failed', () => {
+  deepStrictEqual(Object.keys(SCREENS).filter((stage) => hasEnded(stage as FlashStage)), ['complete', 'cancelled', 'error']);
 });

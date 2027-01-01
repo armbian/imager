@@ -13,6 +13,7 @@
     "text": "Bu imajın SHA sağlama toplamı yok, bu nedenle yazılan veriler doğrulanamaz. Yazma işlemi yine de sürecek."
   },
   "stage": {
+    "stopping": "İptal ediliyor",
     "authorizing": "Yetkilendirme isteniyor...",
     "downloading": "İmaj indiriliyor...",
     "verifying_sha": "İndirme bütünlüğü doğrulanıyor...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Karta hiçbir şey yazılmadı.",
-    "duringWrite": "Karta yalnızca kısmen yazıldı. Baştan başlamak için kartı tekrar seçin. Listede görünmüyorsa kartı yeniden EDL moduna alın."
+    "duringWrite": "Karta yalnızca kısmen yazıldı. Baştan başlamak için kartı tekrar seçin. Listede görünmüyorsa kartı yeniden EDL moduna alın.",
+    "device": "Cihazda sistemin yalnızca bir kısmı olabilir. Kullanmadan önce yeniden yazın."
   }
 }

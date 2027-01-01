@@ -13,6 +13,7 @@
     "text": "Cette image n'a pas de somme de contrôle SHA, les données écrites ne peuvent donc pas être vérifiées. Le flash se poursuivra malgré tout."
   },
   "stage": {
+    "stopping": "Annulation",
     "authorizing": "Demande d'autorisation...",
     "downloading": "Téléchargement de l'image...",
     "verifying_sha": "Vérification de l'intégrité du téléchargement...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Rien n'a été écrit sur la carte.",
-    "duringWrite": "La carte n'a été écrite que partiellement. Sélectionnez-la à nouveau pour recommencer. Si elle n'apparaît pas, remettez-la en mode EDL."
+    "duringWrite": "La carte n'a été écrite que partiellement. Sélectionnez-la à nouveau pour recommencer. Si elle n'apparaît pas, remettez-la en mode EDL.",
+    "device": "Le périphérique ne contient peut-être qu'une partie du système. Flashez-le de nouveau avant de l'utiliser."
   }
 }
