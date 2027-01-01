@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Apparaat losgekoppeld",
     "text": "Het apparaat is losgekoppeld.",
-    "cause": "Het is eruit getrokken, of de lezer, kabel of poort verloor contact.",
+    "cause": "Het is eruit getrokken, de lezer, kabel of poort verloor contact, of de kaart of schijf is defect.",
     "steps": [
       "Sluit het apparaat weer aan.",
       "Klik op “Opnieuw proberen” en laat het tot het einde zitten.",
-      "Valt het weer weg, gebruik dan een andere poort of lezer."
+      "Valt het weer weg, probeer dan een andere lezer, kaart of schijf."
     ],
     "avoid": {
       "order": "Gebruik het apparaat nog niet",
@@ -219,7 +219,11 @@
       "Sluit het apparaat opnieuw aan.",
       "Klik op “Opnieuw proberen”.",
       "Gebeurt het weer, probeer dan een andere lezer of kaart."
-    ]
+    ],
+    "avoid": {
+      "order": "Gebruik het apparaat nog niet",
+      "reason": "De kopie erop is niet gecontroleerd."
+    }
   },
   "CANCELLED": {
     "title": "Bewerking geannuleerd",

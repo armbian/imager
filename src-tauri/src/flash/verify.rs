@@ -31,10 +31,10 @@ pub(crate) fn data_mismatch_err(offset: u64) -> AppError {
     )
 }
 
-/// The device returned fewer bytes than the image chunk it is compared with.
+/// Fewer bytes than asked, so nothing was compared. Linux reads none, without an error, from a disk that was pulled out
 pub(crate) fn short_read_err(offset: u64, expected: usize, got: usize) -> AppError {
     let e = AppError::new(
-        ErrorCode::VerifyMismatch,
+        ErrorCode::VerifyReadFailed,
         format!(
             "Verification failed: size mismatch at byte {} (expected {}, got {})",
             offset, expected, got

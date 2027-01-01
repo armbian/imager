@@ -21,6 +21,8 @@ pub struct DownloadProgress {
 /// Flash progress information
 #[derive(Debug, Serialize, Deserialize)]
 pub struct FlashProgress {
+    /// The flash these numbers are of: the one before, until the next has its turn
+    pub session: u64,
     pub total_bytes: u64,
     pub written_bytes: u64,
     pub verified_bytes: u64,
@@ -36,8 +38,6 @@ pub struct FlashProgress {
     pub partitions_written: u64,
     /// Work before the write, one of the `PREP_STAGE_*` of `config::flash`
     pub prep_stage: Option<&'static str>,
-    /// A flash is waiting for the previous one to finish; every other field still describes that one
-    pub is_waiting: bool,
 }
 
 /// Get current download progress
@@ -73,8 +73,8 @@ pub async fn get_download_progress(
 #[tauri::command]
 pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgress, AppError> {
     let fs = &state.flash_state;
-    // Read before the progress fields: the waiter clears it only after resetting them.
-    let is_waiting = fs.is_waiting();
+    // Before the numbers: it changes only after they are cleared.
+    let session = fs.session_generation();
 
     let total = fs.total_bytes.load(std::sync::atomic::Ordering::SeqCst);
     let written = fs.written_bytes.load(std::sync::atomic::Ordering::SeqCst);
@@ -115,6 +115,7 @@ pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgr
         .load(std::sync::atomic::Ordering::SeqCst);
 
     Ok(FlashProgress {
+        session,
         total_bytes: total,
         written_bytes: written,
         verified_bytes: verified,
@@ -125,7 +126,6 @@ pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgr
         partitions_total,
         partitions_written,
         prep_stage: fs.prep_stage(),
-        is_waiting,
     })
 }
 

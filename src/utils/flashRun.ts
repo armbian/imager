@@ -39,9 +39,16 @@ export function flashPhases(run: FlashRun): FlashPhase[] {
   return phases;
 }
 
+/** What a flash has done before its turn */
+const NOTHING_YET = { total_bytes: 0, written_bytes: 0, verified_bytes: 0, is_verifying: false, progress_percent: 0, is_qdl_mode: false, qdl_stage: null, prep_stage: null };
+
+/** The numbers of the flash that comes after `session`: until it has its turn they are zeros, never those of the one before */
+export function numbersAfter(session: number | null, prog: FlashProgress): FlashProgress {
+  return prog.session === session ? { ...prog, ...NOTHING_YET } : prog;
+}
+
 /** True once the run has written something: before that, a failure says nothing about the image */
 export function writeStarted(prog: FlashProgress): boolean {
-  if (prog.is_waiting) return false;
   return prog.written_bytes > 0 || prog.verified_bytes > 0 || prog.is_verifying || isQdlWriteStage(prog.qdl_stage);
 }
 
@@ -54,13 +61,11 @@ export interface DeviceWrites {
   /** Left by the attempts before this one */
   before: WriteOutcome;
   current: WriteOutcome;
-  /** The backend has spoken of this attempt */
-  isReported: boolean;
 }
 
-export type Written = 'untouched' | 'partly' | null;
+export type Written = 'untouched' | 'partly' | 'whole' | null;
 
-export const NO_WRITES: DeviceWrites = { before: 'none', current: 'none', isReported: false };
+export const NO_WRITES: DeviceWrites = { before: 'none', current: 'none' };
 
 /** Codes given only by the checks that come before the first byte */
 const BEFORE_WRITE: ErrorCode[] = [
@@ -68,9 +73,6 @@ const BEFORE_WRITE: ErrorCode[] = [
   'DEVICE_OPEN_FAILED', 'AUTH_CANCELLED', 'AUTH_FAILED', 'QDL_DEVICE_NOT_FOUND', 'QDL_MULTIPLE_DEVICES', 'QDL_DRIVER_MISSING',
   'QDL_PERMISSION_DENIED', 'QDL_CONNECTION_FAILED', 'QDL_LOADER_UNAVAILABLE', 'QDL_UFS_BLANK',
 ];
-
-/** A run can end with these before it clears the numbers of the flash before it */
-const BEFORE_ITS_NUMBERS: ErrorCode[] = ['FLASH_BUSY', 'CANCELLED', 'QDL_CANCELLED', 'UNKNOWN'];
 
 /** The first write may have erased something, a failed check follows a whole copy, and a busy device may still be written by the flash before */
 const NOTHING_TO_SAY: ErrorCode[] = ['FLASH_BUSY', 'DEVICE_NOT_WRITABLE', 'VERIFY_MISMATCH', 'VERIFY_READ_FAILED'];
@@ -88,30 +90,33 @@ function leftBy({ before, current }: DeviceWrites): WriteOutcome {
   return current === 'unknown' && before === 'part' ? 'part' : current;
 }
 
+/** A new attempt has written nothing yet: what the ones before it left is kept apart */
+export function nextAttempt(writes: DeviceWrites): DeviceWrites {
+  return { before: leftBy(writes), current: 'none' };
+}
+
 export function beginWrite(writes: DeviceWrites): DeviceWrites {
-  return { before: leftBy(writes), current: 'unknown', isReported: false };
+  return { before: leftBy(writes), current: 'unknown' };
 }
 
 /** A look at a run under way: it only ever adds. The same object comes back when nothing changed */
 export function watchWrite(writes: DeviceWrites, prog: FlashProgress): DeviceWrites {
-  if (prog.is_waiting) return writes;
   const seen = outcomeOf(prog);
-  const current = OUTCOMES.indexOf(seen) > OUTCOMES.indexOf(writes.current) ? seen : writes.current;
-  return writes.isReported && current === writes.current ? writes : { ...writes, current, isReported: true };
+  return OUTCOMES.indexOf(seen) > OUTCOMES.indexOf(writes.current) ? { ...writes, current: seen } : writes;
 }
 
 /** The attempt failed: `prog` is null when the backend did not answer */
 export function endWrite(writes: DeviceWrites, code: ErrorCode, prog: FlashProgress | null): DeviceWrites {
-  const numbers = writes.isReported || !BEFORE_ITS_NUMBERS.includes(code) ? prog : null;
-  const seen = numbers ? watchWrite(writes, numbers) : writes;
+  const seen = prog ? watchWrite(writes, prog) : writes;
   if (code === 'WRITE_FAILED') return { ...seen, current: 'part' };
-  const isUntouched = seen.current === 'unknown' && (BEFORE_WRITE.includes(code) || (numbers !== null && outcomeOf(numbers) === 'none'));
+  const isUntouched = seen.current === 'unknown' && (BEFORE_WRITE.includes(code) || (prog !== null && outcomeOf(prog) === 'none'));
   return isUntouched ? { ...seen, current: 'none' } : seen;
 }
 
 /** What can be said of the device beside this error. Null says nothing, because it is not known or would mislead */
 export function writtenState(writes: DeviceWrites, code: ErrorCode): Written {
   if (NOTHING_TO_SAY.includes(code)) return null;
+  if (code === 'DEVICE_DISCONNECTED' && writes.current === 'whole') return 'whole';
   const left = leftBy(writes);
   if (left === 'none') return 'untouched';
   return left === 'part' ? 'partly' : null;
@@ -120,9 +125,9 @@ export function writtenState(writes: DeviceWrites, code: ErrorCode): Written {
 /** What to avoid here is a choice still to make, whatever the device holds */
 const WARNS_OF_A_CHOICE: ErrorCode[] = ['DEVICE_SYSTEM_BLOCKED', 'SHA_UNAVAILABLE'];
 
-/** The other warnings are about a device that was written: beside "nothing was changed" they would only frighten */
+/** The other warnings are about a copy cut short: beside "nothing was changed" or a whole copy they would be false */
 export function needsWarning(code: ErrorCode, written: Written): boolean {
-  return written !== 'untouched' || WARNS_OF_A_CHOICE.includes(code);
+  return (written !== 'untouched' && written !== 'whole') || WARNS_OF_A_CHOICE.includes(code);
 }
 
 /** `board` is the photo of the board with what the app is doing, from the download to the end */

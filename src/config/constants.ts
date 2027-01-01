@@ -65,6 +65,9 @@ export const LINKS = {
   QUALCOMM_LINUX_ACCESS: `${GITHUB_REPO}#get-help`,
 } as const;
 
+/** A scan can miss a disk for a moment. Twins of TARGET_RESCAN_RETRIES and TARGET_RESCAN_INTERVAL_MS in src-tauri/src/config/mod.rs */
+export const TARGET_RESCAN = { RETRIES: 3, INTERVAL_MS: 100 } as const;
+
 /** Timing constants in milliseconds */
 export const TIMING = {
   MOTD_ROTATION: 30000,
@@ -74,6 +77,8 @@ export const TIMING = {
   COVERFLOW_ADVANCE: 3600,
   /** Minimum time a Retry stays busy, long enough for the lit scene and a fast failure to read as a new attempt */
   RETRY_MIN_BUSY: 1200,
+  /** After a failed write, how long a card may take to leave the list: a Linux reader looks for it every 2 seconds */
+  UNPLUG_WAIT: 3000,
 } as const;
 
 const UPDATER_TITLE_KEY = {

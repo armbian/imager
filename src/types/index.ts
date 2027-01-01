@@ -168,6 +168,8 @@ export interface DownloadProgress {
 }
 
 export interface FlashProgress {
+  /** The flash these numbers are of: the one before, until the next has its turn */
+  session: number;
   total_bytes: number;
   written_bytes: number;
   verified_bytes: number;
@@ -183,8 +185,6 @@ export interface FlashProgress {
   partitions_written: number;
   /** Work before the write (unpacking, image copy, profile); null otherwise */
   prep_stage: FlashPrepStage | null;
-  /** A flash waits for the previous one to finish; the other fields still describe that one */
-  is_waiting: boolean;
 }
 
 /** Macro phases shown as progress dots: Download · Prepare · Write · Verify. */

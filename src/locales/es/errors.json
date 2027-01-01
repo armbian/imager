@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Dispositivo desconectado",
     "text": "El dispositivo se desenchufó.",
-    "cause": "Se extrajo o el lector, el cable o el puerto perdieron el contacto.",
+    "cause": "Se extrajo, el lector, el cable o el puerto perdieron el contacto, o la tarjeta o la unidad están fallando.",
     "steps": [
       "Vuelve a conectar el dispositivo.",
       "Pulsa «Reintentar» y no lo quites hasta el final.",
-      "Si se desconecta otra vez, cambia de puerto o de lector."
+      "Si se desconecta otra vez, prueba con otro lector, otra tarjeta u otra unidad."
     ],
     "avoid": {
       "order": "No uses todavía el dispositivo",
@@ -219,7 +219,11 @@
       "Vuelve a conectar el dispositivo.",
       "Pulsa «Reintentar».",
       "Si vuelve a pasar, prueba con otro lector u otra tarjeta."
-    ]
+    ],
+    "avoid": {
+      "order": "No uses todavía el dispositivo",
+      "reason": "La copia que contiene no se comprobó."
+    }
   },
   "CANCELLED": {
     "title": "Operación cancelada",

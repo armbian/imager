@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Dispositivo desligado",
     "text": "O dispositivo foi desligado do computador.",
-    "cause": "Foi retirado, ou o leitor, o cabo ou a porta perderam o contacto.",
+    "cause": "Foi retirado, o leitor, o cabo ou a porta perderam o contacto, ou o cartão ou a unidade estão avariados.",
     "steps": [
       "Volte a ligar o dispositivo.",
       "Prima «Tentar novamente» e não o retire até ao fim.",
-      "Se voltar a desligar-se, mude de porta ou de leitor."
+      "Se voltar a desligar-se, experimente outro leitor, cartão ou unidade."
     ],
     "avoid": {
       "order": "Ainda não use o dispositivo",
@@ -219,7 +219,11 @@
       "Volte a ligar o dispositivo.",
       "Prima «Tentar novamente».",
       "Se voltar a acontecer, experimente outro leitor ou cartão."
-    ]
+    ],
+    "avoid": {
+      "order": "Ainda não use o dispositivo",
+      "reason": "A cópia que contém não foi verificada."
+    }
   },
   "CANCELLED": {
     "title": "Operação cancelada",

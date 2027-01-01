@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Dispositivo scollegato",
     "text": "Il dispositivo è stato scollegato.",
-    "cause": "È stato estratto, oppure il lettore, il cavo o la porta hanno perso il contatto.",
+    "cause": "È stato estratto, il lettore, il cavo o la porta hanno perso il contatto, oppure la scheda SD o la chiavetta è rovinata.",
     "steps": [
       "Ricollega il dispositivo.",
       "Premi Riprova e lascialo collegato fino alla fine.",
-      "Se si scollega ancora, cambia porta o lettore."
+      "Se si scollega ancora, prova un altro lettore, un'altra scheda SD o un'altra chiavetta."
     ],
     "avoid": {
       "order": "Non usare ancora il dispositivo",
@@ -219,7 +219,11 @@
       "Ricollega il dispositivo.",
       "Premi Riprova.",
       "Se succede ancora, prova un altro lettore o un'altra scheda SD."
-    ]
+    ],
+    "avoid": {
+      "order": "Non usare ancora il dispositivo",
+      "reason": "La copia non è stata controllata."
+    }
   },
   "CANCELLED": {
     "title": "Operazione annullata",
