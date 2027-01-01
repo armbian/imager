@@ -74,7 +74,7 @@
   width: auto;
   height: auto;
   object-fit: contain;
-  opacity: 0.18;
+  opacity: var(--board-logo-opacity, 0.18);
 }
 
 /* Theme-aware logo toggle (mirrors header .logo-main--light/--dark): black on light, white on dark, auto follows system. */
@@ -2585,7 +2585,7 @@
 /* Offline entry page "The Quiet Offline": card-less floating hero + two hairline rows.
    Reuses global keyframes confirmContentIn/confirmGlow/confirmFloat; replaces the old .offline-pick* boxed layout. */
 
-/* Two-column stage (mirrors .flash-stage): animated hero left, content right. */
+/* Two columns: animated hero left, content right. */
 .offline {
   position: relative;
   display: flex;

@@ -13,26 +13,33 @@
     "text": "이 이미지에는 SHA 체크섬이 없어 기록된 데이터를 검증할 수 없습니다. 그래도 플래시는 계속됩니다."
   },
   "stage": {
+    "download": "다운로드 중",
+    "prepare": "준비 중",
+    "write": "기록 중",
+    "verify": "검증 중",
     "stopping": "취소 중",
-    "authorizing": "권한 요청 중...",
-    "downloading": "이미지 다운로드 중...",
-    "verifying_sha": "다운로드 검증 중...",
-    "decompressing": "이미지 압축 해제 중...",
-    "preparing": "이미지 준비 중...",
-    "extracting": "압축 파일 추출 중...",
-    "fetching_keys": "SSH 키를 가져오는 중...",
-    "applying_profile": "프로필 적용 중...",
-    "qdl_sahara": "펌웨어 로더 업로드 중...",
-    "qdl_firehose": "파티션 기록 중...",
-    "flashing": "장치에 이미지 기록 중...",
-    "verifying": "기록된 데이터 검증 중...",
-    "complete": "플래시 완료!",
+    "complete": "플래시 완료",
     "cancelled": "플래시 취소됨",
     "error": "문제가 발생했습니다"
   },
+  "permission": {
+    "title": "권한이 필요합니다",
+    "text": "계속하려면 macOS 창에서 확인하세요."
+  },
+  "target": {
+    "disk": "디스크",
+    "overUsb": "USB 연결"
+  },
+  "timeLeft": {
+    "unknown": "잠시만 기다려 주세요",
+    "underMinute": "1분 미만 남음",
+    "oneMinute": "약 1분 남음",
+    "minutes_other": "약 {{count}}분 남음",
+    "overHour": "1시간 넘게 남음"
+  },
   "success": {
-    "device": "플래시가 완료되었습니다. 장치를 안전하게 분리한 뒤 {{boardName}}에 연결하면 됩니다.",
-    "customImage": "플래시가 완료되었습니다. 장치를 안전하게 분리하셔도 됩니다.",
+    "device": "장치를 안전하게 분리한 뒤 {{boardName}}에 연결하면 됩니다.",
+    "customImage": "장치를 안전하게 분리하셔도 됩니다.",
     "edl": "장치를 부팅할 준비가 되었습니다.",
     "unverified": "검증을 중단하여 기록 내용을 검증하지 않았습니다.",
     "actions": {

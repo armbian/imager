@@ -13,26 +13,34 @@
     "text": "Esta imagen no tiene suma de verificación SHA, así que no se pueden verificar los datos escritos. La grabación continuará de todos modos."
   },
   "stage": {
+    "download": "Descargando",
+    "prepare": "Preparando",
+    "write": "Grabando",
+    "verify": "Verificando",
     "stopping": "Cancelando",
-    "authorizing": "Solicitando permiso...",
-    "downloading": "Descargando imagen...",
-    "verifying_sha": "Verificando integridad de la descarga...",
-    "decompressing": "Descomprimiendo imagen...",
-    "preparing": "Preparando la imagen...",
-    "extracting": "Extrayendo archivo...",
-    "fetching_keys": "Obteniendo las claves SSH...",
-    "applying_profile": "Aplicando tu perfil...",
-    "qdl_sahara": "Cargando el cargador de firmware...",
-    "qdl_firehose": "Escribiendo particiones...",
-    "flashing": "Escribiendo imagen en el dispositivo...",
-    "verifying": "Verificando datos escritos...",
-    "complete": "¡Grabación completada!",
+    "complete": "Grabación completada",
     "cancelled": "Grabación cancelada",
     "error": "Algo salió mal"
   },
+  "permission": {
+    "title": "Se necesita tu permiso",
+    "text": "Confirma en la ventana de macOS para continuar."
+  },
+  "target": {
+    "disk": "Disco",
+    "overUsb": "por USB"
+  },
+  "timeLeft": {
+    "unknown": "Un momento",
+    "underMinute": "Queda menos de un minuto",
+    "oneMinute": "Queda alrededor de un minuto",
+    "minutes_one": "Queda alrededor de {{count}} minuto",
+    "minutes_other": "Quedan alrededor de {{count}} minutos",
+    "overHour": "Queda más de una hora"
+  },
   "success": {
-    "device": "Grabación completada. Puedes retirar el dispositivo con seguridad e insertarlo en tu {{boardName}}.",
-    "customImage": "Grabación completada. Puedes retirar el dispositivo con seguridad.",
+    "device": "Puedes retirar el dispositivo con seguridad e insertarlo en tu {{boardName}}.",
+    "customImage": "Puedes retirar el dispositivo con seguridad.",
     "edl": "El dispositivo está listo para arrancar.",
     "unverified": "Verificación interrumpida: la escritura no se verificó.",
     "actions": {

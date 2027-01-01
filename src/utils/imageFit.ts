@@ -84,8 +84,15 @@ function opaqueBounds(img: HTMLImageElement): OpaqueBounds | null {
   return result;
 }
 
+/** The transform to draw a photo with, and the size its content comes out at, in CSS pixels */
+export interface PhotoFit {
+  transform: string;
+  width: number;
+  height: number;
+}
+
 // The image box is the element itself, drawn with `object-fit: contain`; the transform scales and recentres it.
-function transformFor(img: HTMLImageElement, b: OpaqueBounds, scaleFor: (cw: number, ch: number, bw: number, bh: number) => number) {
+function fitFor(img: HTMLImageElement, b: OpaqueBounds, scaleFor: (cw: number, ch: number, bw: number, bh: number) => number): PhotoFit {
   const { naturalWidth: w, naturalHeight: h } = img;
   const boxW = img.clientWidth || Math.max(w, h);
   const boxH = img.clientHeight || Math.max(w, h);
@@ -95,21 +102,28 @@ function transformFor(img: HTMLImageElement, b: OpaqueBounds, scaleFor: (cw: num
   const scale = Math.min(MAX_SCALE, scaleFor(cw, ch, boxW, boxH));
   const dx = (b.x + b.w / 2 - 0.5) * ((w * s0) / boxW) * 100;
   const dy = (b.y + b.h / 2 - 0.5) * ((h * s0) / boxH) * 100;
-  return `scale(${scale.toFixed(3)}) translate(${(-dx).toFixed(2)}%, ${(-dy).toFixed(2)}%)`;
+  return { transform: `scale(${scale.toFixed(3)}) translate(${(-dx).toFixed(2)}%, ${(-dy).toFixed(2)}%)`, width: cw * scale, height: ch * scale };
 }
 
 /** Grows a contained image so its opaque content, not its uneven transparent margins, spans `fill` of the box; null if unreadable */
 export function opaqueFitTransform(img: HTMLImageElement, fill: number): string | null {
   const b = opaqueBounds(img);
   if (!b) return null;
-  return transformFor(img, b, (cw, ch, boxW, boxH) => Math.min((fill * boxW) / cw, (fill * boxH) / ch));
+  return fitFor(img, b, (cw, ch, boxW, boxH) => Math.min((fill * boxW) / cw, (fill * boxH) / ch)).transform;
+}
+
+/** Fills the box with the content of a photo, never above `maxZoom` of its own pixels; an unreadable one stays as it is */
+export function photoFit(img: HTMLImageElement, maxZoom: number): PhotoFit {
+  const b = opaqueBounds(img);
+  if (!b) return { transform: 'none', width: img.clientWidth, height: img.clientHeight };
+  return fitFor(img, b, (cw, ch, boxW, boxH) => Math.min(boxW / cw, boxH / ch, (maxZoom * b.w * img.naturalWidth) / cw));
 }
 
 /** Sizes a logo by its mark's area so wordmarks and emblems weigh the same, and flags light ink; null if unreadable */
 export function logoFit(img: HTMLImageElement, area: number): { transform: string; light: boolean } | null {
   const b = opaqueBounds(img);
   if (!b) return null;
-  const transform = transformFor(img, b, (cw, ch, boxW, boxH) => {
+  const { transform } = fitFor(img, b, (cw, ch, boxW, boxH) => {
     const aspect = cw / ch;
     let width = Math.min(Math.sqrt(area * boxW * boxH * aspect), boxW);
     if (width / aspect > boxH) width = boxH * aspect;

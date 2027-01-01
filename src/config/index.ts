@@ -31,8 +31,6 @@ export {
 // Constants and polling intervals
 export {
   POLLING,
-  FLASH_PREP_STAGE,
-  QDL_STAGE,
   LINKS,
   TIMING,
   NBSP,

@@ -3,10 +3,10 @@
 
 import { useTranslation } from 'react-i18next';
 import { usePressGuard } from '../../hooks/usePressGuard';
-import type { FlashStage } from '../../types';
+import { Button } from '../shared';
 
-interface FlashActionsProps {
-  stage: FlashStage;
+export interface FlashActionsProps {
+  isComplete: boolean;
   /** Cancel was pressed, and the write has not stopped yet */
   isStopping: boolean;
   onComplete: () => void;
@@ -14,21 +14,20 @@ interface FlashActionsProps {
   onCancel: () => void;
 }
 
-export function FlashActions({ stage, isStopping, onComplete, onAnother, onCancel }: FlashActionsProps) {
+export function FlashActions({ isComplete, isStopping, onComplete, onAnother, onCancel }: FlashActionsProps) {
   const { t } = useTranslation();
-  const isComplete = stage === 'complete';
   const guarded = usePressGuard(isComplete);
 
   return (
-    <div className="flash-actions-inline">
+    <div className="flash-page__buttons">
       {/* One element from Cancel to the end, so the keyboard keeps its place */}
-      <button className="btn btn-secondary" onClick={isComplete ? guarded(onAnother) : onCancel} aria-disabled={isStopping} aria-busy={isStopping}>
+      <Button kind="secondary" isBusy={isStopping} onClick={isComplete ? guarded(onAnother) : onCancel}>
         {t(isComplete ? 'flash:success.actions.repeat' : 'common:actions.cancel')}
-      </button>
+      </Button>
       {isComplete && (
-        <button className="btn btn-primary" onClick={guarded(onComplete)}>
+        <Button kind="primary" onClick={guarded(onComplete)}>
           {t('common:actions.done')}
-        </button>
+        </Button>
       )}
     </div>
   );

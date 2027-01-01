@@ -13,26 +13,36 @@
     "text": "Ta slika nima kontrolne vsote SHA, zato zapisanih podatkov ni mogoče preveriti. Zapisovanje se bo vseeno nadaljevalo."
   },
   "stage": {
+    "download": "Prenašanje",
+    "prepare": "Priprava",
+    "write": "Zapisovanje",
+    "verify": "Preverjanje",
     "stopping": "Preklicevanje",
-    "authorizing": "Zahtevanje dovoljenja...",
-    "downloading": "Prenašanje slike...",
-    "verifying_sha": "Preverjanje celovitosti prenosa...",
-    "decompressing": "Razširjanje slike...",
-    "preparing": "Priprava slike...",
-    "extracting": "Razpakiranje arhiva...",
-    "fetching_keys": "Pridobivanje ključev SSH...",
-    "applying_profile": "Uveljavljanje profila...",
-    "qdl_sahara": "Nalaganje zaganjalnika strojne programske opreme...",
-    "qdl_firehose": "Zapisovanje particij...",
-    "flashing": "Zapisovanje slike na napravo...",
-    "verifying": "Preverjanje zapisanih podatkov...",
-    "complete": "Zapisovanje končano!",
+    "complete": "Zapisovanje končano",
     "cancelled": "Zapisovanje preklicano",
     "error": "Prišlo je do napake"
   },
+  "permission": {
+    "title": "Potrebno je dovoljenje",
+    "text": "Za nadaljevanje potrdite v oknu macOS."
+  },
+  "target": {
+    "disk": "Disk",
+    "overUsb": "prek USB"
+  },
+  "timeLeft": {
+    "unknown": "Trenutek",
+    "underMinute": "Še manj kot minuta",
+    "oneMinute": "Še približno minuta",
+    "minutes_one": "Še približno {{count}} minuta",
+    "minutes_two": "Še približno {{count}} minuti",
+    "minutes_few": "Še približno {{count}} minute",
+    "minutes_other": "Še približno {{count}} minut",
+    "overHour": "Še več kot ura"
+  },
   "success": {
-    "device": "Zapisovanje je končano. Napravo lahko varno odstranite in jo vstavite v ploščo {{boardName}}.",
-    "customImage": "Zapisovanje je končano. Napravo lahko varno odstranite.",
+    "device": "Napravo lahko varno odstranite in jo vstavite v ploščo {{boardName}}.",
+    "customImage": "Napravo lahko varno odstranite.",
     "edl": "Naprava je pripravljena za zagon.",
     "unverified": "Preverjanje prekinjeno: zapis ni bil preverjen.",
     "actions": {

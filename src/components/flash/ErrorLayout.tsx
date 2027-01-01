@@ -5,7 +5,7 @@ import type { ReactNode, RefObject } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePressGuard } from '../../hooks/usePressGuard';
-import { UI } from '../../config';
+import { Button } from '../shared';
 
 interface ErrorLayoutProps {
   title: string;
@@ -41,27 +41,26 @@ export function ErrorLayout({
   const guarded = usePressGuard();
 
   return (
-    <div className={`error-screen${isLent ? ' is-lent' : ''}${isAway ? ' is-away' : ''}`}>
+    <div className={`flash-page error-screen${isLent ? ' is-lent' : ''}${isAway ? ' is-away' : ''}`}>
       <div className="error-screen__art" onPointerEnter={onTry}>
         <div ref={pictureRef} className="error-screen__picture">
           {picture}
         </div>
       </div>
 
-      <div className="error-screen__words">
+      <div className="flash-page__words">
         <div role={role}>
-          <h2 className="error-screen__title">{title}</h2>
-          <p className="error-screen__text">{children}</p>
+          <h2 className="flash-page__title">{title}</h2>
+          <p className="flash-page__text">{children}</p>
         </div>
-        <div className="error-screen__buttons">
-          <button type="button" className={`btn btn-pill error-pill ${onRetry ? 'btn-secondary' : 'btn-primary'}`} onClick={guarded(onBack)}>
+        <div className="flash-page__buttons">
+          <Button kind={onRetry ? 'secondary' : 'primary'} onClick={guarded(onBack)}>
             {t('common:actions.back')}
-          </button>
+          </Button>
           {onRetry && (
-            <button type="button" className="btn btn-pill btn-primary error-pill error-screen__retry" onClick={guarded(onRetry)} onPointerEnter={onTry}>
-              <RotateCcw size={UI.ICON_SIZE.BUTTON} />
+            <Button kind="primary" icon={RotateCcw} className="error-screen__retry" onClick={guarded(onRetry)} onPointerEnter={onTry}>
               {t('common:actions.retry')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

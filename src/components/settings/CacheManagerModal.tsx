@@ -175,7 +175,7 @@ function CacheManagerDialog({ onClose, returnFocusRef }: CacheManagerDialogProps
         </div>
       ) : (
         <div className="scene-split__loading" role="status">
-          <Loader2 size={UI.ICON_SIZE.FLASH_STAGE} className="spinning" aria-hidden="true" />
+          <Loader2 size={UI.ICON_SIZE.LOADING} className="spinning" aria-hidden="true" />
           {t('common:loading')}
         </div>
       )}

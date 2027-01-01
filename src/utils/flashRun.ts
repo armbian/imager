@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
-// What a flash run does with an image: which file it opens, the steps it shows and what a failure says about the file
+// What a flash run does with an image: which file it opens, and what its end says about the file and the device
 
-import type { FlashPhase, FlashProgress, FlashStage } from '../types';
+import type { FlashProgress, FlashStage } from '../types';
 import { isQdlWriteDone, isQdlWriteStage } from '../types';
 import type { ErrorCode } from './appError';
 import { isCompressedImage } from './index';
@@ -17,30 +17,19 @@ export function cachedFileFor(url: string, cachedNames: string[]): string | unde
   return [archive, unpacked].find((name) => cachedNames.includes(name));
 }
 
-interface FlashRun {
+interface Preparation {
   file: string;
-  download: boolean;
   hasProfile: boolean;
-  /** A board archive is always extracted first */
+  /** Always extracted first */
   isBoardArchive: boolean;
-  verify: boolean;
 }
 
-export function needsPreparation({ file, hasProfile, isBoardArchive }: Pick<FlashRun, 'file' | 'hasProfile' | 'isBoardArchive'>): boolean {
+export function needsPreparation({ file, hasProfile, isBoardArchive }: Preparation): boolean {
   return isBoardArchive || hasProfile || isCompressedImage(file);
 }
 
-export function flashPhases(run: FlashRun): FlashPhase[] {
-  const phases: FlashPhase[] = [];
-  if (run.download) phases.push('download');
-  if (needsPreparation(run)) phases.push('prepare');
-  phases.push('write');
-  if (run.verify) phases.push('verify');
-  return phases;
-}
-
 /** What a flash has done before its turn */
-const NOTHING_YET = { total_bytes: 0, written_bytes: 0, verified_bytes: 0, is_verifying: false, progress_percent: 0, is_qdl_mode: false, qdl_stage: null, prep_stage: null };
+const NOTHING_YET = { total_bytes: 0, written_bytes: 0, verified_bytes: 0, is_verifying: false, is_qdl_mode: false, qdl_stage: null, prep_stage: null };
 
 /** The numbers of the flash that comes after `session`: until it has its turn they are zeros, never those of the one before */
 export function numbersAfter(session: number | null, prog: FlashProgress): FlashProgress {
@@ -148,14 +137,7 @@ export function needsWarning(code: ErrorCode, written: Written): boolean {
   return (written !== 'untouched' && written !== 'whole') || WARNS_OF_A_CHOICE.includes(code);
 }
 
-/** `board` is the photo of the board with what the app is doing, from the download to the end */
-export type FlashScreen = 'board' | 'authorizing' | 'error' | 'cancelled';
-
 /** Nothing runs any more, and the page waits for the person */
 export function hasEnded(stage: FlashStage): boolean {
   return stage === 'complete' || stage === 'cancelled' || stage === 'error';
-}
-
-export function flashScreen(stage: FlashStage): FlashScreen {
-  return stage === 'authorizing' || stage === 'error' || stage === 'cancelled' ? stage : 'board';
 }

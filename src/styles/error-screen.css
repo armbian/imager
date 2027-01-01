@@ -3,35 +3,29 @@
 
 /* ERROR SCREEN: how a failed or cancelled flash ends, and the guide its picture flies into. The other times are in config/errorMotion.ts */
 
-/* One size for the picture on the screen and in the guide, so it hardly moves between them */
+/* One size for the picture on the screen and in the guide, so it hardly moves between them. Only the one on the screen grows */
 .error-screen__picture,
 .error-guide__slot,
 .error-guide__picture {
-  width: 372px;
-  height: 372px;
+  width: calc(372px * var(--flash-scale, 1));
+  height: calc(372px * var(--flash-scale, 1));
 }
 
-.error-screen {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 72px;
-  width: 100%;
-}
-
+/* As wide as the board of the run, with its margins. Not zoomed: an old WebKit would tell the flight a wrong place */
 .error-screen__art {
   position: relative;
   flex: none;
+  margin: 0 calc(14px * var(--flash-scale));
   display: grid;
   place-items: center;
-  width: 348px;
-  height: 348px;
+  width: calc(348px * var(--flash-scale));
+  height: calc(348px * var(--flash-scale));
 }
 
 .error-screen__art::before {
   content: '';
   position: absolute;
-  inset: -56px;
+  inset: -16%;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.17), rgba(var(--accent-rgb), 0.055) 55%, transparent);
   pointer-events: none;
@@ -40,10 +34,10 @@
 .error-screen__art::after {
   content: '';
   position: absolute;
-  bottom: -26px;
+  bottom: -7.5%;
   left: 14%;
   width: 66%;
-  height: 20px;
+  height: 5.75%;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--hero-floor), transparent);
 }
@@ -55,28 +49,6 @@
 
 .error-screen.is-lent .error-screen__picture {
   visibility: hidden;
-}
-
-.error-screen__words {
-  width: 430px;
-}
-
-.error-screen__title {
-  margin: 0;
-  color: var(--text-primary);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 40px;
-  letter-spacing: -0.024em;
-  text-wrap: balance;
-}
-
-.error-screen__text {
-  margin: 12px 0 28px;
-  color: var(--text-secondary);
-  font-size: 16px;
-  line-height: 26px;
-  text-wrap: pretty;
 }
 
 .error-screen__more {
@@ -95,12 +67,6 @@
 .error-screen__more:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.error-screen__buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 
 .btn.error-pill {
@@ -137,10 +103,6 @@
   height: 42px;
 }
 
-.error-screen .error-pill--logs {
-  margin-top: 20px;
-}
-
 .error-screen__retry svg {
   transition: transform 0.5s var(--ease-spring);
 }
@@ -162,30 +124,26 @@
   animation: errorRise 0.42s var(--ease-out-expo) backwards;
 }
 
-.error-screen__title,
-.error-screen__text,
-.error-screen__buttons,
-.error-screen .error-pill--logs {
+.error-screen :is(.flash-page__title, .flash-page__text, .flash-page__buttons) {
   --error-rise: 10px;
   animation: errorRise 0.5s var(--ease-out-expo) 0.12s backwards;
 }
 
-.error-screen__text {
+.error-screen .flash-page__text {
   animation-delay: 0.2s;
 }
 
-.error-screen__buttons,
-.error-screen .error-pill--logs {
+.error-screen .flash-page__buttons {
   animation-delay: 0.28s;
 }
 
-.error-screen__words,
+.error-screen .flash-page__words,
 .error-screen__art::before,
 .error-screen__art::after {
   transition: opacity 0.2s ease-out 0.15s;
 }
 
-.error-screen.is-away .error-screen__words,
+.error-screen.is-away .flash-page__words,
 .error-screen.is-away .error-screen__art::before,
 .error-screen.is-away .error-screen__art::after {
   opacity: 0;
@@ -642,7 +600,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduced-motion='false']) .error-screen__art::before,
   :root:not([data-reduced-motion='false']) .error-screen__art::after,
-  :root:not([data-reduced-motion='false']) .error-screen__words {
+  :root:not([data-reduced-motion='false']) .error-screen .flash-page__words {
     transition: none;
   }
 
@@ -653,7 +611,7 @@
 
 :root[data-reduced-motion='true'] .error-screen__art::before,
 :root[data-reduced-motion='true'] .error-screen__art::after,
-:root[data-reduced-motion='true'] .error-screen__words {
+:root[data-reduced-motion='true'] .error-screen .flash-page__words {
   transition: none;
 }
 

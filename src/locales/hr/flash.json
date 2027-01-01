@@ -13,26 +13,35 @@
     "text": "Ova slika nema SHA kontrolnu sumu, pa se zapisani podaci ne mogu provjeriti. Zapisivanje će se svejedno nastaviti."
   },
   "stage": {
+    "download": "Preuzimanje u tijeku",
+    "prepare": "Priprema u tijeku",
+    "write": "Zapisivanje u tijeku",
+    "verify": "Provjera u tijeku",
     "stopping": "Otkazivanje u tijeku",
-    "authorizing": "Traženje dopuštenja...",
-    "downloading": "Preuzimanje slike...",
-    "verifying_sha": "Provjera preuzimanja...",
-    "decompressing": "Raspakiravanje slike...",
-    "preparing": "Priprema slike...",
-    "extracting": "Raspakiravanje arhive...",
-    "fetching_keys": "Dohvaćanje SSH ključeva...",
-    "applying_profile": "Primjena profila...",
-    "qdl_sahara": "Učitavanje pokretača firmvera...",
-    "qdl_firehose": "Zapisivanje particija...",
-    "flashing": "Zapisivanje slike na uređaj...",
-    "verifying": "Provjera zapisanih podataka...",
-    "complete": "Zapisivanje je dovršeno!",
+    "complete": "Zapisivanje dovršeno",
     "cancelled": "Zapisivanje je otkazano",
     "error": "Nešto je pošlo po zlu"
   },
+  "permission": {
+    "title": "Potrebno je dopuštenje",
+    "text": "Za nastavak potvrdite u prozoru macOS-a."
+  },
+  "target": {
+    "disk": "Disk",
+    "overUsb": "preko USB-a"
+  },
+  "timeLeft": {
+    "unknown": "Samo trenutak",
+    "underMinute": "Još manje od minute",
+    "oneMinute": "Još otprilike minuta",
+    "minutes_one": "Još otprilike {{count}} minuta",
+    "minutes_few": "Još otprilike {{count}} minute",
+    "minutes_other": "Još otprilike {{count}} minuta",
+    "overHour": "Još više od sat vremena"
+  },
   "success": {
-    "device": "Zapisivanje je dovršeno. Uređaj možete sigurno ukloniti i umetnuti u ploču {{boardName}}.",
-    "customImage": "Zapisivanje je dovršeno. Uređaj možete sigurno ukloniti.",
+    "device": "Uređaj možete sigurno ukloniti i umetnuti u ploču {{boardName}}.",
+    "customImage": "Uređaj možete sigurno ukloniti.",
     "edl": "Uređaj je spreman za pokretanje.",
     "unverified": "Provjera je prekinuta: zapisivanje nije provjereno.",
     "actions": {

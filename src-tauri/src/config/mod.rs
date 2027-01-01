@@ -137,7 +137,7 @@ pub mod flash {
     pub const BUSY_WAIT_SECS: u64 = 120;
     pub const BUSY_POLL_MS: u64 = 100;
 
-    /// `prep_stage` values; twin of `FLASH_PREP_STAGE` in src/config/constants.ts
+    /// `prep_stage` values. The interface shows them all as one phase
     pub const PREP_STAGE_DECOMPRESSING: &str = "decompressing";
     pub const PREP_STAGE_EXTRACTING: &str = "extracting";
     pub const PREP_STAGE_COPYING: &str = "copying";

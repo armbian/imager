@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
-import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict';
+import { ok, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FlashProgress, FlashStage } from '../../src/types';
 import type { ErrorCode } from '../../src/utils/appError';
@@ -11,8 +11,6 @@ import {
   cachedFileFor,
   cancelEnd,
   endWrite,
-  flashPhases,
-  flashScreen,
   hasEnded,
   needsPreparation,
   needsWarning,
@@ -21,7 +19,6 @@ import {
   watchWrite,
   writeStarted,
   writtenState,
-  type FlashScreen,
 } from '../../src/utils/flashRun';
 
 const URL = 'https://dl.example.test/board/Armbian_1.img.xz?mirror=1';
@@ -33,17 +30,13 @@ test('the compressed file in the cache wins over the one an older release unpack
   strictEqual(cachedFileFor('https://dl.example.test/live.iso', ['live.iso']), 'live.iso');
 });
 
-const run = { file: 'a.img.xz', download: false, hasProfile: false, isBoardArchive: false, verify: true };
+const plain = { file: '/images/a.img', hasProfile: false, isBoardArchive: false };
 
-test('a cached image that is still compressed is prepared, without a download', () => {
-  deepStrictEqual(flashPhases(run), ['prepare', 'write', 'verify']);
-  deepStrictEqual(flashPhases({ ...run, download: true }), ['download', 'prepare', 'write', 'verify']);
-  deepStrictEqual(flashPhases({ ...run, file: '/images/a.img' }), ['write', 'verify']);
-  deepStrictEqual(flashPhases({ ...run, file: 'a.img', hasProfile: true, verify: false }), ['prepare', 'write']);
-});
-
-test('a board archive is always prepared, whatever its name', () => {
-  ok(needsPreparation({ file: 'board.tar', hasProfile: false, isBoardArchive: true }));
+test('only a raw image without a profile goes straight to the write', () => {
+  ok(!needsPreparation(plain));
+  ok(needsPreparation({ ...plain, file: 'a.img.xz' }));
+  ok(needsPreparation({ ...plain, hasProfile: true }));
+  ok(needsPreparation({ ...plain, file: 'board.tar', isBoardArchive: true }));
 });
 
 const idle: FlashProgress = {
@@ -52,7 +45,6 @@ const idle: FlashProgress = {
   written_bytes: 0,
   verified_bytes: 0,
   is_verifying: false,
-  progress_percent: 0,
   is_qdl_mode: false,
   qdl_stage: null,
   partitions_total: 0,
@@ -197,29 +189,18 @@ test('beside a device that was not changed only the warning about a choice stays
   ok(needsWarning('SHA_UNAVAILABLE', 'untouched'));
 });
 
-// A record, so a new stage does not compile until its screen is chosen here.
-const SCREENS: Record<FlashStage, FlashScreen> = {
-  authorizing: 'authorizing',
-  downloading: 'board',
-  verifying_sha: 'board',
-  preparing: 'board',
-  decompressing: 'board',
-  extracting: 'board',
-  fetching_keys: 'board',
-  applying_profile: 'board',
-  qdl_sahara: 'board',
-  qdl_firehose: 'board',
-  flashing: 'board',
-  verifying: 'board',
-  complete: 'board',
-  cancelled: 'cancelled',
-  error: 'error',
+// A record, so a new stage does not compile until it is decided here.
+const ENDS: Record<FlashStage, boolean> = {
+  permission: false,
+  download: false,
+  prepare: false,
+  write: false,
+  verify: false,
+  complete: true,
+  cancelled: true,
+  error: true,
 };
 
-test('the board stays in front from the download to the end, and only an error shows the error screen', () => {
-  for (const [stage, screen] of Object.entries(SCREENS)) strictEqual(flashScreen(stage as FlashStage), screen, stage);
-});
-
 test('a flash has ended only when it is done, cancelled or failed', () => {
-  deepStrictEqual(Object.keys(SCREENS).filter((stage) => hasEnded(stage as FlashStage)), ['complete', 'cancelled', 'error']);
+  for (const [stage, isEnd] of Object.entries(ENDS)) strictEqual(hasEnded(stage as FlashStage), isEnd, stage);
 });

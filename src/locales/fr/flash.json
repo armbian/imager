@@ -13,28 +13,36 @@
     "text": "Cette image n'a pas de somme de contrôle SHA, les données écrites ne peuvent donc pas être vérifiées. Le flash se poursuivra malgré tout."
   },
   "stage": {
+    "download": "Téléchargement",
+    "prepare": "Préparation",
+    "write": "Écriture",
+    "verify": "Vérification",
     "stopping": "Annulation",
-    "authorizing": "Demande d'autorisation...",
-    "downloading": "Téléchargement de l'image...",
-    "verifying_sha": "Vérification de l'intégrité du téléchargement...",
-    "decompressing": "Décompression de l'image...",
-    "preparing": "Préparation de l'image...",
-    "extracting": "Extraction de l'archive...",
-    "fetching_keys": "Récupération des clés SSH...",
-    "applying_profile": "Application du profil...",
-    "qdl_sahara": "Chargement du chargeur de firmware...",
-    "qdl_firehose": "Écriture des partitions...",
-    "flashing": "Écriture de l'image sur le périphérique...",
-    "verifying": "Vérification des données écrites...",
-    "complete": "Flash terminé !",
+    "complete": "Flash terminé",
     "cancelled": "Flash annulé",
     "error": "Une erreur s'est produite"
   },
+  "permission": {
+    "title": "Autorisation requise",
+    "text": "Confirmez dans la fenêtre macOS pour continuer."
+  },
+  "target": {
+    "disk": "Disque",
+    "overUsb": "via USB"
+  },
+  "timeLeft": {
+    "unknown": "Un instant",
+    "underMinute": "Moins d'une minute restante",
+    "oneMinute": "Environ une minute restante",
+    "minutes_one": "Environ {{count}} minute restante",
+    "minutes_other": "Environ {{count}} minutes restantes",
+    "overHour": "Plus d'une heure restante"
+  },
   "success": {
-    "device": "Flash terminé. Vous pouvez retirer le périphérique en toute sécurité et le brancher sur votre {{boardName}}.",
-    "customImage": "Flash terminé. Vous pouvez retirer le périphérique en toute sécurité.",
+    "device": "Vous pouvez retirer le périphérique en toute sécurité et le brancher sur votre {{boardName}}.",
+    "customImage": "Vous pouvez retirer le périphérique sans risque.",
     "edl": "L'appareil est prêt à démarrer.",
-    "unverified": "Vérification interrompue : l'écriture n'a pas été contrôlée.",
+    "unverified": "Écriture non vérifiée : contrôle arrêté.",
     "actions": {
       "repeat": "Flasher une autre image"
     }

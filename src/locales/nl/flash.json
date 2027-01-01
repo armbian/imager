@@ -13,26 +13,34 @@
     "text": "Deze image heeft geen SHA-checksum, dus de geschreven data kan niet worden geverifieerd. Het flashen gaat toch door."
   },
   "stage": {
+    "download": "Downloaden",
+    "prepare": "Voorbereiden",
+    "write": "Schrijven",
+    "verify": "Verifiëren",
     "stopping": "Bezig met stoppen",
-    "authorizing": "Autorisatie aanvragen...",
-    "downloading": "Image downloaden...",
-    "verifying_sha": "Download controleren...",
-    "decompressing": "Image uitpakken...",
-    "preparing": "Image voorbereiden...",
-    "extracting": "Archief uitpakken...",
-    "fetching_keys": "SSH-sleutels ophalen...",
-    "applying_profile": "Profiel toepassen...",
-    "qdl_sahara": "Firmware-loader uploaden...",
-    "qdl_firehose": "Partities schrijven...",
-    "flashing": "Image naar apparaat schrijven...",
-    "verifying": "Geschreven data verifiëren...",
-    "complete": "Flash voltooid!",
+    "complete": "Flash voltooid",
     "cancelled": "Flash geannuleerd",
     "error": "Er is een fout opgetreden"
   },
+  "permission": {
+    "title": "Toestemming nodig",
+    "text": "Bevestig in het macOS-venster om door te gaan."
+  },
+  "target": {
+    "disk": "Schijf",
+    "overUsb": "via USB"
+  },
+  "timeLeft": {
+    "unknown": "Een ogenblik",
+    "underMinute": "Nog minder dan een minuut",
+    "oneMinute": "Nog ongeveer een minuut",
+    "minutes_one": "Nog ongeveer {{count}} minuut",
+    "minutes_other": "Nog ongeveer {{count}} minuten",
+    "overHour": "Nog meer dan een uur"
+  },
   "success": {
-    "device": "Flash voltooid. Je kunt het apparaat veilig verwijderen en op je {{boardName}} aansluiten.",
-    "customImage": "Flash voltooid. Je kunt het apparaat veilig verwijderen.",
+    "device": "Je kunt het apparaat veilig verwijderen en op je {{boardName}} aansluiten.",
+    "customImage": "Je kunt het apparaat veilig verwijderen.",
     "edl": "Het apparaat is klaar om op te starten.",
     "unverified": "Verificatie afgebroken: de geschreven data is niet geverifieerd.",
     "actions": {

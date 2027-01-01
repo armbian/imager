@@ -124,7 +124,7 @@ function ReleaseNotesWindow({ release, version, onClose, returnFocusRef, replace
         </div>
       ) : (
         <div className="scene-split__loading" role="status">
-          <Loader2 size={UI.ICON_SIZE.FLASH_STAGE} className="spinning" aria-hidden="true" />
+          <Loader2 size={UI.ICON_SIZE.LOADING} className="spinning" aria-hidden="true" />
           {t('updates:notes.loading')}
         </div>
       )}
