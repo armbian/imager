@@ -92,8 +92,8 @@ export function getDeviceType(device: BlockDevice): DeviceType {
   // Model-based detection for SD cards (check before USB to prioritize SD detection)
   if (model.includes('sd card') || model.includes('sdcard') || model.includes('mmc') ||
       model.includes('sdxc') || model.includes('sdhc') || model.includes('sd reader')) return 'sd';
-  if (model.includes('ssd') || model.includes('nvme')) return 'nvme';
   if (busType === 'usb') return 'usb';
+  if (model.includes('ssd') || model.includes('nvme')) return 'nvme';
   if (model.includes('usb') || model.includes('flash')) return 'usb';
 
   // Fallback based on removability

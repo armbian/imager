@@ -7,7 +7,7 @@ import { getAppInfo, getOsInfo } from '../config/os-info';
 import type { CachedImageInfo } from '../types';
 import type { Translate } from '../types/i18n';
 import { appBlock, distroBlock } from './distroTheme';
-import { formatBytes, isCompressedImage, localImageLabel, parseArmbianFilename, splitArmbianVersion } from './index';
+import { formatBytes, isCompressedImage, localImageLabel, nameExtras, splitArmbianVersion, trustedArmbianName } from './index';
 
 export interface CachedImageFacts {
   title: string;
@@ -37,13 +37,13 @@ function bandOf(filename: string): string | null {
 /** All that the name of a cached file says. A name that is not of Armbian stays as it is */
 export function readCachedImage(filename: string, t: Translate): CachedImageFacts {
   const band = bandOf(filename);
-  const parsed = parseArmbianFilename(filename);
+  const parsed = trustedArmbianName(filename);
   if (!parsed?.version) return { title: filename, system: '', kernel: null, band, release: '', extras: '', block: distroBlock('') };
 
   const { base, build } = splitArmbianVersion(parsed.version);
   const system = getOsInfo(parsed.distro ?? '')?.name ?? parsed.distro ?? '';
   const branch = getKernelType(parsed.branch ?? '');
-  const extras = `${parsed.kernel}_${parsed.desktop}`;
+  const extras = nameExtras(parsed);
   const app = getAppInfo(extras);
   const kernel = [branch ? KERNEL_BADGES[branch].label : parsed.branch, parsed.kernel?.match(KERNEL_VERSION)?.[0]];
   return {
