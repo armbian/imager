@@ -122,6 +122,24 @@ export function writtenState(writes: DeviceWrites, code: ErrorCode): Written {
   return left === 'part' ? 'partly' : null;
 }
 
+/** What a cancelled write came to: it had failed by itself, every byte was written but not checked, nothing was ever written, or part of the system may be there */
+type CancelEnd = 'failed' | 'unchecked' | 'untouched' | 'partly';
+
+const CANCELS: ErrorCode[] = ['CANCELLED', 'QDL_CANCELLED'];
+
+/** `code` is the answer of the command */
+export function cancelEnd(writes: DeviceWrites, code: ErrorCode): CancelEnd {
+  if (!CANCELS.includes(code) && !BEFORE_WRITE.includes(code)) return 'failed';
+  if (writes.current === 'whole') return 'unchecked';
+  return leftBy(writes) === 'none' ? 'untouched' : 'partly';
+}
+
+/** The page of a cancelled write: its sentence, the first two about a Qualcomm board, and whether it can start again from there */
+export interface CancelledWrite {
+  text: 'beforeWrite' | 'duringWrite' | 'device';
+  canRetry: boolean;
+}
+
 /** What to avoid here is a choice still to make, whatever the device holds */
 const WARNS_OF_A_CHOICE: ErrorCode[] = ['DEVICE_SYSTEM_BLOCKED', 'SHA_UNAVAILABLE'];
 
@@ -132,6 +150,11 @@ export function needsWarning(code: ErrorCode, written: Written): boolean {
 
 /** `board` is the photo of the board with what the app is doing, from the download to the end */
 export type FlashScreen = 'board' | 'authorizing' | 'error' | 'cancelled';
+
+/** Nothing runs any more, and the page waits for the person */
+export function hasEnded(stage: FlashStage): boolean {
+  return stage === 'complete' || stage === 'cancelled' || stage === 'error';
+}
 
 export function flashScreen(stage: FlashStage): FlashScreen {
   return stage === 'authorizing' || stage === 'error' || stage === 'cancelled' ? stage : 'board';

@@ -13,6 +13,7 @@
     "text": "Für dieses Image gibt es keine SHA-Prüfsumme, daher lassen sich die geschriebenen Daten nicht überprüfen. Das Flashen wird trotzdem fortgesetzt."
   },
   "stage": {
+    "stopping": "Abbruch läuft",
     "authorizing": "Autorisierung wird angefordert...",
     "downloading": "Image wird heruntergeladen...",
     "verifying_sha": "Download wird überprüft...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Es wurde nichts auf das Board geschrieben.",
-    "duringWrite": "Das Board wurde nur teilweise beschrieben. Wähle es noch einmal aus, um neu zu beginnen. Wird es nicht angezeigt, versetze es erneut in den EDL-Modus."
+    "duringWrite": "Das Board wurde nur teilweise beschrieben. Wähle es noch einmal aus, um neu zu beginnen. Wird es nicht angezeigt, versetze es erneut in den EDL-Modus.",
+    "device": "Das Gerät enthält vielleicht nur einen Teil des Systems. Beschreibe es neu, bevor du es verwendest."
   }
 }

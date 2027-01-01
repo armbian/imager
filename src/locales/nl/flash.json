@@ -13,6 +13,7 @@
     "text": "Deze image heeft geen SHA-checksum, dus de geschreven data kan niet worden geverifieerd. Het flashen gaat toch door."
   },
   "stage": {
+    "stopping": "Bezig met stoppen",
     "authorizing": "Autorisatie aanvragen...",
     "downloading": "Image downloaden...",
     "verifying_sha": "Download controleren...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Er is niets naar het board geschreven.",
-    "duringWrite": "Het board is maar gedeeltelijk beschreven. Selecteer het nog een keer om opnieuw te beginnen. Staat het niet in de lijst, zet het dan weer in EDL-modus."
+    "duringWrite": "Het board is maar gedeeltelijk beschreven. Selecteer het nog een keer om opnieuw te beginnen. Staat het niet in de lijst, zet het dan weer in EDL-modus.",
+    "device": "Het apparaat bevat misschien maar een deel van het systeem. Beschrijf het opnieuw voordat je het gebruikt."
   }
 }

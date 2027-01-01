@@ -13,6 +13,7 @@
     "text": "This image has no SHA checksum, so the written data can't be verified. Flashing will continue anyway."
   },
   "stage": {
+    "stopping": "Stopping",
     "authorizing": "Requesting permission...",
     "downloading": "Downloading image...",
     "verifying_sha": "Verifying the download...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Nothing was written to the board.",
-    "duringWrite": "The board was only partly written. Select it again to start over. If it isn't listed, put it back in EDL mode."
+    "duringWrite": "The board was only partly written. Select it again to start over. If it isn't listed, put it back in EDL mode.",
+    "device": "The device may hold only part of the system. Write it again before using it."
   }
 }

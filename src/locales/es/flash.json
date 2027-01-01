@@ -13,6 +13,7 @@
     "text": "Esta imagen no tiene suma de verificación SHA, así que no se pueden verificar los datos escritos. La grabación continuará de todos modos."
   },
   "stage": {
+    "stopping": "Cancelando",
     "authorizing": "Solicitando permiso...",
     "downloading": "Descargando imagen...",
     "verifying_sha": "Verificando integridad de la descarga...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "No se escribió nada en la placa.",
-    "duringWrite": "La placa solo se escribió parcialmente. Selecciónala de nuevo para volver a empezar. Si no aparece, ponla otra vez en modo EDL."
+    "duringWrite": "La placa solo se escribió parcialmente. Selecciónala de nuevo para volver a empezar. Si no aparece, ponla otra vez en modo EDL.",
+    "device": "Puede que el dispositivo solo contenga una parte del sistema. Vuelve a grabarlo antes de usarlo."
   }
 }

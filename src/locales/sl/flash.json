@@ -13,6 +13,7 @@
     "text": "Ta slika nima kontrolne vsote SHA, zato zapisanih podatkov ni mogoče preveriti. Zapisovanje se bo vseeno nadaljevalo."
   },
   "stage": {
+    "stopping": "Preklicevanje",
     "authorizing": "Zahtevanje dovoljenja...",
     "downloading": "Prenašanje slike...",
     "verifying_sha": "Preverjanje celovitosti prenosa...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Na ploščo ni bilo nič zapisano.",
-    "duringWrite": "Plošča je bila zapisana le delno. Znova jo izberite, da začnete od začetka. Če je ni na seznamu, jo znova preklopite v način EDL."
+    "duringWrite": "Plošča je bila zapisana le delno. Znova jo izberite, da začnete od začetka. Če je ni na seznamu, jo znova preklopite v način EDL.",
+    "device": "Na napravi je morda le del sistema. Pred uporabo jo znova zapišite."
   }
 }

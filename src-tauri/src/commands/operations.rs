@@ -191,23 +191,12 @@ pub async fn flash_image(
         verify,
         autoconfig.is_some()
     );
-    log_debug!(
-        "operations",
-        "Image path exists: {}",
-        std::path::Path::new(&image_path).exists()
-    );
-    log_debug!(
-        "operations",
-        "Device path exists: {}",
-        std::path::Path::new(&device_path).exists()
-    );
-    log_debug!("operations", "Verification enabled: {}", verify);
 
     let path = PathBuf::from(&image_path);
     let flash_state = state.flash_state.clone();
 
     // One flash at a time: a cancelled one still unwinding keeps its cancel, and this one waits for it.
-    // The session also resets progress, so the frontend never latches onto the previous flash's state.
+    // Nothing that can block comes before it: Cancel does not stop a flash that has no number yet.
     let session = match flash_state.begin_session().await {
         Ok(session) => session,
         Err(refusal) => {
@@ -216,6 +205,12 @@ pub async fn flash_image(
             return Err(refusal.error());
         }
     };
+    log_debug!("operations", "Image path exists: {}", path.exists());
+    log_debug!(
+        "operations",
+        "Device path exists: {}",
+        std::path::Path::new(&device_path).exists()
+    );
 
     #[cfg(debug_assertions)]
     if let Some(result) = super::dev_scenarios::intercept_flash(

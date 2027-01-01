@@ -26,7 +26,7 @@ import {
 } from './useTauri';
 import { useDeviceWatch } from './useDeviceWatch';
 import { getAllowSystemDevices, getSkipVerify } from './useSettings';
-import { POLLING, CACHE, STORAGE_KEYS, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
+import { POLLING, CACHE, STORAGE_KEYS, TIMING, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
 import {
   appError,
   asUnplugged,
@@ -38,21 +38,27 @@ import {
   saysLessThanUnplugged,
   toAppError,
   type AppError,
+  type ErrorCode,
 } from '../utils/appError';
-import { goneAfter } from '../utils/deviceLook';
+import { sleep } from '../utils';
+import { findDevice, goneAfter } from '../utils/deviceLook';
 import { getDeviceSelectionError } from '../utils/deviceUtils';
 import {
   NO_WRITES,
   beginWrite,
   cachedFileFor,
+  cancelEnd,
   endWrite,
   flashPhases,
+  hasEnded,
   needsPreparation,
   nextAttempt,
   numbersAfter,
   watchWrite,
   writeStarted,
   writtenState,
+  type CancelledWrite,
+  type DeviceWrites,
   type Written,
 } from '../utils/flashRun';
 
@@ -79,12 +85,14 @@ interface UseFlashOperationReturn {
   written: Written;
   showShaWarning: boolean;
   verifyAborted: boolean;
-  /** An EDL flash cancelled after the board's storage started to change. */
-  cancelledAfterWrite: boolean;
+  /** Cancel was pressed, and what runs has not ended yet */
+  isStopping: boolean;
+  /** Set when the stage is 'cancelled' */
+  cancelled: CancelledWrite | null;
   handleCancel: () => Promise<void>;
   handleRetry: () => Promise<void>;
   handleBack: () => Promise<void>;
-  handleShaWarningConfirm: () => Promise<void>;
+  handleShaWarningConfirm: () => void;
   handleShaWarningCancel: () => Promise<void>;
 }
 
@@ -131,7 +139,8 @@ export function useFlashOperation({
   const [writes, setWrites] = useState(NO_WRITES);
   const [showShaWarning, setShowShaWarning] = useState(false);
   const [verifyAborted, setVerifyAborted] = useState(false);
-  const [cancelledAfterWrite, setCancelledAfterWrite] = useState(false);
+  const [isStopping, setIsStopping] = useState(false);
+  const [cancelled, setCancelled] = useState<CancelledWrite | null>(null);
 
   // Refs for lifecycle management
   const intervalRef = useRef<number | null>(null);
@@ -139,8 +148,10 @@ export function useFlashOperation({
   // True once this flash's write phase is observed; guards against a stale is_verifying from a
   // previous run latching the UI onto "verifying" with a full bar before this run writes.
   const flashWriteSeenRef = useRef<boolean>(false);
+  const flashSentRef = useRef<boolean>(false);
   /** The flash the backend spoke of when this attempt began */
   const sessionBeforeRef = useRef<number | null>(null);
+  const writesRef = useRef(NO_WRITES);
   const flashSucceededRef = useRef<boolean>(false);
   // Never cleared: a Retry does not undo what an earlier attempt wrote.
   const boardTouchedRef = useRef<boolean>(false);
@@ -183,6 +194,12 @@ export function useFlashOperation({
     }
   };
 
+  /** The page draws them, a cancel decides on the last ones */
+  const noteWrites = (change: (known: DeviceWrites) => DeviceWrites) => {
+    writesRef.current = change(writesRef.current);
+    setWrites(writesRef.current);
+  };
+
   const scanTargets = useCallback(() => getTargetDevices(isEdlFlash), [isEdlFlash]);
 
   /** Single exit into the error screen: honors the precedence latch, never covers a cancel. */
@@ -201,7 +218,12 @@ export function useFlashOperation({
 
   /** Handle device disconnection during operations */
   const handleDeviceGone = () => {
-    if (deviceDisconnectedRef.current) return;
+    if (stage === 'cancelled') {
+      forbidRetry();
+      return;
+    }
+    // A cancel under way ends with the answer of the write, which finds the device gone too.
+    if (deviceDisconnectedRef.current || userCancelledRef.current) return;
     deviceDisconnectedRef.current = true;
     setShowShaWarning(false);
     if (intervalRef.current) stopProgressPolling(intervalRef.current);
@@ -222,10 +244,11 @@ export function useFlashOperation({
     })();
   };
 
+  const needsDevice = isEdlFlash ? NEEDS_BOARD.includes(stage) : NEEDS_CARD.includes(stage) || (stage === 'cancelled' && cancelled?.canRetry);
   const deviceWatch = useDeviceWatch({
     path: device.path,
     scan: scanTargets,
-    stage: (isEdlFlash ? NEEDS_BOARD : NEEDS_CARD).includes(stage) ? stage : null,
+    stage: needsDevice ? stage : null,
     onGone: handleDeviceGone,
   });
 
@@ -292,7 +315,14 @@ export function useFlashOperation({
 
   /** Start flash with progress polling */
   async function startFlash(path: string) {
-    if (isAborted() || (await refuseSwappedDevice()) || isAborted()) return;
+    if (isAborted()) return;
+    // Right before the write: the password and the download can take long enough to swap the device.
+    const swapped = await deviceRefusal();
+    if (isAborted()) return;
+    if (swapped) {
+      failFlash(appError(swapped));
+      return;
+    }
     const awaitPrep = needsPreparation({ file: path, hasProfile, isBoardArchive: isQdlMode });
     let prepTracking: PrepTracking = awaitPrep ? 'pending' : 'none';
     setStage(awaitPrep || isEdlFlash ? 'preparing' : 'flashing');
@@ -306,9 +336,12 @@ export function useFlashOperation({
       if (pollingInFlight) return;
       pollingInFlight = true;
       try {
+        // A cancel that arrived before the command did not stop it.
+        if (userCancelledRef.current) await cancelOperation();
         const prog = await readProgress();
-        if (!prog || intervalRef.current !== polling || isAborted()) return;
-        setWrites((known) => watchWrite(known, prog));
+        if (!prog || intervalRef.current !== polling || !mountedRef.current) return;
+        noteWrites((known) => watchWrite(known, prog));
+        if (userCancelledRef.current) return;
 
         if (prepTracking !== 'none') {
           const qdlStarted = prog.is_qdl_mode && prog.qdl_stage && !isQdlWriteDone(prog.qdl_stage);
@@ -377,7 +410,8 @@ export function useFlashOperation({
     intervalRef.current = polling;
 
     try {
-      setWrites(beginWrite);
+      flashSentRef.current = true;
+      noteWrites(beginWrite);
       if (isUfsMode) {
         await flashQdlUfsImage(path, soc ?? '', boardSlug ?? '', device.path, autoconfig ?? undefined);
       } else if (isQdlMode) {
@@ -388,24 +422,27 @@ export function useFlashOperation({
       stopProgressPolling(polling);
       deviceWatch.stop();
       flashSucceededRef.current = true;
-      // A board can take the last data before the cancel reaches it: then it is written, not cancelled.
-      if (isEdlFlash ? mountedRef.current : !isAborted()) {
-        setStage('complete');
-        setProgress(100);
-      }
+      // A cancelled write can answer after its page was left: another one may use the same image by then.
+      if (!mountedRef.current) return;
+      // The last data can be taken before a cancel arrives: then it is written, not cancelled.
+      setStage('complete');
+      setProgress(100);
       setFlashFailureCount(0);
       await cleanupImageSafely(path, isLocalImage);
     } catch (err) {
       stopProgressPolling(polling);
       deviceWatch.stop();
+      // stopBoard says how the cancel of a board ended.
+      if (!mountedRef.current || (isEdlFlash && userCancelledRef.current)) return;
 
       const refusal = toAppError(err);
-      // User-initiated cancel: handleCancel owns navigation/messaging.
-      if (userCancelledRef.current) return;
       const prog = await readProgress();
-      setWrites((known) => endWrite(known, refusal.code, prog));
+      noteWrites((known) => endWrite(known, refusal.code, prog));
+      if (userCancelledRef.current && (await endCancelled(refusal.code))) return;
       const failure = await findCause(refusal);
-      if (!failure || isAborted()) return;
+      if (!failure || !mountedRef.current) return;
+      // It failed by itself, also when Cancel was pressed meanwhile.
+      userCancelledRef.current = false;
       failFlash(failure);
       imageLostRef.current = isLocalImageLost(failure, run);
       // A disconnect says nothing about the cached image, and keeps it for Retry.
@@ -464,19 +501,12 @@ export function useFlashOperation({
     setPhases(flashPhases({ file, download, hasProfile, isBoardArchive: isQdlMode, verify: !isEdlFlash && !skipVerifyRef.current }));
   }
 
-  /** Refuse a device swapped since it was confirmed. Asked right before the write: the password and the download can take long */
-  async function refuseSwappedDevice(): Promise<boolean> {
+  /** Why the confirmed device cannot be written any more, null when it can or when the scan fails: the backend looks again */
+  async function deviceRefusal(): Promise<ErrorCode | null> {
     try {
-      const devices = await getTargetDevices(isEdlFlash);
-      const current = devices.find((candidate) => candidate.path === device.path);
-      // One scan can miss a disk: the backend scans again before it says the disk is gone.
-      if (!current) return false;
-      const refusal = await getDeviceSelectionError(device, current, getAllowSystemDevices, isEdlFlash);
-      if (!refusal) return false;
-      failFlash(appError(refusal));
-      return true;
+      return await getDeviceSelectionError(device, await findDevice(device.path, scanTargets), getAllowSystemDevices, isEdlFlash);
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -485,7 +515,9 @@ export function useFlashOperation({
     setStage(isEdlFlash ? 'preparing' : 'authorizing');
     setProgress(0);
     setError(null);
-    setWrites(nextAttempt);
+    noteWrites(nextAttempt);
+    setIsStopping(false);
+    flashSentRef.current = false;
     shownErrorRef.current = null;
     userCancelledRef.current = false;
 
@@ -541,38 +573,69 @@ export function useFlashOperation({
 
   // === Public action handlers ===
 
-  const handleCancel = async () => {
-    userCancelledRef.current = true;
-    try {
-      await cancelOperation();
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      // Verify only starts once the write is flushed and fsynced, so the device already
-      // holds the full image; cancelling here drops the read-back check, not the flash.
-      if (stage === 'verifying') {
+  /** Without its device a cancelled write only goes back: another one at the same place must be confirmed again */
+  const forbidRetry = () => setCancelled((shown) => shown && { ...shown, canRetry: false });
+
+  const showCancelled = (page: CancelledWrite) => {
+    setCancelled(page);
+    setStage('cancelled');
+  };
+
+  /** Shows how a cancelled card ended, by what its command answered. False when the write had failed by itself: the page must say that */
+  const endCancelled = async (answer: ErrorCode): Promise<boolean> => {
+    switch (cancelEnd(writesRef.current, answer)) {
+      case 'failed':
+        return false;
+      case 'untouched':
+        await handleBack();
+        return true;
+      case 'partly': {
+        const canRetry = (await deviceRefusal()) !== 'DEVICE_NOT_FOUND';
+        if (mountedRef.current) showCancelled({ text: 'device', canRetry });
+        return true;
+      }
+      case 'unchecked':
+        // The check starts once the write is flushed: a cancel there drops the check, not the copy.
         setVerifyAborted(true);
         setStage('complete');
         setProgress(100);
         setFlashFailureCount(0);
         await cleanupImageSafely(imagePathRef.current, isLocalImage);
-        return;
-      }
-      // EDL: stay put so the blocking flash command can detect cancel and clean up
-      if (isEdlFlash) {
-        // The last poll can predate the current step, so ask once more.
-        const qdlStage = (await readProgress())?.qdl_stage ?? null;
-        // The board finishes what it is writing and restarts, and only its answer says whether it was already whole.
-        if (isQdlWriteStage(qdlStage)) await runRef.current;
-        if (flashSucceededRef.current || !mountedRef.current) return;
-        setCancelledAfterWrite(boardTouchedRef.current || isQdlWriteStage(qdlStage));
-        setProgress(0);
-        setStage('cancelled');
-      } else {
-        await cleanupImageSafely(imagePathRef.current, isLocalImage);
-        onBack(false);
-      }
-    } catch {
-      // Ignore
+        return true;
     }
+  };
+
+  const stopCard = async () => {
+    if (!flashSentRef.current) {
+      await endCancelled('CANCELLED');
+      return;
+    }
+    // The run shows the end by itself. One that stays silent must not hold the page.
+    const answer = runRef.current?.then(() => true, () => true);
+    const hasAnswered = await Promise.race([answer, sleep(TIMING.CANCEL_WAIT).then(() => false)]);
+    if (!hasAnswered && mountedRef.current) showCancelled({ text: 'device', canRetry: false });
+  };
+
+  const stopBoard = async () => {
+    // The last poll can predate the current step, so ask once more.
+    const qdlStage = (await readProgress())?.qdl_stage ?? null;
+    // The board finishes what it is writing and restarts, and only its answer says whether it was already whole.
+    if (isQdlWriteStage(qdlStage)) await runRef.current;
+    if (flashSucceededRef.current || !mountedRef.current) return;
+    const isTouched = boardTouchedRef.current || isQdlWriteStage(qdlStage);
+    showCancelled({ text: isTouched ? 'duringWrite' : 'beforeWrite', canRetry: !isTouched });
+  };
+
+  const handleCancel = async () => {
+    if (userCancelledRef.current) return;
+    userCancelledRef.current = true;
+    setIsStopping(true);
+    try {
+      await cancelOperation();
+    } catch {
+      // Every poll asks again
+    }
+    await (isEdlFlash ? stopBoard() : stopCard());
   };
 
   const handleRetry = async () => {
@@ -598,12 +661,21 @@ export function useFlashOperation({
           // Ignore
         }
       }
+      // Looked for before anything changes on the page: nobody gives a password for a device that is not there.
+      const refusal = isEdlFlash ? null : await deviceRefusal();
       if (!mountedRef.current) return;
-      setError(null);
-      setVerifyAborted(false);
-      deviceDisconnectedRef.current = false;
+      if (refusal === 'DEVICE_NOT_FOUND' && stage === 'cancelled') {
+        forbidRetry();
+        return;
+      }
       userCancelledRef.current = false;
       shownErrorRef.current = null;
+      if (refusal) {
+        failFlash(appError(refusal));
+        return;
+      }
+      setVerifyAborted(false);
+      deviceDisconnectedRef.current = false;
 
       // From the start: the image may be gone, and what is in the cache is found at once.
       runRef.current = handleAuthorization();
@@ -618,9 +690,7 @@ export function useFlashOperation({
     onBack(imageLostRef.current);
   };
 
-  const handleShaWarningConfirm = async () => {
-    setShowShaWarning(false);
-
+  async function flashUnchecked() {
     if (!(await deviceWatch.look()) || isAborted()) return;
 
     setStage('preparing');
@@ -628,14 +698,18 @@ export function useFlashOperation({
 
     try {
       const path = await continueDownloadWithoutSha();
-      if (isAborted()) return;
       imagePathRef.current = path;
-      runRef.current = startFlash(path);
+      await startFlash(path);
     } catch (err) {
       const failure = toAppError(err);
       if (deviceDisconnectedRef.current && saysLessThanUnplugged(failure)) return;
       failFlash(failure);
     }
+  }
+
+  const handleShaWarningConfirm = () => {
+    setShowShaWarning(false);
+    runRef.current = flashUnchecked();
   };
 
   const handleShaWarningCancel = async () => {
@@ -655,7 +729,8 @@ export function useFlashOperation({
     written: error && writtenState(writes, error.code),
     showShaWarning,
     verifyAborted,
-    cancelledAfterWrite,
+    isStopping: isStopping && !hasEnded(stage),
+    cancelled,
     handleCancel,
     handleRetry,
     handleBack,

@@ -13,6 +13,7 @@
     "text": "Esta imagem não tem checksum SHA, por isso não é possível verificar os dados gravados. A gravação prossegue mesmo assim."
   },
   "stage": {
+    "stopping": "A cancelar",
     "authorizing": "A solicitar autorização...",
     "downloading": "A transferir imagem...",
     "verifying_sha": "A verificar a transferência...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Nada foi gravado na placa.",
-    "duringWrite": "A placa foi gravada apenas parcialmente. Selecione-a novamente para recomeçar. Se não aparecer, volte a colocá-la em modo EDL."
+    "duringWrite": "A placa foi gravada apenas parcialmente. Selecione-a novamente para recomeçar. Se não aparecer, volte a colocá-la em modo EDL.",
+    "device": "O dispositivo pode conter apenas parte do sistema. Volte a gravá-lo antes de o usar."
   }
 }

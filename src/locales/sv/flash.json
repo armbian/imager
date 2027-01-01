@@ -13,6 +13,7 @@
     "text": "Den här avbildningen saknar SHA-kontrollsumma, så den skrivna datan kan inte verifieras. Flashningen fortsätter ändå."
   },
   "stage": {
+    "stopping": "Avbryter",
     "authorizing": "Begär behörighet...",
     "downloading": "Laddar ner avbildning...",
     "verifying_sha": "Verifierar nedladdningen...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Ingenting skrevs till kortet.",
-    "duringWrite": "Kortet skrevs bara delvis. Välj det på nytt för att börja om. Om det inte visas, sätt det i EDL-läge igen."
+    "duringWrite": "Kortet skrevs bara delvis. Välj det på nytt för att börja om. Om det inte visas, sätt det i EDL-läge igen.",
+    "device": "Enheten kanske bara innehåller en del av systemet. Skriv den på nytt innan du använder den."
   }
 }

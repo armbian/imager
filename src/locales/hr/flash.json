@@ -13,6 +13,7 @@
     "text": "Ova slika nema SHA kontrolnu sumu, pa se zapisani podaci ne mogu provjeriti. Zapisivanje će se svejedno nastaviti."
   },
   "stage": {
+    "stopping": "Otkazivanje u tijeku",
     "authorizing": "Traženje dopuštenja...",
     "downloading": "Preuzimanje slike...",
     "verifying_sha": "Provjera preuzimanja...",
@@ -40,6 +41,7 @@
   },
   "cancelled": {
     "beforeWrite": "Ništa nije zapisano na ploču.",
-    "duringWrite": "Ploča je samo djelomično zapisana. Ponovno je odaberite kako biste počeli ispočetka. Ako nije na popisu, vratite je u EDL način rada."
+    "duringWrite": "Ploča je samo djelomično zapisana. Ponovno je odaberite kako biste počeli ispočetka. Ako nije na popisu, vratite je u EDL način rada.",
+    "device": "Na uređaju je možda samo dio sustava. Zapišite ga ponovno prije upotrebe."
   }
 }
