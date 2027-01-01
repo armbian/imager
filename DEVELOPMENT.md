@@ -163,6 +163,8 @@ tests/
 
 The scripts put the files in `releases/`. Add `--dev` for a debug build or `--clean` to start from scratch. `build-linux.sh` also takes `--x64` or `--arm64` to build only one.
 
+Tauri asks the Finder to lay out the window of the `.dmg`, and our builds skip that, so the window is saved in `src-tauri/dmg-window.DS_Store`. After a change to `bundle.macOS.dmg` in `tauri.conf.json`, run `node scripts/build/save-dmg-window.mjs` on a Mac.
+
 The Windows command stops without our signing key for updates, unless you add this option. On any system, it builds only for the computer you're on (on Windows, use Git Bash):
 
 ```bash

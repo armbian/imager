@@ -333,6 +333,12 @@ jobs:
         run: |
           npx tauri build --target "${{ matrix.target }}" --bundles dmg,app
 
+      - name: Give the DMG its window
+        shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: ./scripts/build/dmg-window.sh "src-tauri/target/${{ matrix.target }}/release/bundle/dmg/"*.dmg
+
       - name: Check release binary has no dev scenarios
         shell: bash
         run: ./.github/scripts/check-release-binary.sh "src-tauri/target/${{ matrix.target }}/release/armbian-imager"

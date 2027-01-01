@@ -50,6 +50,7 @@ build() {
     rm -rf "$bundles"
     npx tauri build "${FLAGS[@]}" --target "$target" --bundles dmg
     for dmg in "$bundles"/*.dmg; do
+        ./scripts/build/dmg-window.sh "$dmg"
         cp "$dmg" "releases/$(basename "$dmg" .dmg)_macos_$suffix.dmg"
     done
 }
