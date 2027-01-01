@@ -6,7 +6,7 @@ import { useLogUpload } from './useLogUpload';
 
 /** Uploads the session log once and opens the share modal; later calls reopen it with the same link. */
 export function useLogShare() {
-  const { upload, uploading, url, qr, error, open } = useLogUpload();
+  const { upload, uploading, url, qr, open } = useLogUpload();
   const [isOpen, setIsOpen] = useState(false);
   // The trigger is disabled while uploading, so the dialog cannot rely on the focused element to hand focus back.
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -22,7 +22,6 @@ export function useLogShare() {
     share,
     uploading,
     uploaded: url !== null,
-    error,
     triggerRef,
     modalProps: { isOpen, onClose, url, qr, onOpen: open, returnFocusRef: triggerRef },
   };

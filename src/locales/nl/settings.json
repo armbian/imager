@@ -164,18 +164,19 @@
     "size": "{{size}} totaal",
     "unknownBoard": "Onbekend board",
     "actions": {
-      "use": "Gebruiken"
+      "flash": "Flashen",
+      "delete": "Images verwijderen",
+      "selectAll": "Alles selecteren"
     }
-  },
-  "deleteImage": {
-    "text": "Deze gecachte image verwijderen?",
-    "done": "Image verwijderd",
-    "failed": "Kan image niet verwijderen"
   },
   "deleteImages": {
     "label": "Alles verwijderen",
     "text_one": "{{count}} gecachte image van dit board verwijderen?",
-    "text_other": "Alle {{count}} gecachte images van dit board verwijderen?"
+    "text_other": "{{count}} gecachte images van dit board verwijderen?",
+    "done_one": "{{count}} image verwijderd",
+    "done_other": "{{count}} images verwijderd",
+    "failed_one": "Kan {{count}} image niet verwijderen",
+    "failed_other": "Kan {{count}} images niet verwijderen"
   },
   "network": {
     "title": "Netwerk"

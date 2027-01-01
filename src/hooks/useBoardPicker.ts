@@ -7,6 +7,7 @@ import type { AutoconfigProfile, BoardInfo, ProfileBoard, VendorInfo } from '../
 import { bestMatchRank, boardDisplayName, compareBoardsBySupport, matchRank } from '../utils';
 import { useAsyncData } from './useAsyncData';
 import { useBoardPhotos } from './useBoardPhotos';
+import { useErrorRetry } from './useErrorRetry';
 import { getAutoconfigProfiles } from './useSettings';
 import { useSkeletonLoading } from './useSkeletonLoading';
 import { getBoards, getVendors } from './useTauri';
@@ -51,7 +52,8 @@ export function rankVendors(vendors: readonly BoardVendor[], needle: string): Bo
 
 /** The board catalog with its brands, partner tiers, logos and the brands used by the user's other profiles. */
 function useBoardCatalog(profileId: string | undefined) {
-  const { data: boards, loading, error, reload } = useAsyncData<BoardInfo[]>(() => getBoards(), []);
+  const { data: boards, loading, error: loadError, reload } = useAsyncData<BoardInfo[]>(() => getBoards(), []);
+  const { error, retrying, retry } = useErrorRetry(loadError, loading, reload);
   const { data: vendorInfo } = useAsyncData<VendorInfo[]>(() => getVendors().catch(() => []), []);
   const { data: profiles } = useAsyncData<AutoconfigProfile[]>(() => getAutoconfigProfiles().catch(() => []), []);
   const { cachedUrls: logos } = useVendorLogos(boards);
@@ -111,7 +113,7 @@ function useBoardCatalog(profileId: string | undefined) {
       .slice(0, UI.BOARD_SHEET.RECENT_BRANDS);
   }, [profiles, profileId, bySlug, vendorById]);
 
-  return { boards, ordered, bySlug, vendors, vendorById, partners, recent, error, reload, showSkeleton };
+  return { boards, ordered, bySlug, vendors, vendorById, partners, recent, error, retrying, retry, reload, showSkeleton };
 }
 
 /** Search, brand, paging, review and selection state of the Choose boards sheet; `selected` is owned by the caller. */

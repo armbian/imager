@@ -9,6 +9,8 @@
 @import './modal.css';
 @import './flash.css';
 @import './error-screen.css';
+@import './scene-window.css';
+@import './release-notes.css';
 @import './settings.css';
 @import './settings-controls.css';
 @import './settings-hero.css';
@@ -16,7 +18,7 @@
 @import './settings-page.css';
 @import './settings-general.css';
 @import './settings-sections.css';
-@import './cache-modal.css';
+@import './cached-images.css';
 @import './licenses-modal.css';
 @import './settings-about.css';
 @import './profiles-list.css';

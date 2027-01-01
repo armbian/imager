@@ -76,6 +76,12 @@ export function errorText(error: AppError, t: Translate): string {
   return t(errorKey(error.code), sizesOf(error));
 }
 
+/** An error in two short lines, for a toast or a row */
+export function errorNotice(error: AppError, t: Translate): { title: string; text: string } {
+  const { title, text } = errorWords(error, t);
+  return { title, text };
+}
+
 export interface ErrorWarning {
   order: string;
   reason: string;
@@ -97,18 +103,17 @@ export interface ErrorGuideText {
 export interface ErrorWords {
   title: string;
   text: string;
-  /** Null for a code that only has its text */
-  guide: ErrorGuideText | null;
+  guide: ErrorGuideText;
 }
 
 /** All the words of an error, read at once: a language never mixes with the English of the fields it does not have */
 export function errorWords(error: AppError, t: Translate): ErrorWords {
   const found: unknown = t(`errors:${error.code}`, { ...sizesOf(error), returnObjects: true });
-  const { title, cause = '', steps, avoid }: Partial<ErrorEntry> = typeof found === 'object' && found !== null ? found : {};
+  const { title, cause = '', steps = [], avoid }: Partial<ErrorEntry> = typeof found === 'object' && found !== null ? found : {};
   return {
     title: title ?? t('flash:stage.error'),
     text: errorText(error, t),
-    guide: steps?.length ? { cause, steps, avoid } : null,
+    guide: { cause, steps, avoid },
   };
 }
 

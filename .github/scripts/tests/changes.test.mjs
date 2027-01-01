@@ -10,6 +10,7 @@ import { changedFiles, checksFor } from '../changes.mjs';
 
 const CASES = [
   ['a guide needs no check', ['README.md', 'DEVELOPMENT.md'], ''],
+  ['the template of the release notes is read by a test', ['.github/RELEASE_NOTES_TEMPLATE.md'], 'interface'],
   ['another workflow needs no check', ['.github/workflows/maintenance-release.yml'], ''],
   ['a screen needs only the interface', ['src/components/flash/FlashStage.tsx', 'src/locales/it/common.json'], 'interface'],
   ['a backend test does not need a package', ['tests/backend/cache.rs'], 'rust'],

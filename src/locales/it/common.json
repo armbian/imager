@@ -51,9 +51,6 @@
       "paste": "Incolla il link e descrivi il problema"
     },
     "actions": {
-      "upload": "Carica i log",
-      "uploadForSupport": "Carica i log per il supporto",
-      "uploading": "Caricamento dei log...",
       "showLink": "Mostra il link ai log",
       "copyLink": "Copia il link",
       "open": "Apri nel browser"

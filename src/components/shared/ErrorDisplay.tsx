@@ -1,68 +1,40 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
-import { Upload, CircleAlert, Loader2, QrCode } from 'lucide-react';
+import { CircleAlert, Loader2, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useLogShare } from '../../hooks/useLogShare';
 import { UI } from '../../config';
-import { appError, errorText } from '../../utils/appError';
-import { LogShareModal } from './LogShareModal';
+import { errorNotice, type AppError } from '../../utils/appError';
 
 interface ErrorDisplayProps {
-  error: string;
-  onRetry?: () => void;
+  error: AppError;
+  /** Says what is missing here, in place of the words of the error */
+  title?: string;
+  retrying: boolean;
+  onRetry: (byPointer: boolean) => void;
 }
 
-export function ErrorDisplay({ error, onRetry }: ErrorDisplayProps) {
+/** One part of a page that could not load, in the place it would have: a row like the ones beside it */
+export function ErrorDisplay({ error, title, retrying, onRetry }: ErrorDisplayProps) {
   const { t } = useTranslation();
-  // Never without words, whatever race left the error empty.
-  const message = error.trim() || errorText(appError('UNKNOWN'), t);
-  const { share, uploading, uploaded, error: uploadError, triggerRef, modalProps } = useLogShare();
-
-  const shareLabel = uploading
-    ? t('common:logs.actions.uploading')
-    : uploaded
-      ? t('common:logs.actions.showLink')
-      : t('common:logs.actions.upload');
-
+  const notice = title ? { title } : errorNotice(error, t);
   return (
-    <div className="error-display-compact">
-      <div className="error-display-message">
-        <CircleAlert size={UI.ICON_SIZE.BUTTON} />
-        <span>{message}</span>
-      </div>
-      <div className="error-display-actions">
-        {onRetry && (
-          <button type="button" onClick={onRetry} className="btn btn-primary btn-sm">
-            {t('common:actions.retry')}
-          </button>
-        )}
-        <button
-          type="button"
-          ref={triggerRef}
-          className="btn btn-secondary btn-sm"
-          onClick={share}
-          disabled={uploading}
-          aria-busy={uploading}
-        >
-          {uploading ? (
-            <Loader2 size={UI.ICON_SIZE.UPLOAD_ERROR} className="spinning" />
-          ) : uploaded ? (
-            <QrCode size={UI.ICON_SIZE.UPLOAD_ERROR} />
-          ) : (
-            <Upload size={UI.ICON_SIZE.UPLOAD_ERROR} />
-          )}
-          {shareLabel}
-        </button>
-      </div>
-      {uploadError && (
-        <div className="error-display-upload-error" role="alert">
-          <CircleAlert size={UI.ICON_SIZE.UPLOAD_ERROR} />
-          <span>{uploadError}</span>
-        </div>
-      )}
-
-      <LogShareModal {...modalProps} />
+    <div className="error-row" role="alert">
+      <CircleAlert size={UI.ICON_SIZE.MODAL} aria-hidden="true" />
+      <p>
+        <strong>{notice.title}</strong>
+        {'text' in notice && <span>{notice.text}</span>}
+      </p>
+      <button
+        type="button"
+        className="btn btn-pill btn-secondary error-pill"
+        onClick={(event) => !retrying && onRetry(event.detail > 0)}
+        aria-disabled={retrying}
+        aria-busy={retrying}
+      >
+        {retrying ? <Loader2 size={UI.ICON_SIZE.BUTTON} className="spinning" /> : <RotateCcw size={UI.ICON_SIZE.BUTTON} />}
+        {t('common:actions.retry')}
+      </button>
     </div>
   );
 }

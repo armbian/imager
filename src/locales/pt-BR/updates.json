@@ -43,7 +43,12 @@
     "title": "Novidades",
     "loading": "Carregando a lista de mudanças...",
     "empty": "Lista de mudanças não disponível",
-    "failed": "Verifique se você está conectado à internet e se a versão existe no GitHub.",
+    "pages": {
+      "highlights": "Em destaque",
+      "update": "O que muda ao atualizar",
+      "fixes": "Correções"
+    },
+    "changes": "Todas as mudanças",
     "contributors": "Colaboradores",
     "actions": {
       "open": "Ver no GitHub"

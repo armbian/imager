@@ -164,18 +164,19 @@
     "size": "{{size}} en total",
     "unknownBoard": "Placa desconocida",
     "actions": {
-      "use": "Usar"
+      "flash": "Grabar",
+      "delete": "Eliminar imágenes",
+      "selectAll": "Seleccionar todas"
     }
-  },
-  "deleteImage": {
-    "text": "¿Eliminar esta imagen en caché?",
-    "done": "Imagen eliminada",
-    "failed": "Error al eliminar la imagen"
   },
   "deleteImages": {
     "label": "Eliminar todo",
     "text_one": "¿Eliminar {{count}} imagen en caché de esta placa?",
-    "text_other": "¿Eliminar las {{count}} imágenes en caché de esta placa?"
+    "text_other": "¿Eliminar {{count}} imágenes en caché de esta placa?",
+    "done_one": "{{count}} imagen eliminada",
+    "done_other": "{{count}} imágenes eliminadas",
+    "failed_one": "Error al eliminar {{count}} imagen",
+    "failed_other": "Error al eliminar {{count}} imágenes"
   },
   "network": {
     "title": "Red"

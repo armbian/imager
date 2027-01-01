@@ -108,6 +108,7 @@ export function DevicePanel({
     [],
     { immediate: showAutoconfig }
   );
+  const profilesRetry = useErrorRetry(profilesError, profilesLoading, reloadProfiles);
   const { showSkeleton: showProfileSkeleton } = useSkeletonLoading(profilesLoading, !profilesLoading);
   const showProfileLoading = !profilesError && (profilesLoading || showProfileSkeleton);
   const profiles = useMemo(
@@ -317,9 +318,9 @@ export function DevicePanel({
                       </span>
                     </button>
 
-                    {profilesError ? (
-                      <div className="device-summary__profile-note" role="alert">
-                        <ErrorDisplay error={t('profiles:picker.failed')} onRetry={reloadProfiles} />
+                    {profilesRetry.error ? (
+                      <div className="device-summary__profile-note">
+                        <ErrorDisplay error={profilesRetry.error} title={t('profiles:picker.failed')} retrying={profilesRetry.retrying} onRetry={profilesRetry.retry} />
                       </div>
                     ) : null}
                   </li>

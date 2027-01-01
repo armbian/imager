@@ -51,9 +51,6 @@
       "paste": "Plak de link en beschrijf het probleem"
     },
     "actions": {
-      "upload": "Logs uploaden",
-      "uploadForSupport": "Logs uploaden voor ondersteuning",
-      "uploading": "Logs uploaden...",
       "showLink": "Loglink tonen",
       "copyLink": "Link kopiëren",
       "open": "Openen in browser"

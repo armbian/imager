@@ -164,18 +164,19 @@
     "size": "{{size}} no total",
     "unknownBoard": "Placa desconhecida",
     "actions": {
-      "use": "Usar"
+      "flash": "Gravar",
+      "delete": "Eliminar imagens",
+      "selectAll": "Selecionar todas"
     }
-  },
-  "deleteImage": {
-    "text": "Eliminar esta imagem em cache?",
-    "done": "Imagem eliminada",
-    "failed": "Falha ao eliminar a imagem"
   },
   "deleteImages": {
     "label": "Eliminar tudo",
     "text_one": "Eliminar {{count}} imagem em cache desta placa?",
-    "text_other": "Eliminar todas as {{count}} imagens em cache desta placa?"
+    "text_other": "Eliminar {{count}} imagens em cache desta placa?",
+    "done_one": "{{count}} imagem eliminada",
+    "done_other": "{{count}} imagens eliminadas",
+    "failed_one": "Falha ao eliminar {{count}} imagem",
+    "failed_other": "Falha ao eliminar {{count}} imagens"
   },
   "network": {
     "title": "Rede"

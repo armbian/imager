@@ -51,9 +51,6 @@
       "paste": "링크를 붙여넣고 문제 설명"
     },
     "actions": {
-      "upload": "로그 업로드",
-      "uploadForSupport": "지원 요청용 로그 업로드",
-      "uploading": "로그 업로드 중...",
       "showLink": "로그 링크 보기",
       "copyLink": "링크 복사",
       "open": "브라우저에서 열기"

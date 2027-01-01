@@ -24,10 +24,11 @@ import {
 import { getSystemInfo, openExternal } from '../../hooks/useTauri';
 import { getDeveloperMode, setDeveloperMode } from '../../hooks/useSettings';
 import { useAsyncData } from '../../hooks/useAsyncData';
+import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { useLogShare } from '../../hooks/useLogShare';
 import { useSettingToggle } from '../../hooks/useSettingToggle';
 import { useUpdate } from '../../contexts/UpdateContext';
-import { ChangelogModal, ErrorDisplay, UpdateProgressBar } from '../shared';
+import { ErrorDisplay, ReleaseNotesModal, UpdateProgressBar } from '../shared';
 import { SettingsGroup, SettingsRow, ToggleRow } from './controls';
 import { LicensesModal } from './LicensesModal';
 import { LogsModal } from './LogsModal';
@@ -35,7 +36,6 @@ import { GitHubLogo } from '../shared/GitHubLogo';
 import { LogShareModal } from '../shared/LogShareModal';
 import { LINKS, PLATFORM_LABEL, SETTINGS, UI } from '../../config/constants';
 import { displayUrl } from '../../utils';
-import { errorText } from '../../utils/appError';
 import armbianLogo from '../../../src-tauri/icons/icon.png';
 
 interface AboutLink {
@@ -99,9 +99,10 @@ function UpdateStrip({ version }: { version: string }) {
   const { t } = useTranslation();
   const { status, progress, errorMessage, failedAt, restartBlocked, offerKey, download, restart, retry } = useUpdate();
   const [notesOpen, setNotesOpen] = useState(false);
+  const notesRef = useRef<HTMLButtonElement>(null);
 
   const notesLink = (
-    <button type="button" className="about-page__notes-link" onClick={() => setNotesOpen(true)}>
+    <button ref={notesRef} type="button" className="about-page__notes-link" onClick={() => setNotesOpen(true)}>
       {t('updates:actions.showNotes')}
       <ChevronRight size={UI.ICON_SIZE.CHEVRON} aria-hidden="true" />
     </button>
@@ -165,7 +166,7 @@ function UpdateStrip({ version }: { version: string }) {
   return (
     <div className={`about-update${tone}`}>
       {content}
-      <ChangelogModal isOpen={notesOpen} onClose={() => setNotesOpen(false)} version={version} />
+      <ReleaseNotesModal isOpen={notesOpen} onClose={() => setNotesOpen(false)} version={version} returnFocusRef={notesRef} />
     </div>
   );
 }
@@ -175,7 +176,8 @@ export function AboutSection() {
   const [logsOpen, setLogsOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
   const licensesRef = useRef<HTMLButtonElement>(null);
-  const { share, uploading, uploaded, error: uploadError, triggerRef, modalProps } = useLogShare();
+  const logsRef = useRef<HTMLButtonElement>(null);
+  const { share, uploading, uploaded, triggerRef, modalProps } = useLogShare();
   const developerMode = useSettingToggle(getDeveloperMode, setDeveloperMode, { fallback: SETTINGS.DEFAULTS.DEVELOPER_MODE });
   const titleId = useId();
   const linksId = useId();
@@ -186,7 +188,7 @@ export function AboutSection() {
       ? t('common:logs.actions.showLink')
       : t('settings:log.actions.upload');
 
-  const { data: appInfo, error, reload } = useAsyncData(async () => {
+  const { data: appInfo, loading, error: loadError, reload } = useAsyncData(async () => {
     const [appVersion, systemInfo] = await Promise.all([getVersion(), getSystemInfo()]);
     return {
       appVersion,
@@ -194,6 +196,7 @@ export function AboutSection() {
       arch: systemInfo.arch,
     };
   }, []);
+  const { error, retrying, retry } = useErrorRetry(loadError, loading, reload);
 
   return (
     <div className="about-page">
@@ -220,7 +223,7 @@ export function AboutSection() {
 
       {error && (
         <div className="about-page__error">
-          <ErrorDisplay error={errorText(error, t)} onRetry={reload} />
+          <ErrorDisplay error={error} retrying={retrying} onRetry={retry} />
         </div>
       )}
 
@@ -247,18 +250,10 @@ export function AboutSection() {
       <SettingsGroup eyebrow={t('settings:log.title')}>
         <SettingsRow
           label={t('settings:log.label')}
-          description={
-            uploadError ? (
-              <span className="about-page__upload-error" role="alert">
-                {uploadError}
-              </span>
-            ) : (
-              t('settings:log.hint')
-            )
-          }
+          description={t('settings:log.hint')}
           control={
             <span className="about-page__actions">
-              <button type="button" className="btn btn-secondary btn-pill" onClick={() => setLogsOpen(true)}>
+              <button ref={logsRef} type="button" className="btn btn-secondary btn-pill" onClick={() => setLogsOpen(true)}>
                 <FileText size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
                 {t('settings:log.actions.open')}
               </button>
@@ -305,7 +300,7 @@ export function AboutSection() {
       </footer>
 
       <LicensesModal isOpen={licensesOpen} onClose={() => setLicensesOpen(false)} returnFocusRef={licensesRef} />
-      <LogsModal isOpen={logsOpen} onClose={() => setLogsOpen(false)} />
+      <LogsModal isOpen={logsOpen} onClose={() => setLogsOpen(false)} returnFocusRef={logsRef} />
       <LogShareModal {...modalProps} />
     </div>
   );

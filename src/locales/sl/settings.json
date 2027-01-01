@@ -170,20 +170,25 @@
     "size": "skupaj {{size}}",
     "unknownBoard": "Neznana plošča",
     "actions": {
-      "use": "Uporabi"
+      "flash": "Zapiši",
+      "delete": "Izbriši slike",
+      "selectAll": "Izberi vse"
     }
-  },
-  "deleteImage": {
-    "text": "Izbrisati to predpomnjeno sliko?",
-    "done": "Slika izbrisana",
-    "failed": "Slike ni bilo mogoče izbrisati"
   },
   "deleteImages": {
     "label": "Izbriši vse",
     "text_one": "Izbrisati {{count}} predpomnjeno sliko za to ploščo?",
     "text_two": "Izbrisati {{count}} predpomnjeni sliki za to ploščo?",
-    "text_few": "Izbrisati vse {{count}} predpomnjene slike za to ploščo?",
-    "text_other": "Izbrisati vseh {{count}} predpomnjenih slik za to ploščo?"
+    "text_few": "Izbrisati {{count}} predpomnjene slike za to ploščo?",
+    "text_other": "Izbrisati {{count}} predpomnjenih slik za to ploščo?",
+    "done_one": "Izbrisana je {{count}} slika",
+    "done_two": "Izbrisani sta {{count}} sliki",
+    "done_few": "Izbrisane so {{count}} slike",
+    "done_other": "Izbrisanih je {{count}} slik",
+    "failed_one": "{{count}} slike ni bilo mogoče izbrisati",
+    "failed_two": "{{count}} slik ni bilo mogoče izbrisati",
+    "failed_few": "{{count}} slik ni bilo mogoče izbrisati",
+    "failed_other": "{{count}} slik ni bilo mogoče izbrisati"
   },
   "network": {
     "title": "Omrežje"

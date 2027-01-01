@@ -43,7 +43,12 @@
     "title": "Quoi de neuf",
     "loading": "Chargement des nouveautés...",
     "empty": "Aucune note de version disponible",
-    "failed": "Vérifiez que vous êtes en ligne et que la version existe sur GitHub.",
+    "pages": {
+      "highlights": "À la une",
+      "update": "Après la mise à jour",
+      "fixes": "Corrections"
+    },
+    "changes": "Toutes les modifications",
     "contributors": "Contributeurs",
     "actions": {
       "open": "Voir sur GitHub"

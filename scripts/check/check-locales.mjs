@@ -27,6 +27,7 @@ const PANELS = ['server', 'network', 'other', 'devices', 'edl'];
 
 // Keys the code composes at run time: for each star, what can stand in its place.
 const COMPOSED = {
+  'updates:notes.pages.*': [['highlights', 'update', 'fixes']],
   'errors:*': [CODES],
   'errors:*.text': [CODES],
   'errors:panel.*.title': [PANELS],

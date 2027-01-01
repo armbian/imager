@@ -161,17 +161,16 @@
     "size": "共 {{size}}",
     "unknownBoard": "未知开发板",
     "actions": {
-      "use": "使用"
+      "flash": "烧录",
+      "delete": "删除镜像",
+      "selectAll": "全选"
     }
-  },
-  "deleteImage": {
-    "text": "要删除此缓存镜像吗？",
-    "done": "镜像已删除",
-    "failed": "删除镜像失败"
   },
   "deleteImages": {
     "label": "全部删除",
-    "text_other": "删除此开发板的全部 {{count}} 个缓存镜像吗？"
+    "text_other": "删除此开发板的 {{count}} 个缓存镜像吗？",
+    "done_other": "已删除 {{count}} 个镜像",
+    "failed_other": "{{count}} 个镜像删除失败"
   },
   "network": {
     "title": "网络"

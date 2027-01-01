@@ -47,10 +47,14 @@ export const ERROR_REFERENCE = {
   LENGTH: 6,
 } as const;
 
+/** They open pull requests, and the release notes name only people */
+export const RELEASE_BOTS: readonly string[] = ['dependabot', 'github-actions', 'renovate'];
+
 export const LINKS = {
   GITHUB,
   GITHUB_REPO,
   ISSUES: `${GITHUB_REPO}/issues`,
+  RELEASES: `${GITHUB_REPO}/releases`,
   LATEST_RELEASE: `${GITHUB_REPO}/releases/latest`,
   DOCS: 'https://docs.armbian.com',
   FORUM: 'https://forum.armbian.com',
@@ -65,7 +69,8 @@ export const LINKS = {
 export const TIMING = {
   MOTD_ROTATION: 30000,
   COPIED_NOTIFICATION: 2000,
-  TOAST_DURATION: 3000,
+  /** An error stays longer: it has something to do in it */
+  TOAST_DURATION: { success: 3000, error: 6000 },
   COVERFLOW_ADVANCE: 3600,
   /** Minimum time a Retry stays busy, long enough for the lit scene and a fast failure to read as a new attempt */
   RETRY_MIN_BUSY: 1200,
@@ -250,7 +255,6 @@ export const UI = {
   TOAST_EXIT_MS: 300,
   /** Must outlast the last .split.is-entering .side-step delay plus --dur-slow in styles/layout.css */
   ENTRANCE_MS: 1100,
-  CACHE_ROW_STAGGER_MS: 25,
   /** Welcome coverflow: per-distance values are indexed by distance from the focused slide */
   COVERFLOW: {
     FLANK: 2,
@@ -307,7 +311,7 @@ export const UI = {
     ERROR_WARNING: 19,
     ERROR_COPY: 15,
     ERROR_CLOSE: 17,
-    UPLOAD_ERROR: 14,
+    CACHED_IMAGE: { FACT: 14, GO: 18, CHOSEN: 16 },
     MODAL: 20,
   },
   /** Minimum margin between an anchored popover and the window edge */
@@ -412,8 +416,6 @@ export const UI = {
     MENU_CLOSE_MS: 100,
     SEARCH_KEY: '/',
   },
-  /** Soft tag fill and ring alphas on a cached image's colour chip (CacheManagerModal) */
-  TAG_ALPHA: { SOFT: 0.14, RING: 0.36 },
   /** Page change animation (components/shared/PageSwap.tsx); outlasts --page-swap-dur in case animationend never fires */
   PAGE_SWAP: {
     OUT_FALLBACK_MS: 400,

@@ -51,9 +51,6 @@
       "paste": "Cole o link e descreva o problema"
     },
     "actions": {
-      "upload": "Enviar registos",
-      "uploadForSupport": "Enviar registos para suporte",
-      "uploading": "A enviar registos...",
       "showLink": "Ver link dos registos",
       "copyLink": "Copiar link",
       "open": "Abrir no navegador"

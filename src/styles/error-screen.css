@@ -255,16 +255,6 @@
   backdrop-filter: blur(var(--blur-md));
 }
 
-/* One size for every error: a longer text never makes it grow */
-.error-guide__box {
-  position: relative;
-  width: 940px;
-  height: 548px;
-  max-width: 100%;
-  max-height: 100%;
-  outline: none;
-}
-
 .error-guide.is-arriving :is(.error-guide__dim, .error-guide__box) {
   opacity: 0;
 }
@@ -552,7 +542,100 @@
   right: 16px;
 }
 
-/* base.css takes the duration away, not the delay nor the movement itself */
+.error-screen__more:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* THE SAME SCENE AS A WINDOW: it stays where it is, so it opens by itself */
+.scene-window .error-guide__dim {
+  animation: modalOverlayFadeIn 0.3s ease-out backwards;
+}
+
+/* First for the keyboard, above what comes after it */
+.scene-window .error-guide__close {
+  z-index: 1;
+}
+
+.scene-window.is-replacing .error-guide__dim {
+  animation: none;
+}
+
+.scene-window.is-leaving :is(.error-guide__dim, .error-guide__box) {
+  opacity: 0;
+  transition: opacity 0.18s ease-in;
+}
+
+.error-window .error-guide__slot .error-picture {
+  z-index: 1;
+}
+
+.error-window__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.error-window .error-pill--logs {
+  height: 44px;
+}
+
+.error-pill[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.75;
+}
+
+/* ONE PART OF A PAGE THAT COULD NOT LOAD: a row like the others around it */
+.error-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-radius: 15px;
+  background: var(--bg-card);
+  box-shadow: 0 0 0 1px var(--border-light);
+  text-align: start;
+}
+
+.set-group .error-row {
+  box-shadow: none;
+}
+
+.error-row > svg {
+  color: var(--danger-ink);
+}
+
+.error-row p {
+  margin: 0;
+}
+
+.error-row strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.error-row p span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-wrap: pretty;
+}
+
+.error-row .btn.error-pill {
+  height: 34px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* base.css takes durations and delays away, not the movement itself */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduced-motion='false']) .error-screen__art::before,
   :root:not([data-reduced-motion='false']) .error-screen__art::after,

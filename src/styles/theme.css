@@ -30,6 +30,8 @@
 
   --accent: var(--armbian-orange);
   --accent-hover: #e55a1c;
+  /* White words on the accent read only on this darker one */
+  --accent-cta: #d9480f;
   --text-on-accent: #ffffff;
   /* Hairline progress fill, shared by the flash and update tracks */
   --progress-fill: linear-gradient(90deg, var(--accent) 0%, #ff8c42 100%);
@@ -76,6 +78,7 @@
 
   /* Motion easing curves (theme-agnostic) */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
@@ -220,6 +223,11 @@
   --hero-bg: #f3eee8;
   --hero-line: rgba(120, 90, 60, 0.12);
   --hero-floor: rgba(60, 40, 20, 0.22);
+  --scene-side: #f3eee8;
+  --scene-bar: #2a2623;
+  --scene-row: #ffffff;
+  --scene-soft: #f3eee8;
+  --scene-rest: #b9aca0;
   --danger-row-bg: rgba(var(--color-error-rgb), 0.05);
   --danger-row-line: rgba(var(--color-error-rgb), 0.45);
   --danger-ink: var(--color-error-dark);
@@ -295,6 +303,11 @@
   --hero-bg: #2a2623;
   --hero-line: rgba(255, 255, 255, 0.07);
   --hero-floor: rgba(0, 0, 0, 0.55);
+  --scene-side: #201d1b;
+  --scene-bar: #46403a;
+  --scene-row: #303030;
+  --scene-soft: #3d3732;
+  --scene-rest: #7a6f66;
   --danger-row-bg: rgba(var(--color-error-rgb), 0.05);
   --danger-row-line: rgba(var(--color-error-rgb), 0.45);
   --danger-ink: var(--color-error);
@@ -367,6 +380,11 @@
     --hero-bg: #2a2623;
     --hero-line: rgba(255, 255, 255, 0.07);
     --hero-floor: rgba(0, 0, 0, 0.55);
+    --scene-side: #201d1b;
+    --scene-bar: #46403a;
+    --scene-row: #303030;
+    --scene-soft: #3d3732;
+    --scene-rest: #7a6f66;
     --danger-row-bg: rgba(var(--color-error-rgb), 0.05);
     --danger-row-line: rgba(var(--color-error-rgb), 0.45);
     --danger-ink: var(--color-error);

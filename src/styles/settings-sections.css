@@ -146,10 +146,6 @@
   background: var(--seg-color);
 }
 
-.downloads-usage-error {
-  padding: 8px 16px;
-}
-
 .downloads-value {
   color: var(--text-secondary);
   font-size: 13px;

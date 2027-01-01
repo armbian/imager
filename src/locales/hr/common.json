@@ -51,9 +51,6 @@
       "paste": "Zalijepite poveznicu i opišite problem"
     },
     "actions": {
-      "upload": "Pošalji zapise",
-      "uploadForSupport": "Pošalji zapise za podršku",
-      "uploading": "Slanje zapisa...",
       "showLink": "Prikaži poveznicu na zapise",
       "copyLink": "Kopiraj poveznicu",
       "open": "Otvori u pregledniku"

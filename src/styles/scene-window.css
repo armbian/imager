@@ -1,0 +1,222 @@
+/* A LARGE WINDOW WITH A CLAY FIGURE: its text has one size on every screen, like the rest of the app, and a window with a list gets some more room. The twins of the numbers are in config/sceneWindow.ts */
+.error-guide__box {
+  position: relative;
+  flex: none;
+  width: 940px;
+  height: 548px;
+  max-width: 100%;
+  max-height: 100%;
+  outline: none;
+}
+
+@keyframes sceneIn {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+
+.scene-window .error-guide__box {
+  animation: sceneIn 0.3s var(--ease-out-expo) backwards;
+}
+
+/* What it is about on the left, the page on the right */
+.scene-split {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 296px minmax(0, 1fr);
+  width: clamp(940px, 60vw, 1120px);
+  height: clamp(548px, 62vh, 720px);
+  overflow: hidden;
+  border-radius: var(--radius-island);
+  background: var(--bg-card);
+  box-shadow:
+    0 0 0 1px var(--border-color),
+    0 40px 90px -30px rgba(0, 0, 0, 0.5);
+  color: var(--text-primary);
+  text-align: start;
+}
+
+.scene-split .error-guide__close {
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  background: var(--bg-card);
+  box-shadow:
+    0 0 0 1px var(--border-color),
+    0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.scene-split .error-guide__close:hover {
+  background: var(--bg-hover);
+}
+
+.scene-split__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 18px 24px 24px 32px;
+  background: var(--scene-side);
+}
+
+.scene-split__figure {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: 192px;
+  height: 192px;
+  margin: -14px 0 -6px;
+}
+
+.scene-split__figure::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.18), transparent);
+}
+
+.scene-split__figure::after {
+  content: '';
+  position: absolute;
+  bottom: 3%;
+  left: 14%;
+  width: 68%;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hero-floor), transparent);
+}
+
+.scene-split__figure > * {
+  z-index: 1;
+}
+
+.scene-split__loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+.scene-split__loading svg {
+  color: var(--accent);
+}
+
+/* THE SIDE LIST: it reaches the page, and leaves room for the round corners the tab has above and below */
+.side-tabs {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  margin: 2px -24px 0 -16px;
+}
+
+.side-tabs nav {
+  position: relative;
+  padding: 16px 0;
+  overflow-y: auto;
+  scroll-padding: 16px 0;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  /* Above and below the rows only the corners of the tab show, not the letters of the next row */
+  -webkit-clip-path: polygon(0 12px, calc(100% - 16px) 12px, calc(100% - 16px) 0, 100% 0, 100% 100%, calc(100% - 16px) 100%, calc(100% - 16px) calc(100% - 12px), 0 calc(100% - 12px));
+  clip-path: polygon(0 12px, calc(100% - 16px) 12px, calc(100% - 16px) 0, 100% 0, 100% 100%, calc(100% - 16px) 100%, calc(100% - 16px) calc(100% - 12px), 0 calc(100% - 12px));
+}
+
+.side-tabs nav::-webkit-scrollbar {
+  display: none;
+}
+
+.side-tabs__more {
+  display: block;
+  margin: -14px auto 0;
+  color: var(--text-secondary);
+}
+
+.side-tabs__more.is-above {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 8px);
+  margin: 0;
+}
+
+.side-tabs__tab {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  left: 0;
+  height: 48px;
+  border-radius: 16px 0 0 16px;
+  background: var(--bg-card);
+  transition: transform 0.5s var(--ease-glide);
+}
+
+.side-tabs__tab::before,
+.side-tabs__tab::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 16px;
+  height: 17px;
+  background: radial-gradient(circle at 0 0, transparent 15.5px, var(--bg-card) 16px);
+}
+
+.side-tabs__tab::before {
+  top: -16px;
+}
+
+.side-tabs__tab::after {
+  bottom: -16px;
+  transform: scaleY(-1);
+}
+
+.side-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 48px;
+  padding: 0 24px 0 16px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.012em;
+  text-align: start;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: color var(--dur-medium);
+}
+
+.side-tabs__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.side-tabs small {
+  flex: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.side-tabs button:hover,
+.side-tabs button[aria-current] {
+  color: var(--text-primary);
+}
+
+.side-tabs button[aria-current] {
+  font-weight: 650;
+}
+
+.side-tabs button:focus-visible {
+  border-radius: 16px;
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}

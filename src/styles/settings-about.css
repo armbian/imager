@@ -297,10 +297,6 @@
   gap: 8px;
 }
 
-.about-page__upload-error {
-  color: var(--danger-ink);
-}
-
 .about-page__credits {
   display: flex;
   flex-direction: column;

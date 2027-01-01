@@ -38,7 +38,7 @@ export interface FigureClip {
 
 export interface FigureClips {
   /** Where a piece rests, when that is not where it was drawn. Enter and try end there, try and solve start there */
-  rest?: Record<string, string>;
+  rest?: Record<string, Pick<FigureFrame, 'transform' | 'opacity'>>;
   enter: FigureClip;
   try: FigureClip;
   solve: FigureClip;
@@ -52,6 +52,10 @@ const ENTER = { ms: 1300, delay: 260, easing: EASE.SOFT } as const;
 // A movement that starts from half of another one cannot run down to scale(0): it would jump there at its middle.
 const GONE = 'scale(.001)';
 const SHEET_REST = 'rotate(6.5deg)';
+const BAR_AWAY = 'translate(-34%,-38%)';
+const HORN_HEARD = 'translate(-11.5%,0) scale(.78)';
+const HEARD = { transform: 'none', opacity: 1 } as const;
+const UNHEARD = { transform: 'scale(.6)', opacity: 0 } as const;
 const HOURGLASS_ENTER = track(
   at(0, 'none'), at(0.16, 'rotate(-12deg)', EASE.SPIN), at(0.74, 'rotate(370deg)'), at(0.88, 'rotate(357deg)'), at(1, 'rotate(360deg)'),
 );
@@ -205,7 +209,7 @@ export const FIGURE_CLIPS = {
     },
   },
   full: {
-    rest: { sheet: SHEET_REST },
+    rest: { sheet: { transform: SHEET_REST } },
     enter: {
       ...ENTER,
       tracks: {
@@ -287,6 +291,74 @@ export const FIGURE_CLIPS = {
     },
     solve: { ms: 320, easing: EASE.IN, tracks: { mark: track(at(0, 'none'), at(1, GONE)) } },
   },
+  server: {
+    enter: {
+      ...ENTER,
+      tracks: {
+        drawer: track(
+          at(0, 'translate(-5.3%,-2.3%)'), at(0.3, 'translate(-5.3%,-2.3%)', EASE.SNAP), at(0.52, 'none'),
+          at(0.66, 'translate(-1.4%,-.6%)'), at(0.82, 'none'), at(1, 'none'),
+        ),
+      },
+    },
+    try: {
+      ms: 900,
+      easing: EASE.IN_OUT,
+      tracks: { drawer: track(at(0, 'none'), at(0.42, 'translate(-4%,-1.75%)'), at(0.52, 'translate(-4%,-1.75%)'), at(0.76, 'none'), at(0.86, 'translate(-.6%,-.3%)'), at(1, 'none')) },
+    },
+    solve: { ms: 420, easing: EASE.IN_OUT, tracks: { drawer: track(at(0, 'none'), at(1, 'translate(-5.3%,-2.3%)')) } },
+  },
+  cache: {
+    enter: {
+      ...ENTER,
+      tracks: {
+        shackle: track(at(0, 'translateY(-5.3%)'), at(0.3, 'translateY(-5.3%)'), at(0.42, 'translateY(-6.1%)', EASE.DROP), at(0.58, 'none'), at(1, 'none')),
+        body: track(at(0, 'none'), at(0.57, 'none', 'ease-out'), at(0.66, 'translateY(1%)'), at(0.8, 'translateY(-.35%)'), at(1, 'none')),
+      },
+    },
+    try: {
+      ms: 760,
+      easing: EASE.OUT,
+      tracks: {
+        shackle: track(at(0, 'none'), at(0.2, 'translateY(-1.5%)'), at(0.36, 'none'), at(0.54, 'translateY(-1.5%)'), at(0.7, 'none'), at(1, 'none')),
+        body: track(
+          at(0, 'none'), at(0.2, 'translateY(-.5%) rotate(-1.4deg)'), at(0.38, 'translateY(.25%)'),
+          at(0.54, 'translateY(-.5%) rotate(1.4deg)'), at(0.72, 'translateY(.2%)'), at(1, 'none'),
+        ),
+      },
+    },
+    solve: { ms: 500, easing: EASE.OUT, tracks: { shackle: track(at(0, 'none'), at(0.25, 'translateY(.45%)'), at(1, 'translateY(-5.3%)')) } },
+  },
+  megaphone: {
+    rest: { near: UNHEARD, far: UNHEARD },
+    enter: {
+      ...ENTER,
+      tracks: {
+        horn: track(at(0, HORN_HEARD), at(0.3, HORN_HEARD, EASE.SNAP), at(0.52, 'none'), at(0.62, 'none'), at(0.7, 'translate(.6%,.8%) rotate(.8deg)'), at(0.84, 'none'), at(1, 'none')),
+        near: track({ offset: 0, ...HEARD }, { offset: 0.28, ...HEARD, easing: EASE.IN }, { offset: 0.4, ...UNHEARD }, { offset: 1, ...UNHEARD }),
+        far: track({ offset: 0, ...HEARD }, { offset: 0.22, ...HEARD, easing: EASE.IN }, { offset: 0.36, ...UNHEARD }, { offset: 1, ...UNHEARD }),
+        bar: track({ ...at(0, BAR_AWAY), opacity: 0 }, { ...at(0.44, BAR_AWAY, EASE.SNAP), opacity: 0 }, { offset: 0.52, opacity: 1 }, at(0.66, 'translate(1.4%,1.6%)'), { ...at(0.84, 'none'), opacity: 1 }, at(1, 'none')),
+      },
+    },
+    try: {
+      ms: 900,
+      easing: EASE.OUT,
+      tracks: {
+        horn: track(at(0, 'none'), at(0.24, 'rotate(-2deg)'), at(0.46, 'rotate(1.4deg)'), at(0.68, 'rotate(-.6deg)'), at(1, 'none')),
+        bar: track(at(0, 'none'), at(0.24, 'translate(-1.6%,-1.8%)'), at(0.46, 'translate(.8%,.9%)'), at(0.7, 'none'), at(1, 'none')),
+      },
+    },
+    solve: {
+      ms: 480,
+      easing: EASE.IN_OUT,
+      tracks: {
+        bar: { ms: 240, frames: [{ ...at(0, 'none', EASE.IN), opacity: 1 }, { ...at(1, BAR_AWAY), opacity: 0 }] },
+        horn: { delay: 90, ms: 390, frames: [at(0, 'none'), at(1, HORN_HEARD)] },
+        near: { delay: 160, ms: 280, frames: [{ offset: 0, ...UNHEARD }, { offset: 1, ...HEARD }] },
+        far: { delay: 210, ms: 280, frames: [{ offset: 0, ...UNHEARD }, { offset: 1, ...HEARD }] },
+      },
+    },
+  },
 } satisfies Record<string, FigureClips>;
 
 export type FigureName = keyof typeof FIGURE_CLIPS;
@@ -300,8 +372,7 @@ export type FigurePose = 'first' | 'rest' | 'solved';
 export function figurePose(clips: FigureClips, pose: FigurePose, move: string): Pick<FigureFrame, 'transform' | 'opacity'> | undefined {
   const frame = pose === 'first' ? clips.enter.tracks[move]?.frames[0] : pose === 'solved' ? clips.solve.tracks[move]?.frames.at(-1) : undefined;
   if (frame) return { transform: frame.transform, opacity: frame.opacity };
-  const rest = clips.rest?.[move];
-  return rest ? { transform: rest } : undefined;
+  return clips.rest?.[move];
 }
 
 export function clipLength({ ms, delay = 0, tracks }: FigureClip): number {

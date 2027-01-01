@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Loggarna laddades inte upp",
-    "text": "Loggarna kunde inte skickas.",
+    "text": "Kontrollera din internetanslutning och försök igen.",
     "cause": "Oftast saknas anslutning, eller så tog tjänsten inte emot uppladdningen.",
     "steps": [
       "Kontrollera internetanslutningen.",

@@ -1,4 +1,170 @@
-/* LICENSES WINDOW: the frame of the cached images (cache-modal.css), with a search and a text to read */
+/* LICENSES WINDOW: the projects with a search on the left, the text of the chosen one on the right */
+
+.modal.licenses-modal {
+  width: 900px;
+  max-width: 92vw;
+  height: clamp(540px, 74vh, 640px);
+  max-height: 88vh;
+  border-radius: var(--radius-2xl);
+  background: var(--bg-app);
+  box-shadow: 0 0 0 1px var(--border-color), var(--pf-card-shadow);
+}
+
+.licenses-modal__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 16px 0 24px;
+  box-shadow: inset 0 -1px 0 var(--border-light);
+}
+
+.licenses-modal__header h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.licenses-modal__summary {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.licenses-modal__close {
+  margin-left: auto;
+}
+
+.licenses-modal__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Loading, error and empty share one centred stage */
+.licenses-modal__state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.licenses-modal__split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+}
+
+.licenses-modal__boards {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  overflow-y: auto;
+  box-shadow: inset -1px 0 0 var(--border-light);
+}
+
+.licenses-modal__board {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-xl);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.licenses-modal__board:hover {
+  background: var(--bg-secondary);
+}
+
+.licenses-modal__board.is-active {
+  background: var(--bg-card);
+  box-shadow: 0 0 0 1px var(--border-light), var(--card-shadow);
+}
+
+.licenses-modal__board.is-active::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.licenses-modal__board-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.licenses-modal__board-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.licenses-modal__board-text small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.licenses-modal__detail {
+  min-width: 0;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.licenses-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  box-shadow: inset 0 -1px 0 var(--border-light);
+}
+
+.licenses-modal__head-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+:is(.licenses-modal__close, .licenses-modal__board):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 .licenses-modal__side {
   display: flex;
@@ -17,7 +183,7 @@
   padding-right: 40px;
 }
 
-.licenses-modal__side .cache-modal__boards {
+.licenses-modal__side .licenses-modal__boards {
   flex: 1;
   gap: 16px;
   margin-top: 12px;
@@ -26,7 +192,7 @@
   scrollbar-width: none;
 }
 
-.licenses-modal__side .cache-modal__boards::-webkit-scrollbar {
+.licenses-modal__side .licenses-modal__boards::-webkit-scrollbar {
   display: none;
 }
 
@@ -41,13 +207,13 @@
   padding: 0 16px;
 }
 
-.licenses-modal__side .cache-modal__board-name {
+.licenses-modal__side .licenses-modal__board-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.licenses-modal__side .cache-modal__board:focus-visible {
+.licenses-modal__side .licenses-modal__board:focus-visible {
   outline-offset: -2px;
 }
 
@@ -62,7 +228,7 @@
   overflow: hidden;
 }
 
-.licenses-modal__detail .cache-modal__head {
+.licenses-modal__detail .licenses-modal__head {
   flex: none;
   margin-right: 24px;
 }

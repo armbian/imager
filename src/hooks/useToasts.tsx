@@ -5,20 +5,20 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Toast, type ToastType } from '../components/shared/Toast';
+import { Toast, type ToastMessage, type ToastType } from '../components/shared/Toast';
 
 interface ToastItem {
   /** Changes when another message takes the place of this one, so its time starts again */
   id: number;
   /** Stays with the place, so a replaced toast does not come in twice */
   place: number;
-  message: string;
+  message: ToastMessage;
   type: ToastType;
   isLeaving: boolean;
 }
 
 /** Shows a message in place of the toast `replaces` while it is still there, and returns the id of the new one */
-type ShowToast = (message: string, replaces?: number) => number;
+type ShowToast = (message: ToastMessage, replaces?: number) => number;
 
 interface ToastContextValue {
   showSuccess: ShowToast;
@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const lastIdRef = useRef(0);
 
-  const show = useCallback((type: ToastType, message: string, replaces?: number) => {
+  const show = useCallback((type: ToastType, message: ToastMessage, replaces?: number) => {
     const id = ++lastIdRef.current;
     setToasts((shown) => {
       const taken = shown.find((toast) => toast.id === replaces && !toast.isLeaving);
@@ -95,10 +95,10 @@ export function useOwnToast() {
 
   return useMemo(
     () => ({
-      showSuccess: (message: string) => {
+      showSuccess: (message: ToastMessage) => {
         idRef.current = showSuccess(message, idRef.current);
       },
-      showError: (message: string) => {
+      showError: (message: ToastMessage) => {
         idRef.current = showError(message, idRef.current);
       },
       dismiss,

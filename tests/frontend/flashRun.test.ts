@@ -113,16 +113,15 @@ test('a device once written never becomes unchanged again', () => {
 
 test('the numbers of the flash before are not taken for this one', () => {
   const before = { ...writing, written_bytes: 40 };
-  strictEqual(after({ seen: [{ ...before, is_waiting: true }], end: before, code: 'FLASH_BUSY' }), 'untouched');
+  strictEqual(after({ seen: [{ ...before, is_waiting: true }], end: before, code: 'FLASH_BUSY' }), null, 'the flash before may still be writing');
   strictEqual(after({ seen: [{ ...before, is_waiting: true }], end: before, code: 'CANCELLED' }), null);
 });
 
-test('what to avoid is left out beside a device that was not changed', () => {
-  const avoid = { order: 'Do not use it', reason: 'It is incomplete' };
-  ok(needsWarning(avoid, 'partly'));
-  ok(needsWarning(avoid, null));
-  ok(!needsWarning(avoid, 'untouched'));
-  ok(!needsWarning(undefined, 'partly'));
+test('beside a device that was not changed only the warning about a choice stays', () => {
+  for (const written of ['partly', null] as const) ok(needsWarning('WRITE_FAILED', written));
+  ok(!needsWarning('DEVICE_DISCONNECTED', 'untouched'));
+  ok(needsWarning('DEVICE_SYSTEM_BLOCKED', 'untouched'));
+  ok(needsWarning('SHA_UNAVAILABLE', 'untouched'));
 });
 
 // A record, so a new stage does not compile until its screen is chosen here.

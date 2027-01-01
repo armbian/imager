@@ -43,7 +43,12 @@
     "title": "Kaj je novega",
     "loading": "Nalaganje dnevnika sprememb...",
     "empty": "Dnevnik sprememb ni na voljo",
-    "failed": "Prepričajte se, da imate internetno povezavo in da različica obstaja na GitHubu.",
+    "pages": {
+      "highlights": "Poudarki",
+      "update": "Kaj spremeni posodobitev",
+      "fixes": "Popravki"
+    },
+    "changes": "Vse spremembe",
     "contributors": "Avtorji",
     "actions": {
       "open": "Ogled na GitHubu"

@@ -294,6 +294,15 @@ pub mod http {
     pub const CLIENT_HEADER_VALUE: &str = "armbian-imager";
 }
 
+pub mod releases {
+    pub const API_BASE: &str = "https://api.github.com/repos/armbian/imager/releases/tags/";
+    pub const DOWNLOAD_BASE: &str = "https://github.com/armbian/imager/releases/download/";
+
+    /// The picture at the top of the notes: a file attached to the release under this name
+    pub const COVER_FILE: &str = "cover.png";
+    pub const COVER_MAX_BYTES: usize = 5 * 1024 * 1024;
+}
+
 /// Public SSH key lookup behind a profile's key source (PRESET_USER_KEY / PRESET_ROOT_KEY)
 pub mod ssh_keys {
     /// Keys URLs are {base}{username}{KEYS_SUFFIX}

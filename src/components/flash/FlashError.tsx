@@ -5,13 +5,11 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useErrorPicture } from '../../hooks/useErrorPicture';
 import { useGuideFlight } from '../../hooks/useGuideFlight';
-import { useOwnToast } from '../../hooks/useToasts';
-import { canOfferLogs, errorWords, type AppError } from '../../utils/appError';
+import { errorWords, type AppError } from '../../utils/appError';
 import type { Written } from '../../utils/flashRun';
-import { ErrorGuide } from './ErrorGuide';
+import { ErrorGuide } from '../shared/ErrorGuide';
 import { ErrorLayout } from './ErrorLayout';
-import { ErrorPicture } from './ErrorPicture';
-import { UploadLogsButton } from './UploadLogsButton';
+import { ErrorPicture } from '../shared/ErrorPicture';
 
 interface FlashErrorProps {
   error: AppError;
@@ -26,7 +24,6 @@ const STATE_KEYS: Record<NonNullable<Written>, string> = { untouched: 'errors:sc
 
 export function FlashError({ error, written, boardImageUrl, onBack, onRetry }: FlashErrorProps) {
   const { t } = useTranslation();
-  const toast = useOwnToast();
   const { view, tryAgain, solve } = useErrorPicture(error.code, boardImageUrl);
   const pictureRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -68,7 +65,6 @@ export function FlashError({ error, written, boardImageUrl, onBack, onRetry }: F
         role="alert"
         picture={<ErrorPicture view={view} />}
         pictureRef={pictureRef}
-        foot={!guide && canOfferLogs(error) && <UploadLogsButton onError={toast.showError} />}
         isLent={flight.isLent}
         isAway={flight.isLent && !flight.isLeaving}
         onBack={handleBack}
@@ -76,17 +72,13 @@ export function FlashError({ error, written, boardImageUrl, onBack, onRetry }: F
         onTry={tryAgain}
       >
         {text}
-        {guide && (
-          <>
-            {written && ` ${t(STATE_KEYS[written])}`}{' '}
-            <button type="button" ref={moreRef} className="error-screen__more" onClick={handleMore} aria-haspopup="dialog">
-              {t('errors:page.learnMore')}
-            </button>
-          </>
-        )}
+        {written && ` ${t(STATE_KEYS[written])}`}{' '}
+        <button type="button" ref={moreRef} className="error-screen__more" onClick={handleMore} aria-haspopup="dialog">
+          {t('errors:page.learnMore')}
+        </button>
       </ErrorLayout>
 
-      {guide && flight.isMounted && (
+      {flight.isMounted && (
         <ErrorGuide
           error={error}
           title={title}

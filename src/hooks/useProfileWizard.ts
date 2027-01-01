@@ -12,7 +12,7 @@ import {
   wizardStepError, type WizardSkips,
 } from '../config/profileWizard';
 import type { AutoconfigProfile, ProfileBoard } from '../types';
-import { isSshKeysSourceError } from '../utils/appError';
+import { describeError, isSshKeysSourceError } from '../utils/appError';
 import { upsertAutoconfigProfile } from './useSettings';
 import { useSshKeyCheck } from './useSshKeyCheck';
 import { logWarn } from './useTauri';
@@ -110,7 +110,7 @@ export function useProfileWizard(board: ProfileBoard | null, onSaved: (profile: 
       showSuccess(t('profiles:editor.created'));
       onSaved(profile);
     } catch (error) {
-      logWarn('autoconfig', `Failed to save the profile from the guided wizard: ${error}`);
+      logWarn('autoconfig', `Failed to save the profile from the guided wizard: ${describeError(error)}`);
       showError(t('profiles:editor.failed'));
       setSaving(false);
     }

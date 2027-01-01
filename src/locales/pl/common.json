@@ -51,9 +51,6 @@
       "paste": "Wklej link i opisz problem"
     },
     "actions": {
-      "upload": "Prześlij logi",
-      "uploadForSupport": "Prześlij logi do wsparcia",
-      "uploading": "Przesyłanie logów...",
       "showLink": "Pokaż link do logów",
       "copyLink": "Kopiuj link",
       "open": "Otwórz w przeglądarce"

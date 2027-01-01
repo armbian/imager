@@ -4,7 +4,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ErrorPictureView } from '../../hooks/useErrorPicture';
 import { ErrorLayout } from './ErrorLayout';
-import { ErrorPicture } from './ErrorPicture';
+import { ErrorPicture } from '../shared/ErrorPicture';
 
 interface FlashCancelledProps {
   partlyWritten: boolean;

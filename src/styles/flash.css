@@ -639,39 +639,6 @@
   color: var(--accent);
 }
 
-/* ERROR DISPLAY COMPACT (for modals) */
-.error-display-compact {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 24px;
-  text-align: center;
-}
-
-.error-display-message {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  color: var(--color-error);
-  font-size: 14px;
-}
-
-.error-display-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.error-display-upload-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  color: var(--color-error);
-  font-size: 12px;
-}
-
 /* FLASH REDESIGN — "THE METRIC" (type-led, card-less); classes flash-scoped, shared .progress-* untouched. */
 
 /* --- Hero board: larger on big screens, glow brightens with progress --- */

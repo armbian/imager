@@ -164,18 +164,19 @@
     "size": "{{size}} totalt",
     "unknownBoard": "Okänt kort",
     "actions": {
-      "use": "Använd"
+      "flash": "Flasha",
+      "delete": "Ta bort avbildningar",
+      "selectAll": "Välj alla"
     }
-  },
-  "deleteImage": {
-    "text": "Ta bort den här cachade avbildningen?",
-    "done": "Avbildning borttagen",
-    "failed": "Det gick inte att ta bort avbildningen"
   },
   "deleteImages": {
     "label": "Ta bort alla",
     "text_one": "Ta bort {{count}} cachad avbildning för det här kortet?",
-    "text_other": "Ta bort alla {{count}} cachade avbildningar för det här kortet?"
+    "text_other": "Ta bort {{count}} cachade avbildningar för det här kortet?",
+    "done_one": "{{count}} avbildning borttagen",
+    "done_other": "{{count}} avbildningar borttagna",
+    "failed_one": "Det gick inte att ta bort {{count}} avbildning",
+    "failed_other": "Det gick inte att ta bort {{count}} avbildningar"
   },
   "network": {
     "title": "Nätverk"

@@ -43,7 +43,12 @@
     "title": "新着情報",
     "loading": "変更履歴を読み込んでいます...",
     "empty": "変更履歴はありません",
-    "failed": "オンラインであること、そのバージョンがGitHubに存在することを確認してください。",
+    "pages": {
+      "highlights": "主な変更点",
+      "update": "更新で変わること",
+      "fixes": "不具合の修正"
+    },
+    "changes": "すべての変更",
     "contributors": "貢献者",
     "actions": {
       "open": "GitHubで見る"

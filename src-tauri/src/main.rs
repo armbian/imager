@@ -177,6 +177,7 @@ fn main() {
             commands::system::check_connectivity,
             commands::ssh_keys::lookup_ssh_keys,
             commands::update::get_github_release,
+            commands::update::get_release_cover,
             commands::update::is_app_in_applications,
             paste::upload::upload_logs,
             commands::settings::get_logs,

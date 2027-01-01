@@ -167,19 +167,22 @@
     "size": "ukupno {{size}}",
     "unknownBoard": "Nepoznata ploča",
     "actions": {
-      "use": "Koristi"
+      "flash": "Zapiši",
+      "delete": "Izbriši slike",
+      "selectAll": "Odaberi sve"
     }
-  },
-  "deleteImage": {
-    "text": "Izbrisati ovu predmemoriranu sliku?",
-    "done": "Slika je izbrisana",
-    "failed": "Brisanje slike nije uspjelo"
   },
   "deleteImages": {
     "label": "Izbriši sve",
     "text_one": "Izbrisati {{count}} predmemoriranu sliku za ovu ploču?",
-    "text_few": "Izbrisati sve {{count}} predmemorirane slike za ovu ploču?",
-    "text_other": "Izbrisati svih {{count}} predmemoriranih slika za ovu ploču?"
+    "text_few": "Izbrisati {{count}} predmemorirane slike za ovu ploču?",
+    "text_other": "Izbrisati {{count}} predmemoriranih slika za ovu ploču?",
+    "done_one": "Izbrisana je {{count}} slika",
+    "done_few": "Izbrisane su {{count}} slike",
+    "done_other": "Izbrisano je {{count}} slika",
+    "failed_one": "Brisanje {{count}} slike nije uspjelo",
+    "failed_few": "Brisanje {{count}} slike nije uspjelo",
+    "failed_other": "Brisanje {{count}} slika nije uspjelo"
   },
   "network": {
     "title": "Mreža"

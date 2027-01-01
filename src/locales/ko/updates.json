@@ -43,7 +43,12 @@
     "title": "새로운 기능",
     "loading": "변경 사항 불러오는 중...",
     "empty": "변경 사항이 없습니다",
-    "failed": "인터넷에 연결되어 있고 해당 버전이 GitHub에 있는지 확인하세요.",
+    "pages": {
+      "highlights": "주요 내용",
+      "update": "업데이트하면 달라지는 점",
+      "fixes": "수정 사항"
+    },
+    "changes": "전체 변경 사항",
     "contributors": "기여자",
     "actions": {
       "open": "GitHub에서 보기"

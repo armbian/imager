@@ -49,7 +49,7 @@ body:
     id: app-version
     attributes:
       label: Armbian Imager Version
-      description: Version of Armbian Imager (displayed at the bottom right corner of the home screen)
+      description: Version of Armbian Imager (shown in Settings > About and support)
       placeholder: "e.g., 1.0.0"
     validations:
       required: true
@@ -123,7 +123,8 @@ body:
       label: Error Messages / Logs
       description: |
         If applicable, paste any error messages or logs here.
-        You can use the "Upload Logs" feature in Armbian Imager to get a paste.armbian.com link.
+        After a failed flash, press "Learn more" on the error screen: copy the code and the reference, then upload the logs to get a paste.armbian.com link.
+        You can also upload the log from Settings > About and support.
       render: shell
 
   - type: textarea

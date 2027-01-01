@@ -9,29 +9,36 @@ import { AUTO_LANGUAGE_CODE, SUPPORTED_LANGUAGES } from '../config/i18n';
 import { getSystemLanguage } from '../i18n';
 import { useTheme } from '../contexts/ThemeContext';
 import { formatBytes } from '../utils';
+import { cacheLimitLabel } from '../utils/cachedImages';
 import type { SettingsView } from '../types';
 import { getAutoconfigProfiles, getCacheMaxSize, getLanguage, getSkipVerify } from './useSettings';
 import { getCacheBreakdown, logWarn } from './useTauri';
-import { describeError } from '../utils/appError';
+import { describeError, errorNotice, toAppError, type AppError } from '../utils/appError';
 
 interface SummarySnapshot {
   language: string | null;
   systemLanguage: string;
   skipVerify: boolean;
-  profileCount: number;
-  cacheUsed: number;
+  profileCount: number | AppError;
+  cacheUsed: number | AppError;
   cacheLimit: number;
   version: string;
 }
 
+function unreadable(reason: unknown): AppError {
+  const error = toAppError(reason);
+  logWarn('settings', describeError(error));
+  return error;
+}
+
 async function readSnapshot(): Promise<SummarySnapshot> {
   // One failing source must not blank the whole nav
-  const [language, systemLanguage, skipVerify, profiles, breakdown, cacheLimit, version] = await Promise.all([
+  const [language, systemLanguage, skipVerify, profileCount, cacheUsed, cacheLimit, version] = await Promise.all([
     getLanguage().catch(() => null),
     getSystemLanguage(),
     getSkipVerify().catch(() => SETTINGS.DEFAULTS.SKIP_VERIFY),
-    getAutoconfigProfiles().catch(() => []),
-    getCacheBreakdown().catch(() => CACHE.EMPTY_BREAKDOWN),
+    getAutoconfigProfiles().then(({ length }) => length, unreadable),
+    getCacheBreakdown().then(({ total }) => total, unreadable),
     getCacheMaxSize().catch(() => CACHE.DEFAULT_SIZE),
     getVersion().catch(() => ''),
   ]);
@@ -39,8 +46,8 @@ async function readSnapshot(): Promise<SummarySnapshot> {
     language,
     systemLanguage,
     skipVerify,
-    profileCount: profiles.length,
-    cacheUsed: breakdown.total,
+    profileCount,
+    cacheUsed,
     cacheLimit,
     version,
   };
@@ -79,18 +86,21 @@ export function useSettingsSummary(): Record<SettingsView, string> {
     ? (SUPPORTED_LANGUAGES.find((l) => l.code === languageCode)?.name ?? languageCode)
     : t('settings:language.auto.label');
 
+  // The same title as the error inside the page
+  const count = (value: number | AppError | undefined, text: (value: number) => string) => {
+    if (value === undefined) return '';
+    return typeof value === 'number' ? text(value) : errorNotice(value, t).title;
+  };
+
   return {
     [SETTINGS_VIEW.GENERAL]: [t(`settings:theme.options.${theme}`), languageName].join(UI.SUMMARY_SEPARATOR),
     [SETTINGS_VIEW.WRITING]: snapshot
       ? t(snapshot.skipVerify ? 'settings:verify.off' : 'settings:verify.on')
       : '',
-    [SETTINGS_VIEW.PROFILES]: snapshot ? t('settings:profiles.count', { count: snapshot.profileCount }) : '',
-    [SETTINGS_VIEW.DOWNLOADS]: snapshot
-      ? t('settings:cacheUsage.text', {
-          used: formatBytes(snapshot.cacheUsed),
-          limit: formatBytes(snapshot.cacheLimit),
-        })
-      : '',
+    [SETTINGS_VIEW.PROFILES]: count(snapshot?.profileCount, (profiles) => t('settings:profiles.count', { count: profiles })),
+    [SETTINGS_VIEW.DOWNLOADS]: count(snapshot?.cacheUsed, (used) =>
+      t('settings:cacheUsage.text', { used: formatBytes(used), limit: cacheLimitLabel(snapshot?.cacheLimit ?? CACHE.DEFAULT_SIZE) })
+    ),
     [SETTINGS_VIEW.ABOUT]: snapshot?.version ? t('settings:about.version', { version: snapshot.version }) : '',
   };
 }

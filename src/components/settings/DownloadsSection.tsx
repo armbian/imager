@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Trash2 } from 'lucide-react';
-import { CACHE, EVENTS, SETTINGS, UI } from '../../config';
+import { CACHE, EVENTS, SETTINGS } from '../../config';
 import {
   getCacheEnabled,
   setCacheEnabled,
@@ -15,34 +15,28 @@ import {
 } from '../../hooks/useSettings';
 import { clearCache, getCacheBreakdown, logWarn } from '../../hooks/useTauri';
 import { useAsyncData } from '../../hooks/useAsyncData';
+import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { useSettingToggle } from '../../hooks/useSettingToggle';
 import { useToasts } from '../../hooks/useToasts';
 import type { CacheBreakdown } from '../../types';
 import { formatBytes } from '../../utils';
-import { describeError, errorText } from '../../utils/appError';
+import { describeError } from '../../utils/appError';
+import { cacheLimitLabel, usageShares } from '../../utils/cachedImages';
 import { ConfirmationDialog } from '../shared/ConfirmationDialog';
 import { ErrorDisplay } from '../shared/ErrorDisplay';
 import { CacheManagerModal } from './CacheManagerModal';
 import { SettingsHero } from './SettingsHero';
 import { SelectMenu, SettingsGroup, SettingsRow, ToggleRow, type SelectOption } from './controls';
 
-/** Bar widths in percent of the limit; a non-empty category keeps a visible floor and the sum never overflows. */
-function usagePercents({ images, assets }: CacheBreakdown, limit: number) {
-  if (limit <= 0) return { images: 0, assets: 0 };
-  const floor = (bytes: number) => (bytes > 0 ? Math.max((bytes / limit) * 100, UI.STORAGE_BAR_MIN_PERCENT) : 0);
-  const assetsPct = Math.min(floor(assets), 100);
-  return { images: Math.min(floor(images), 100 - assetsPct), assets: assetsPct };
-}
-
 function UsageBar({ breakdown, limit, muted }: { breakdown: CacheBreakdown; limit: number; muted: boolean }) {
   const { t } = useTranslation();
-  const pct = usagePercents(breakdown, limit);
+  const [images, assets] = usageShares(limit, breakdown.images, breakdown.assets);
   const empty = breakdown.total === 0;
   return (
     <span className={`downloads-usage${muted ? ' is-muted' : ''}`}>
       <span className="downloads-usage__bar" aria-hidden="true">
-        {pct.images > 0 && <i className="downloads-usage__seg downloads-usage__seg--images" style={{ '--w': `${pct.images}%` } as CSSProperties} />}
-        {pct.assets > 0 && <i className="downloads-usage__seg downloads-usage__seg--assets" style={{ '--w': `${pct.assets}%` } as CSSProperties} />}
+        {images > 0 && <i className="downloads-usage__seg downloads-usage__seg--images" style={{ '--w': `${images}%` } as CSSProperties} />}
+        {assets > 0 && <i className="downloads-usage__seg downloads-usage__seg--assets" style={{ '--w': `${assets}%` } as CSSProperties} />}
       </span>
       <span className="downloads-usage__legend">
         {empty ? (
@@ -77,7 +71,8 @@ export function DownloadsSection() {
     fallback: SETTINGS.DEFAULTS.FORCE_OFFLINE,
     textGroup: 'offline',
   });
-  const { data, loading, error, reload } = useAsyncData<CacheBreakdown>(getCacheBreakdown, []);
+  const { data, loading, error: loadError, reload } = useAsyncData<CacheBreakdown>(getCacheBreakdown, []);
+  const { error, retrying, retry } = useErrorRetry(loadError, loading, reload);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [managerOpen, setManagerOpen] = useState(false);
@@ -91,9 +86,14 @@ export function DownloadsSection() {
 
   const sizeOptions = useMemo<SelectOption<string>[]>(() => {
     const options = CACHE.SIZE_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }));
-    return options.some((o) => o.value === String(limit)) ? options : [...options, { value: String(limit), label: formatBytes(limit) }];
+    return options.some((o) => o.value === String(limit)) ? options : [...options, { value: String(limit), label: cacheLimitLabel(limit) }];
   }, [limit]);
-  const limitLabel = sizeOptions.find((o) => o.value === String(limit))?.label ?? formatBytes(limit);
+
+  // The nav has its own reading, and it failed too
+  const handleRetry = async (byPointer: boolean) => {
+    await retry(byPointer);
+    window.dispatchEvent(new Event(EVENTS.SETTINGS_CHANGED));
+  };
 
   const handleMaxSize = async (value: string) => {
     await maxSize.set(Number(value));
@@ -123,7 +123,7 @@ export function DownloadsSection() {
 
   const usageDescription = loading
     ? t('common:loading')
-    : t('settings:cacheUsage.text', { used: formatBytes(breakdown.total), limit: limitLabel });
+    : t('settings:cacheUsage.text', { used: formatBytes(breakdown.total), limit: cacheLimitLabel(limit) });
 
   return (
     <>
@@ -146,9 +146,7 @@ export function DownloadsSection() {
 
       <SettingsGroup eyebrow={t('settings:cache.title')}>
         {error ? (
-          <div className="downloads-usage-error">
-            <ErrorDisplay error={errorText(error, t)} onRetry={reload} />
-          </div>
+          <ErrorDisplay error={error} retrying={retrying} onRetry={handleRetry} />
         ) : (
           <SettingsRow
             label={t('settings:cacheUsage.label')}

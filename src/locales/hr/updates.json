@@ -43,7 +43,12 @@
     "title": "Što je novo",
     "loading": "Učitavanje popisa promjena...",
     "empty": "Popis promjena nije dostupan",
-    "failed": "Provjerite imate li internetsku vezu i postoji li ta verzija na GitHubu.",
+    "pages": {
+      "highlights": "Istaknuto",
+      "update": "Što mijenja ažuriranje",
+      "fixes": "Ispravci"
+    },
+    "changes": "Sve promjene",
     "contributors": "Suradnici",
     "actions": {
       "open": "Pogledaj na GitHubu"

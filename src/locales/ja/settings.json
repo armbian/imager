@@ -161,17 +161,16 @@
     "size": "合計 {{size}}",
     "unknownBoard": "不明なボード",
     "actions": {
-      "use": "使用"
+      "flash": "書き込む",
+      "delete": "イメージを削除",
+      "selectAll": "すべて選択"
     }
-  },
-  "deleteImage": {
-    "text": "このキャッシュ済みイメージを削除しますか？",
-    "done": "イメージを削除しました",
-    "failed": "イメージの削除に失敗しました"
   },
   "deleteImages": {
     "label": "すべて削除",
-    "text_other": "このボードのキャッシュ済みイメージ {{count}} 件をすべて削除しますか？"
+    "text_other": "このボードのキャッシュ済みイメージ {{count}} 件を削除しますか？",
+    "done_other": "{{count}} 件のイメージを削除しました",
+    "failed_other": "{{count}} 件のイメージを削除できませんでした"
   },
   "network": {
     "title": "ネットワーク"

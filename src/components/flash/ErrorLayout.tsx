@@ -14,7 +14,6 @@ interface ErrorLayoutProps {
   pictureRef?: RefObject<HTMLDivElement | null>;
   /** The sentences under the title */
   children: ReactNode;
-  foot?: ReactNode;
   /** The picture is in the guide, and the words make room for it */
   isLent?: boolean;
   isAway?: boolean;
@@ -31,7 +30,6 @@ export function ErrorLayout({
   picture,
   pictureRef,
   children,
-  foot,
   isLent = false,
   isAway = false,
   onBack,
@@ -64,7 +62,6 @@ export function ErrorLayout({
             </button>
           )}
         </div>
-        {foot}
       </div>
     </div>
   );

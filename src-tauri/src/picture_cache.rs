@@ -358,14 +358,16 @@ async fn refresh_asset(
     }
 }
 
+pub fn png_data_uri(bytes: &[u8]) -> String {
+    let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+    format!("data:image/png;base64,{}", b64)
+}
+
 /// Read a cached image as a base64 data URI, sidestepping cross-platform
 /// custom-protocol issues.
 pub async fn read_as_data_uri(path: &Path) -> Option<String> {
     match tokio::fs::read(path).await {
-        Ok(bytes) => {
-            let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-            Some(format!("data:image/png;base64,{}", b64))
-        }
+        Ok(bytes) => Some(png_data_uri(&bytes)),
         Err(e) => {
             log_warn!(
                 MODULE,
