@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Välkommen till Armbian Imager",
+    "text": "Välj ditt kort och en avbildning. Vi laddar ner den, skriver den till ditt SD-kort eller USB-minne och kontrollerar den åt dig.",
+    "actions": {
+      "start": "Kom igång"
+    }
+  },
+  "detectedBoard": {
+    "text": "Den här enheten kör Armbian. Vill du förvälja det här kortet och hoppa över de manuella stegen?",
+    "hint": "Om du avbryter stängs automatisk identifiering av kort av.",
+    "disabled": "Automatisk identifiering av kort avstängd. Slå på den igen under Inställningar."
+  },
+  "offline": {
+    "title": "Du är offline!",
+    "hint": "Flasha från en lokal fil eller en avbildning du laddat ner tidigare.",
+    "restored": "Uppkopplad igen",
+    "actions": {
+      "openCache": "Cachade avbildningar"
+    }
+  },
+  "manufacturer": {
+    "label": "Tillverkare",
+    "placeholder": "Sök tillverkare...",
+    "empty": "Inga tillverkare hittades",
+    "actions": {
+      "choose": "Välj tillverkare"
+    }
+  },
+  "board": {
+    "label": "Kort",
+    "placeholder": "Sök kort...",
+    "empty": "Inga kort hittades",
+    "count_one": "{{count}} kort",
+    "count_other": "{{count}} kort",
+    "unsupported": {
+      "label": "Uppdatering krävs",
+      "hint": "Det här kortet stöds inte av den här versionen av Armbian Imager. Uppdatera appen."
+    },
+    "actions": {
+      "choose": "Välj kort"
+    }
+  },
+  "image": {
+    "label": "Operativsystem",
+    "kind": {
+      "all": "Alla avbildningar",
+      "recommended": "Rekommenderad",
+      "stable": "Stabil",
+      "rolling": "Rullande utgåva",
+      "apps": "Appar",
+      "barebone": "Minimal"
+    },
+    "group": {
+      "desktop": "Skrivbord",
+      "minimal": "Minimal / IoT",
+      "apps": "Dedikerad applikation",
+      "rolling": "Rullande utgåvor"
+    },
+    "empty": {
+      "title": "Inga avbildningar hittades",
+      "hint": "Inga avbildningar är publicerade för det här kortet just nu."
+    },
+    "warning": {
+      "title": "Innan du fortsätter",
+      "rolling": "Avbildningar av rullande utgåvor byggs automatiskt från den senaste koden. De kan innehålla otestade ändringar och buggar och kanske inte startar eller fungerar korrekt.",
+      "community": "Det här kortet underhålls av gemenskapen, så dess avbildningar kanske inte startar eller fungerar korrekt, och supporten är begränsad. Använd de officiella versionerna när du kan."
+    },
+    "actions": {
+      "choose": "Välj operativsystem"
+    },
+    "cached": "Avbildningen finns i cachen"
+  },
+  "customImage": {
+    "label": "Egen avbildning",
+    "failed": "Det gick inte att öppna den valda avbildningen",
+    "actions": {
+      "choose": "Använd egen avbildning",
+      "change": "Byt egen avbildning",
+      "changeCached": "Byt cachad avbildning"
+    }
+  },
+  "storage": {
+    "label": "Lagring",
+    "warning": "All data på den valda enheten raderas",
+    "kind": {
+      "system": "System",
+      "sd": "SD-kort",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Inga enheter hittades",
+      "hint": "Sätt i ett SD-kort eller ett USB-minne"
+    },
+    "actions": {
+      "choose": "Välj lagring",
+      "showSystem": "Visa systemdiskar",
+      "hideSystem": "Dölj systemdiskar"
+    },
+    "locked": "Låst"
+  },
+  "edlDevice": {
+    "label": "Enhet",
+    "empty": "Ingen EDL-enhet hittades. Sätt ditt kort i EDL-läge och anslut via USB.",
+    "hint": {
+      "jumper": "Placera bygeln på JCTL-pinnarna och anslut sedan USB-C-kabeln.",
+      "button": "Håll EDL-knappen intryckt vid start och anslut sedan USB-kabeln."
+    },
+    "actions": {
+      "choose": "Välj enhet"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows behöver Qualcomms drivrutin för det här kortet",
+    "hint": "Installera Qualcomms USB-drivrutin. Om du fortfarande ser det här meddelandet efteråt, kör installationsprogrammet igen.",
+    "actions": {
+      "download": "Hämta drivrutinen"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux behöver ditt godkännande för det här kortet",
+    "hint": "Du får ange ditt lösenord en gång. Sedan fungerar kortet utan det.",
+    "actions": {
+      "allow": "Tillåt åtkomst",
+      "allowing": "Väntar på lösenordet..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux blockerar fortfarande kortet",
+    "hint": "Koppla ur det och anslut det igen. Om det inte hjälper, ställ in åtkomsten för hand.",
+    "actions": {
+      "showSteps": "Visa stegen"
+    }
+  }
+}

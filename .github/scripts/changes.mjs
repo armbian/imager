@@ -18,6 +18,8 @@ const RULES = [
   [/^package-lock\.json$/, ['interface', 'packages', 'audit']],
   [/^(package\.json|\.nvmrc|vite\.config\.ts|index\.html)$/, ['interface', 'packages']],
   [/^(src|public|tests\/frontend|scripts\/check)\/|^(scripts\/test\.mjs|tsconfig[\w.]*\.json|eslint\.config\.js)$/, ['interface']],
+  // Both sides read the error catalog.
+  [/^catalog\//, ['interface', 'rust', 'packages']],
   [/^tests\/backend\/|^crates\/[^/]+\/tests\//, ['rust']],
   // Tests of the interface read these two.
   [/^src-tauri\/(tauri\.conf\.json$|capabilities\/)/, ['interface', 'rust', 'packages']],

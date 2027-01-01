@@ -90,6 +90,8 @@ jobs:
         run: bash scripts/check/check-version-sync.sh
       - name: Translations are complete
         run: node scripts/check/check-locales.mjs
+      - name: Every error has a text
+        run: node scripts/check/check-errors.mjs
       - name: The scripts of these checks work
         run: node --test .github/scripts/tests/*.test.mjs
 

@@ -1,0 +1,258 @@
+{
+  "title": "Ustawienia",
+  "back": {
+    "manufacturer": "Wróć do producentów",
+    "board": "Wróć do płytek",
+    "image": "Wróć do systemów operacyjnych",
+    "device": "Wróć do wyboru pamięci",
+    "edlDevice": "Wróć do urządzeń",
+    "confirm": "Wróć do potwierdzenia",
+    "home": "Wstecz"
+  },
+  "general": {
+    "title": "Ogólne",
+    "hint": "Język, wygląd i powiadomienia"
+  },
+  "theme": {
+    "label": "Motyw",
+    "options": {
+      "light": "Jasny",
+      "dark": "Ciemny",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animacje i język"
+  },
+  "motion": {
+    "label": "Poziom animacji",
+    "hint": "Mniej animacji pomaga na starszych maszynach.",
+    "options": {
+      "full": "Pełne",
+      "reduce": "Ograniczone",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Język",
+    "hint": "Zgodny z językiem systemu",
+    "placeholder": "Szukaj języków...",
+    "auto": {
+      "label": "Automatyczny",
+      "badge": "Auto"
+    },
+    "failed": "Nie udało się zmienić języka"
+  },
+  "notices": {
+    "title": "Powiadomienia"
+  },
+  "welcome": {
+    "label": "Pokazuj ekran powitalny",
+    "hint": "Pokazuj ekran powitalny przy uruchomieniu aplikacji",
+    "saved": "Ustawienie ekranu powitalnego zaktualizowane",
+    "failed": "Nie udało się zaktualizować ustawienia ekranu powitalnego"
+  },
+  "tips": {
+    "label": "Pokazuj wskazówki",
+    "hint": "Wyświetlaj okazjonalne wskazówki i ogłoszenia",
+    "saved": "Ustawienie wskazówek zaktualizowane",
+    "failed": "Nie udało się zaktualizować ustawienia wskazówek"
+  },
+  "updateNotice": {
+    "label": "Pokazuj powiadomienia o aktualizacjach",
+    "hint": "Powiadamiaj, gdy dostępna jest aktualizacja",
+    "saved": "Powiadomienia o aktualizacjach zaktualizowane",
+    "failed": "Nie udało się zaktualizować ustawienia powiadomień"
+  },
+  "writing": {
+    "title": "Zapis",
+    "hint": "Jak obrazy są zapisywane i sprawdzane"
+  },
+  "flow": {
+    "title": "Co się dzieje",
+    "verified": {
+      "label": "Zapis i weryfikacja",
+      "hint": "Sprawdzony, zapisany, odczytany z powrotem"
+    },
+    "unverified": {
+      "label": "Tylko zapis",
+      "hint": "Pobrany i zapisany, bez ponownego odczytu"
+    },
+    "steps": {
+      "download": "Pobieranie",
+      "write": "Zapis",
+      "verify": "Weryfikacja"
+    }
+  },
+  "verify": {
+    "label": "Weryfikuj po zapisie",
+    "hint": "Odczytuje urządzenie z powrotem i porównuje z obrazem. Trwa dłużej",
+    "on": "Weryfikacja wł.",
+    "off": "Weryfikacja wył.",
+    "saved": "Ustawienie weryfikacji zaktualizowane",
+    "failed": "Nie udało się zaktualizować ustawienia weryfikacji"
+  },
+  "boardDetection": {
+    "label": "Automatyczne wykrywanie płytki",
+    "hint": "Rozpoznawaj płytkę automatycznie, gdy urządzenie działa pod kontrolą Armbian",
+    "unavailable": "Tylko gdy ten komputer działa pod Armbianem",
+    "options": {
+      "disabled": "Wyłączone",
+      "interactive": "Interaktywne",
+      "silent": "Ciche"
+    },
+    "saved": "Wykrywanie płytki zaktualizowane",
+    "failed": "Nie udało się zaktualizować trybu wykrywania"
+  },
+  "danger": {
+    "title": "Strefa zagrożenia"
+  },
+  "systemDrives": {
+    "label": "Zezwalaj na dyski systemowe",
+    "hint": "Ryzykowne: możesz nadpisać uruchomiony system.",
+    "saved": "Zaktualizowano ustawienie dysków systemowych",
+    "failed": "Nie udało się zaktualizować ustawienia dysków systemowych"
+  },
+  "profiles": {
+    "title": "Profile pierwszego uruchomienia",
+    "hint": "Ustawienia pierwszego uruchomienia, stosowane tylko po wybraniu profilu",
+    "count_one": "{{count}} profil",
+    "count_few": "{{count}} profile",
+    "count_many": "{{count}} profili",
+    "count_other": "{{count}} profilu"
+  },
+  "downloads": {
+    "title": "Pobieranie i pamięć",
+    "hint": "Pamięć podręczna obrazów i sieć"
+  },
+  "cache": {
+    "title": "Pamięć podręczna obrazów",
+    "label": "Włącz pamięć podręczną obrazów",
+    "hint": "Zachowuj pobrane obrazy, aby ponowna próba była szybsza, gdy zapis się nie powiedzie",
+    "saved": "Ustawienie pamięci podręcznej zaktualizowane",
+    "failed": "Nie udało się zaktualizować ustawienia pamięci podręcznej"
+  },
+  "cacheUsage": {
+    "label": "Wykorzystanie pamięci podręcznej",
+    "text": "Użyto {{used}} z {{limit}}",
+    "images": "Obrazy",
+    "data": "Dane"
+  },
+  "cacheLimit": {
+    "label": "Maksymalny rozmiar pamięci podręcznej",
+    "hint": "Po osiągnięciu limitu rozmiaru najstarsze obrazy są usuwane automatycznie",
+    "saved": "Limit rozmiaru pamięci podręcznej zaktualizowany",
+    "failed": "Nie udało się zaktualizować rozmiaru pamięci podręcznej"
+  },
+  "clearCache": {
+    "label": "Wyczyść pamięć podręczną",
+    "text": "Czy na pewno chcesz usunąć wszystkie dane z pamięci podręcznej? Tej akcji nie można cofnąć.",
+    "done": "Pamięć podręczna wyczyszczona",
+    "failed": "Nie udało się wyczyścić pamięci podręcznej"
+  },
+  "cachedImages": {
+    "label": "Zarządzaj obrazami w pamięci podręcznej",
+    "hint": "Przeglądaj, usuwaj lub ponownie używaj obrazów z pamięci podręcznej",
+    "title": "Obrazy w pamięci podręcznej",
+    "empty": {
+      "label": "Pusto",
+      "title": "Brak danych w pamięci podręcznej",
+      "hint": "Pobrane obrazy są przechowywane tutaj, więc ponowny zapis pomija pobieranie."
+    },
+    "count_one": "{{count}} obraz",
+    "count_few": "{{count}} obrazy",
+    "count_many": "{{count}} obrazów",
+    "count_other": "{{count}} obrazu",
+    "boardCount_one": "{{count}} płytka",
+    "boardCount_few": "{{count}} płytki",
+    "boardCount_many": "{{count}} płytek",
+    "boardCount_other": "{{count}} płytki",
+    "size": "łącznie {{size}}",
+    "unknownBoard": "Nieznana płytka",
+    "actions": {
+      "use": "Użyj"
+    }
+  },
+  "deleteImage": {
+    "text": "Usunąć ten obraz z pamięci podręcznej?",
+    "done": "Obraz usunięty",
+    "failed": "Nie udało się usunąć obrazu"
+  },
+  "deleteImages": {
+    "label": "Usuń wszystkie",
+    "text_one": "Usunąć {{count}} obraz z pamięci podręcznej dla tej płytki?",
+    "text_few": "Usunąć wszystkie {{count}} obrazy z pamięci podręcznej dla tej płytki?",
+    "text_many": "Usunąć wszystkie {{count}} obrazów z pamięci podręcznej dla tej płytki?",
+    "text_other": "Usunąć {{count}} obrazu z pamięci podręcznej dla tej płytki?"
+  },
+  "network": {
+    "title": "Sieć"
+  },
+  "offline": {
+    "label": "Tryb offline",
+    "hint": "Zawsze pracuj w trybie offline: pomiń sprawdzanie połączenia i używaj tylko obrazów lokalnych i z pamięci podręcznej.",
+    "saved": "Tryb offline zaktualizowany",
+    "failed": "Nie udało się zaktualizować trybu offline"
+  },
+  "about": {
+    "title": "Informacje i wsparcie",
+    "version": "Wersja {{version}}",
+    "text": "Armbian Imager to wolne oprogramowanie na licencji GPL-2.0-or-later, tworzone przez społeczność Armbiana."
+  },
+  "links": {
+    "title": "Linki",
+    "website": "Strona internetowa",
+    "documentation": "Dokumentacja",
+    "forum": "Forum społeczności",
+    "repository": "Repozytorium GitHub",
+    "issues": "Zgłoś problem",
+    "issuesHint": "Zgłoszenia na GitHubie",
+    "donate": "Wesprzyj Armbiana"
+  },
+  "log": {
+    "title": "Logi",
+    "label": "Log sesji",
+    "hint": "Log tej sesji, do załączenia do zgłoszeń błędów",
+    "actions": {
+      "open": "Otwórz",
+      "upload": "Prześlij",
+      "uploading": "Przesyłanie..."
+    }
+  },
+  "logViewer": {
+    "title": "Wyświetl logi",
+    "empty": "Brak dostępnych logów",
+    "copied": "Skopiowano!",
+    "actions": {
+      "copy": "Kopiuj logi"
+    }
+  },
+  "developer": {
+    "title": "Dla programistów",
+    "label": "Tryb deweloperski",
+    "hint": "Włącz szczegółowe logi i informacje diagnostyczne"
+  },
+  "licenses": {
+    "title": "Licencje bibliotek",
+    "count_one": "{{count}} projekt",
+    "count_few": "{{count}} projekty",
+    "count_many": "{{count}} projektów",
+    "count_other": "{{count}} projektu",
+    "placeholder": "Szukaj bibliotek",
+    "empty": "Nie znaleziono biblioteki",
+    "failed": "Nie można otworzyć listy licencji.",
+    "group": {
+      "main": "Główne",
+      "others": "Pozostałe"
+    },
+    "name": "Licencja {{name}}",
+    "libraries": "Dotyczy: {{libraries}}",
+    "actions": {
+      "openSource": "Kod źródłowy"
+    }
+  },
+  "setting": {
+    "failed": "Nie udało się zapisać ustawienia",
+    "unreadable": "Nie udało się odczytać zapisanego ustawienia, wyświetlana jest wartość domyślna"
+  }
+}

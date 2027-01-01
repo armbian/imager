@@ -9,14 +9,15 @@ use std::sync::Mutex;
 use qdl::firehose_program_storage;
 use qdl::types::QdlReadWrite;
 
-use super::super::TAG_QDL_DISCONNECTED;
 use super::*;
 use crate::config::flash::QDL_SILENT_READS;
+use crate::qdl::link::StopReason;
 
 const BLOCK: usize = 1024 * 1024;
 const SECTOR: usize = 4096;
 const LOG: &[u8] = b"<data><log value=\"flushing\"/></data>";
 const WELCOME_END: &[u8] = b"<data><log value=\"INFO: End of supported functions\"/></data>";
+const RESTART: &[u8] = b"<data><response value=\"NAK\" AttemptRestart=\"1\"/></data>";
 
 #[derive(Default)]
 struct Seen {
@@ -39,6 +40,8 @@ enum Trouble {
     FailFrom(usize, ErrorKind),
     SilentFrom(usize, ErrorKind),
     Refuses(&'static str),
+    /// The same, and it leaves USB as soon as it takes the restart the crate sends.
+    RefusesAndLeaves(&'static str),
     /// Refuses this write command, counted from one.
     RefusesProgram(usize),
     /// The user cancels once the board has taken this many bytes.
@@ -51,6 +54,12 @@ enum Trouble {
     Blocks(usize, usize),
     /// Ends its welcome only when it is asked to configure.
     LateWelcome,
+    /// Says no to every command.
+    RefusesAll,
+    /// Says no to the first command and nothing more.
+    RefusesOnce,
+    /// Asks for a restart in place of a welcome, and refuses it.
+    AsksRestart,
 }
 
 struct FakeUsb {
@@ -127,8 +136,10 @@ impl Write for FakeUsb {
                 seen.programs.push((start, number("num_partition_sectors")));
             }
             let refused = match self.trouble {
-                Trouble::Refuses(name) => name == command.name,
+                Trouble::Refuses(name) | Trouble::RefusesAndLeaves(name) => name == command.name,
                 Trouble::RefusesProgram(n) => command.name == "program" && seen.programs.len() == n,
+                Trouble::RefusesAll | Trouble::AsksRestart => true,
+                Trouble::RefusesOnce => seen.commands.is_empty(),
                 _ => false,
             };
             let accepted = !refused && !matches!(self.trouble, Trouble::NoValue);
@@ -143,6 +154,7 @@ impl Write for FakeUsb {
                     .reply
                     .extend(b"<data><response rawmode=\"true\"/></data>"),
                 _ if refused => self.answer("NAK"),
+                Trouble::RefusesOnce => {}
                 _ if command.name == "configure" => self.configured(),
                 _ => self.answer("ACK"),
             }
@@ -169,6 +181,14 @@ impl BufRead for FakeUsb {
             if self.seen.lock().unwrap().writes >= n {
                 return Err(Error::from(kind));
             }
+        }
+        let commands = &self.seen.lock().unwrap().commands;
+        let is_restarting = commands.last().is_some_and(|command| command == "power");
+        if matches!(self.trouble, Trouble::RefusesAndLeaves(_))
+            && is_restarting
+            && self.reply.is_empty()
+        {
+            return Err(Error::from(ErrorKind::ConnectionAborted));
         }
         if std::mem::take(&mut self.empty_packet) {
             return Ok(&[]);
@@ -202,7 +222,11 @@ fn board_with(trouble: Trouble, state: &Arc<FlashState>) -> (Board, Arc<Mutex<Se
         silent_reads: 0,
         empty_packet: false,
         reply: match trouble {
-            Trouble::None | Trouble::CancelAt(_) | Trouble::CancelAndGone(_) => Vec::new(),
+            Trouble::None
+            | Trouble::CancelAt(_)
+            | Trouble::CancelAndGone(_)
+            | Trouble::RefusesOnce => Vec::new(),
+            Trouble::AsksRestart => RESTART.to_vec(),
             _ => LOG.to_vec(),
         },
     };
@@ -222,7 +246,7 @@ fn board_with(trouble: Trouble, state: &Arc<FlashState>) -> (Board, Arc<Mutex<Se
 }
 
 struct Outcome {
-    result: std::result::Result<(), String>,
+    result: std::result::Result<(), AppError>,
     seen: Seen,
 }
 
@@ -232,7 +256,8 @@ fn write_image(trouble: Trouble, len: usize, state: &Arc<FlashState>) -> Outcome
     let image = dir.path().join("image.img");
     fs::write(&image, vec![7; len]).unwrap();
     let (mut device, seen) = board_with(trouble, state);
-    let result = write_ufs_image(&mut device, &image, len as u64, state).map_err(|e| e.to_string());
+    let result =
+        write_ufs_image(&mut device, &image, len as u64, state).map_err(ProgramError::into_error);
     drop(device);
     let seen = std::mem::take(&mut *seen.lock().unwrap());
     Outcome { result, seen }
@@ -243,7 +268,7 @@ fn program_with(
     reader: impl Read,
     state: &Arc<FlashState>,
     cancel_at: Option<u64>,
-) -> (String, Seen) {
+) -> (AppError, Seen) {
     let (mut device, seen) = board_with(trouble, state);
     let stop = device.rw.stop.clone();
     let progress = state.clone();
@@ -255,10 +280,10 @@ fn program_with(
     });
     let sectors = len / SECTOR;
     let result = firehose_program_storage(&mut device, &mut reader, "system", sectors, 0, 0, "0");
-    let message = format!("{:#}", result.unwrap_err());
+    let error = explain(result.unwrap_err());
     drop(device);
     let seen = std::mem::take(&mut *seen.lock().unwrap());
-    (message, seen)
+    (error, seen)
 }
 
 #[test]
@@ -367,7 +392,7 @@ fn a_start_past_any_disk_is_refused_before_the_first_command() {
         u64::MAX - 3
     );
     let Outcome { result, seen } = write_partition(Trouble::None, &attributes, &numbered(8 * 512));
-    assert!(result.unwrap_err().contains(TAG_IMAGE_INVALID));
+    assert_eq!(result.unwrap_err().code(), ErrorCode::ImageInvalid);
     assert_eq!(seen.commands, ["power"]);
 }
 
@@ -379,7 +404,11 @@ fn a_cancel_ends_the_piece_and_restarts_the_board() {
     for (after, taken) in [(1, 3), (2, 3), (3, 3), (4, 6), (6, 6), (7, 8)] {
         let trouble = Trouble::CancelAt(after * 512);
         let Outcome { result, seen } = write_partition(trouble, attributes, &image);
-        assert!(result.unwrap_err().contains(QDL_CANCELLED_ERROR), "{after}");
+        assert_eq!(
+            result.unwrap_err().code(),
+            ErrorCode::QdlCancelled,
+            "{after}"
+        );
         assert_eq!(seen.data, image[..taken * 512], "{after}");
         assert_eq!(seen.commands.last().unwrap(), "power", "{after}");
     }
@@ -404,7 +433,7 @@ fn a_place_counted_from_the_end_is_written_whole_and_a_cancel_stops_it_at_once()
     assert_eq!(whole.seen.data, image);
 
     let Outcome { result, seen } = write_partition(Trouble::CancelAt(2 * 512), attributes, &image);
-    assert!(result.unwrap_err().contains(QDL_CANCELLED_ERROR));
+    assert_eq!(result.unwrap_err().code(), ErrorCode::QdlCancelled);
     assert_eq!(seen.data, image[..2 * 512]);
     // A restart would be taken for image data.
     assert_eq!(seen.commands, ["program"]);
@@ -421,13 +450,11 @@ fn only_a_no_to_the_first_command_reads_as_a_blank_module() {
         let state = Arc::new(FlashState::new());
         let refused = write_ufs_image(&mut device, &path, 4 * SECTOR as u64, &state).unwrap_err();
         assert_eq!(matches!(refused, ProgramError::Refused(_)), is_blank);
-        if !is_blank {
-            let text = refused.to_string();
-            assert!(
-                text.starts_with(TAG_QDL_ERROR) && text.contains("sector 2"),
-                "{text}"
-            );
-        }
+        // Refused again after the preparation, the first command is an error of the board like any other.
+        let error = refused.into_error();
+        assert_eq!(error.code(), ErrorCode::QdlError);
+        let words = if is_blank { "NAKed" } else { "sector 2" };
+        assert!(error.to_string().contains(words), "{error}");
         assert_eq!(seen.lock().unwrap().data.len(), (piece - 1) * 2 * SECTOR);
     }
 }
@@ -437,7 +464,7 @@ fn a_board_lost_after_the_cancel_is_disconnected_and_told_nothing() {
     let attributes = r#"num_partition_sectors="8" start_sector="100""#;
     let trouble = Trouble::CancelAndGone(512);
     let Outcome { result, seen } = write_partition(trouble, attributes, &numbered(8 * 512));
-    assert!(result.unwrap_err().contains(TAG_QDL_DISCONNECTED));
+    assert_eq!(result.unwrap_err().code(), ErrorCode::QdlDisconnected);
     assert_eq!(seen.commands, ["program"]);
 }
 
@@ -461,8 +488,9 @@ impl Read for BadDisk {
 #[test]
 fn an_unreadable_image_stops_before_its_block_is_sent() {
     let state = Arc::new(FlashState::new());
-    let (message, seen) = program_with(Trouble::None, BadDisk(5), &state, None);
-    assert!(message.contains(TAG_QDL_ERROR) && message.contains("bad sector"));
+    let (error, seen) = program_with(Trouble::None, BadDisk(5), &state, None);
+    assert_eq!(error.code(), ErrorCode::QdlError);
+    assert!(error.to_string().contains("bad sector"));
     assert_eq!(seen.data, vec![7; BLOCK]);
     assert_eq!(seen.commands, ["program"]);
 }
@@ -476,8 +504,9 @@ fn an_image_that_became_shorter_is_an_error() {
     let state = Arc::new(FlashState::new());
     let shorter = write_ufs_image(&mut device, &image, 2 * BLOCK as u64, &state)
         .unwrap_err()
-        .to_string();
-    assert!(shorter.contains(TAG_QDL_ERROR) && shorter.contains("shorter"));
+        .into_error();
+    assert_eq!(shorter.code(), ErrorCode::QdlError);
+    assert!(shorter.to_string().contains("shorter"));
     assert_eq!(seen.lock().unwrap().data.len(), BLOCK);
 }
 
@@ -498,7 +527,7 @@ fn an_empty_partition_file_is_skipped_and_a_broken_entry_refused() {
     };
     for (len, sectors, offset) in [(None, 4, 0), (Some(1024), 4, 2), (Some(1024), 0, 0)] {
         let refused = read(len, sectors, offset).err().unwrap();
-        assert!(refused.contains(TAG_IMAGE_INVALID), "{refused}");
+        assert_eq!(refused.code(), ErrorCode::ImageInvalid, "{refused}");
     }
     assert!(read(Some(0), 4, 0).unwrap().entries[0].file.is_none());
     assert!(read(Some(1025), 4, 2).unwrap().entries[0].file.is_some());
@@ -511,7 +540,7 @@ fn an_archive_with_only_empty_files_is_refused() {
     let xml = r#"<data><program filename="boot" num_partition_sectors="4"/></data>"#;
     fs::write(dir.path().join(RAWPROGRAM_XML), xml).unwrap();
     let refused = TarProgram::read(dir.path(), dir.path()).err().unwrap();
-    assert!(refused.contains(TAG_IMAGE_INVALID), "{refused}");
+    assert_eq!(refused.code(), ErrorCode::ImageInvalid, "{refused}");
 }
 
 #[test]
@@ -526,10 +555,11 @@ fn a_lost_or_silent_board_ends_the_write_once() {
             let state = Arc::new(FlashState::new());
             let trouble = Trouble::FailFrom(at, kind);
             let Outcome { result, seen } = write_image(trouble, 3 * BLOCK, &state);
-            let message = result.unwrap_err();
-            assert!(
-                message.contains(TAG_QDL_DISCONNECTED),
-                "{kind} at {at}: {message}"
+            let error = result.unwrap_err();
+            assert_eq!(
+                error.code(),
+                ErrorCode::QdlDisconnected,
+                "{kind} at {at}: {error}"
             );
             assert_eq!(seen.writes, at, "{kind} at {at}");
         }
@@ -542,7 +572,7 @@ fn a_board_that_goes_away_before_answering_is_disconnected() {
         let state = Arc::new(FlashState::new());
         let trouble = Trouble::SilentFrom(at, ErrorKind::ConnectionAborted);
         let Outcome { result, seen } = write_image(trouble, 3 * BLOCK, &state);
-        assert!(result.unwrap_err().contains(TAG_QDL_DISCONNECTED));
+        assert_eq!(result.unwrap_err().code(), ErrorCode::QdlDisconnected);
         assert_eq!(seen.writes, at);
     }
 }
@@ -551,7 +581,7 @@ fn a_board_that_goes_away_before_answering_is_disconnected() {
 fn a_refused_command_still_resets_the_board() {
     let state = Arc::new(FlashState::new());
     let refused = write_image(Trouble::Refuses("program"), BLOCK, &state);
-    assert!(refused.result.unwrap_err().contains("NAKed"));
+    assert!(refused.result.unwrap_err().to_string().contains("NAKed"));
     assert_eq!(refused.seen.commands, ["program", "power"]);
     assert!(refused.seen.data.is_empty());
 }
@@ -586,15 +616,18 @@ fn a_denied_permission_is_not_a_failed_connection() {
         "permission denied (errno 1)",
         "failed to open device (errno 13)",
     ] {
-        assert!(open_failed(denied, None).starts_with(TAG_QDL_PERMISSION_DENIED));
+        let code = open_failed(denied, None).code();
+        assert_eq!(code, ErrorCode::QdlPermissionDenied);
     }
-    assert!(open_failed("interface not found", None).starts_with(TAG_QDL_CONNECTION_FAILED));
+    let code = open_failed("interface not found", None).code();
+    assert_eq!(code, ErrorCode::QdlConnectionFailed);
 }
 
 #[test]
 fn an_error_on_opening_never_names_the_serial_number() {
     let gone = "Found no devices in EDL mode with serial number ABCD1234";
-    assert!(!open_failed(gone, Some("ABCD1234")).contains("ABCD1234"));
+    let error = open_failed(gone, Some("ABCD1234")).to_string();
+    assert!(!error.contains("ABCD1234"));
 }
 
 #[test]
@@ -612,7 +645,7 @@ fn a_configuration_answered_only_by_a_log_line_fails() {
     let (mut device, seen) = board(Trouble::OnlyLogs);
     device.rw.phase = Phase::Listening;
     let silent = configure(&mut device).unwrap_err();
-    assert!(silent.contains(TAG_QDL_DISCONNECTED), "{silent}");
+    assert_eq!(silent.code(), ErrorCode::QdlDisconnected, "{silent}");
     drop(device);
     assert_eq!(seen.lock().unwrap().commands, ["configure"]);
 }
@@ -622,7 +655,7 @@ fn a_late_welcome_line_is_not_the_answer_to_configure() {
     let (mut device, _) = board(Trouble::LateWelcome);
     device.rw.phase = Phase::Listening;
     let refused = configure(&mut device).unwrap_err();
-    assert!(refused.starts_with(TAG_QDL_ERROR), "{refused}");
+    assert_eq!(refused.code(), ErrorCode::QdlError, "{refused}");
 }
 
 #[test]
@@ -630,8 +663,7 @@ fn a_refused_configuration_does_not_read_as_a_lost_connection() {
     let (mut device, seen) = board(Trouble::Refuses("configure"));
     device.rw.phase = Phase::Listening;
     let refused = configure(&mut device).unwrap_err();
-    assert!(refused.starts_with(TAG_QDL_ERROR), "{refused}");
-    assert!(!refused.contains(TAG_QDL_DISCONNECTED));
+    assert_eq!(refused.code(), ErrorCode::QdlError, "{refused}");
     drop(device);
     assert_eq!(seen.lock().unwrap().commands, ["configure", "power"]);
 }
@@ -662,14 +694,15 @@ fn a_board_that_takes_less_than_a_sector_is_refused() {
     let (mut device, _) = board(Trouble::Blocks(1000, 1000));
     device.rw.phase = Phase::Listening;
     let refused = configure(&mut device).unwrap_err();
-    assert!(refused.starts_with(TAG_QDL_ERROR) && refused.contains("block size"));
+    assert_eq!(refused.code(), ErrorCode::QdlError);
+    assert!(refused.to_string().contains("block size"));
 }
 
 #[test]
 fn a_malformed_answer_is_an_error_and_the_board_is_reset() {
     let state = Arc::new(FlashState::new());
     let Outcome { result, seen } = write_image(Trouble::NoValue, BLOCK, &state);
-    assert!(result.unwrap_err().contains("malformed data"));
+    assert!(result.unwrap_err().to_string().contains("malformed data"));
     assert_eq!(seen.commands, ["program", "power"]);
     assert!(seen.data.is_empty());
 }
@@ -679,8 +712,7 @@ fn a_cancel_before_the_first_block_never_reads_as_a_refusal() {
     let state = Arc::new(FlashState::new());
     state.is_cancelled.store(true, Ordering::SeqCst);
     let Outcome { result, seen } = write_image(Trouble::None, BLOCK, &state);
-    let message = result.unwrap_err();
-    assert!(message.ends_with(QDL_CANCELLED_ERROR) && !message.contains("NAKed"));
+    assert_eq!(result.unwrap_err(), cancelled());
     assert!(seen.data.is_empty());
 }
 
@@ -693,7 +725,7 @@ fn silence_is_never_taken_for_a_written_image() {
     ] {
         let state = Arc::new(FlashState::new());
         let Outcome { result, seen } = write_image(trouble, BLOCK, &state);
-        assert!(result.unwrap_err().contains(TAG_QDL_DISCONNECTED));
+        assert_eq!(result.unwrap_err().code(), ErrorCode::QdlDisconnected);
         assert_eq!(seen.commands, ["program"]);
     }
     let state = Arc::new(FlashState::new());
@@ -706,8 +738,8 @@ fn a_cancel_is_heard_while_waiting_for_the_last_answer() {
     let state = Arc::new(FlashState::new());
     let all = 4 * BLOCK;
     let image = std::io::repeat(7);
-    let (message, seen) = program_with(Trouble::SlowAnswer(2), image, &state, Some(all as u64));
-    assert!(message.contains(QDL_CANCELLED_ERROR), "{message}");
+    let (error, seen) = program_with(Trouble::SlowAnswer(2), image, &state, Some(all as u64));
+    assert_eq!(error.code(), ErrorCode::QdlCancelled, "{error}");
     assert_eq!(seen.data.len(), all);
     assert_eq!(seen.commands, ["program"]);
 }
@@ -716,8 +748,9 @@ fn a_cancel_is_heard_while_waiting_for_the_last_answer() {
 fn a_block_only_partly_taken_stops_the_write() {
     let state = Arc::new(FlashState::new());
     let Outcome { result, seen } = write_image(Trouble::ShortWrite, 3 * BLOCK, &state);
-    let message = result.unwrap_err();
-    assert!(message.contains(TAG_QDL_ERROR) && message.contains("bytes"));
+    let error = result.unwrap_err();
+    assert_eq!(error.code(), ErrorCode::QdlError);
+    assert!(error.to_string().contains("bytes"));
     assert_eq!((seen.commands.len(), seen.writes), (1, 2));
 }
 
@@ -744,7 +777,7 @@ fn a_board_silent_before_the_write_is_disconnected_and_still_reset() {
     let (mut device, seen) = board(Trouble::SilentFrom(0, ErrorKind::TimedOut));
     device.rw.phase = Phase::Listening;
     let silent = firehose_read(&mut device, firehose_parser_ack_nak).unwrap_err();
-    assert!(silent.to_string().contains(TAG_QDL_DISCONNECTED));
+    assert_eq!(explain(silent).code(), ErrorCode::QdlDisconnected);
     drop(device);
     assert_eq!(seen.lock().unwrap().commands, ["power"]);
 
@@ -778,8 +811,8 @@ fn a_cancel_between_partitions_resets_the_board() {
     let state = Arc::new(FlashState::new());
     program_partitions(&mut device, &program, &state).unwrap();
     state.is_cancelled.store(true, Ordering::SeqCst);
-    let cancelled = program_partitions(&mut device, &program, &state);
-    assert_eq!(cancelled.unwrap_err(), QDL_CANCELLED_ERROR);
+    let stopped = program_partitions(&mut device, &program, &state);
+    assert_eq!(stopped.unwrap_err(), cancelled());
     drop(device);
     let seen = seen.lock().unwrap();
     assert_eq!(seen.commands, ["program", "program", "power"]);
@@ -822,8 +855,8 @@ fn a_refused_patch_keeps_its_own_message() {
     let patch = r#"<patches><patch filename="DISK" byte_offset="1" size_in_bytes="1" value="0"/></patches>"#;
     let (dir, _) = two_partitions(patch);
     let (mut device, _) = board(Trouble::Refuses("patch"));
-    let message = patch_from_xml(&mut device, &dir.path().join(PATCH_XML)).unwrap_err();
-    assert!(message.contains("Couldn't patch"), "{message}");
+    let refused = patch_from_xml(&mut device, &dir.path().join(PATCH_XML)).unwrap_err();
+    assert!(refused.to_string().contains("Couldn't patch"), "{refused}");
 }
 
 /// Says what it was given and takes everything it is sent.
@@ -894,11 +927,199 @@ fn a_refused_loader_tells_the_code_of_the_board_and_where_it_stopped() {
             reset_on_drop: false,
         };
         let error = upload_loader(&mut device, vec![7u8; 4]).unwrap_err();
-        assert!(
-            error.starts_with(TAG_QDL_CONNECTION_FAILED),
+        assert_eq!(
+            error.code(),
+            ErrorCode::QdlConnectionFailed,
             "{name}: {error}"
         );
         assert_eq!(device.rw.loader_refusal().as_deref(), want, "{name}");
-        assert!(want.is_none_or(|text| error.contains(text)), "{name}");
+        assert!(
+            want.is_none_or(|text| error.to_string().contains(text)),
+            "{name}"
+        );
     }
+}
+
+type Step<'a> = &'a dyn Fn(&mut Board) -> std::result::Result<(), AppError>;
+
+/// Which code is told when one stops the board inside a step that has its own.
+#[test]
+fn a_lost_board_is_told_as_lost_and_a_cancel_never_hides_a_failed_start() {
+    use ErrorCode::*;
+    let dir = tempfile::tempdir().unwrap();
+    let descriptor = dir.path().join("provision.xml");
+    fs::write(&descriptor, r#"<data><ufs LUNum="0"/></data>"#).unwrap();
+    let patches = dir.path().join(PATCH_XML);
+    let disk = r#"<patches><patch filename="DISK" value="0"/></patches>"#;
+    fs::write(&patches, disk).unwrap();
+    let start: Step = &|device| {
+        device.rw.phase = Phase::Listening;
+        configure(device)
+    };
+    let prepare: Step = &|device| provision_ufs(device, &descriptor);
+    let patch: Step = &|device| patch_from_xml(device, &patches);
+
+    let silent = Trouble::SilentFrom(0, ErrorKind::TimedOut);
+    let gone = Trouble::SilentFrom(0, ErrorKind::ConnectionAborted);
+    let lost = Trouble::FailFrom(1, ErrorKind::ConnectionAborted);
+    let nak = Trouble::Refuses;
+    let nak_and_gone = Trouble::RefusesAndLeaves;
+    for (name, step, trouble, is_cancelled, code) in [
+        ("welcome, silent", start, silent, false, QdlDisconnected),
+        ("welcome, gone", start, gone, false, QdlDisconnected),
+        (
+            "welcome, no restart",
+            start,
+            Trouble::AsksRestart,
+            false,
+            QdlConnectionFailed,
+        ),
+        (
+            "configure, silent",
+            start,
+            Trouble::OnlyLogs,
+            false,
+            QdlDisconnected,
+        ),
+        ("configure, gone", start, lost, false, QdlDisconnected),
+        (
+            "configure, cancelled",
+            start,
+            Trouble::OnlyLogs,
+            true,
+            QdlError,
+        ),
+        (
+            "configure, refused",
+            start,
+            nak("configure"),
+            false,
+            QdlError,
+        ),
+        (
+            "prepare, silent",
+            prepare,
+            Trouble::OnlyLogs,
+            false,
+            QdlDisconnected,
+        ),
+        (
+            "prepare, cancelled",
+            prepare,
+            Trouble::OnlyLogs,
+            true,
+            QdlCancelled,
+        ),
+        ("prepare, refused", prepare, nak("ufs"), false, QdlError),
+        (
+            "prepare, no restart",
+            prepare,
+            Trouble::RefusesAll,
+            false,
+            QdlError,
+        ),
+        (
+            "patch, silent",
+            patch,
+            Trouble::OnlyLogs,
+            false,
+            QdlDisconnected,
+        ),
+        (
+            "patch, cancelled",
+            patch,
+            Trouble::OnlyLogs,
+            true,
+            QdlCancelled,
+        ),
+        ("patch, refused", patch, nak("patch"), false, QdlError),
+        (
+            "configure, refused then gone",
+            start,
+            nak_and_gone("configure"),
+            false,
+            QdlError,
+        ),
+        (
+            "prepare, refused then gone",
+            prepare,
+            nak_and_gone("ufs"),
+            false,
+            QdlError,
+        ),
+        (
+            "patch, refused then gone",
+            patch,
+            nak_and_gone("patch"),
+            false,
+            QdlError,
+        ),
+        (
+            "patch, no restart",
+            patch,
+            Trouble::RefusesAll,
+            false,
+            QdlError,
+        ),
+        (
+            "patch, refused then silent",
+            patch,
+            Trouble::RefusesOnce,
+            false,
+            QdlDisconnected,
+        ),
+    ] {
+        let state = Arc::new(FlashState::new());
+        state.is_cancelled.store(is_cancelled, Ordering::SeqCst);
+        let (mut device, _) = board_with(trouble, &state);
+        let error = step(&mut device).unwrap_err();
+        assert_eq!(error.code(), code, "{name}: {error}");
+    }
+}
+
+#[test]
+fn the_first_reason_to_stop_stays_and_the_crate_reads_the_same_error() {
+    let stop = StopReason::default();
+    stop.check().unwrap();
+    let lost = AppError::new(ErrorCode::QdlDisconnected, "pipe");
+    for reason in [lost.clone(), cancelled(), failed("later")] {
+        let error = stop.set(reason);
+        assert_eq!(error.kind(), ErrorKind::Other);
+        assert_eq!(error.to_string(), "[QDL_DISCONNECTED] pipe");
+        assert_eq!(stop.check().unwrap_err().to_string(), error.to_string());
+    }
+}
+
+#[test]
+fn the_code_comes_from_inside_the_error_and_never_from_its_words() {
+    let gone = AppError::new(ErrorCode::QdlDisconnected, "pipe");
+    assert_eq!(code_of(&Error::other("[QDL_CANCELLED] words")), None);
+    assert_eq!(
+        code_of(&Error::other(gone)),
+        Some(ErrorCode::QdlDisconnected)
+    );
+}
+
+#[test]
+fn the_crate_hands_back_the_error_of_the_link_under_its_own_words() {
+    let (mut device, _) = board(Trouble::FailFrom(2, ErrorKind::ConnectionAborted));
+    device.reset_on_drop = false;
+    let mut image = std::io::repeat(7);
+    let sent = firehose_program_storage(&mut device, &mut image, "system", 256, 0, 0, "0");
+    let error = sent.unwrap_err();
+    assert!(error.to_string().starts_with("Error sending data"));
+    let code = code_of(error.as_ref());
+    assert_eq!(code, Some(ErrorCode::QdlDisconnected));
+}
+
+#[test]
+fn a_board_with_nothing_more_to_say_is_a_timeout_for_the_crate_and_stops_nothing() {
+    let (mut device, _) = board(Trouble::SilentFrom(0, ErrorKind::TimedOut));
+    device.reset_on_drop = false;
+    device.rw.phase = Phase::Listening;
+    let silent = device.fill_buf().unwrap_err();
+    assert_eq!(silent.kind(), ErrorKind::TimedOut);
+    assert!(device.rw.stop.check().is_ok());
+    let code = code_of(&silent);
+    assert_eq!(code, Some(ErrorCode::QdlDisconnected));
 }

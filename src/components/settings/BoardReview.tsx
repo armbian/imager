@@ -41,25 +41,25 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
     const before = picks.map(({ slug, name }) => ({ slug, name }));
     leave(p.slug, () => {
       picker.remove(p.slug);
-      onUndoable(t('settings.autoconfig.boardSheet.removed', { name: p.name }), () => picker.replace(before));
+      onUndoable(t('profiles:boardReview.removed', { name: p.name }), () => picker.replace(before));
     });
   };
 
   const clearAll = () => {
     const before = picks.map(({ slug, name }) => ({ slug, name }));
     picker.replace([]);
-    onUndoable(t('settings.autoconfig.boardSheet.cleared', { count: before.length }), () => picker.replace(before));
+    onUndoable(t('profiles:boardReview.cleared', { count: before.length }), () => picker.replace(before));
   };
 
   return (
     <div className="bps-review">
       <aside className="bps-sum">
         <span className="bps-sum__big">{picks.length}</span>
-        <span className="bps-sum__cap">{t('settings.autoconfig.boardSheet.reviewCount', { count: picks.length })}</span>
+        <span className="bps-sum__cap">{t('profiles:boardReview.count', { count: picks.length })}</span>
 
         {tiers.length > 0 && (
           <>
-            <span className="bps-sum__label">{t('settings.autoconfig.boardSheet.byTier')}</span>
+            <span className="bps-sum__label">{t('profiles:boardReview.tiers')}</span>
             {tiers.map(([tier, n]) => (
               <button
                 key={tier}
@@ -78,7 +78,7 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
         {vendorRows.length > 0 && (
           <>
             <span className="bps-sum__label">
-              {t('settings.autoconfig.boardSheet.byVendor')}
+              {t('profiles:boardReview.brands')}
               <span className="bps-sum__label-count"> · {vendorRows.length}</span>
             </span>
             <div className="bps-sum__vendors">
@@ -105,7 +105,7 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
                     <ChevronDown size={10} strokeWidth={3} />
                   </span>
                   <span className="bps-sum__name">
-                    {t('settings.autoconfig.boardSheet.moreVendors', { count: vendorRows.length - shownVendors.length })}
+                    {t('profiles:boardReview.moreBrands', { count: vendorRows.length - shownVendors.length })}
                   </span>
                 </button>
               )}
@@ -115,11 +115,11 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
 
         <span className="bps-sum__foot">
           <button type="button" className="bps-sum__action" disabled={picks.length === 0} onClick={clearAll}>
-            {t('settings.autoconfig.boardSheet.clearAll')}
+            {t('profiles:boardReview.actions.clear')}
           </button>
           {reviewFilter && (
             <button type="button" className="bps-sum__action is-accent" onClick={() => setReviewFilter(null)}>
-              {t('settings.autoconfig.boardSheet.showAll')}
+              {t('profiles:boardReview.actions.showAll')}
             </button>
           )}
         </span>
@@ -131,10 +131,10 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
             <span className="device-empty__icon" aria-hidden="true">
               <CircuitBoard size={UI.ICON_SIZE.EMPTY_STATE} />
             </span>
-            <p className="device-empty__title">{t('settings.autoconfig.boardSheet.reviewEmptyTitle')}</p>
-            <p className="device-empty__hint">{t('settings.autoconfig.boardSheet.reviewEmptyHint')}</p>
+            <p className="device-empty__title">{t('profiles:boardReview.empty.title')}</p>
+            <p className="device-empty__hint">{t('profiles:boardReview.empty.hint')}</p>
             <button type="button" className="pe-pill__btn is-primary" onClick={() => picker.setView('browse')}>
-              {t('settings.autoconfig.boardSheet.browseBoards')}
+              {t('profiles:boardReview.actions.browse')}
             </button>
           </div>
         ) : (
@@ -144,7 +144,7 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
               motion={picker.motion}
               className="bps__grid bps__grid--review"
               role="list"
-              aria-label={t('settings.autoconfig.boardSheet.reviewTitle')}
+              aria-label={t('profiles:boardReview.title')}
             >
               {reviewItems.map((p) => (
                 <SheetCard
@@ -158,8 +158,8 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
                     <button
                       type="button"
                       className="bps-card__remove"
-                      aria-label={t('settings.autoconfig.editor.removeBoard', { name: p.name })}
-                      title={t('settings.autoconfig.editor.removeBoard', { name: p.name })}
+                      aria-label={t('profiles:boards.actions.remove', { name: p.name })}
+                      title={t('profiles:boards.actions.remove', { name: p.name })}
                       disabled={leaving !== null}
                       onClick={() => remove(p)}
                     >
@@ -174,7 +174,7 @@ export function BoardReview({ picker, onUndoable }: BoardReviewProps) {
               pageCount={picker.reviewPageCount}
               page={picker.reviewPage}
               onChange={picker.setReviewPage}
-              ariaLabel={t('settings.autoconfig.boardSheet.selectionPages')}
+              ariaLabel={t('profiles:boardReview.pages')}
             />
           </div>
         )}

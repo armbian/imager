@@ -10,6 +10,8 @@ interface UseModalExitAnimationOptions {
   onClose: () => void;
   duration?: number;
   onExiting?: () => void;
+  /** An exit that says itself when it is over, in place of the fixed time */
+  exit?: () => Promise<void>;
 }
 
 interface UseModalExitAnimationReturn {
@@ -22,6 +24,7 @@ export function useModalExitAnimation({
   onClose,
   duration = UI.MODAL_EXIT_MS,
   onExiting,
+  exit,
 }: UseModalExitAnimationOptions): UseModalExitAnimationReturn {
   const [isExiting, setIsExiting] = useState(false);
   const isExitingRef = useRef(false);
@@ -35,14 +38,16 @@ export function useModalExitAnimation({
       // Fires before the close, e.g. to disable settings or save state
       onExiting?.();
 
-      setTimeout(() => {
+      const finish = () => {
         setIsExiting(false);
         isExitingRef.current = false;
         callback?.();
         onClose();
-      }, duration);
+      };
+      if (exit) void exit().then(finish);
+      else setTimeout(finish, duration);
     },
-    [onClose, duration, onExiting]
+    [onClose, duration, onExiting, exit]
   );
 
   const handleClose = useCallback(() => {

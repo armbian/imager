@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Armbianovi poslužitelji ne odgovaraju",
+      "hint": "Problem nije u vašoj vezi. Pokušajte ponovno za nekoliko minuta."
+    },
+    "network": {
+      "title": "Armbian nije dostupan",
+      "hint": "Provjerite internetsku vezu ili pokušajte ponovno za nekoliko minuta."
+    },
+    "other": {
+      "title": "Ovaj popis nije se učitao",
+      "hint": "Pokušajte ponovno. Ako se i dalje događa, pošaljite zapise kako bi ih Armbian tim mogao pregledati."
+    },
+    "devices": {
+      "title": "Provjera uređaja za pohranu nije uspjela",
+      "hint": "Ponovno spojite čitač kartica ili disk i pokušajte ponovno."
+    },
+    "edl": {
+      "title": "Traženje uređaja u EDL načinu rada nije uspjelo",
+      "hint": "Ponovno spojite ploču u EDL načinu rada i pokušajte ponovno."
+    },
+    "retryFailed": "I dalje ne radi."
+  },
+  "screen": {
+    "untouched": "Ništa nije promijenjeno.",
+    "incomplete": "Kopija je nepotpuna."
+  },
+  "page": {
+    "learnMore": "Saznajte više",
+    "steps": "Što učiniti",
+    "reference": "Referenca",
+    "copy": "Kopiraj kod i referencu",
+    "copied": "Kod i referenca su kopirani.",
+    "notCopied": "Kod i referencu nije bilo moguće kopirati."
+  },
+  "UNKNOWN": {
+    "title": "Nešto je pošlo po zlu",
+    "text": "Radnja se zaustavila zbog pogreške koju aplikacija ne prepoznaje.",
+    "cause": "Sustav ili dio aplikacije prijavio je problem koji nije na popisu poznatih pogrešaka.",
+    "steps": [
+      "Počnite ponovno odabirom uređaja ili ploče.",
+      "Ako se opet zaustavi, zatvorite druge programe i krenite iznova."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Uređaj se ne može koristiti",
+    "text": "Aplikacija ne može pisati na odabrani uređaj.",
+    "cause": "Aplikacija piše samo na cijeli disk koji može prepoznati. Ovaj odabir nije prošao tu provjeru.",
+    "steps": [
+      "Vratite se i ponovno odaberite uređaj.",
+      "Ako bude opet odbijen, ponovno ga spojite i odaberite.",
+      "Ako se i dalje događa, upotrijebite drugi čitač ili disk."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Uređaj nije pronađen",
+    "text": "Odabrani uređaj više nije spojen.",
+    "cause": "Odspojen je ili ga sustav sada navodi na drugom mjestu. To se može dogoditi i zbog labavog čitača ili kabela.",
+    "steps": [
+      "Ponovno spojite uređaj.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako to nije dovoljno, vratite se i ponovno ga odaberite."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Uređaj se promijenio",
+    "text": "Na mjestu vašeg uređaja sada je neki drugi.",
+    "cause": "Umetnuta je druga kartica ili disk, ili je sustav istu adresu dodijelio drugom uređaju.",
+    "steps": [
+      "Provjerite koja je kartica ili disk spojen.",
+      "Vratite se i ponovno ga odaberite, gledajući naziv i veličinu."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Uređaj je zaštićen od pisanja",
+    "text": "Uređaj se može čitati, ali odbija svako pisanje.",
+    "cause": "Obično je uključena sklopka za zaključavanje na SD kartici ili njezinu adapteru.",
+    "steps": [
+      "Na SD kartici pomaknite bočnu sklopku za zaključavanje i ponovno je umetnite.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako ostane zaključana, upotrijebite drugu karticu ili disk."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Uređaj je zauzet",
+    "text": "Koristi ga drugi program.",
+    "cause": "Obično je otvoren neki prozor ili datoteka na uređaju. Mogu ga držati i Windows ili antivirus.",
+    "steps": [
+      "Zatvorite prozore i datoteke otvorene na uređaju.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako to nije dovoljno, ponovno spojite uređaj i opet ga odaberite."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Sistemski disk je blokiran",
+    "text": "Ovo je sistemski disk pa ga aplikacija štiti.",
+    "cause": "Sustav ga označava kao sistemski disk, a pisanje na sistemske diskove je isključeno.",
+    "steps": [
+      "Vratite se i odaberite drugi uređaj.",
+      "Ako baš želite ovaj disk, uključite „Dopusti sistemske diskove“ u Postavkama."
+    ],
+    "avoid": {
+      "order": "Ne pišite na sistemski disk",
+      "reason": "Time možete izbrisati operativni sustav i svoje datoteke."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Uređaj je premalen",
+    "text": "Slika treba {{needed}}, a uređaj ima {{available}}.",
+    "cause": "Raspakirana slika veća je od dostupnog prostora. Kartica obično ima nešto manje mjesta nego što piše na njoj.",
+    "steps": [
+      "Vratite se i odaberite veću karticu ili disk.",
+      "Ili odaberite manju sliku, primjerice Minimalno."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Uređaj se nije mogao otvoriti",
+    "text": "Sustav nije dopustio aplikaciji da ga otvori.",
+    "cause": "Sustav je odbio zahtjev. Čest je razlog to što uređaj koristi drugi program.",
+    "steps": [
+      "Zatvorite programe koji možda koriste uređaj.",
+      "Ponovno spojite uređaj i pritisnite „Pokušaj ponovno“.",
+      "Ako opet ne uspije, probajte drugi čitač ili priključak."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Uređaj ne prima podatke",
+    "text": "Uređaj je odbio podatke već na samom početku.",
+    "cause": "Obično je kartica oštećena ili zaključana, čitač neispravan ili je uređaj izvučen.",
+    "steps": [
+      "Ponovno spojite uređaj i pritisnite „Pokušaj ponovno“.",
+      "Ako opet ne uspije, probajte drugi čitač ili priključak.",
+      "Ako i dalje ne uspijeva, upotrijebite drugu karticu ili disk."
+    ],
+    "avoid": {
+      "order": "Ne računajte na stari sadržaj",
+      "reason": "Dio je možda već izbrisan."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Uređaj je odspojen",
+    "text": "Uređaj je isključen iz računala.",
+    "cause": "Izvučen je ili su čitač, kabel ili priključak izgubili kontakt.",
+    "steps": [
+      "Ponovno spojite uređaj.",
+      "Pritisnite „Pokušaj ponovno“ i ne dirajte ga do kraja.",
+      "Ako se opet odspoji, promijenite priključak ili čitač."
+    ],
+    "avoid": {
+      "order": "Još ne koristite uređaj",
+      "reason": "Pisanje je prekinuto i sustav je nepotpun."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Još se dovršava",
+    "text": "Prethodno pisanje još nije oslobodilo uređaj.",
+    "cause": "Otkazano ili neuspjelo pisanje još se zatvara, obično zato što uređaj sporo odgovara.",
+    "steps": [
+      "Pričekajte nekoliko sekundi.",
+      "Pritisnite „Pokušaj ponovno“."
+    ],
+    "avoid": {
+      "order": "Ne odspajajte uređaj",
+      "reason": "Ono drugo pisanje još se zatvara: mogli biste ga oštetiti."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Dopuštenje nije dano",
+    "text": "Zahtjev za dopuštenje zatvoren je ili odbijen.",
+    "cause": "Zatvoren je prozor sustava koji traži dopuštenje ili je sustav odbio zahtjev.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“.",
+      "Potvrdite zahtjev u prozoru sustava."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Pristup je odbijen",
+    "text": "Sustav nije dopustio pisanje na uređaj.",
+    "cause": "Obično je lozinka pogrešna ili račun nema pravo pisanja na diskove.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“ i pažljivo upišite lozinku.",
+      "Ako opet ne uspije, upotrijebite administratorski račun."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Pisanje se zaustavilo",
+    "text": "Uređaj je prestao primati podatke pri {{offset}}.",
+    "cause": "Obično je riječ o nestabilnoj vezi, neispravnom čitaču ili oštećenoj kartici.",
+    "steps": [
+      "Ponovno spojite uređaj i pritisnite „Pokušaj ponovno“.",
+      "Ako opet stane, promijenite USB priključak ili čitač.",
+      "Ako i dalje staje, probajte drugu karticu ili disk."
+    ],
+    "avoid": {
+      "order": "Još ne koristite uređaj",
+      "reason": "Na njemu je samo dio sustava."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Provjera nije uspjela",
+    "text": "Ono što je pročitano s uređaja ne odgovara slici.",
+    "cause": "Obično je kartica oštećena ili krivotvorena. Uzrok može biti i neispravan čitač.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako opet ne uspije, probajte drugi čitač ili priključak.",
+      "Ako i dalje ne uspijeva, upotrijebite drugu karticu ili disk."
+    ],
+    "avoid": {
+      "order": "Još ne koristite uređaj",
+      "reason": "Sustav se možda neće pokrenuti ili će se kasnije kvariti."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Provjera nije bila moguća",
+    "text": "Pisanje je završeno, ali ga nije bilo moguće provjeriti.",
+    "cause": "Obično su čitač, veza ili kartica tijekom čitanja prestali odgovarati.",
+    "steps": [
+      "Ponovno spojite uređaj.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako se ponovi, probajte drugi čitač ili karticu."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Radnja je otkazana",
+    "text": "Radnja je zaustavljena prije kraja.",
+    "cause": "Pritisnuli ste „Odustani“ dok je radnja trajala.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“ za početak iznova."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Preuzimanje nije uspjelo",
+    "text": "Slika nije preuzeta do kraja.",
+    "cause": "Obično se veza prekinula ili poslužitelj nije isporučio datoteku.",
+    "steps": [
+      "Provjerite internetsku vezu.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako opet ne uspije, pričekajte nekoliko minuta."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Preuzimanje je oštećeno",
+    "text": "Preuzeta datoteka razlikuje se od izvorne.",
+    "cause": "Obično se oštetila na putu ili je zrcalni poslužitelj poslao pogrešnu kopiju.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“ da biste je ponovno preuzeli.",
+      "Ako se ponovi, pričekajte malo ili upotrijebite drugu mrežu."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Preuzimanje se ne može provjeriti",
+    "text": "Kod za provjeru datoteke nije stigao.",
+    "cause": "Poslužitelj nije poslao kontrolni zbroj ili je poslao nešto što to nije.",
+    "steps": [
+      "Provjerite internetsku vezu.",
+      "Pritisnite „Pokušaj ponovno“."
+    ],
+    "avoid": {
+      "order": "Bolje ne nastavljati bez provjere",
+      "reason": "Mogli biste zapisati oštećenu sliku."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Slika se nije mogla raspakirati",
+    "text": "Raspakiravanje slike se zaustavilo.",
+    "cause": "Obično nema dovoljno slobodne memorije ili datoteku nije bilo moguće pročitati. Sama datoteka možda je ispravna.",
+    "steps": [
+      "Zatvorite druge programe i pritisnite „Pokušaj ponovno“.",
+      "Ako se ponovi, ponovno pokrenite računalo.",
+      "Ako se i dalje događa, odaberite drugu sliku."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Slika je oštećena",
+    "text": "Datoteka slike oštećena je ili nepotpuna.",
+    "cause": "Obično je preuzimanje prekinuto ili kopiranje nije dobro prošlo.",
+    "steps": [
+      "Ako ju je preuzela aplikacija, pritisnite „Pokušaj ponovno“ da je preuzme opet.",
+      "Ako je datoteka vaša, vratite se i odaberite drugu kopiju."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Slika je neupotrebljiva",
+    "text": "Ova se datoteka ne može zapisati kao slika.",
+    "cause": "Datoteka je prazna, nije obična ili se promijenila tijekom rada. Arhiva za ploču može biti i nepotpuna.",
+    "steps": [
+      "Vratite se i odaberite drugu sliku.",
+      "Ako ju je preuzela aplikacija, izbrišite je iz predmemoriranih slika.",
+      "Zatim je ponovno preuzmite."
+    ],
+    "avoid": {
+      "order": "Još ne koristite uređaj",
+      "reason": "Ako je pisanje počelo, sustav je možda nepotpun."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Datoteka slike nije pronađena",
+    "text": "Datoteke slike više nema.",
+    "cause": "Datoteka je premještena, preimenovana ili izbrisana, ili je njezin disk odspojen.",
+    "steps": [
+      "Ako je datoteka vaša, provjerite gdje je i ponovno je odaberite. Ako je na vanjskom disku, prvo ga spojite.",
+      "Ako je sliku preuzela aplikacija, pritisnite „Pokušaj ponovno“: preuzet će je opet."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Slika se nije mogla pročitati",
+    "text": "Datoteku slike više nije bilo moguće čitati.",
+    "cause": "Obično je disk s datotekom odspojen ili neispravan.",
+    "steps": [
+      "Ako je datoteka na vanjskom disku, provjerite je li spojen.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako se ponovi, kopirajte datoteku na ovo računalo i odaberite kopiju."
+    ],
+    "avoid": {
+      "order": "Još ne koristite uređaj",
+      "reason": "Ako je pisanje počelo, sustav je možda nepotpun."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Slika se nije mogla spremiti",
+    "text": "Datoteku nije bilo moguće spremiti na ovo računalo.",
+    "cause": "Obično antivirus drži datoteku ili aplikacija nema pravo pisanja u tu mapu.",
+    "steps": [
+      "Pričekajte trenutak i pritisnite „Pokušaj ponovno“.",
+      "Ako se ponovi, provjerite blokira li antivirus aplikaciju."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Na računalu nema mjesta",
+    "text": "Nema dovoljno prostora za pripremu slike.",
+    "cause": "Disk računala ili vaš dio na njemu je pun.",
+    "steps": [
+      "Oslobodite prostor na ovom računalu.",
+      "Pomaže i čišćenje predmemorije slika u Postavkama.",
+      "Pritisnite „Pokušaj ponovno“."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Naziv datoteke nije dopušten",
+    "text": "Aplikacija ne može koristiti datoteku s ovim nazivom.",
+    "cause": "Predug je, sadrži kosu crtu ili dvotočku, završava točkom ili razmakom, ili ga Windows rezervira.",
+    "steps": [
+      "Vratite se i odaberite drugu sliku.",
+      "Ako je datoteka vaša, dajte joj kratak i jednostavan naziv pa je ponovno odaberite."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profil se ne može primijeniti",
+    "text": "Ova slika ne prima profil za prvo pokretanje.",
+    "cause": "Aplikacija u slici nije pronašla to postavljanje.",
+    "steps": [
+      "Vratite se i uklonite profil.",
+      "Ili odaberite Armbian sliku."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Korisničko ime nije valjano",
+    "text": "Korisničko ime iz profila nije prihvaćeno.",
+    "cause": "Ne počinje slovom, dulje je od 32 znaka ili sadrži znak koji nije dopušten.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Počnite ime slovom, a zatim koristite slova, znamenke, spojnice ili podvlake.",
+      "Neka ne bude dulje od 32 znaka."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Korisničko ime je zauzeto",
+    "text": "Korisničko ime iz profila već postoji u ovoj slici.",
+    "cause": "Slika to ime već koristi za korisnika ili grupu.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Odaberite drugo korisničko ime."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Korisnici slike nisu čitljivi",
+    "text": "Aplikacija nije mogla provjeriti račune u slici.",
+    "cause": "Popis računa u slici nedostaje, nečitljiv je ili nije u očekivanom obliku.",
+    "steps": [
+      "Vratite se i uklonite korisnika iz profila.",
+      "Ili odaberite drugu sliku."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Korisnik već postoji",
+    "text": "Ova slika već ima svog korisnika.",
+    "cause": "Slika je pripremljena s računom koji je već u njoj.",
+    "steps": [
+      "Vratite se i uklonite korisnika iz profila.",
+      "Ili odaberite sliku koja još nema korisnika."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Wi-Fi lozinka nije valjana",
+    "text": "Wi-Fi lozinka iz profila nije prihvaćena.",
+    "cause": "Kraća je od 8 ili dulja od 63 znaka, a nije ni ključ od 64 znaka.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Upišite lozinku svoje mreže, od 8 do 63 znaka. Slova s kvačicama broje se dvostruko.",
+      "Ako koristite ključ, unesite svih 64 znaka: znamenke i slova od a do f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Korisničko ime nije podržano",
+    "text": "Ova slika u korisničkom imenu prima samo slova i znamenke.",
+    "cause": "Slika je starija i postavljanje pri prvom pokretanju ne prima spojnice ni podvlake.",
+    "steps": [
+      "Vratite se i uklonite spojnice i podvlake iz imena.",
+      "Ili odaberite noviju sliku."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Wi-Fi lozinka nije podržana",
+    "text": "Ova slika ne prima dvostruki navodnik u lozinci.",
+    "cause": "Slika je starija i postavljanje pri prvom pokretanju ne može obraditi dvostruki navodnik.",
+    "steps": [
+      "Vratite se i odaberite noviju sliku.",
+      "Ili promijenite Wi-Fi lozinku na usmjerivaču i u profilu."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Naziv Wi-Fi mreže nije valjan",
+    "text": "Naziv mreže iz profila nije prihvaćen.",
+    "cause": "Dulji je od 32 znaka ili sadrži dvostruki navodnik ili obrnutu kosu crtu.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Provjerite naziv mreže, najviše 32 znaka. Slova s kvačicama broje se dvostruko.",
+      "Ako sadrži dvostruki navodnik ili obrnutu kosu crtu, preimenujte mrežu na usmjerivaču."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Jezik nije valjan",
+    "text": "Jezik u profilu nije valjan.",
+    "cause": "Spremljena vrijednost nije kod jezika u obliku koji Linux očekuje.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Odaberite jezik s popisa."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Slika nije sigurna za profil",
+    "text": "Na mjestu za profil slika sadrži nešto neočekivano.",
+    "cause": "Na mjestu gdje bi se trebale zapisati postavke nalazi se poveznica ili neobična datoteka.",
+    "steps": [
+      "Vratite se i uklonite profil.",
+      "Ili odaberite drugu sliku."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profil nije dodan",
+    "text": "Profil se nije mogao dodati ovoj slici.",
+    "cause": "Obično slika ima raspored ili datotečni sustav na koji aplikacija ne može pisati.",
+    "steps": [
+      "Vratite se i uklonite profil.",
+      "Ili odaberite drugu sliku."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profil nije dodan",
+    "text": "Profil se nije mogao dodati ovoj slici.",
+    "cause": "Obično slika ima raspored ili datotečni sustav na koji aplikacija ne može pisati.",
+    "steps": [
+      "Vratite se i uklonite profil.",
+      "Ili odaberite drugu sliku."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Nema mjesta za profil",
+    "text": "Nema dovoljno prostora za dodavanje profila.",
+    "cause": "Disk računala ili vaš dio na njemu je pun.",
+    "steps": [
+      "Oslobodite prostor na ovom računalu.",
+      "Pritisnite „Pokušaj ponovno“."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "SSH ključevi nisu dohvaćeni",
+    "text": "Stranica s vašim SSH ključevima nije ispravno odgovorila.",
+    "cause": "Obično nema veze ili stranica ne radi ili odgovara pogreškom.",
+    "steps": [
+      "Provjerite internetsku vezu.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako opet ne uspije, pričekajte nekoliko minuta."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "SSH ključevi nisu pronađeni",
+    "text": "Na adresi iz profila nema ključeva.",
+    "cause": "Obično je riječ o tipfeleru u korisničkom imenu ili poveznici, ili je račun preimenovan.",
+    "steps": [
+      "Izađite s ovog zaslona i uredite profil.",
+      "Provjerite korisničko ime ili poveznicu.",
+      "Ako je račun tek otvoren, pričekajte trenutak i pritisnite „Pokušaj ponovno“."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Nema javnih SSH ključeva",
+    "text": "Račun ili poveznica nema javnih ključeva.",
+    "cause": "Tamo još nije dodan nijedan javni SSH ključ.",
+    "steps": [
+      "Dodajte javni ključ na račun.",
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ili izađite s ovog zaslona i uredite profil."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "To nisu SSH ključevi",
+    "text": "Poveznica ne vraća javne SSH ključeve.",
+    "cause": "Obično poveznica vodi na web-stranicu ili drugu datoteku umjesto na ključeve.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Upotrijebite poveznicu na običan popis javnih ključeva, po jedan u retku."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Popis ključeva je prevelik",
+    "text": "Poveznica vraća previše podataka za popis ključeva.",
+    "cause": "Obično poveznica vodi na veliku stranicu ili datoteku.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Upotrijebite poveznicu koja sadrži samo ključeve."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Adresa ključeva nije valjana",
+    "text": "Izvor ključeva u profilu nije valjan.",
+    "cause": "Korisničko ime ima nedopuštene znakove ili poveznica nije obična https adresa.",
+    "steps": [
+      "Vratite se i uredite profil.",
+      "Upišite valjano korisničko ime ili https poveznicu bez lozinke u njoj."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "Ploča je prestala odgovarati",
+    "text": "Veza s pločom je izgubljena.",
+    "cause": "Obično je uzrok USB kabel, priključak ili napajanje ploče.",
+    "steps": [
+      "Odspojite napajanje i USB s ploče.",
+      "Ponovno je postavite u EDL način rada i opet odaberite.",
+      "Ako se ponovi, promijenite kabel ili priključak."
+    ],
+    "avoid": {
+      "order": "Još ne pokrećite ploču",
+      "reason": "Nakon prekinutog pisanja možda se neće pokrenuti: prvo je zapišite ponovno."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Ploča nije pronađena",
+    "text": "Odabrana ploča više nije spojena.",
+    "cause": "Odspojena je ili ponovno pokrenuta. Ponovnim spajanjem može dobiti i novu adresu.",
+    "steps": [
+      "Ponovno spojite ploču u EDL načinu rada.",
+      "Opet je odaberite."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Spajanje s pločom nije uspjelo",
+    "text": "Ploča nije odgovorila kako se očekivalo.",
+    "cause": "Obično je uzrok USB kabel ili priključak. Može to biti i ploča zaostala od prethodnog pokušaja.",
+    "steps": [
+      "Odspojite napajanje i USB s ploče.",
+      "Ponovno je postavite u EDL način rada i opet odaberite.",
+      "Ako opet ne uspije, promijenite USB kabel ili priključak."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Nedostaje Qualcommov upravljački program",
+    "text": "Windows nema upravljački program za ovu ploču.",
+    "cause": "Qualcommov WinUSB upravljački program nije instaliran za nju.",
+    "steps": [
+      "Instalirajte Qualcommov USB upravljački program.",
+      "Ponovno odaberite ploču.",
+      "Ako poruka ostane, još jednom pokrenite instalacijski program."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Pristup ploči je odbijen",
+    "text": "Sustav ne dopušta aplikaciji da koristi ovu ploču.",
+    "cause": "Na Linuxu dopuštenje obično još nije postavljeno. Drugdje ploču obično drži neki drugi program.",
+    "steps": [
+      "Na Linuxu pritisnite „Dopusti pristup“ kada se pojavi.",
+      "Zatvorite druge programe koji možda koriste ploču.",
+      "Ponovno odaberite ploču."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "UFS modul nije spreman",
+    "text": "UFS modul nije bilo moguće postaviti.",
+    "cause": "Obično je modul nov ili nije dobro umetnut. Možda nedostaje i datoteka za pripremu ili nije preuzeta.",
+    "steps": [
+      "Isključite napajanje i provjerite je li modul dobro nasjeo.",
+      "Provjerite internetsku vezu.",
+      "Ponovno postavite ploču u EDL način rada i opet je odaberite."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Pisanje na ploču nije uspjelo",
+    "text": "Pisanje na ploču nije dovršeno.",
+    "cause": "Ploča je odbila naredbu ili se rad prekinuo. Aplikacija nema precizniji razlog.",
+    "steps": [
+      "Odspojite napajanje i USB s ploče.",
+      "Ponovno je postavite u EDL način rada i opet odaberite.",
+      "Ako opet ne uspije, promijenite USB kabel ili priključak."
+    ],
+    "avoid": {
+      "order": "Još ne pokrećite ploču",
+      "reason": "Možda se neće pokrenuti dok se pisanje ne dovrši."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Više ploča u EDL načinu",
+    "text": "Aplikacija ne može razaznati koja je ploča vaša.",
+    "cause": "Spojene ploče ne mogu se razlikovati pa aplikacija ne nagađa.",
+    "steps": [
+      "Ostavite spojenu samo ploču na koju želite pisati.",
+      "Pritisnite „Pokušaj ponovno“."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Datoteka za ploču nije dostupna",
+    "text": "Datoteku koja treba ovoj ploči nije bilo moguće preuzeti.",
+    "cause": "Obično nema veze ili preuzimanje nije stiglo cjelovito.",
+    "steps": [
+      "Provjerite internetsku vezu.",
+      "Pritisnite „Pokušaj ponovno“."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Pisanje na ploču je otkazano",
+    "text": "Pisanje na ploču je zaustavljeno.",
+    "cause": "Pritisnuli ste „Odustani“ dok se ploča pripremala ili dok se na nju pisalo.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako ne krene, ponovno postavite ploču u EDL način rada i opet je odaberite."
+    ],
+    "avoid": {
+      "order": "Još ne pokrećite ploču",
+      "reason": "Ako je pisanje počelo, možda se neće pokrenuti."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Popis nije učitan",
+    "text": "Popis nije bilo moguće preuzeti.",
+    "cause": "Obično nema veze pri prvom korištenju aplikacije.",
+    "steps": [
+      "Provjerite internetsku vezu.",
+      "Pritisnite „Pokušaj ponovno“."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Armbianovi poslužitelji ne odgovaraju",
+    "text": "Popis trenutačno nije dostupan.",
+    "cause": "Armbianov poslužitelj odgovorio je pogreškom ili podacima koje aplikacija ne može pročitati.",
+    "steps": [
+      "Pričekajte nekoliko minuta.",
+      "Pritisnite „Pokušaj ponovno“."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Zapisi nisu poslani",
+    "text": "Zapise nije bilo moguće poslati.",
+    "cause": "Obično nema veze ili usluga nije prihvatila slanje.",
+    "steps": [
+      "Provjerite internetsku vezu.",
+      "Ponovno pošaljite zapise."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Zapis se ne može pročitati",
+    "text": "Datoteku zapisa nije bilo moguće pročitati.",
+    "cause": "Sustav nije dopustio aplikaciji da otvori ili pročita datoteku.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako se ponovi, ponovno pokrenite računalo."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Predmemorija se ne može pročitati",
+    "text": "Preuzete slike nije bilo moguće pročitati.",
+    "cause": "Sustav nije dopustio aplikaciji da pročita mapu predmemorije.",
+    "steps": [
+      "Pritisnite „Pokušaj ponovno“.",
+      "Ako se ponovi, ponovno pokrenite računalo."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Bilješke o verziji nisu dostupne",
+    "text": "Bilješke za ovu verziju nije bilo moguće učitati.",
+    "cause": "Obično nema veze, verzija tamo nema bilješki ili GitHub ograničava zahtjeve.",
+    "steps": [
+      "Provjerite internetsku vezu.",
+      "Pritisnite „Pokušaj ponovno“."
+    ]
+  }
+}

@@ -180,16 +180,16 @@ fn file_name_refuses_anything_that_could_leave_the_dir() {
         too_long.as_str(),
     ] {
         let err = validate_file_name(bad).unwrap_err();
-        assert!(err.starts_with(TAG_INVALID_FILE_NAME), "{bad:?}: {err}");
+        assert_eq!(err.code(), ErrorCode::InvalidFileName, "{bad:?}: {err}");
     }
     let longest = "a".repeat(crate::config::images::MAX_FILE_NAME_LEN);
     assert!(validate_file_name(&longest).is_ok());
 }
 
-fn refused(r: Result<u64, String>) -> String {
+fn refused(r: Result<u64, AppError>) -> String {
     let err = r.unwrap_err();
-    assert!(err.starts_with(TAG_IMAGE_INVALID), "{err}");
-    err
+    assert_eq!(err.code(), ErrorCode::ImageInvalid, "{err}");
+    err.to_string()
 }
 
 #[test]
@@ -197,7 +197,7 @@ fn a_regular_image_gives_its_length() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("a.img");
     std::fs::write(&file, [0u8; 300]).unwrap();
-    assert_eq!(ensure_regular_nonempty(&file), Ok(300));
+    assert_eq!(check_image(&file), Ok(300));
 }
 
 #[test]
@@ -205,21 +205,39 @@ fn an_empty_image_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("a.img");
     std::fs::write(&file, b"").unwrap();
-    assert!(refused(ensure_regular_nonempty(&file)).contains("is empty (0 bytes)"));
+    assert!(refused(check_image(&file)).contains("is empty (0 bytes)"));
     assert!(file.exists(), "the check never deletes");
 }
 
 #[test]
 fn a_directory_image_is_refused() {
     let dir = tempfile::tempdir().unwrap();
-    assert!(refused(ensure_regular_nonempty(dir.path())).contains("is a directory"));
+    assert!(refused(check_image(dir.path())).contains("is a directory"));
 }
 
 #[test]
-fn a_missing_image_is_an_untagged_error() {
+fn a_missing_image_says_so_and_only_the_download_does_not() {
     let dir = tempfile::tempdir().unwrap();
-    let err = ensure_regular_nonempty(&dir.path().join("missing")).unwrap_err();
-    assert!(err.starts_with("Failed to read image file info"), "{err}");
+    for name in ["missing.img", "gone/a.img"] {
+        let path = dir.path().join(name);
+        for error in [check_image(&path), check_raw_image(&path)] {
+            assert_eq!(error.unwrap_err().code(), ErrorCode::ImageMissing, "{name}");
+        }
+        // The file of a download is not one that somebody chose.
+        let output = discard_if_empty(&path).unwrap_err();
+        assert_eq!(output.code(), ErrorCode::Unknown, "{output}");
+    }
+}
+
+#[test]
+fn an_archive_is_never_written_as_it_is() {
+    let dir = tempfile::tempdir().unwrap();
+    let raw = dir.path().join("a.img");
+    let archive = dir.path().join("a.img.xz");
+    std::fs::write(&raw, [0u8; 300]).unwrap();
+    std::fs::write(&archive, [0u8; 300]).unwrap();
+    assert_eq!(check_raw_image(&raw), Ok(300));
+    assert!(refused(check_raw_image(&archive)).contains("is still compressed"));
 }
 
 #[cfg(unix)]
@@ -232,11 +250,8 @@ fn a_symlink_is_judged_by_its_target() {
     std::fs::write(&empty, b"").unwrap();
     std::os::unix::fs::symlink(&full, dir.path().join("to-full")).unwrap();
     std::os::unix::fs::symlink(&empty, dir.path().join("to-empty")).unwrap();
-    assert_eq!(
-        ensure_regular_nonempty(&dir.path().join("to-full")),
-        Ok(512)
-    );
-    refused(ensure_regular_nonempty(&dir.path().join("to-empty")));
+    assert_eq!(check_image(&dir.path().join("to-full")), Ok(512));
+    refused(check_image(&dir.path().join("to-empty")));
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -248,7 +263,7 @@ fn a_fifo_is_refused_without_blocking() {
     assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(ensure_regular_nonempty(&fifo));
+        let _ = tx.send(check_image(&fifo));
     });
     let result = rx
         .recv_timeout(std::time::Duration::from_secs(5))

@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "Profil d'autoconfiguration",
+    "none": "Aucun",
+    "empty": "Aucune modification",
+    "failed": "Impossible de charger les profils enregistrés.",
+    "missing": {
+      "label": "Profil indisponible",
+      "hint": "Choisissez un autre profil."
+    },
+    "actions": {
+      "edit": "Modifier le profil"
+    }
+  },
+  "warning": {
+    "notReady": "Pas encore prêt, modifiez-le d'abord",
+    "passwordsStay": "Les mots de passe restent lisibles sur le disque",
+    "noZsh": "Cette image n'a pas zsh, la carte utilisera bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Créez un profil pour préconfigurer le réseau, la langue et les comptes au premier démarrage.",
+      "text": "Les profils ne sont appliqués que si vous en choisissez un avant l'écriture."
+    },
+    "pages": "Pages des profils"
+  },
+  "new": {
+    "title": "Nouveau profil",
+    "hint": "Réseau, utilisateur et langue au premier démarrage",
+    "form": {
+      "label": "Remplir le formulaire",
+      "hint": "Toutes les options sur une page"
+    },
+    "guided": {
+      "label": "Configuration guidée",
+      "hint": "Une question à la fois"
+    }
+  },
+  "wizard": {
+    "progress": "Étape <b>{{current}}</b> sur {{total}}",
+    "unnamed": "Pas encore de nom",
+    "actions": {
+      "skip": "Ignorer cette étape",
+      "next": "Suivant"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Nom",
+      "title": "Comment l'appeler ?",
+      "hint": "Vous le choisirez par son nom dans le résumé."
+    },
+    "network": {
+      "label": "Réseau",
+      "title": "Comment la carte se connecte-t-elle ?",
+      "hint": "Vous pourrez le modifier plus tard dans les Paramètres."
+    },
+    "user": {
+      "label": "Utilisateur",
+      "title": "Qui se connecte ?",
+      "hint": "Le compte que vous utilisez sur la carte, pour la connexion et pour sudo."
+    },
+    "locale": {
+      "label": "Langue et heure",
+      "title": "Langue et heure",
+      "hint": "Définies à la première connexion, qu'un utilisateur soit créé maintenant ou non."
+    },
+    "access": {
+      "label": "Accès",
+      "title": "Comment vous connectez-vous ?",
+      "hint": "Les clés SSH vous permettent de vous connecter sans saisir de mot de passe."
+    },
+    "review": {
+      "label": "Vérification",
+      "title": "Prêt à créer {{name}}",
+      "hint": "Vérifiez-le une fois. Il est ensuite sélectionné dans le résumé."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "Rien n'est encore défini dans {{name}}",
+      "hint": "Chaque zone garde les valeurs par défaut d'Armbian, il n'y a donc rien à écrire. Modifiez-en une pour le créer."
+    },
+    "actions": {
+      "edit": "Modifier"
+    },
+    "hint": "Vérifiez-le une fois. Il apparaît ensuite dans votre liste de profils."
+  },
+  "editor": {
+    "progress": "{{done}} sur {{total}} définies",
+    "progressLabel": "{{done}} sections sur {{total}} définies",
+    "unnamed": "Sans titre",
+    "toolbar": "Actions du profil",
+    "ready": "Prêt à créer",
+    "unsaved": "Modifications non enregistrées",
+    "created": "Profil créé",
+    "saved": "Profil mis à jour",
+    "failed": "Impossible d'enregistrer le profil",
+    "actions": {
+      "create": "Créer le profil",
+      "save": "Enregistrer",
+      "saving": "Enregistrement...",
+      "discard": "Abandonner"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Nommez le profil pour le créer",
+      "board": "Choisissez au moins une carte pour le créer",
+      "empty": "Définissez au moins un élément pour le créer",
+      "fix": "Corrigez les champs signalés pour le créer"
+    },
+    "save": {
+      "name": "Nommez le profil pour l'enregistrer",
+      "board": "Choisissez au moins une carte pour l'enregistrer",
+      "empty": "Définissez au moins un élément pour l'enregistrer",
+      "fix": "Corrigez les champs signalés pour l'enregistrer"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Nom et portée",
+      "hint": "Le nom du profil et les cartes pour lesquelles il est proposé."
+    },
+    "network": {
+      "title": "Réseau",
+      "hint": "La façon dont la carte se connecte au réseau au premier démarrage."
+    },
+    "advanced": {
+      "title": "Avancé",
+      "hint": "Paramètres facultatifs pour les utilisateurs expérimentés."
+    }
+  },
+  "summary": {
+    "title": "Au premier démarrage",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Câble + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, câble automatique",
+    "user": "Utilisateur {{name}}",
+    "keys_one": "{{count}} clé SSH · {{source}}",
+    "keys_other": "{{count}} clés SSH · {{source}}",
+    "keysFromAccount": "Clés SSH depuis {{forge}}",
+    "keysFromLink": "Clés SSH depuis un lien",
+    "keysMissing": "Clés SSH introuvables"
+  },
+  "name": {
+    "label": "Nom du profil",
+    "placeholder": "Mon profil",
+    "hint": "Toutes les étapes suivantes sont facultatives. Ignorez ce dont vous n'avez pas besoin.",
+    "required": "Saisissez un nom de profil"
+  },
+  "boards": {
+    "label": "Proposé pour",
+    "options": {
+      "all": "Toutes les cartes",
+      "some": "Cartes précises"
+    },
+    "all": {
+      "title": "Toutes les cartes",
+      "text": "Proposé pour chaque carte sur laquelle vous écrivez, quel que soit le fabricant."
+    },
+    "empty": {
+      "label": "Portée des cartes",
+      "title": "Aucune carte pour l'instant",
+      "text": "Ce profil n'est proposé que pour les cartes que vous choisissez ici.",
+      "hint": "Recherchez par nom ou filtrez par fabricant"
+    },
+    "actions": {
+      "add": "Ajouter une carte",
+      "remove": "Retirer {{name}}"
+    },
+    "count_one": "{{count}} carte",
+    "count_other": "{{count}} cartes",
+    "selected": "Sélection : {{count}}",
+    "none": "Aucune carte choisie",
+    "required": "Choisissez au moins une carte",
+    "pages": "Pages des cartes"
+  },
+  "defaults": {
+    "label": "Valeurs par défaut d'Armbian",
+    "actions": {
+      "use": "Utiliser les valeurs par défaut d'Armbian"
+    }
+  },
+  "more": {
+    "label": "Plus d'options",
+    "wifi": "Pays et adresse IP",
+    "cable": "Adresse IP",
+    "user": "Nom complet et shell de connexion"
+  },
+  "connection": {
+    "label": "Connexion",
+    "options": {
+      "cable": "Câble",
+      "wifi": "Wi-Fi",
+      "both": "Les deux"
+    },
+    "unset": "Conserve les valeurs par défaut d'Armbian",
+    "cable": {
+      "text": "Branchez le câble avant le premier démarrage. La carte reçoit son adresse de votre routeur.",
+      "hint": "Branchez le câble avant le premier démarrage"
+    },
+    "wifi": {
+      "hint": "Si la carte n'a pas de Wi-Fi, le premier démarrage s'arrête. Choisissez Câble."
+    }
+  },
+  "wifiName": {
+    "label": "Nom du réseau",
+    "required": "Saisissez le nom du réseau ou choisissez Câble.",
+    "invalid": "Imager ne peut pas utiliser un nom de réseau contenant \" ou \\",
+    "tooLong": "32 caractères maximum (les lettres accentuées comptent double)"
+  },
+  "wifiPassword": {
+    "hint": "Laissez vide pour un réseau ouvert",
+    "valid": "Mot de passe Wi-Fi valide",
+    "validKey": "Clé Wi-Fi de 64 caractères",
+    "leadingSpace": "Le mot de passe ne peut pas commencer par une espace",
+    "invalid": "Imager ne peut pas utiliser un mot de passe contenant \\",
+    "wrongLength": "De 8 à 63 caractères (les lettres accentuées comptent double) ou une clé de 64 caractères parmi 0-9 et a-f"
+  },
+  "country": {
+    "label": "Pays",
+    "hint": "Définit les canaux Wi-Fi autorisés",
+    "placeholder": "Rechercher un pays"
+  },
+  "addressMode": {
+    "label": "Adresse IP",
+    "wifiLabel": "Adresse IP (Wi-Fi)",
+    "options": {
+      "auto": "Automatique",
+      "fixed": "Fixe"
+    },
+    "hint": {
+      "auto": "Votre routeur attribue l'adresse",
+      "fixed": "Choisissez une adresse libre sur votre réseau",
+      "both": "Le câble reçoit toujours une adresse automatique"
+    },
+    "summary": {
+      "auto": "Adresse automatique",
+      "fixed": "Fixe, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Adresse",
+    "required": "Saisissez l'adresse ou choisissez Automatique.",
+    "valid": "Adresse valide",
+    "invalid": "Saisissez une adresse IPv4 valide (ex. 192.168.1.50)",
+    "reserved": "Il s'agit de l'adresse réseau ou de diffusion du sous-réseau, pas d'une adresse utilisable pour l'appareil. Choisissez-en une comme 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Masque de sous-réseau",
+    "required": "Saisissez le masque de réseau (ex. 255.255.255.0)",
+    "invalid": "Saisissez un masque de sous-réseau valide (ex. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Passerelle",
+    "invalid": "Saisissez une adresse IPv4 valide pour la passerelle (ex. 192.168.1.1)",
+    "unreachable": "La passerelle doit se trouver dans le même sous-réseau que l'adresse IP",
+    "sameAsAddress": "La passerelle ne peut pas être l'adresse de l'appareil lui-même"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Saisissez des adresses IPv4 séparées par des espaces ou des virgules (ex. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Qui se connecte",
+    "options": {
+      "now": "Le créer maintenant",
+      "later": "À la première connexion"
+    },
+    "hint": "Au premier démarrage, la carte attend que vous créiez le compte, via SSH ou avec un clavier et un écran."
+  },
+  "username": {
+    "label": "Nom d'utilisateur",
+    "valid": "Nom d'utilisateur valide",
+    "changed": "Créé sous le nom {{name}}",
+    "required": "Saisissez un nom d'utilisateur ou choisissez À la première connexion.",
+    "pattern": "Commencez par une lettre, puis uniquement des lettres, des chiffres, - et _",
+    "tooLong": "Utilisez {{max}} caractères au maximum",
+    "reserved": "{{name}} est un compte système. Choisissez un autre nom."
+  },
+  "password": {
+    "required": "Nécessaire pour se connecter"
+  },
+  "fullName": {
+    "label": "Nom complet",
+    "hint": "Si vide, la carte utilise {{name}}",
+    "empty": "Nom complet non défini",
+    "invalid": "Supprimez les deux-points (:)"
+  },
+  "shell": {
+    "label": "Shell de connexion",
+    "options": {
+      "default": "Valeur par défaut d'Armbian"
+    },
+    "hint": "Les images sans zsh, comme les Minimales, utilisent bash."
+  },
+  "region": {
+    "options": {
+      "location": "Comme cet ordinateur",
+      "choose": "Je choisis"
+    },
+    "hint": "Lues depuis cet ordinateur au moment du flash",
+    "text": "La carte reçoit la langue et le fuseau horaire de cet ordinateur, lus au moment du flash.",
+    "unset": "Valeurs par défaut d'Armbian : anglais (US) et le fuseau horaire déterminé grâce à la connexion Internet de la carte"
+  },
+  "language": {
+    "label": "Langue",
+    "hint": "Si vide, la carte utilise l'anglais (US)",
+    "invalid": "Choisissez une langue dans la liste"
+  },
+  "timezone": {
+    "label": "Fuseau horaire",
+    "hint": "Si vide, la carte le détermine grâce à sa connexion Internet",
+    "placeholder": "Rechercher un fuseau horaire"
+  },
+  "login": {
+    "label": "Comment vous vous connectez",
+    "options": {
+      "keys": "Clés SSH",
+      "password": "Mot de passe uniquement"
+    },
+    "keys": {
+      "hint": "Imager ajoute les clés à l'image au moment du flash. Il vous faudra alors Internet."
+    },
+    "password": {
+      "hint": "Connexion avec votre mot de passe",
+      "text": "Vous vous connectez avec votre mot de passe, via SSH ou avec un clavier et un écran."
+    }
+  },
+  "keySource": {
+    "label": "Clés depuis",
+    "options": {
+      "link": "Lien"
+    }
+  },
+  "keyAccount": {
+    "label": "Nom d'utilisateur {{forge}}",
+    "required": "Saisissez un nom d'utilisateur",
+    "invalid": "Ce nom d'utilisateur n'est pas valide."
+  },
+  "keyLink": {
+    "label": "Lien vers les clés publiques",
+    "hint": "Toute adresse https qui fournit des clés publiques, une par ligne.",
+    "required": "Collez un lien vers les clés publiques",
+    "invalid": "Saisissez un lien HTTPS vers des clés SSH publiques. N'indiquez ni identifiant ni mot de passe dans le lien."
+  },
+  "keyCheck": {
+    "loading": "Vérification des clés...",
+    "count_one": "{{count}} clé trouvée. Imager l'ajoute à l'image au moment du flash.",
+    "count_other": "{{count}} clés trouvées. Imager les ajoute à l'image au moment du flash.",
+    "failed": "Impossible de vérifier les clés pour le moment. Imager les télécharge au moment du flash, il vous faudra alors Internet.",
+    "notFound": {
+      "account": "Aucun compte {{forge}} avec ce nom d'utilisateur.",
+      "link": "Rien n'a été trouvé à ce lien."
+    },
+    "empty": {
+      "account": "Ce compte {{forge}} n'a pas encore de clés SSH publiques.",
+      "link": "Ce lien ne fournit aucune clé SSH publique."
+    },
+    "tooLarge": "Cette adresse renvoie trop de données pour être une liste de clés publiques.",
+    "wrongAccount": "Ce n'est pas un nom d'utilisateur {{forge}} valide.",
+    "wrongContent": "Cette adresse renvoie des lignes qui ne sont pas des clés SSH publiques"
+  },
+  "rootKey": {
+    "label": "Lien vers les clés SSH de root (facultatif)",
+    "conflict": "Pour utiliser les deux jeux de clés SSH, configurez un utilisateur dans ce profil ou retirez-en un."
+  },
+  "rootPassword": {
+    "label": "Mot de passe root",
+    "hint": {
+      "withUser": "Si vide, root reçoit le même mot de passe que l'utilisateur",
+      "withoutUser": "Si vide, Armbian le demande à la première connexion"
+    },
+    "placeholder": {
+      "withUser": "Identique à celui de l'utilisateur",
+      "withoutUser": "Non défini"
+    },
+    "summary": {
+      "set": "Mot de passe root défini",
+      "withUser": "Mot de passe root identique à celui de l'utilisateur",
+      "withoutUser": "Mot de passe root non défini"
+    }
+  },
+  "remoteConfig": {
+    "label": "URL de configuration distante",
+    "hint": "Appliqué au premier démarrage",
+    "invalid": "Saisissez une URL valide (http ou https)",
+    "needsCable": "La carte récupère la configuration distante avant que le Wi-Fi soit actif. Choisissez « Les deux » sous Réseau ou retirez le lien.",
+    "overrides": "Si la configuration distante définit les mêmes paramètres de compte, ses valeurs l'emportent."
+  },
+  "delete": {
+    "label": "Supprimer le profil",
+    "hint": "Il est retiré d'Imager. Les supports déjà écrits gardent leurs réglages.",
+    "title": "Supprimer le profil ?",
+    "text": "{{name}} sera supprimé définitivement.",
+    "done": "Profil supprimé"
+  },
+  "discard": {
+    "title": "Abandonner les modifications ?",
+    "text": "Vos modifications non enregistrées de ce profil seront perdues."
+  },
+  "boardPicker": {
+    "title": "Choisir des cartes",
+    "placeholder": "Rechercher des cartes ou des fabricants",
+    "count_one": "<b>{{count}}</b> carte de {{brands}} fabricants",
+    "count_other": "<b>{{count}}</b> cartes de {{brands}} fabricants",
+    "found_one": "<b>{{count}}</b> carte",
+    "found_other": "<b>{{count}}</b> cartes",
+    "inBrand_one": "<b>{{count}}</b> carte · sélection : {{selected}}",
+    "inBrand_other": "<b>{{count}}</b> cartes · sélection : {{selected}}",
+    "empty": {
+      "title": "Aucun résultat pour « {{query}} »",
+      "hint": "Aucun nom de carte ou de fabricant ne le contient. Essayez un mot plus court.",
+      "hintInBrand": "Aucune carte {{brand}} ne le contient."
+    },
+    "actions": {
+      "selectAll": "Tout sélectionner ({{count}})",
+      "deselectAll": "Tout désélectionner",
+      "undo": "Annuler",
+      "done": "Terminé"
+    }
+  },
+  "foundBrands": {
+    "label": "Fabricants",
+    "empty": "Aucun fabricant trouvé",
+    "more": "{{count}} de plus",
+    "actions": {
+      "clear": "Afficher tous les fabricants"
+    }
+  },
+  "brandMenu": {
+    "title": "Choisir un fabricant",
+    "label": "Filtrer les fabricants",
+    "placeholder": "Rechercher parmi {{count}} fabricants",
+    "count": "{{brands}} fabricants · {{partners}} partenaires",
+    "found": "{{count}} sur {{total}}",
+    "current": "Affichage actuel",
+    "bestMatch": "Meilleur résultat",
+    "matches": "Résultats",
+    "all": {
+      "title": "Tous les fabricants",
+      "hint": "Effacer le filtre de fabricant"
+    },
+    "recent": {
+      "title": "Récents",
+      "hint": "Issus de vos autres profils"
+    },
+    "partners": {
+      "title": "Partenaires",
+      "hint": "Platine, or et argent"
+    },
+    "empty": {
+      "title": "Aucun fabricant ne correspond à « {{query}} »",
+      "hint": "Cela fait peut-être partie d'un nom de carte."
+    },
+    "actions": {
+      "searchBoards": "Rechercher des cartes pour « {{query}} »"
+    },
+    "keys": {
+      "move": "naviguer",
+      "open": "ouvrir le fabricant",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} carte sélectionnée",
+    "count_other": "{{count}} cartes sélectionnées",
+    "empty": "Aucune carte sélectionnée",
+    "actions": {
+      "review": "Afficher uniquement la sélection",
+      "back": "Retour à toutes les cartes"
+    }
+  },
+  "boardReview": {
+    "title": "Vérifier la sélection",
+    "hint": "Retirez les cartes que ce profil doit ignorer",
+    "count_one": "carte reçoit ce profil",
+    "count_other": "cartes reçoivent ce profil",
+    "tiers": "Par niveau de support",
+    "brands": "Par fabricant",
+    "moreBrands_one": "{{count}} autre fabricant",
+    "moreBrands_other": "{{count}} autres fabricants",
+    "removed": "{{name}} retiré",
+    "cleared_one": "{{count}} carte retirée",
+    "cleared_other": "{{count}} cartes retirées",
+    "pages": "Pages de la sélection",
+    "empty": {
+      "title": "Aucune carte dans ce profil",
+      "hint": "Revenez en arrière et choisissez les cartes concernées."
+    },
+    "actions": {
+      "clear": "Tout effacer",
+      "showAll": "Tout afficher",
+      "browse": "Parcourir les cartes"
+    }
+  }
+}

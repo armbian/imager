@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Welcome to Armbian Imager",
+    "text": "Pick your board and an image. We'll download it, write it to your SD card or USB drive, and verify it for you.",
+    "actions": {
+      "start": "Start now"
+    }
+  },
+  "detectedBoard": {
+    "text": "This device is running Armbian. Want to pre-select this board and skip the manual steps?",
+    "hint": "If you cancel, board auto-detection turns off.",
+    "disabled": "Board auto-detection disabled. Re-enable it in Settings."
+  },
+  "offline": {
+    "title": "You're offline!",
+    "hint": "Flash from a local file or an image you downloaded earlier.",
+    "restored": "Back online",
+    "actions": {
+      "openCache": "Cached images"
+    }
+  },
+  "manufacturer": {
+    "label": "Manufacturer",
+    "placeholder": "Search manufacturers...",
+    "empty": "No manufacturers found",
+    "actions": {
+      "choose": "Choose brand"
+    }
+  },
+  "board": {
+    "label": "Board",
+    "placeholder": "Search boards...",
+    "empty": "No boards found",
+    "count_one": "{{count}} board",
+    "count_other": "{{count}} boards",
+    "unsupported": {
+      "label": "Update required",
+      "hint": "This board isn't supported by this version of Armbian Imager. Update the app."
+    },
+    "actions": {
+      "choose": "Choose board"
+    }
+  },
+  "image": {
+    "label": "Operating system",
+    "kind": {
+      "all": "All images",
+      "recommended": "Recommended",
+      "stable": "Stable",
+      "rolling": "Rolling Release",
+      "apps": "Apps",
+      "barebone": "Minimal"
+    },
+    "group": {
+      "desktop": "Desktop",
+      "minimal": "Minimal / IoT",
+      "apps": "Dedicated application",
+      "rolling": "Rolling Releases"
+    },
+    "empty": {
+      "title": "No images found",
+      "hint": "No images are published for this board right now."
+    },
+    "warning": {
+      "title": "Before you continue",
+      "rolling": "Rolling-release images are built automatically from the latest code. They can contain untested changes and bugs, so they may not boot or work correctly.",
+      "community": "This board is maintained by the community, so its images may not boot or work correctly and support is limited. Use the official builds when you can."
+    },
+    "actions": {
+      "choose": "Choose OS"
+    },
+    "cached": "Image available in the cache"
+  },
+  "customImage": {
+    "label": "Custom image",
+    "failed": "Couldn't open the selected image",
+    "actions": {
+      "choose": "Use custom image",
+      "change": "Change custom image",
+      "changeCached": "Change cached image"
+    }
+  },
+  "storage": {
+    "label": "Storage",
+    "warning": "All data on the selected device will be erased",
+    "kind": {
+      "system": "System",
+      "sd": "SD card",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "No devices found",
+      "hint": "Insert an SD card or USB drive"
+    },
+    "actions": {
+      "choose": "Choose storage",
+      "showSystem": "Show system drives",
+      "hideSystem": "Hide system drives"
+    },
+    "locked": "Locked"
+  },
+  "edlDevice": {
+    "label": "Device",
+    "empty": "No EDL device found. Put your board in EDL mode and connect via USB.",
+    "hint": {
+      "jumper": "Place the jumper on the JCTL pins, then connect the USB-C cable.",
+      "button": "Hold the EDL button while powering on, then connect the USB cable."
+    },
+    "actions": {
+      "choose": "Choose device"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows needs Qualcomm's driver for this board",
+    "hint": "Install Qualcomm's USB driver. If you still see this message afterwards, run the installer again.",
+    "actions": {
+      "download": "Get the driver"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux needs your OK to use this board",
+    "hint": "You'll be asked for your password once. After that, the board works without it.",
+    "actions": {
+      "allow": "Allow access",
+      "allowing": "Waiting for your password..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux still blocks this board",
+    "hint": "Unplug it and plug it back in. If that doesn't help, set up access by hand.",
+    "actions": {
+      "showSteps": "Show the steps"
+    }
+  }
+}

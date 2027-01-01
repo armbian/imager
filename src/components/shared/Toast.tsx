@@ -3,43 +3,42 @@
 
 // Auto-dismissing success/error notification toast
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TIMING, UI } from '../../config';
 
-export interface ToastProps {
+export type ToastType = 'success' | 'error';
+
+interface ToastProps {
+  id: number;
   message: string;
-  type: 'success' | 'error';
-  duration?: number;
-  onClose: () => void;
+  type: ToastType;
+  isLeaving: boolean;
+  onDismiss: (id: number) => void;
+  onGone: (id: number) => void;
 }
 
-export function Toast({ message, type, duration = TIMING.TOAST_DURATION, onClose }: ToastProps) {
-  const [isVisible, setIsVisible] = useState(true);
+const ICONS: Record<ToastType, string> = { success: '✓', error: '✕' };
+
+export function Toast({ id, message, type, isLeaving, onDismiss, onGone }: ToastProps) {
+  const { t } = useTranslation();
 
   useEffect(() => {
-    const outerTimer = setTimeout(() => {
-      setIsVisible(false);
-      const innerTimer = setTimeout(onClose, UI.TOAST_EXIT_MS);
-      return () => clearTimeout(innerTimer);
-    }, duration);
-
-    return () => clearTimeout(outerTimer);
-  }, [duration, onClose]);
-
-  const icons = {
-    success: '✓',
-    error: '✕'
-  };
+    const timer = isLeaving
+      ? setTimeout(() => onGone(id), UI.TOAST_EXIT_MS)
+      : setTimeout(() => onDismiss(id), TIMING.TOAST_DURATION);
+    return () => clearTimeout(timer);
+  }, [id, isLeaving, onDismiss, onGone]);
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`toast toast-${type} ${isVisible ? 'toast-enter' : 'toast-exit'}`}
+      className={`toast toast-${type} ${isLeaving ? 'toast-exit' : 'toast-enter'}`}
     >
-      <span className="toast-icon">{icons[type]}</span>
+      <span className="toast-icon">{ICONS[type]}</span>
       <span className="toast-message">{message}</span>
-      <button className="toast-close" onClick={() => setIsVisible(false)} aria-label="Close">
+      <button className="toast-close" onClick={() => onDismiss(id)} aria-label={t('common:actions.close')}>
         ✕
       </button>
     </div>

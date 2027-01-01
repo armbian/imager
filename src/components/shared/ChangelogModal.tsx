@@ -11,6 +11,7 @@ import { useAsyncData } from '../../hooks/useAsyncData';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { ErrorDisplay } from './ErrorDisplay';
 import { formatDate } from '../../utils';
+import { errorText } from '../../utils/appError';
 import { releaseContributors, releaseNotesHtml } from '../../utils/releaseNotes';
 import { LINKS } from '../../config';
 
@@ -56,13 +57,13 @@ function ChangelogDialog({ onClose, version }: Omit<ChangelogModalProps, 'isOpen
             <span className="changelog-modal-title__icon" aria-hidden="true">
               <FileText size={16} />
             </span>
-            <span>{t('update.changelogTitle')}</span>
+            <span>{t('updates:notes.title')}</span>
           </h2>
           <button
             type="button"
             className="changelog-modal-close"
             onClick={onClose}
-            aria-label={t('common.close')}
+            aria-label={t('common:actions.close')}
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -71,13 +72,13 @@ function ChangelogDialog({ onClose, version }: Omit<ChangelogModalProps, 'isOpen
         <div className="changelog-modal-content">
           {error ? (
             <div className="changelog-error">
-              <ErrorDisplay error={error} onRetry={reload} compact />
-              <p className="changelog-error-hint">{t('update.changelogErrorHint')}</p>
+              <ErrorDisplay error={errorText(error, t)} onRetry={reload} />
+              <p className="changelog-error-hint">{t('updates:notes.failed')}</p>
             </div>
           ) : loading || !release ? (
             <div className="changelog-loading">
               <Loader2 size={32} className="spinning" />
-              <p>{t('update.loadingChangelog')}</p>
+              <p>{t('updates:notes.loading')}</p>
             </div>
           ) : (
             <>
@@ -93,7 +94,7 @@ function ChangelogDialog({ onClose, version }: Omit<ChangelogModalProps, 'isOpen
                     onClick={() => openUrl(release.html_url)}
                     className="changelog-link"
                   >
-                    {t('update.viewOnGitHub')}
+                    {t('updates:notes.actions.open')}
                     <ExternalLink size={14} />
                   </button>
                 </div>
@@ -102,14 +103,14 @@ function ChangelogDialog({ onClose, version }: Omit<ChangelogModalProps, 'isOpen
               {html ? (
                 <div className="changelog-body" dangerouslySetInnerHTML={{ __html: html }} />
               ) : (
-                <p className="changelog-body">{t('update.noChangelog')}</p>
+                <p className="changelog-body">{t('updates:notes.empty')}</p>
               )}
 
               {contributors.length > 0 && (
                 <div className="changelog-contributors">
                   <div className="changelog-contributors-header">
                     <Users size={16} />
-                    <span>{t('update.contributors')}</span>
+                    <span>{t('updates:notes.contributors')}</span>
                   </div>
                   <div className="changelog-contributors-list">
                     {contributors.map((username) => (

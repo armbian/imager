@@ -17,4 +17,4 @@
 - [ ] My code follows the style guidelines of this project
 - [ ] I have performed a self-review of my own code
 - [ ] My changes generate no new warnings
-- [ ] New UI text is in all 20 files of `src/locales/`
+- [ ] New UI text is in all 20 language folders of `src/locales/`

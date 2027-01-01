@@ -1,0 +1,248 @@
+{
+  "title": "Instellingen",
+  "back": {
+    "manufacturer": "Terug naar fabrikanten",
+    "board": "Terug naar boards",
+    "image": "Terug naar besturingssystemen",
+    "device": "Terug naar opslag",
+    "edlDevice": "Terug naar apparaten",
+    "confirm": "Terug naar bevestiging",
+    "home": "Terug"
+  },
+  "general": {
+    "title": "Algemeen",
+    "hint": "Taal, weergave en meldingen"
+  },
+  "theme": {
+    "label": "Thema",
+    "options": {
+      "light": "Licht",
+      "dark": "Donker",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animaties en taal"
+  },
+  "motion": {
+    "label": "Animatieniveau",
+    "hint": "Minder animaties helpen op oudere machines.",
+    "options": {
+      "full": "Volledig",
+      "reduce": "Beperkt",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Taal",
+    "hint": "Volgt de systeemtaal",
+    "placeholder": "Talen zoeken...",
+    "auto": {
+      "label": "Automatisch",
+      "badge": "Auto"
+    },
+    "failed": "Kan de taal niet wijzigen"
+  },
+  "notices": {
+    "title": "Meldingen"
+  },
+  "welcome": {
+    "label": "Welkomstscherm weergeven",
+    "hint": "Het welkomstscherm tonen wanneer de app start",
+    "saved": "Instelling welkomstscherm bijgewerkt",
+    "failed": "Kan instelling welkomstscherm niet bijwerken"
+  },
+  "tips": {
+    "label": "Tips weergeven",
+    "hint": "Af en toe tips en aankondigingen zien",
+    "saved": "Tips-instelling bijgewerkt",
+    "failed": "Kan tips-instelling niet bijwerken"
+  },
+  "updateNotice": {
+    "label": "Update-meldingen weergeven",
+    "hint": "Een melding krijgen wanneer er een update beschikbaar is",
+    "saved": "Updatemeldingen bijgewerkt",
+    "failed": "Kan meldingsinstelling niet bijwerken"
+  },
+  "writing": {
+    "title": "Schrijven",
+    "hint": "Hoe images worden geschreven en gecontroleerd"
+  },
+  "flow": {
+    "title": "Wat er gebeurt",
+    "verified": {
+      "label": "Schrijven en verifiëren",
+      "hint": "Gecontroleerd, geschreven, teruggelezen"
+    },
+    "unverified": {
+      "label": "Alleen schrijven",
+      "hint": "Gedownload en geschreven, niet teruggelezen"
+    },
+    "steps": {
+      "download": "Download",
+      "write": "Schrijven",
+      "verify": "Verifiëren"
+    }
+  },
+  "verify": {
+    "label": "Verifiëren na het schrijven",
+    "hint": "Leest het apparaat terug en vergelijkt het met de image. Duurt langer",
+    "on": "Verificatie aan",
+    "off": "Verificatie uit",
+    "saved": "Verificatie-instelling bijgewerkt",
+    "failed": "Kan verificatie-instelling niet bijwerken"
+  },
+  "boardDetection": {
+    "label": "Board automatisch detecteren",
+    "hint": "Het board automatisch herkennen wanneer dit apparaat Armbian draait",
+    "unavailable": "Alleen als deze computer Armbian draait",
+    "options": {
+      "disabled": "Uitgeschakeld",
+      "interactive": "Interactief",
+      "silent": "Stil"
+    },
+    "saved": "Boarddetectie bijgewerkt",
+    "failed": "Kan detectiemodus niet bijwerken"
+  },
+  "danger": {
+    "title": "Gevarenzone"
+  },
+  "systemDrives": {
+    "label": "Systeemschijven toestaan",
+    "hint": "Riskant: je kunt het draaiende besturingssysteem overschrijven.",
+    "saved": "Instelling voor systeemschijven bijgewerkt",
+    "failed": "Bijwerken van instelling voor systeemschijven mislukt"
+  },
+  "profiles": {
+    "title": "Profielen voor de eerste start",
+    "hint": "Instellingen voor de eerste start, alleen toegepast als je een profiel kiest",
+    "count_one": "{{count}} profiel",
+    "count_other": "{{count}} profielen"
+  },
+  "downloads": {
+    "title": "Downloads en opslag",
+    "hint": "Image-cache en netwerk"
+  },
+  "cache": {
+    "title": "Image-cache",
+    "label": "Image-cache inschakelen",
+    "hint": "Gedownloade images bewaren, zodat een nieuwe poging sneller gaat als het flashen mislukt",
+    "saved": "Cache-instelling bijgewerkt",
+    "failed": "Kan cache-instelling niet bijwerken"
+  },
+  "cacheUsage": {
+    "label": "Cachegebruik",
+    "text": "{{used}} van {{limit}} gebruikt",
+    "images": "Images",
+    "data": "Gegevens"
+  },
+  "cacheLimit": {
+    "label": "Maximale cachegrootte",
+    "hint": "Verwijdert automatisch de oudste images zodra de groottelimiet is bereikt",
+    "saved": "Cachelimiet bijgewerkt",
+    "failed": "Kan cachegrootte niet bijwerken"
+  },
+  "clearCache": {
+    "label": "Cache wissen",
+    "text": "Weet je zeker dat je alle gecachte gegevens wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "done": "Cache gewist",
+    "failed": "Kan cache niet wissen"
+  },
+  "cachedImages": {
+    "label": "Gecachte images beheren",
+    "hint": "Gecachte images bekijken, verwijderen of hergebruiken",
+    "title": "Gecachte images",
+    "empty": {
+      "label": "Leeg",
+      "title": "Geen gecachte gegevens",
+      "hint": "Gedownloade images worden hier bewaard, zodat je bij opnieuw schrijven de download overslaat."
+    },
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "boardCount_one": "{{count}} board",
+    "boardCount_other": "{{count}} boards",
+    "size": "{{size}} totaal",
+    "unknownBoard": "Onbekend board",
+    "actions": {
+      "use": "Gebruiken"
+    }
+  },
+  "deleteImage": {
+    "text": "Deze gecachte image verwijderen?",
+    "done": "Image verwijderd",
+    "failed": "Kan image niet verwijderen"
+  },
+  "deleteImages": {
+    "label": "Alles verwijderen",
+    "text_one": "{{count}} gecachte image van dit board verwijderen?",
+    "text_other": "Alle {{count}} gecachte images van dit board verwijderen?"
+  },
+  "network": {
+    "title": "Netwerk"
+  },
+  "offline": {
+    "label": "Offline-modus",
+    "hint": "Werk altijd offline: sla de connectiviteitscontrole over en gebruik alleen lokale en gecachte images.",
+    "saved": "Offline-modus bijgewerkt",
+    "failed": "Kan offline-modus niet bijwerken"
+  },
+  "about": {
+    "title": "Over en ondersteuning",
+    "version": "Versie {{version}}",
+    "text": "Armbian Imager is vrije software onder de GPL-2.0-or-later-licentie, gemaakt door de Armbian-community."
+  },
+  "links": {
+    "title": "Links",
+    "website": "Website",
+    "documentation": "Documentatie",
+    "forum": "Communityforum",
+    "repository": "GitHub-repository",
+    "issues": "Probleem melden",
+    "issuesHint": "GitHub-issues",
+    "donate": "Armbian ondersteunen"
+  },
+  "log": {
+    "title": "Logs",
+    "label": "Sessielog",
+    "hint": "Log van deze sessie, om bij bugmeldingen te voegen",
+    "actions": {
+      "open": "Openen",
+      "upload": "Uploaden",
+      "uploading": "Uploaden..."
+    }
+  },
+  "logViewer": {
+    "title": "Logs bekijken",
+    "empty": "Geen logs beschikbaar",
+    "copied": "Gekopieerd!",
+    "actions": {
+      "copy": "Logs kopiëren"
+    }
+  },
+  "developer": {
+    "title": "Ontwikkelaar",
+    "label": "Ontwikkelaarsmodus",
+    "hint": "Gedetailleerde logging en debug-info inschakelen"
+  },
+  "licenses": {
+    "title": "Licenties van bibliotheken",
+    "count_one": "{{count}} project",
+    "count_other": "{{count}} projecten",
+    "placeholder": "Zoek bibliotheken",
+    "empty": "Geen bibliotheek gevonden",
+    "failed": "Kan de lijst met licenties niet openen.",
+    "group": {
+      "main": "Belangrijkste",
+      "others": "Overige"
+    },
+    "name": "{{name}}-licentie",
+    "libraries": "Geldt voor {{libraries}}",
+    "actions": {
+      "openSource": "Broncode"
+    }
+  },
+  "setting": {
+    "failed": "Kan de instelling niet opslaan",
+    "unreadable": "Een opgeslagen instelling kon niet worden gelezen, de standaardwaarde wordt getoond"
+  }
+}

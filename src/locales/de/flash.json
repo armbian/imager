@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Auswahl bestätigen",
+    "text": "Vor dem Schreiben noch ein letzter Blick.",
+    "systemWarning": "Das Beschreiben kann das laufende Betriebssystem zerstören.",
+    "warning": "ALLE DATEN WERDEN GELÖSCHT",
+    "actions": {
+      "start": "Löschen & Flashen"
+    }
+  },
+  "noChecksum": {
+    "title": "Keine Prüfsumme verfügbar",
+    "text": "Für dieses Image gibt es keine SHA-Prüfsumme, daher lassen sich die geschriebenen Daten nicht überprüfen. Das Flashen wird trotzdem fortgesetzt."
+  },
+  "stage": {
+    "authorizing": "Autorisierung wird angefordert...",
+    "downloading": "Image wird heruntergeladen...",
+    "verifying_sha": "Download wird überprüft...",
+    "decompressing": "Image wird entpackt...",
+    "preparing": "Image wird vorbereitet...",
+    "extracting": "Archiv wird entpackt...",
+    "fetching_keys": "SSH-Schlüssel werden geholt...",
+    "applying_profile": "Profil wird angewendet...",
+    "qdl_sahara": "Firmware-Loader wird hochgeladen...",
+    "qdl_firehose": "Partitionen werden geschrieben...",
+    "flashing": "Image wird auf Gerät geschrieben...",
+    "verifying": "Geschriebene Daten werden überprüft...",
+    "complete": "Flash abgeschlossen!",
+    "cancelled": "Flash abgebrochen",
+    "error": "Ein Fehler ist aufgetreten"
+  },
+  "success": {
+    "device": "Flash abgeschlossen. Du kannst das Gerät jetzt sicher entfernen und in dein {{boardName}} einsetzen.",
+    "customImage": "Flash abgeschlossen. Du kannst das Gerät jetzt sicher entfernen.",
+    "edl": "Das Gerät ist startbereit.",
+    "unverified": "Überprüfung abgebrochen: Der Schreibvorgang wurde nicht überprüft.",
+    "actions": {
+      "repeat": "Weiteres Image flashen"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Es wurde nichts auf das Board geschrieben.",
+    "duringWrite": "Das Board wurde nur teilweise beschrieben. Wähle es noch einmal aus, um neu zu beginnen. Wird es nicht angezeigt, versetze es erneut in den EDL-Modus."
+  }
+}

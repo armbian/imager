@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Confirmar selección",
+    "text": "Échale un último vistazo antes de escribir.",
+    "systemWarning": "Grabar aquí puede destruir el sistema operativo en uso.",
+    "warning": "TODOS LOS DATOS SE BORRARÁN",
+    "actions": {
+      "start": "Borrar y grabar"
+    }
+  },
+  "noChecksum": {
+    "title": "No hay suma de verificación",
+    "text": "Esta imagen no tiene suma de verificación SHA, así que no se pueden verificar los datos escritos. La grabación continuará de todos modos."
+  },
+  "stage": {
+    "authorizing": "Solicitando permiso...",
+    "downloading": "Descargando imagen...",
+    "verifying_sha": "Verificando integridad de la descarga...",
+    "decompressing": "Descomprimiendo imagen...",
+    "preparing": "Preparando la imagen...",
+    "extracting": "Extrayendo archivo...",
+    "fetching_keys": "Obteniendo las claves SSH...",
+    "applying_profile": "Aplicando tu perfil...",
+    "qdl_sahara": "Cargando el cargador de firmware...",
+    "qdl_firehose": "Escribiendo particiones...",
+    "flashing": "Escribiendo imagen en el dispositivo...",
+    "verifying": "Verificando datos escritos...",
+    "complete": "¡Grabación completada!",
+    "cancelled": "Grabación cancelada",
+    "error": "Algo salió mal"
+  },
+  "success": {
+    "device": "Grabación completada. Puedes retirar el dispositivo con seguridad e insertarlo en tu {{boardName}}.",
+    "customImage": "Grabación completada. Puedes retirar el dispositivo con seguridad.",
+    "edl": "El dispositivo está listo para arrancar.",
+    "unverified": "Verificación interrumpida: la escritura no se verificó.",
+    "actions": {
+      "repeat": "Grabar otra"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "No se escribió nada en la placa.",
+    "duringWrite": "La placa solo se escribió parcialmente. Selecciónala de nuevo para volver a empezar. Si no aparece, ponla otra vez en modo EDL."
+  }
+}

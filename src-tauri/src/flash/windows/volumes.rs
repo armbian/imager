@@ -22,6 +22,7 @@ use windows_sys::Win32::System::IO::DeviceIoControl;
 
 use crate::config::flash::{LOCK_RETRY_INTERVAL_MS, LOCK_TIMEOUT_MS};
 use crate::devices::{device_in_use_error, disk_number_of, volume_extents, DiskExtent};
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::{refused_lock_stops_write, FlashState};
 use crate::{log_info, log_warn};
 
@@ -54,7 +55,7 @@ impl VolumeLocks {
         disk_number: u32,
         write_len: u64,
         state: &FlashState,
-    ) -> Result<(), String> {
+    ) -> Result<(), AppError> {
         let mut volumes = volumes_on_disk(disk_number)?;
         volumes.retain(|v| !self.held.iter().any(|held| held.path == v.path));
 
@@ -136,13 +137,16 @@ impl Drop for VolumeSearch {
     }
 }
 
-fn volume_paths() -> Result<Vec<String>, String> {
+fn volume_paths() -> Result<Vec<String>, AppError> {
     let mut name = [0u16; MAX_PATH as usize];
     let search = unsafe { FindFirstVolumeW(name.as_mut_ptr(), MAX_PATH) };
     if search == INVALID_HANDLE_VALUE {
-        return Err(format!("Failed to list volumes: error {}", unsafe {
-            GetLastError()
-        }));
+        return Err(AppError::new(
+            ErrorCode::Unknown,
+            format!("Failed to list volumes: error {}", unsafe {
+                GetLastError()
+            }),
+        ));
     }
     let search = VolumeSearch(search);
 
@@ -155,13 +159,16 @@ fn volume_paths() -> Result<Vec<String>, String> {
         if unsafe { FindNextVolumeW(search.0, name.as_mut_ptr(), MAX_PATH) } == 0 {
             return match unsafe { GetLastError() } {
                 ERROR_NO_MORE_FILES => Ok(paths),
-                code => Err(format!("Failed to list every volume: error {code}")),
+                code => Err(AppError::new(
+                    ErrorCode::Unknown,
+                    format!("Failed to list every volume: error {code}"),
+                )),
             };
         }
     }
 }
 
-fn volumes_on_disk(disk_number: u32) -> Result<Vec<Volume>, String> {
+fn volumes_on_disk(disk_number: u32) -> Result<Vec<Volume>, AppError> {
     let mut found = Vec::new();
     for path in volume_paths()? {
         let extents = open_volume(&path, Access::Query).and_then(|volume| {
@@ -254,7 +261,7 @@ fn has_file_system(path: &str) -> bool {
 }
 
 /// The outer error is a cancel, the inner one the Windows code of the last refusal.
-fn lock(path: &str, wait: bool, state: &FlashState) -> Result<Result<File, u32>, String> {
+fn lock(path: &str, wait: bool, state: &FlashState) -> Result<Result<File, u32>, AppError> {
     let timeout = if wait { LOCK_TIMEOUT_MS } else { 0 };
     let deadline = Instant::now() + Duration::from_millis(timeout);
     loop {

@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Comprobando…",
+    "current": "Al día",
+    "never": "Aún sin comprobar",
+    "failed": "No se pudieron buscar actualizaciones",
+    "actions": {
+      "start": "Comprobar ahora",
+      "repeat": "Comprobar de nuevo"
+    }
+  },
+  "available": {
+    "title": "Actualización disponible",
+    "text": "Armbian Imager {{version}} está disponible"
+  },
+  "downloading": {
+    "title": "Descargando actualización",
+    "text": "Descargando {{version}}",
+    "progress": "{{done}} de {{total}}"
+  },
+  "ready": {
+    "title": "Actualización lista",
+    "text": "{{version}} está lista",
+    "hint": "La actualización se ha descargado. Reinicia la app para terminar de instalarla.",
+    "blocked": "Podrás reiniciar cuando termine la grabación."
+  },
+  "failed": {
+    "title": "Error de actualización",
+    "download": "No se pudo descargar la actualización. Inténtalo de nuevo más tarde.",
+    "install": "No se pudo instalar la actualización. Inténtalo de nuevo.",
+    "location": "Mueve la app a la carpeta Aplicaciones e inténtalo de nuevo.",
+    "relaunch": "La actualización está instalada. Cierra la app y vuelve a abrirla para terminar."
+  },
+  "actions": {
+    "install": "Instalar",
+    "download": "Descargar",
+    "restart": "Reiniciar ahora",
+    "restarting": "Reiniciando...",
+    "retry": "Reintentar",
+    "showNotes": "Novedades"
+  },
+  "notes": {
+    "title": "Novedades",
+    "loading": "Cargando la lista de cambios...",
+    "empty": "Lista de cambios no disponible",
+    "failed": "Asegúrate de tener conexión a internet y de que la versión exista en GitHub.",
+    "contributors": "Colaboradores",
+    "actions": {
+      "open": "Ver en GitHub"
+    }
+  }
+}

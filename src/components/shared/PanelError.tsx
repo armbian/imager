@@ -10,33 +10,14 @@ import { useEntrancePlayback } from '../../hooks/useEntrancePlayback';
 import { logWarn } from '../../hooks/useTauri';
 import { useLogShare } from '../../hooks/useLogShare';
 import { useToasts } from '../../hooks/useToasts';
-import { classifyLoadError, qdlErrorKey, type LoadErrorKind } from '../../utils/errorUtils';
+import { errorText, explainsBoard, loadErrorKind, type AppError } from '../../utils/appError';
 import { HeroArt } from '../settings/HeroArt';
 import { LogShareModal } from './LogShareModal';
 
 type PanelErrorSource = 'catalog' | 'devices' | 'edl';
 
-interface PanelErrorCopy {
-  titleKey: string;
-  hintKey: string;
-}
-
-const CATALOG_COPY: Record<LoadErrorKind, PanelErrorCopy> = {
-  server: { titleKey: 'errorDisplay.serverTitle', hintKey: 'errorDisplay.serverHint' },
-  network: { titleKey: 'errorDisplay.networkTitle', hintKey: 'errorDisplay.networkHint' },
-  other: { titleKey: 'errorDisplay.otherTitle', hintKey: 'errorDisplay.otherHint' },
-};
-
-const DEVICE_COPY: Record<Exclude<PanelErrorSource, 'catalog'>, PanelErrorCopy> = {
-  devices: { titleKey: 'errorDisplay.devicesTitle', hintKey: 'errorDisplay.devicesHint' },
-  edl: { titleKey: 'errorDisplay.edlDevicesTitle', hintKey: 'errorDisplay.edlDevicesHint' },
-};
-
-// The backend logs the raw failure of every list command except get_qdl_devices.
-const RAW_UNLOGGED: readonly PanelErrorSource[] = ['edl'];
-
 interface PanelErrorProps {
-  error: string;
+  error: AppError;
   onRetry: (byPointer: boolean) => void;
   retrying: boolean;
   source?: PanelErrorSource;
@@ -52,16 +33,14 @@ export function PanelError({ error, onRetry, retrying, source = 'catalog' }: Pan
   const pointerRef = useRef(false);
   const titleId = useId();
 
-  const catalogKind = classifyLoadError(error);
-  const kind = source === 'catalog' ? catalogKind : source;
-  const copy = source === 'catalog' ? CATALOG_COPY[catalogKind] : DEVICE_COPY[source];
+  const kind = source === 'catalog' ? loadErrorKind(error) : source;
   const hero = PANEL_ERROR_HERO[source === 'catalog' ? 'catalog' : 'devices'];
-  const qdlKey = source === 'edl' ? qdlErrorKey(error) : undefined;
+  const hint = source === 'edl' && explainsBoard(error) ? errorText(error, t) : t(`errors:panel.${kind}.hint`);
   const shareLabel = uploading
-    ? t('errorDisplay.uploadingLogs')
+    ? t('common:logs.actions.uploading')
     : uploaded
-      ? t('errorDisplay.showLogLink')
-      : t('errorDisplay.uploadLogsForSupport');
+      ? t('common:logs.actions.showLink')
+      : t('common:logs.actions.uploadForSupport');
 
   useEffect(() => {
     if (uploadError) showError(uploadError);
@@ -74,9 +53,8 @@ export function PanelError({ error, onRetry, retrying, source = 'catalog' }: Pan
     }
     if (loggedRef.current) return;
     loggedRef.current = true;
-    const raw = RAW_UNLOGGED.includes(source) ? `: ${error}` : '';
-    logWarn('panel-error', `Panel load failed (${kind})${raw}`);
-  }, [retrying, source, kind, error]);
+    logWarn('panel-error', `Panel load failed (${kind})`);
+  }, [retrying, kind]);
 
   return (
     <section
@@ -95,9 +73,9 @@ export function PanelError({ error, onRetry, retrying, source = 'catalog' }: Pan
         </div>
         <div className="panel-fail__message" role="alert">
           <h2 id={titleId} className="panel-fail__title">
-            {t(copy.titleKey)}
+            {t(`errors:panel.${kind}.title`)}
           </h2>
-          <p className="panel-fail__hint">{t(qdlKey ?? copy.hintKey)}</p>
+          <p className="panel-fail__hint">{hint}</p>
         </div>
         <div className="panel-fail__actions">
           <button
@@ -112,7 +90,7 @@ export function PanelError({ error, onRetry, retrying, source = 'catalog' }: Pan
             ) : (
               <RotateCcw size={UI.ICON_SIZE.BUTTON} />
             )}
-            {retrying ? t('errorDisplay.retrying') : t('errorDisplay.retry')}
+            {retrying ? t('common:actions.retrying') : t('common:actions.retry')}
           </button>
           <button
             type="button"

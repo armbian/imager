@@ -5,13 +5,13 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next';
 import { EVENTS, TIMING, UI } from '../config';
 import { focusAfterInput, sleep } from '../utils';
-import { classifyLoadError } from '../utils/errorUtils';
+import { loadErrorKind, type AppError } from '../utils/appError';
 import { useToasts } from './useToasts';
 
 const PANEL_FOCUS_TARGET = 'input, button:not(:disabled)';
 
 interface ErrorRetry {
-  error: string | null;
+  error: AppError | null;
   retrying: boolean;
   /** `byPointer` suppresses the keyboard ring on restored focus. */
   retry: (byPointer: boolean) => Promise<void>;
@@ -25,14 +25,14 @@ interface RetryAttempt {
 
 /** Retries a `useAsyncData` error in place, keeping the error view mounted and busy. */
 export function useErrorRetry(
-  error: string | null,
+  error: AppError | null,
   loading: boolean,
   reload: () => Promise<unknown>
 ): ErrorRetry {
   const { t } = useTranslation();
   const { showError } = useToasts();
   const [retrying, setRetrying] = useState(false);
-  const [heldError, setHeldError] = useState<string | null>(null);
+  const [heldError, setHeldError] = useState<AppError | null>(null);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
   const attemptRef = useRef<RetryAttempt | null>(null);
@@ -51,7 +51,7 @@ export function useErrorRetry(
     if (!attempt || retrying || loading) return;
     attemptRef.current = null;
     if (error !== null) {
-      showError(t('errorDisplay.stillFailing'));
+      showError(t('errors:panel.retryFailed'));
       return;
     }
     const active = document.activeElement;
@@ -72,7 +72,7 @@ export function useErrorRetry(
         setHeldError(error);
         setRetrying(true);
         // A truly offline machine belongs on the offline screen.
-        if (error && classifyLoadError(error) === 'network') {
+        if (error && loadErrorKind(error) === 'network') {
           window.dispatchEvent(new Event(EVENTS.CONNECTIVITY_RECHECK));
         }
         await Promise.all([reload(), sleep(TIMING.RETRY_MIN_BUSY)]);

@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Vérification…",
+    "current": "À jour",
+    "never": "Pas encore vérifié",
+    "failed": "Impossible de vérifier les mises à jour",
+    "actions": {
+      "start": "Vérifier maintenant",
+      "repeat": "Vérifier à nouveau"
+    }
+  },
+  "available": {
+    "title": "Mise à jour disponible",
+    "text": "Armbian Imager {{version}} est disponible"
+  },
+  "downloading": {
+    "title": "Téléchargement de la mise à jour",
+    "text": "Téléchargement de {{version}}",
+    "progress": "{{done}} sur {{total}}"
+  },
+  "ready": {
+    "title": "Mise à jour prête",
+    "text": "{{version}} est prête",
+    "hint": "La mise à jour a été téléchargée. Redémarrez l'application pour terminer l'installation.",
+    "blocked": "Vous pourrez redémarrer une fois le flash terminé."
+  },
+  "failed": {
+    "title": "Échec de la mise à jour",
+    "download": "Impossible de télécharger la mise à jour. Veuillez réessayer plus tard.",
+    "install": "Impossible d'installer la mise à jour. Veuillez réessayer.",
+    "location": "Veuillez déplacer l'application dans le dossier Applications et réessayer.",
+    "relaunch": "La mise à jour est installée. Quittez l'application et rouvrez-la pour terminer."
+  },
+  "actions": {
+    "install": "Installer",
+    "download": "Télécharger",
+    "restart": "Redémarrer maintenant",
+    "restarting": "Redémarrage...",
+    "retry": "Réessayer",
+    "showNotes": "Quoi de neuf"
+  },
+  "notes": {
+    "title": "Quoi de neuf",
+    "loading": "Chargement des nouveautés...",
+    "empty": "Aucune note de version disponible",
+    "failed": "Vérifiez que vous êtes en ligne et que la version existe sur GitHub.",
+    "contributors": "Contributeurs",
+    "actions": {
+      "open": "Voir sur GitHub"
+    }
+  }
+}

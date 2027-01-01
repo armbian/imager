@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Verificando…",
+    "current": "Atualizado",
+    "never": "Ainda não verificado",
+    "failed": "Não foi possível verificar atualizações",
+    "actions": {
+      "start": "Verificar agora",
+      "repeat": "Verificar novamente"
+    }
+  },
+  "available": {
+    "title": "Atualização disponível",
+    "text": "O Armbian Imager {{version}} está disponível"
+  },
+  "downloading": {
+    "title": "Baixando atualização",
+    "text": "Baixando {{version}}",
+    "progress": "{{done}} de {{total}}"
+  },
+  "ready": {
+    "title": "Atualização pronta",
+    "text": "A {{version}} está pronta",
+    "hint": "A atualização foi baixada. Reinicie o aplicativo para concluir a instalação.",
+    "blocked": "Você pode reiniciar quando a gravação terminar."
+  },
+  "failed": {
+    "title": "Falha na atualização",
+    "download": "Não foi possível baixar a atualização. Tente novamente mais tarde.",
+    "install": "Não foi possível instalar a atualização. Tente novamente.",
+    "location": "Mova o aplicativo para a pasta Aplicativos e tente novamente.",
+    "relaunch": "A atualização foi instalada. Feche o aplicativo e abra-o novamente para concluir."
+  },
+  "actions": {
+    "install": "Instalar",
+    "download": "Baixar",
+    "restart": "Reiniciar agora",
+    "restarting": "Reiniciando...",
+    "retry": "Tentar novamente",
+    "showNotes": "Novidades"
+  },
+  "notes": {
+    "title": "Novidades",
+    "loading": "Carregando a lista de mudanças...",
+    "empty": "Lista de mudanças não disponível",
+    "failed": "Verifique se você está conectado à internet e se a versão existe no GitHub.",
+    "contributors": "Colaboradores",
+    "actions": {
+      "open": "Ver no GitHub"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Controllo in corso...",
+    "current": "Aggiornato",
+    "never": "Non ancora controllato",
+    "failed": "Impossibile cercare aggiornamenti",
+    "actions": {
+      "start": "Controlla ora",
+      "repeat": "Controlla di nuovo"
+    }
+  },
+  "available": {
+    "title": "Aggiornamento disponibile",
+    "text": "Armbian Imager {{version}} è disponibile"
+  },
+  "downloading": {
+    "title": "Download dell'aggiornamento",
+    "text": "Download di {{version}}",
+    "progress": "{{done}} di {{total}}"
+  },
+  "ready": {
+    "title": "Aggiornamento pronto",
+    "text": "{{version}} è pronta",
+    "hint": "L'aggiornamento è stato scaricato. Riavvia l'app per completare l'installazione.",
+    "blocked": "Potrai riavviare al termine della scrittura."
+  },
+  "failed": {
+    "title": "Aggiornamento non riuscito",
+    "download": "Impossibile scaricare l'aggiornamento. Riprova più tardi.",
+    "install": "Impossibile installare l'aggiornamento. Riprova.",
+    "location": "Sposta l'app nella cartella Applicazioni e riprova.",
+    "relaunch": "L'aggiornamento è installato. Chiudi l'app e riaprila per completare."
+  },
+  "actions": {
+    "install": "Installa",
+    "download": "Scarica",
+    "restart": "Riavvia ora",
+    "restarting": "Riavvio...",
+    "retry": "Riprova",
+    "showNotes": "Novità"
+  },
+  "notes": {
+    "title": "Novità",
+    "loading": "Caricamento delle novità...",
+    "empty": "Novità non disponibili",
+    "failed": "Controlla di essere online e che la versione esista su GitHub.",
+    "contributors": "Collaboratori",
+    "actions": {
+      "open": "Vedi su GitHub"
+    }
+  }
+}

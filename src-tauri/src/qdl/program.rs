@@ -10,23 +10,25 @@ use std::sync::Arc;
 use qdl::firehose_program_storage;
 
 use super::flash::check_cancelled;
-use super::link::{Board, StopReason};
-use super::{QDL_CANCELLED_ERROR, TAG_QDL_ERROR};
+use super::link::{explain, Board, StopReason};
+use super::{cancelled, failed};
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::FlashState;
 use crate::log_info;
-use crate::utils::{tagged, TAG_IMAGE_INVALID};
 
 #[derive(Debug)]
 pub enum ProgramError {
     /// The board said no to the first command, so it holds nothing of the image.
     Refused(String),
-    Failed(String),
+    Failed(AppError),
 }
 
-impl std::fmt::Display for ProgramError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let (Self::Refused(text) | Self::Failed(text)) = self;
-        f.write_str(text)
+impl ProgramError {
+    pub fn into_error(self) -> AppError {
+        match self {
+            Self::Refused(words) => failed(words),
+            Self::Failed(error) => error,
+        }
     }
 }
 
@@ -44,13 +46,13 @@ pub fn program_in_pieces<R: Read, F: FnMut(u64)>(
     reader: &mut ImageReader<R, F>,
     target: &Target,
 ) -> Result<(), ProgramError> {
-    let failed = |text: String| ProgramError::Failed(text);
     let label = target.label;
     // Only the backup partition table has an expression here, counted from the end of the disk.
     let first = target.start_sector.parse::<u64>().ok();
     if first.is_some_and(|first| first.checked_add(target.sectors as u64).is_none()) {
         let reason = format!("{label} starts past the end of any disk");
-        return Err(failed(tagged(TAG_IMAGE_INVALID, reason)));
+        let error = AppError::new(ErrorCode::ImageInvalid, reason);
+        return Err(ProgramError::Failed(error));
     }
     let most = (device.rw.piece_bytes / device.fh_cfg.storage_sector_size).max(1);
     let piece = first.map_or(target.sectors, |_| most);
@@ -58,7 +60,7 @@ pub fn program_in_pieces<R: Read, F: FnMut(u64)>(
 
     let mut done = 0;
     while done < target.sectors {
-        check_cancelled(&reader.state).map_err(failed)?;
+        check_cancelled(&reader.state).map_err(ProgramError::Failed)?;
         let start_sector = first.map_or_else(
             || target.start_sector.to_string(),
             |first| (first + done as u64).to_string(),
@@ -83,9 +85,9 @@ pub fn program_in_pieces<R: Read, F: FnMut(u64)>(
                 (true, 0) => ProgramError::Refused(text),
                 (true, _) => {
                     let reason = format!("The board refused to go on at sector {start_sector}");
-                    failed(tagged(TAG_QDL_ERROR, reason))
+                    ProgramError::Failed(failed(reason))
                 }
-                _ => failed(text),
+                _ => ProgramError::Failed(explain(e)),
             }
         })?;
         done += sectors;
@@ -95,7 +97,7 @@ pub fn program_in_pieces<R: Read, F: FnMut(u64)>(
                 "Cancelled in {label} after {done} of {} sectors",
                 target.sectors
             );
-            return Err(failed(QDL_CANCELLED_ERROR.to_string()));
+            return Err(ProgramError::Failed(cancelled()));
         }
     }
     Ok(())
@@ -142,7 +144,7 @@ impl<R: Read, F: FnMut(u64)> Read for ImageReader<R, F> {
         if self.state.is_cancelled.load(Ordering::SeqCst) {
             self.cancelled = true;
             if !self.ends_soon {
-                self.stop.set(QDL_CANCELLED_ERROR);
+                self.stop.set(cancelled());
                 return Ok(0);
             }
         }
@@ -159,7 +161,7 @@ impl<R: Read, F: FnMut(u64)> Read for ImageReader<R, F> {
                 Err(e) => e.to_string(),
             };
             let reason = format!("Could not read the image: {problem}");
-            self.stop.set(tagged(TAG_QDL_ERROR, reason));
+            self.stop.set(failed(reason));
             return Ok(0);
         }
         self.left -= filled as u64;

@@ -26,33 +26,33 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
   const realNameError = realNameIssue(u.realName);
   const defaultName = defaultRealName(u.name);
   const shellHint = shellNote(u.shell);
-  const summary = [u.realName.trim() || t('settings.autoconfig.editor.fullNameNotSet'), u.shell]
+  const summary = [u.realName.trim() || t('profiles:fullName.empty'), u.shell]
     .filter(Boolean)
     .join(PROFILE_EDITOR.SEPARATOR);
   const realNameHint = realNameError ? (
     <FieldHint tone="warn">{t(realNameError)}</FieldHint>
   ) : !u.realName.trim() && defaultName ? (
-    <FieldHint>{t('settings.autoconfig.editor.realNameDefault', { name: defaultName })}</FieldHint>
+    <FieldHint>{t('profiles:fullName.hint', { name: defaultName })}</FieldHint>
   ) : undefined;
 
   return (
     <EditorSection
       id="user"
-      eyebrow={t('settings.autoconfig.wizard.steps.user')}
-      description={t('settings.autoconfig.wizard.user.sub')}
+      eyebrow={t('profiles:step.user.label')}
+      description={t('profiles:step.user.hint')}
       attention={status === 'attn'}
     >
       <SettingsRow
-        label={t('settings.autoconfig.editor.whoLogsIn')}
+        label={t('profiles:account.label')}
         tall={u.mode === 'later'}
-        description={u.mode === 'later' ? <FieldHint>{t('settings.autoconfig.wizard.user.laterStops')}</FieldHint> : undefined}
+        description={u.mode === 'later' ? <FieldHint>{t('profiles:account.hint')}</FieldHint> : undefined}
         control={
           <SegmentedControl<UserMode>
             value={u.mode}
-            ariaLabel={t('settings.autoconfig.editor.whoLogsIn')}
+            ariaLabel={t('profiles:account.label')}
             options={[
-              { value: 'now', label: t('settings.autoconfig.wizard.user.now'), icon: <User aria-hidden="true" /> },
-              { value: 'later', label: t('settings.autoconfig.wizard.user.later'), icon: <Monitor aria-hidden="true" /> },
+              { value: 'now', label: t('profiles:account.options.now'), icon: <User aria-hidden="true" /> },
+              { value: 'later', label: t('profiles:account.options.later'), icon: <Monitor aria-hidden="true" /> },
             ]}
             onChange={(mode) => patch('user', { mode })}
           />
@@ -61,7 +61,7 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
       {u.mode === 'now' && (
         <>
           <SettingsRow
-            label={t('settings.autoconfig.userName')}
+            label={t('profiles:username.label')}
             controlId={fieldId(uid, 'user')}
             tall
             description={<UserNameHint name={u.name} />}
@@ -76,10 +76,10 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
             }
           />
           <SettingsRow
-            label={t('settings.autoconfig.wizard.password')}
+            label={t('common:password.label')}
             controlId={fieldId(uid, 'user-password')}
             tall={!u.password}
-            description={u.password ? undefined : <FieldHint tone="warn">{t('settings.autoconfig.editor.passwordRequired')}</FieldHint>}
+            description={u.password ? undefined : <FieldHint tone="warn">{t('profiles:password.required')}</FieldHint>}
             control={
               <PasswordInput
                 id={fieldId(uid, 'user-password')}
@@ -90,7 +90,7 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
             }
           />
           <MoreRow
-            label={t('settings.autoconfig.editor.moreOptions')}
+            label={t('profiles:more.label')}
             value={summary}
             open={more}
             controls={subId}
@@ -98,7 +98,7 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
           />
           <div id={subId} className="pe-sub" hidden={!more}>
             <SettingsRow
-              label={t('settings.autoconfig.userRealName')}
+              label={t('profiles:fullName.label')}
               controlId={fieldId(uid, 'full-name')}
               tall={!!realNameHint}
               description={realNameHint}
@@ -113,18 +113,18 @@ export function UserGroup({ model, status, uid, patch, more, toggleMore }: Foldi
               }
             />
             <SettingsRow
-              label={t('settings.autoconfig.userShell')}
+              label={t('profiles:shell.label')}
               tall={!!shellHint}
               description={shellHint ? <FieldHint>{t(shellHint)}</FieldHint> : undefined}
               control={
                 <SelectMenu<UserShell | ''>
                   value={u.shell}
                   options={[
-                    { value: '', label: t('settings.autoconfig.wizard.user.shellDefault') },
+                    { value: '', label: t('profiles:shell.options.default') },
                     ...USER_SHELLS.map((s) => ({ value: s, label: s })),
                   ]}
                   onChange={(shell) => patch('user', { shell })}
-                  ariaLabel={t('settings.autoconfig.userShell')}
+                  ariaLabel={t('profiles:shell.label')}
                 />
               }
             />

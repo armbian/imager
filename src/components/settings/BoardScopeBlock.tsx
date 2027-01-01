@@ -52,28 +52,28 @@ export function BoardScopeBlock({ scope, boards, onScope, onBoards, onRemove, pr
       <div className="board-scope__head">
         <span className="board-scope__text">
           <span id={labelId} className="board-scope__label">
-            {t('settings.autoconfig.editor.offeredFor')}
+            {t('profiles:boards.label')}
           </span>
           {!some ? (
-            <FieldHint>{t('settings.autoconfig.editor.scopeAll')}</FieldHint>
+            <FieldHint>{t('profiles:boards.all.title')}</FieldHint>
           ) : boards.length ? (
             <span className="board-scope__state">
-              <FieldHint>{t('settings.autoconfig.editor.selectedCount', { count: boards.length })}</FieldHint>
+              <FieldHint>{t('profiles:boards.selected', { count: boards.length })}</FieldHint>
               <button ref={addRef} type="button" className="board-scope__add" onClick={openSheet}>
                 <Plus size={12} aria-hidden="true" />
-                {t('settings.autoconfig.editor.addBoard')}
+                {t('profiles:boards.actions.add')}
               </button>
             </span>
           ) : (
-            <FieldHint tone="warn">{t('settings.autoconfig.editor.pickBoard')}</FieldHint>
+            <FieldHint tone="warn">{t('profiles:boards.required')}</FieldHint>
           )}
         </span>
         <SegmentedControl<BoardScope>
           value={scope}
-          ariaLabel={t('settings.autoconfig.editor.offeredFor')}
+          ariaLabel={t('profiles:boards.label')}
           options={[
-            { value: 'all', label: t('settings.profiles.allBoards'), icon: <Layers aria-hidden="true" /> },
-            { value: 'some', label: t('settings.autoconfig.editor.specificBoards'), icon: <Cpu aria-hidden="true" /> },
+            { value: 'all', label: t('profiles:boards.options.all'), icon: <Layers aria-hidden="true" /> },
+            { value: 'some', label: t('profiles:boards.options.some'), icon: <Cpu aria-hidden="true" /> },
           ]}
           onChange={onScope}
         />

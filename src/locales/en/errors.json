@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Armbian's servers aren't responding",
+      "hint": "This isn't a problem with your connection. Try again in a few minutes."
+    },
+    "network": {
+      "title": "Can't reach Armbian",
+      "hint": "Check your internet connection, or try again in a few minutes."
+    },
+    "other": {
+      "title": "This list didn't load",
+      "hint": "Try again. If it keeps happening, upload the logs so the Armbian team can look into it."
+    },
+    "devices": {
+      "title": "Couldn't check your storage devices",
+      "hint": "Reconnect the card reader or drive, then try again."
+    },
+    "edl": {
+      "title": "Couldn't look for devices in EDL mode",
+      "hint": "Reconnect the board in EDL mode, then try again."
+    },
+    "retryFailed": "Still not working."
+  },
+  "screen": {
+    "untouched": "Nothing was changed.",
+    "incomplete": "The copy is incomplete."
+  },
+  "page": {
+    "learnMore": "Learn more",
+    "steps": "What to do",
+    "reference": "Reference",
+    "copy": "Copy the code and the reference",
+    "copied": "Code and reference copied.",
+    "notCopied": "Couldn't copy the code and the reference."
+  },
+  "UNKNOWN": {
+    "title": "Something went wrong",
+    "text": "The operation stopped on an error the app doesn't recognize.",
+    "cause": "The system or a part of the app reported a problem that isn't in the list of known errors.",
+    "steps": [
+      "Start again by selecting the device or board.",
+      "If it stops again, close other programs and start over."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Device can't be used",
+    "text": "The app can't write to the selected device.",
+    "cause": "The app writes only to one whole disk that it can identify. This choice didn't pass that test.",
+    "steps": [
+      "Go back and select the device again.",
+      "If it is refused again, plug it in again and select it.",
+      "If it still happens, use another reader or drive."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Device not found",
+    "text": "The selected device is no longer connected.",
+    "cause": "It was unplugged, or the system now lists it in another place. A loose reader or cable can do this.",
+    "steps": [
+      "Plug the device back in.",
+      "Press Retry.",
+      "If that isn't enough, go back and select it again."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "The device changed",
+    "text": "A different device is now where yours was.",
+    "cause": "Another card or drive was inserted, or the system gave the same address to a different one.",
+    "steps": [
+      "Check which card or drive is plugged in.",
+      "Go back and select it again, looking at its name and size."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Device is write-protected",
+    "text": "The device can be read, but it refuses any writing.",
+    "cause": "Usually the lock switch on an SD card or its adapter is on.",
+    "steps": [
+      "On an SD card, slide the lock switch on its side and insert it again.",
+      "Press Retry.",
+      "If it stays locked, use another card or drive."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Device is busy",
+    "text": "Another program is using it.",
+    "cause": "Usually a window or a file on that device is open. Windows or an antivirus can also be holding it.",
+    "steps": [
+      "Close the windows and files open on the device.",
+      "Press Retry.",
+      "If that isn't enough, plug the device in again and select it again."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "System drive blocked",
+    "text": "This is a system drive, so the app protects it.",
+    "cause": "The system marks this as a system disk, and writing to system disks is turned off.",
+    "steps": [
+      "Go back and select another device.",
+      "If you really mean this disk, turn on \"Allow system drives\" in Settings."
+    ],
+    "avoid": {
+      "order": "Don't write to a system disk",
+      "reason": "It can erase the operating system and your files."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Device is too small",
+    "text": "The image needs at least {{needed}}, the device holds {{available}}.",
+    "cause": "The unpacked image is larger than the space available. A card usually holds a little less than its label says.",
+    "steps": [
+      "Go back and select a larger card or drive.",
+      "Or pick a smaller image, such as a Minimal one."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Couldn't open the device",
+    "text": "The system didn't let the app open it.",
+    "cause": "The system refused the request. Another program using the device is a common reason.",
+    "steps": [
+      "Close the programs that may be using the device.",
+      "Plug the device in again and press Retry.",
+      "If it fails again, try another reader or port."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Device won't take data",
+    "text": "The device refused the data right from the start.",
+    "cause": "Usually a damaged or locked card, a faulty reader, or a device pulled out.",
+    "steps": [
+      "Plug the device in again and press Retry.",
+      "If it fails again, try another reader or port.",
+      "If it still fails, use another card or drive."
+    ],
+    "avoid": {
+      "order": "Don't count on the old content",
+      "reason": "Part of it may already be erased."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Device disconnected",
+    "text": "The device was unplugged.",
+    "cause": "It was pulled out, or the reader, cable or port lost contact.",
+    "steps": [
+      "Plug the device back in.",
+      "Press Retry and leave it in place until the end.",
+      "If it disconnects again, change port or reader."
+    ],
+    "avoid": {
+      "order": "Don't use the device yet",
+      "reason": "The write was cut short and the system is incomplete."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Still finishing",
+    "text": "The previous write hasn't released the device yet.",
+    "cause": "A cancelled or failed write is still closing, usually because the device answers slowly.",
+    "steps": [
+      "Wait a few seconds.",
+      "Press Retry."
+    ],
+    "avoid": {
+      "order": "Don't unplug the device",
+      "reason": "The other write is still closing: you could damage it."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Permission not given",
+    "text": "The permission request was closed or refused.",
+    "cause": "The system window asking for permission was closed, or the system turned the request down.",
+    "steps": [
+      "Press Retry.",
+      "Confirm the request in the system window."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Permission denied",
+    "text": "The system didn't allow writing to the device.",
+    "cause": "Usually a wrong password, or an account that isn't allowed to write to disks.",
+    "steps": [
+      "Press Retry and type the password carefully.",
+      "If it fails again, use an administrator account."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Writing stopped",
+    "text": "The device stopped taking data at {{offset}}.",
+    "cause": "Usually an unstable connection, a faulty reader or a damaged card.",
+    "steps": [
+      "Plug the device in again and press Retry.",
+      "If it stops again, change USB port or reader.",
+      "If it still stops, try another card or drive."
+    ],
+    "avoid": {
+      "order": "Don't use the device yet",
+      "reason": "It holds only part of the system."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Verification failed",
+    "text": "What was read back doesn't match the image.",
+    "cause": "Usually a damaged or counterfeit card. A faulty reader can do it too.",
+    "steps": [
+      "Press Retry.",
+      "If it fails again, try another reader or port.",
+      "If it still fails, use another card or drive."
+    ],
+    "avoid": {
+      "order": "Don't use the device yet",
+      "reason": "The system may not start or may break later."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Couldn't verify",
+    "text": "Writing finished, but it couldn't be checked.",
+    "cause": "Usually the reader, the connection or the card stopped answering during the reading.",
+    "steps": [
+      "Plug the device in again.",
+      "Press Retry.",
+      "If it happens again, try another reader or card."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Operation cancelled",
+    "text": "The operation was stopped before the end.",
+    "cause": "You pressed Cancel while it was running.",
+    "steps": [
+      "Press Retry to start over."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Download failed",
+    "text": "The image didn't finish downloading.",
+    "cause": "Usually the connection dropped, or the server didn't deliver the file.",
+    "steps": [
+      "Check the internet connection.",
+      "Press Retry.",
+      "If it fails again, wait a few minutes."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Damaged download",
+    "text": "The downloaded file differs from the original.",
+    "cause": "Usually it got corrupted on the way, or a mirror server sent a wrong copy.",
+    "steps": [
+      "Press Retry to download it again.",
+      "If it happens again, wait a while or use another network."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Can't check the download",
+    "text": "The code used to check the file didn't arrive.",
+    "cause": "The server didn't send the checksum, or sent something that isn't one.",
+    "steps": [
+      "Check the internet connection.",
+      "Press Retry."
+    ],
+    "avoid": {
+      "order": "Better not to go on without the check",
+      "reason": "You could write a damaged image."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Couldn't unpack the image",
+    "text": "Unpacking the image stopped.",
+    "cause": "Usually there isn't enough free memory, or the file couldn't be read. The file itself may be fine.",
+    "steps": [
+      "Close other programs and press Retry.",
+      "If it happens again, restart the computer.",
+      "If it still happens, select another image."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Damaged image",
+    "text": "The image file is damaged or incomplete.",
+    "cause": "Usually an interrupted download or a copy that didn't go well.",
+    "steps": [
+      "If the app downloaded it, press Retry to get it again.",
+      "If it is your own file, go back and select another copy."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Unusable image",
+    "text": "This file can't be written as an image.",
+    "cause": "The file is empty, isn't a normal file or changed during the work. A board archive can also be incomplete.",
+    "steps": [
+      "Go back and select another image.",
+      "If the app downloaded it, delete it from the cached images.",
+      "Then download it again."
+    ],
+    "avoid": {
+      "order": "Don't use the device yet",
+      "reason": "If the write had started, the system may be incomplete."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Image file not found",
+    "text": "The image file isn't there anymore.",
+    "cause": "The file was moved, renamed or deleted, or its drive is disconnected.",
+    "steps": [
+      "If you chose a file of your own, check where it is and select it again. If it is on an external drive, connect the drive first.",
+      "If the app had downloaded the image, press Retry: it downloads it again."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Couldn't read the image",
+    "text": "The image file could no longer be read.",
+    "cause": "Usually the drive holding the file was disconnected or has a fault.",
+    "steps": [
+      "If the file is on an external drive, check that it is connected.",
+      "Press Retry.",
+      "If it happens again, copy the file to this computer and select the copy."
+    ],
+    "avoid": {
+      "order": "Don't use the device yet",
+      "reason": "If the write had started, the system may be incomplete."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Couldn't save the image",
+    "text": "The file couldn't be saved on this computer.",
+    "cause": "Usually an antivirus is holding the file, or the app isn't allowed to write in that folder.",
+    "steps": [
+      "Wait a moment and press Retry.",
+      "If it happens again, check that the antivirus isn't blocking the app."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Computer is out of space",
+    "text": "There isn't enough room to prepare the image.",
+    "cause": "The computer's disk, or your share of it, is full.",
+    "steps": [
+      "Free up space on this computer.",
+      "Clearing the image cache in Settings helps too.",
+      "Press Retry."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "File name not allowed",
+    "text": "The app can't use a file with this name.",
+    "cause": "It is too long, holds a slash or a colon, ends with a dot or space, or is reserved by Windows.",
+    "steps": [
+      "Go back and select another image.",
+      "If it is your own file, give it a short, simple name and select it again."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profile can't be applied",
+    "text": "This image can't take a first-boot profile.",
+    "cause": "The app didn't find that setup inside the image.",
+    "steps": [
+      "Go back and remove the profile.",
+      "Or select an Armbian image."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Username not valid",
+    "text": "The profile's username isn't accepted.",
+    "cause": "It doesn't start with a letter, is longer than 32 characters or holds a symbol that isn't allowed.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Start the name with a letter, then use letters, digits, hyphens or underscores.",
+      "Keep it within 32 characters."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Username already taken",
+    "text": "The profile's username already exists in this image.",
+    "cause": "The image already uses that name for a user or a group.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Choose another username."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Can't read image users",
+    "text": "The app couldn't check the accounts in the image.",
+    "cause": "The list of accounts in the image is missing, unreadable or not in the expected form.",
+    "steps": [
+      "Go back and remove the user from the profile.",
+      "Or select another image."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "A user already exists",
+    "text": "This image already has its own user.",
+    "cause": "The image was prepared with an account already in it.",
+    "steps": [
+      "Go back and remove the user from the profile.",
+      "Or select an image that has no user yet."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Wi-Fi password not valid",
+    "text": "The profile's Wi-Fi password isn't accepted.",
+    "cause": "It is shorter than 8 or longer than 63 characters, and isn't a 64-character key.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Type the password of your network, from 8 to 63 characters. Accented letters count as two.",
+      "If you use a key, give all 64 characters, digits and letters from a to f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Username not supported",
+    "text": "This image accepts only letters and digits in the username.",
+    "cause": "The image is older and its first-boot setup doesn't take hyphens or underscores.",
+    "steps": [
+      "Go back and remove hyphens and underscores from the name.",
+      "Or select a newer image."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Wi-Fi password not supported",
+    "text": "This image can't take a double quote in the password.",
+    "cause": "The image is older and its first-boot setup can't handle the double quote.",
+    "steps": [
+      "Go back and select a newer image.",
+      "Or change the Wi-Fi password on your router and in the profile."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Wi-Fi name not valid",
+    "text": "The network name in the profile isn't accepted.",
+    "cause": "It is longer than 32 characters or holds a double quote or a backslash.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Check the network name, up to 32 characters. Accented letters count as two.",
+      "If the name has a double quote or backslash, rename the network on your router."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Language not valid",
+    "text": "The language in the profile isn't valid.",
+    "cause": "The saved value isn't a language code in the form Linux expects.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Choose a language from the list."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Image not safe for profile",
+    "text": "The image holds something unexpected where the profile goes.",
+    "cause": "A link or an unusual file sits where the settings should be written.",
+    "steps": [
+      "Go back and remove the profile.",
+      "Or select another image."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profile not added",
+    "text": "The profile couldn't be added to this image.",
+    "cause": "Usually the image has a layout or a file system that the app can't write to.",
+    "steps": [
+      "Go back and remove the profile.",
+      "Or select another image."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profile not added",
+    "text": "The profile couldn't be added to this image.",
+    "cause": "Usually the image has a layout or a file system that the app can't write to.",
+    "steps": [
+      "Go back and remove the profile.",
+      "Or select another image."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "No space for the profile",
+    "text": "There isn't enough room to add the profile.",
+    "cause": "The computer's disk, or your share of it, is full.",
+    "steps": [
+      "Free up space on this computer.",
+      "Press Retry."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "Couldn't get SSH keys",
+    "text": "The site with your SSH keys didn't answer properly.",
+    "cause": "Usually there is no connection, or the site is down or answers with an error.",
+    "steps": [
+      "Check the internet connection.",
+      "Press Retry.",
+      "If it fails again, wait a few minutes."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "SSH keys not found",
+    "text": "There are no keys at the address in the profile.",
+    "cause": "Usually the username or the link has a typo, or the account was renamed.",
+    "steps": [
+      "Leave this screen and edit the profile.",
+      "Check the username or link.",
+      "If the account was only just created, wait a moment and press Retry."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "No public SSH keys",
+    "text": "The account or link has no public keys.",
+    "cause": "No public SSH key has been added there yet.",
+    "steps": [
+      "Add a public key to the account.",
+      "Press Retry.",
+      "Or leave this screen and edit the profile."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Not SSH keys",
+    "text": "The link doesn't return public SSH keys.",
+    "cause": "Usually the link points to a web page or another file instead of the keys.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Use the link to the plain list of public keys, one per line."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Key list too large",
+    "text": "The link returns too much to be a list of keys.",
+    "cause": "Usually the link points to a large page or file.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Use a link that holds only the keys."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Key address not valid",
+    "text": "The key source in the profile isn't valid.",
+    "cause": "The username has characters that aren't allowed, or the link isn't a plain https address.",
+    "steps": [
+      "Go back and edit the profile.",
+      "Type a valid username, or an https link with no password in it."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "Board stopped responding",
+    "text": "The connection to the board was lost.",
+    "cause": "Usually the USB cable, the port or the power of the board.",
+    "steps": [
+      "Unplug power and USB from the board.",
+      "Put it back in EDL mode and select it again.",
+      "If it happens again, change the cable or port."
+    ],
+    "avoid": {
+      "order": "Don't start the board yet",
+      "reason": "After an interrupted write it may not start: write it again first."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Board not found",
+    "text": "The selected board is no longer connected.",
+    "cause": "It was unplugged or restarted. Reconnecting can also give it a new address.",
+    "steps": [
+      "Reconnect the board in EDL mode.",
+      "Select it again."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Couldn't connect to board",
+    "text": "The board didn't respond as expected.",
+    "cause": "Usually the USB cable or port. A board left over from an earlier attempt can do it too.",
+    "steps": [
+      "Unplug power and USB from the board.",
+      "Put it back in EDL mode and select it again.",
+      "If it fails again, change the USB cable or port."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Qualcomm driver missing",
+    "text": "Windows lacks the driver for this board.",
+    "cause": "The WinUSB driver from Qualcomm isn't installed for it.",
+    "steps": [
+      "Install Qualcomm's USB driver.",
+      "Select the board again.",
+      "If the message stays, run the installer once more."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Access to board denied",
+    "text": "The system won't let the app use this board.",
+    "cause": "On Linux the permission usually isn't set up yet. Elsewhere another program is usually holding the board.",
+    "steps": [
+      "On Linux, press \"Allow access\" when it appears.",
+      "Close other programs that may be using the board.",
+      "Select the board again."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "UFS module not ready",
+    "text": "The UFS module couldn't be set up.",
+    "cause": "Usually a new or badly seated module. A preparation file may also be missing or not downloaded.",
+    "steps": [
+      "Unplug power, then check that the module is seated.",
+      "Check the internet connection.",
+      "Put the board back in EDL mode and select it again."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Board write failed",
+    "text": "Writing to the board didn't finish.",
+    "cause": "The board refused a command or the work broke off. The app has no more precise reason.",
+    "steps": [
+      "Unplug power and USB from the board.",
+      "Put it back in EDL mode and select it again.",
+      "If it fails again, change the USB cable or port."
+    ],
+    "avoid": {
+      "order": "Don't start the board yet",
+      "reason": "It may not start until a write has completed."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Several boards in EDL",
+    "text": "The app can't tell which board is yours.",
+    "cause": "The connected boards can't be told apart, so the app doesn't guess.",
+    "steps": [
+      "Leave only the board you want to write connected.",
+      "Press Retry."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Board file unavailable",
+    "text": "A file this board needs couldn't be downloaded.",
+    "cause": "Usually there is no connection, or the download didn't arrive intact.",
+    "steps": [
+      "Check the internet connection.",
+      "Press Retry."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Board write cancelled",
+    "text": "Writing to the board was stopped.",
+    "cause": "You pressed Cancel while the board was being prepared or written.",
+    "steps": [
+      "Press Retry.",
+      "If it doesn't start, put the board back in EDL mode and select it again."
+    ],
+    "avoid": {
+      "order": "Don't start the board yet",
+      "reason": "If the write had started, it may not start."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "List not loaded",
+    "text": "The list couldn't be downloaded.",
+    "cause": "Usually there is no connection the first time the app is used.",
+    "steps": [
+      "Check the internet connection.",
+      "Press Retry."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Armbian's servers aren't responding",
+    "text": "The list isn't available right now.",
+    "cause": "Armbian's server answered with an error or with data the app can't read.",
+    "steps": [
+      "Wait a few minutes.",
+      "Press Retry."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Logs not uploaded",
+    "text": "The logs couldn't be sent.",
+    "cause": "Usually there is no connection, or the service didn't accept the upload.",
+    "steps": [
+      "Check the internet connection.",
+      "Upload the logs again."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Can't read the log",
+    "text": "The log file couldn't be read.",
+    "cause": "The system didn't let the app open or read the file.",
+    "steps": [
+      "Press Retry.",
+      "If it happens again, restart the computer."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Can't read the cache",
+    "text": "The downloaded images couldn't be read.",
+    "cause": "The system didn't let the app read the cache folder.",
+    "steps": [
+      "Press Retry.",
+      "If it happens again, restart the computer."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Release notes unavailable",
+    "text": "The notes for this version couldn't be loaded.",
+    "cause": "Usually there is no connection, the version has no notes there, or GitHub is limiting requests.",
+    "steps": [
+      "Check the internet connection.",
+      "Press Retry."
+    ]
+  }
+}

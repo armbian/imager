@@ -31,3 +31,7 @@ pub mod test_archives;
 #[cfg(test)]
 #[path = "../../../tests/backend/support/files.rs"]
 pub mod test_files;
+
+#[cfg(test)]
+#[path = "../../../tests/backend/support/server.rs"]
+pub mod test_server;

@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Denetleniyor...",
+    "current": "Güncel",
+    "never": "Henüz denetlenmedi",
+    "failed": "Güncellemeler denetlenemedi",
+    "actions": {
+      "start": "Şimdi denetle",
+      "repeat": "Yeniden denetle"
+    }
+  },
+  "available": {
+    "title": "Güncelleme mevcut",
+    "text": "Armbian Imager {{version}} mevcut"
+  },
+  "downloading": {
+    "title": "Güncelleme indiriliyor",
+    "text": "{{version}} indiriliyor",
+    "progress": "{{done}} / {{total}}"
+  },
+  "ready": {
+    "title": "Güncelleme hazır",
+    "text": "{{version}} hazır",
+    "hint": "Güncelleme indirildi. Kurulumu tamamlamak için uygulamayı yeniden başlatın.",
+    "blocked": "Yazma bittikten sonra yeniden başlatabilirsiniz."
+  },
+  "failed": {
+    "title": "Güncelleme başarısız",
+    "download": "Güncelleme indirilemedi. Lütfen daha sonra tekrar deneyin.",
+    "install": "Güncelleme kurulamadı. Lütfen tekrar deneyin.",
+    "location": "Uygulamayı Uygulamalar klasörüne taşıyın ve tekrar deneyin.",
+    "relaunch": "Güncelleme kuruldu. Tamamlamak için uygulamayı kapatıp yeniden açın."
+  },
+  "actions": {
+    "install": "Kur",
+    "download": "İndir",
+    "restart": "Şimdi yeniden başlat",
+    "restarting": "Yeniden başlatılıyor...",
+    "retry": "Yeniden dene",
+    "showNotes": "Yenilikler"
+  },
+  "notes": {
+    "title": "Yenilikler",
+    "loading": "Değişiklik günlüğü yükleniyor...",
+    "empty": "Değişiklik günlüğü mevcut değil",
+    "failed": "İnternet bağlantınız olduğundan ve sürümün GitHub'da mevcut olduğundan emin olun.",
+    "contributors": "Katkıda bulunanlar",
+    "actions": {
+      "open": "GitHub'da görüntüle"
+    }
+  }
+}

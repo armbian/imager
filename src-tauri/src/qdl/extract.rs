@@ -11,10 +11,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tar::EntryType;
 
+use super::failed;
 use crate::config;
-use crate::utils::{
-    is_disk_full, save_failed, says_damaged, tagged, unpacker, TAG_IMAGE_DAMAGED, TAG_IMAGE_INVALID,
-};
+use crate::errors::{AppError, ErrorCode};
+use crate::utils::{is_disk_full, not_saved, says_damaged, unpacker};
 use crate::{log_error, log_info};
 
 /// Partition instructions every QDL archive carries
@@ -29,22 +29,22 @@ pub const REQUIRED_FILES: &[&str] = &[RAWPROGRAM_XML];
 /// The firehose programmer ELF (required for Sahara upload)
 pub const FIREHOSE_ELF: &str = "prog_firehose_ddr.elf";
 
-pub fn validate_extraction_paths(output_dir: &Path, extract_dir: &Path) -> Result<(), String> {
+pub fn validate_extraction_paths(output_dir: &Path, extract_dir: &Path) -> Result<(), AppError> {
     for path in [output_dir, extract_dir] {
         match fs::symlink_metadata(path) {
             Ok(meta) if meta.is_dir() => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Ok(_) => {
-                return Err(format!(
+                return Err(failed(format!(
                     "Refusing non-directory QDL extraction path {}",
                     path.display()
-                ))
+                )))
             }
             Err(e) => {
-                return Err(format!(
+                return Err(failed(format!(
                     "Could not inspect QDL extraction path {}: {e}",
                     path.display()
-                ))
+                )))
             }
         }
     }
@@ -57,7 +57,7 @@ pub fn extract_qdl_archive(
     tar_path: &Path,
     output_dir: &Path,
     cancelled: &AtomicBool,
-) -> Result<PathBuf, String> {
+) -> Result<PathBuf, AppError> {
     log_info!(
         "qdl::extract",
         "Extracting QDL archive: {} -> {}",
@@ -68,10 +68,10 @@ pub fn extract_qdl_archive(
     let extract_dir = extraction_dir(output_dir);
     if extract_dir.exists() {
         fs::remove_dir_all(&extract_dir)
-            .map_err(|e| save_failed("Failed to clean existing extraction directory", &e))?;
+            .map_err(|e| not_saved("Failed to clean existing extraction directory", &e))?;
     }
     fs::create_dir_all(&extract_dir)
-        .map_err(|e| save_failed("Failed to create extraction directory", &e))?;
+        .map_err(|e| not_saved("Failed to create extraction directory", &e))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -79,7 +79,7 @@ pub fn extract_qdl_archive(
             &extract_dir,
             fs::Permissions::from_mode(config::autoconfig::DIR_MODE),
         )
-        .map_err(|e| save_failed("Failed to protect extraction directory", &e))?;
+        .map_err(|e| not_saved("Failed to protect extraction directory", &e))?;
     }
 
     let mut reader = ArchiveReader {
@@ -89,7 +89,10 @@ pub fn extract_qdl_archive(
     };
     safe_unpack(&mut reader, &extract_dir)?;
     if reader.delivered == 0 {
-        return Err(tagged(TAG_IMAGE_DAMAGED, "the archive holds nothing"));
+        return Err(AppError::new(
+            ErrorCode::ImageDamaged,
+            "the archive holds nothing",
+        ));
     }
 
     let flash_dir = find_flash_dir(&extract_dir)?;
@@ -132,7 +135,7 @@ impl std::io::Read for ArchiveReader<'_> {
 
 /// Find the flash-files directory in the extracted archive (a "flash" dir or
 /// rawprogram0.xml directly), handling nesting like arduino-images/flash/.
-fn find_flash_dir(extract_dir: &Path) -> Result<PathBuf, String> {
+fn find_flash_dir(extract_dir: &Path) -> Result<PathBuf, AppError> {
     if extract_dir.join(RAWPROGRAM_XML).exists() {
         return Ok(extract_dir.to_path_buf());
     }
@@ -197,7 +200,7 @@ fn find_file_parent(base: &Path, filename: &str, max_depth: u32) -> Option<PathB
 }
 
 /// Validate that all required files for QDL flashing exist in the flash directory
-fn validate_required_files(flash_dir: &Path) -> Result<(), String> {
+fn validate_required_files(flash_dir: &Path) -> Result<(), AppError> {
     if !flash_dir.join(FIREHOSE_ELF).exists() {
         log_error!(
             "qdl::extract",
@@ -224,7 +227,7 @@ fn validate_required_files(flash_dir: &Path) -> Result<(), String> {
 }
 
 /// The tar inside a board archive (.tar, .tar.xz, .tar.gz, .tar.bz2, .tar.zst).
-pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, String> {
+pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, AppError> {
     let file =
         fs::File::open(path).map_err(|e| bad_archive(format!("Failed to open archive: {e}")))?;
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
@@ -232,22 +235,22 @@ pub fn open_tar_reader(path: &Path) -> Result<Box<dyn std::io::Read>, String> {
         .map_err(|e| unreadable_archive("Failed to open archive", &e))
 }
 
-fn bad_archive(detail: impl std::fmt::Display) -> String {
-    tagged(TAG_IMAGE_INVALID, detail)
+fn bad_archive(detail: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::ImageInvalid, detail)
 }
 
 /// The archive itself is wrong only when its decoder says so.
-fn unreadable_archive(what: &str, e: &std::io::Error) -> String {
-    let tag = if says_damaged(e) {
-        TAG_IMAGE_DAMAGED
+fn unreadable_archive(what: &str, e: &std::io::Error) -> AppError {
+    let code = if says_damaged(e) {
+        ErrorCode::ImageDamaged
     } else {
-        TAG_IMAGE_INVALID
+        ErrorCode::ImageInvalid
     };
-    tagged(tag, format!("{what}: {e}"))
+    AppError::new(code, e).context(what)
 }
 
 /// Unpack only regular files and directories: no `..` (CWE-22 ZipSlip), links, devices or FIFOs.
-fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), String> {
+fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), AppError> {
     let mut archive = tar::Archive::new(reader);
     archive.set_preserve_permissions(false);
     archive.set_unpack_xattrs(false);
@@ -298,7 +301,7 @@ fn safe_unpack<R: std::io::Read>(reader: R, extract_dir: &Path) -> Result<(), St
             let what = format!("Failed to extract {}", full_path.display());
             // The rest comes from reading the archive.
             if is_disk_full(&e) || e.kind() == ErrorKind::PermissionDenied {
-                save_failed(&what, &e)
+                not_saved(&what, &e)
             } else {
                 unreadable_archive(&what, &e)
             }
@@ -316,24 +319,24 @@ pub fn resolve_flash_file(
     root: &Path,
     flash_dir: &Path,
     filename: &str,
-) -> Result<PathBuf, String> {
+) -> Result<PathBuf, AppError> {
     let outside = || {
         log_error!(
             "qdl::extract",
             "Refusing rawprogram file outside the extraction: {:?}",
             filename
         );
-        format!(
+        failed(format!(
             "rawprogram0.xml points outside the extracted archive: {:?}",
             filename
-        )
+        ))
     };
     let root = root
         .canonicalize()
-        .map_err(|e| format!("Failed to resolve the extraction directory: {}", e))?;
+        .map_err(|e| failed(e).context("Failed to resolve the extraction directory"))?;
     let mut resolved = flash_dir
         .canonicalize()
-        .map_err(|e| format!("Failed to resolve the flash directory: {}", e))?;
+        .map_err(|e| failed(e).context("Failed to resolve the flash directory"))?;
     if !resolved.starts_with(&root) {
         return Err(outside());
     }
@@ -356,7 +359,7 @@ pub fn resolve_flash_file(
         Ok(real) if real.starts_with(&root) => Ok(resolved),
         Ok(_) => Err(outside()),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(resolved),
-        Err(e) => Err(format!("Failed to resolve {:?}: {}", filename, e)),
+        Err(e) => Err(failed(format!("Failed to resolve {:?}: {}", filename, e))),
     }
 }
 

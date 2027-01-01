@@ -217,8 +217,15 @@ fn user_names_are_lowercased_or_refused() {
         &"a".repeat(33),
     ] {
         let err = named(bad).unwrap_err();
-        assert!(err.starts_with(TAG_USER_NAME_INVALID), "{bad}: {err}");
-        assert!(!err.contains(bad), "the error never echoes the name");
+        assert_eq!(
+            err.code(),
+            ErrorCode::AutoconfigUserNameInvalid,
+            "{bad}: {err}"
+        );
+        assert!(
+            !err.to_string().contains(bad),
+            "the error never echoes the name"
+        );
     }
     let mut c = empty();
     c.user_name = s("John Smith");
@@ -510,13 +517,17 @@ fn user_names_already_in_the_image_are_refused() {
     assert!(check_accounts(Some("john"), true, files).is_ok());
     for taken in ["root", "sshd", "netdev"] {
         let err = check_accounts(Some(taken), true, files).unwrap_err();
-        assert!(err.starts_with(TAG_USER_NAME_TAKEN), "{taken}: {err}");
+        assert_eq!(
+            err.code(),
+            ErrorCode::AutoconfigUserNameTaken,
+            "{taken}: {err}"
+        );
     }
     let unreadable = |_: &str| -> Result<Vec<u8>, WriteConfError> {
         Err(WriteConfError::Ext4("missing".into()))
     };
     let err = check_accounts(Some("john"), true, unreadable).unwrap_err();
-    assert!(err.starts_with(TAG_USERS_UNREADABLE), "{err}");
+    assert_eq!(err.code(), ErrorCode::AutoconfigUsersUnreadable, "{err}");
 }
 
 #[test]
@@ -547,7 +558,7 @@ fn account_databases_must_be_well_formed_before_firstlogin_reuse_can_be_excluded
         "nobody:x:1000:1000::/nonexistent:/usr/sbin/nologin\n",
     ] {
         let err = check(&format!("{ROOT_PASSWD}{row}"), ROOT_GROUP).unwrap_err();
-        assert!(err.starts_with(TAG_EXISTING_USER), "{err}");
+        assert_eq!(err.code(), ErrorCode::AutoconfigExistingUser, "{err}");
     }
     for row in [
         "broken",
@@ -560,7 +571,11 @@ fn account_databases_must_be_well_formed_before_firstlogin_reuse_can_be_excluded
         "root:x:0:0::/tmp:/bin/sh",
     ] {
         let err = check(&format!("{ROOT_PASSWD}{row}"), ROOT_GROUP).unwrap_err();
-        assert!(err.starts_with(TAG_USERS_UNREADABLE), "{row}: {err}");
+        assert_eq!(
+            err.code(),
+            ErrorCode::AutoconfigUsersUnreadable,
+            "{row}: {err}"
+        );
     }
     for group in [
         "",
@@ -568,9 +583,10 @@ fn account_databases_must_be_well_formed_before_firstlogin_reuse_can_be_excluded
         "root:x:0:bad member\n",
         "root:x:0:a,,b\n",
     ] {
-        assert!(check(ROOT_PASSWD, group)
-            .unwrap_err()
-            .starts_with(TAG_USERS_UNREADABLE));
+        assert_eq!(
+            check(ROOT_PASSWD, group).unwrap_err().code(),
+            ErrorCode::AutoconfigUsersUnreadable
+        );
     }
 }
 
@@ -603,9 +619,10 @@ fn wifi_key_lengths_are_utf8_bytes_and_only_active_wifi_is_validated() {
         &"a".repeat(65),
     ] {
         profile.wifi_key = s(invalid);
-        assert!(validate_profile(&profile)
-            .unwrap_err()
-            .starts_with(TAG_WIFI_KEY_INVALID));
+        assert_eq!(
+            validate_profile(&profile).unwrap_err().code(),
+            ErrorCode::AutoconfigWifiKeyInvalid
+        );
     }
     profile.wifi_key = None;
     for (ssid, ok) in [
@@ -621,7 +638,7 @@ fn wifi_key_lengths_are_utf8_bytes_and_only_active_wifi_is_validated() {
         match render_preset(&profile, false, &host()) {
             Ok(_) => assert!(ok, "{ssid}"),
             Err(e) => assert!(
-                !ok && e.starts_with("[AUTOCONFIG_WIFI_SSID_INVALID] "),
+                !ok && e.code() == ErrorCode::AutoconfigWifiSsidInvalid,
                 "{e}"
             ),
         }
@@ -661,9 +678,10 @@ fn locale_syntax_is_not_an_availability_check() {
         "a_ZZ.UTF-8",
     ] {
         profile.locale = s(locale);
-        assert!(validate_profile(&profile)
-            .unwrap_err()
-            .starts_with(TAG_LOCALE_INVALID));
+        assert_eq!(
+            validate_profile(&profile).unwrap_err().code(),
+            ErrorCode::AutoconfigLocaleInvalid
+        );
     }
 }
 
@@ -718,7 +736,8 @@ async fn a_key_download_that_fails_refuses_the_flash() {
     for config in [root, user, typed_user] {
         match resolve_profile(config, Arc::new(FlashState::new())).await {
             Err(PrepError::Failed(e)) => {
-                assert!(e.starts_with("[SSH_KEYS_NETWORK] "), "{e}")
+                assert_eq!(e.code(), ErrorCode::SshKeysNetwork, "{e}");
+                assert!(!e.to_string().contains(&gone.to_string()), "{e}");
             }
             other => panic!("expected a refusal, got {other:?}"),
         }
@@ -797,10 +816,10 @@ async fn an_older_script_in_the_image_gets_its_own_rules() {
             };
             let (disk, _) = disk_around(dir.path(), &rootfs, "disk.img");
             let raw = prep_error(&disk, &dir.path().join("work"), config.clone()).await;
-            assert!(raw.starts_with(expected), "{raw}");
+            assert!(raw.to_string().starts_with(expected), "{raw}");
             match preflight_bare_profile(&rootfs, &config) {
                 Ok(()) => assert_eq!(expected, FAKE_RESOLVER_CALLED),
-                Err(e) => assert!(e.starts_with(expected), "{e}"),
+                Err(e) => assert!(e.to_string().starts_with(expected), "{e}"),
             }
         }
     }
@@ -812,17 +831,17 @@ fn an_unreadable_script_gets_the_older_rules() {
     c.user_name = s("jean-luc");
     let missing = |_: &str| Err(WriteConfError::Ext4("missing".into()));
     let err = check_image(&c, Some("jean-luc"), missing).unwrap_err();
-    assert!(err.starts_with(TAG_USER_NAME_OLD_IMAGE), "{err}");
+    assert_eq!(err.code(), ErrorCode::AutoconfigUserNameOldImage, "{err}");
 }
 
 #[test]
-fn a_full_disk_has_its_own_tag() {
+fn a_full_disk_has_its_own_code() {
     let full = || std::io::Error::from(std::io::ErrorKind::StorageFull);
     for failure in [
         io_failed("copy", full()),
         injection_error(WriteConfError::Io(full())),
     ] {
-        assert!(failure.starts_with("[AUTOCONFIG_NO_SPACE] "), "{failure}");
+        assert_eq!(failure.code(), ErrorCode::AutoconfigNoSpace, "{failure}");
     }
 }
 
@@ -930,7 +949,7 @@ fn keys_and_preset_land_root_only_in_a_bare_rootfs() {
         ResolvedProfile::new(c, Some(KEY_LINE.into()), Some(KEY_LINE.into()), host()).unwrap();
 
     preflight_bare_profile(&image, &profile.config).unwrap();
-    inject_into_bare_ext4_image(&image, &profile).unwrap();
+    inject_into_bare_rootfs(&image, &profile).unwrap();
 
     for (path, mode) in [
         (cfg::ROOT_SSH_DIR, "0700"),
@@ -992,7 +1011,7 @@ fn with_keys(user: &str) -> AutoconfigConfig {
 
 const FAKE_RESOLVER_CALLED: &str = "fake resolver called";
 
-async fn prep_error(source: &Path, temp_dir: &Path, config: AutoconfigConfig) -> String {
+async fn prep_error(source: &Path, temp_dir: &Path, config: AutoconfigConfig) -> AppError {
     let state = Arc::new(FlashState::new());
     let result = prepare_steps(
         file(source),
@@ -1000,7 +1019,12 @@ async fn prep_error(source: &Path, temp_dir: &Path, config: AutoconfigConfig) ->
         config,
         true,
         state.clone(),
-        |_, _| async { Err(PrepError::Failed(FAKE_RESOLVER_CALLED.into())) },
+        |_, _| async {
+            Err(PrepError::Failed(AppError::new(
+                ErrorCode::Unknown,
+                FAKE_RESOLVER_CALLED,
+            )))
+        },
     )
     .await;
     assert_eq!(state.prep_stage(), None);
@@ -1020,17 +1044,21 @@ async fn block_and_ufs_source_refusals_come_before_any_key_request() {
     let temp_dir = dir.path().join("work");
 
     let taken = prep_error(&source, &temp_dir, with_keys("PI")).await;
-    assert!(taken.starts_with(TAG_USER_NAME_TAKEN), "{taken}");
+    assert_eq!(taken.code(), ErrorCode::AutoconfigUserNameTaken, "{taken}");
     let existing = prep_error(&source, &temp_dir, with_keys("john")).await;
-    assert!(existing.starts_with(TAG_EXISTING_USER), "{existing}");
+    assert_eq!(
+        existing.code(),
+        ErrorCode::AutoconfigExistingUser,
+        "{existing}"
+    );
 
     for (passwd, group, marker, expected) in [
-        (ROOT_PASSWD, ROOT_GROUP, None, TAG_NOT_ARMBIAN),
+        (ROOT_PASSWD, ROOT_GROUP, None, "[AUTOCONFIG_NOT_ARMBIAN] "),
         (
             ROOT_PASSWD,
             "broken group row",
             Some(NEW_FIRSTLOGIN),
-            TAG_USERS_UNREADABLE,
+            "[AUTOCONFIG_USERS_UNREADABLE] ",
         ),
         (
             ROOT_PASSWD,
@@ -1042,7 +1070,7 @@ async fn block_and_ufs_source_refusals_come_before_any_key_request() {
         let rootfs = fixture_rootfs(dir.path(), passwd, group, marker).unwrap();
         let (path, _) = disk_around(dir.path(), &rootfs, "other.img");
         let error = prep_error(&path, &temp_dir, with_keys("john")).await;
-        assert!(error.starts_with(expected), "{error}");
+        assert!(error.to_string().starts_with(expected), "{error}");
     }
     assert!(!temp_dir.exists(), "no working copy at any step");
     assert!(std::fs::read(&source).unwrap() == disk, "source untouched");
@@ -1072,7 +1100,9 @@ async fn account_preflight_is_repeated_on_the_private_copy() {
         },
     )
     .await;
-    assert!(matches!(result, Err(PrepError::Failed(ref e)) if e.starts_with(TAG_EXISTING_USER)));
+    assert!(
+        matches!(result, Err(PrepError::Failed(ref e)) if e.code() == ErrorCode::AutoconfigExistingUser)
+    );
     assert_eq!(std::fs::read_dir(&work).unwrap().count(), 0);
     assert!(std::fs::read(&source).unwrap() == std::fs::read(&replacement).unwrap());
 }
@@ -1136,7 +1166,7 @@ fn working_copy_never_touches_the_source() {
     let result = prepare_tracked(&source, &temp_dir, &resolved(), false, &FlashState::new());
 
     match result {
-        Err(PrepError::Failed(e)) => assert!(e.starts_with("[AUTOCONFIG_FAILED] "), "{e}"),
+        Err(PrepError::Failed(e)) => assert_eq!(e.code(), ErrorCode::AutoconfigFailed, "{e}"),
         _ => panic!("a non-ext4 image must be refused"),
     }
     assert_eq!(std::fs::read(&source).unwrap(), original);
@@ -1211,7 +1241,7 @@ fn a_custom_image_is_checked_before_any_copy() {
         other => panic!("expected a refusal, got {:?}", other.map(|_| ())),
     };
 
-    assert!(err.contains("ext4"), "{err}");
+    assert!(err.to_string().contains("ext4"), "{err}");
     assert!(!temp_dir.exists(), "the refusal comes before the copy");
     assert_eq!(std::fs::read(&source).unwrap(), original);
     std::fs::remove_dir_all(&dir).unwrap();
@@ -1256,7 +1286,7 @@ fn an_image_that_ignores_a_boot_preset_is_refused_before_the_copy() {
     let Err(PrepError::Failed(refused)) = result else {
         panic!("expected a refusal");
     };
-    assert!(refused.starts_with("[AUTOCONFIG_FAILED] "), "{refused}");
+    assert_eq!(refused.code(), ErrorCode::AutoconfigFailed, "{refused}");
     assert!(!temp_dir.exists());
 }
 
@@ -1336,7 +1366,7 @@ fn boot_marker_verdicts_refuse_old_images_and_read_errors() {
         Err(WriteConfError::Io(std::io::Error::other("boom"))),
     ] {
         let refused = boot_marker_verdict(probe).unwrap_err();
-        assert!(refused.starts_with("[AUTOCONFIG_FAILED] "), "{refused}");
+        assert_eq!(refused.code(), ErrorCode::AutoconfigFailed, "{refused}");
     }
 }
 
@@ -1355,15 +1385,15 @@ fn a_directory_is_never_probed_as_an_image() {
 fn marker_verdicts_keep_missing_apart_from_read_errors() {
     assert!(marker_verdict(Ok(true)).is_ok());
     let missing = marker_verdict(Ok(false)).unwrap_err();
-    assert!(missing.starts_with(TAG_NOT_ARMBIAN), "{missing}");
+    assert_eq!(missing.code(), ErrorCode::AutoconfigNotArmbian, "{missing}");
     let no_ext4 = marker_verdict(Err(WriteConfError::NoExt4Rootfs("x".into()))).unwrap_err();
-    assert!(no_ext4.starts_with("[AUTOCONFIG_FAILED] "), "{no_ext4}");
+    assert_eq!(no_ext4.code(), ErrorCode::AutoconfigFailed, "{no_ext4}");
     let io = marker_verdict(Err(WriteConfError::Io(std::io::Error::other("boom")))).unwrap_err();
-    assert!(io.starts_with("[AUTOCONFIG_FAILED] "), "{io}");
-    assert!(io.contains("Failed to read"), "{io}");
+    assert_eq!(io.code(), ErrorCode::AutoconfigFailed, "{io}");
+    assert!(io.to_string().contains("Failed to read"), "{io}");
 }
 
-fn copy_failure(source: &Path, temp_dir: &Path) -> String {
+fn copy_failure(source: &Path, temp_dir: &Path) -> AppError {
     let source = ImageSource::File(source.into());
     copy_and_inject(source, temp_dir, &resolved(), false, &FlashState::new())
         .unwrap_err()
@@ -1371,7 +1401,7 @@ fn copy_failure(source: &Path, temp_dir: &Path) -> String {
 }
 
 #[tokio::test]
-async fn every_other_preparation_failure_carries_the_general_tag() {
+async fn every_other_preparation_failure_has_the_general_code() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("file");
     std::fs::write(&file, b"x").unwrap();
@@ -1388,7 +1418,7 @@ async fn every_other_preparation_failure_carries_the_general_tag() {
             .into_flash_error(),
         prep_error(&missing, &work, empty()).await,
     ] {
-        assert!(failure.starts_with("[AUTOCONFIG_FAILED] "), "{failure}");
+        assert_eq!(failure.code(), ErrorCode::AutoconfigFailed, "{failure}");
     }
 }
 

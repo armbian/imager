@@ -4,16 +4,16 @@
 import { useEffect, useState } from 'react';
 import { AUTOCONFIG } from '../config';
 import { isValidSshKeyLink, trimProfileValue } from '../config/autoconfig';
-import { getErrorMessage } from '../utils';
+import { describeError, toAppError, type AppError } from '../utils/appError';
 import { useAsyncData } from './useAsyncData';
-import { lookupSshKeys } from './useTauri';
+import { logWarn, lookupSshKeys } from './useTauri';
 import type { SshKeyLookup, SshKeySource } from '../types';
 
 export type SshKeyCheck =
   | { status: 'idle' }
   | { status: 'checking' }
   | { status: 'found'; lookup: SshKeyLookup }
-  | { status: 'failed'; error: string };
+  | { status: 'failed'; error: AppError };
 
 interface Query {
   key: string;
@@ -21,7 +21,7 @@ interface Query {
   value: string;
 }
 
-type Answer = { key: string } & ({ lookup: SshKeyLookup } | { error: string });
+type Answer = { key: string } & ({ lookup: SshKeyLookup } | { error: AppError });
 
 const IDLE: SshKeyCheck = { status: 'idle' };
 const CHECKING: SshKeyCheck = { status: 'checking' };
@@ -49,7 +49,9 @@ export function useSshKeyCheck(source: SshKeySource, value: string, enabled: boo
       try {
         return { key: settled.key, lookup: await lookupSshKeys(settled.source, settled.value) };
       } catch (err) {
-        return { key: settled.key, error: getErrorMessage(err) };
+        const error = toAppError(err);
+        logWarn('ssh-keys', `Key check failed: ${describeError(error)}`);
+        return { key: settled.key, error };
       }
     },
     [settled?.key],

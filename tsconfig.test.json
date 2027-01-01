@@ -6,6 +6,8 @@
     "moduleResolution": "node",
     "allowImportingTsExtensions": false,
     "verbatimModuleSyntax": false,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
     "noEmit": false,
     "types": ["node", "vite/client"]
   },

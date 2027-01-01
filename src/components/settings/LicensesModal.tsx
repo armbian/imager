@@ -48,11 +48,11 @@ function ProjectList({ projects, selected, onSelect }: ProjectListProps) {
   };
 
   return (
-    <div ref={listRef} className="cache-modal__boards" role="listbox" aria-label={t('settings.licenses.title')} onKeyDown={handleKeyDown}>
+    <div ref={listRef} className="cache-modal__boards" role="listbox" aria-label={t('settings:licenses.title')} onKeyDown={handleKeyDown}>
       {groups.map(({ key, items }) => (
         <div key={key} role="group" aria-labelledby={`${uid}-${key}`} className="licenses-modal__group">
           <h3 id={`${uid}-${key}`} className="set-group__eyebrow">
-            {t(`settings.licenses.${key}`)}
+            {t(`settings:licenses.group.${key}`)}
           </h3>
           {items.map((project) => {
             const active = project === selected;
@@ -90,16 +90,16 @@ function ProjectDetail({ project, texts }: { project: LicensedProject; texts: st
           <span className="licenses-modal__author">{project.author}</span>
         </div>
         <button type="button" className="btn btn-secondary btn-pill" onClick={() => openExternal(project.url)}>
-          {t('settings.licenses.source')}
+          {t('settings:licenses.actions.openSource')}
           <ExternalLink size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
         </button>
       </div>
       <div className="licenses-modal__scroll" tabIndex={0} role="region" aria-label={project.name}>
         {project.licenses.map(({ name, libraries, text }, index, all) => (
           <section key={`${name}-${text}`} className="licenses-modal__license">
-            {name !== all[index - 1]?.name && <h4>{t('settings.licenses.license', { name })}</h4>}
+            {name !== all[index - 1]?.name && <h4>{t('settings:licenses.name', { name })}</h4>}
             {libraries.join() !== all[index - 1]?.libraries.join() && (
-              <small>{t('settings.licenses.appliesTo', { libraries: libraries.join(', ') })}</small>
+              <small>{t('settings:licenses.libraries', { libraries: libraries.join(', ') })}</small>
             )}
             {licenseParagraphs(texts[text]).map((paragraph, at) => (
               <p key={at}>{paragraph}</p>
@@ -145,7 +145,7 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
     if (error) {
       return (
         <div className="cache-modal__state">
-          <ErrorDisplay error={t('settings.licenses.loadError')} onRetry={reload} compact />
+          <ErrorDisplay error={t('settings:licenses.failed')} onRetry={reload} />
         </div>
       );
     }
@@ -153,14 +153,14 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
       return (
         <div className="cache-modal__state" role="status">
           <Loader2 size={UI.ICON_SIZE.MODAL} className="spinning" aria-hidden="true" />
-          {t('modal.loading')}
+          {t('common:loading')}
         </div>
       );
     }
     return (
       <div className="cache-modal__split">
         <div className="licenses-modal__side">
-          <SearchBox value={query} onChange={search} placeholder={t('settings.licenses.search')} clearLabel={t('modal.clearSearch')} />
+          <SearchBox value={query} onChange={search} placeholder={t('settings:licenses.placeholder')} clearLabel={t('common:search.actions.clear')} />
           {selected && <ProjectList projects={found} selected={selected} onSelect={setChosen} />}
         </div>
         {selected ? (
@@ -169,9 +169,9 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
           <div className="cache-modal__state">
             <EmptyState
               icon={SearchX}
-              title={t('settings.licenses.notFound')}
-              hint={t('modal.searchEmptyHint')}
-              action={{ label: t('modal.clearSearch'), icon: X, onClick: () => search('') }}
+              title={t('settings:licenses.empty')}
+              hint={t('common:search.empty.hint')}
+              action={{ label: t('common:search.actions.clear'), icon: X, onClick: () => search('') }}
             />
           </div>
         )}
@@ -192,9 +192,9 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
         onClick={(e) => e.stopPropagation()}
       >
         <header className="cache-modal__header">
-          <h2 id={titleId}>{t('settings.licenses.title')}</h2>
-          {data && <span className="cache-modal__summary">{t('settings.licenses.projects', { count: found.length })}</span>}
-          <button type="button" className="modal-close cache-modal__close" onClick={handleClose} aria-label={t('common.close')}>
+          <h2 id={titleId}>{t('settings:licenses.title')}</h2>
+          {data && <span className="cache-modal__summary">{t('settings:licenses.count', { count: found.length })}</span>}
+          <button type="button" className="modal-close cache-modal__close" onClick={handleClose} aria-label={t('common:actions.close')}>
             <X size={UI.ICON_SIZE.MODAL} aria-hidden="true" />
           </button>
         </header>

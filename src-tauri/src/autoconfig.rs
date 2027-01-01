@@ -21,34 +21,13 @@ use serde::Deserialize;
 
 use crate::config;
 use crate::config::autoconfig as cfg;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::FlashState;
-use crate::utils::{is_disk_full, tagged};
+use crate::utils::is_disk_full;
 use crate::working_copy::{
     cancel_check, restrict_to_owner, ImageSource, PrepError, PrepStageGuard, WorkingCopy,
 };
 use crate::{log_error, log_info, log_warn};
-
-/// A profile was requested for a custom image without Armbian's first-login script (twin in errorUtils.ts).
-pub const TAG_NOT_ARMBIAN: &str = "[AUTOCONFIG_NOT_ARMBIAN]";
-/// The profile could not be prepared for a reason no other tag names (twin in errorUtils.ts).
-pub const TAG_FAILED: &str = "[AUTOCONFIG_FAILED]";
-/// The profile's user name breaks the rule of `preset_user_name` (twin in errorUtils.ts).
-pub const TAG_USER_NAME_INVALID: &str = "[AUTOCONFIG_USER_NAME_INVALID]";
-/// The profile's user name already exists as a user or group in the image (twin in errorUtils.ts).
-pub const TAG_USER_NAME_TAKEN: &str = "[AUTOCONFIG_USER_NAME_TAKEN]";
-/// The image's /etc/passwd or /etc/group is missing, unreadable or malformed.
-pub const TAG_USERS_UNREADABLE: &str = "[AUTOCONFIG_USERS_UNREADABLE]";
-pub const TAG_EXISTING_USER: &str = "[AUTOCONFIG_EXISTING_USER]";
-pub const TAG_WIFI_KEY_INVALID: &str = "[AUTOCONFIG_WIFI_KEY_INVALID]";
-/// The image's own first-login script is older and refuses this name or key (twins in errorUtils.ts).
-pub const TAG_USER_NAME_OLD_IMAGE: &str = "[AUTOCONFIG_USER_NAME_OLD_IMAGE]";
-pub const TAG_WIFI_KEY_OLD_IMAGE: &str = "[AUTOCONFIG_WIFI_KEY_OLD_IMAGE]";
-/// This computer's disk filled up during the preparation (twin in errorUtils.ts).
-pub const TAG_NO_SPACE: &str = "[AUTOCONFIG_NO_SPACE]";
-pub const TAG_WIFI_SSID_INVALID: &str = "[AUTOCONFIG_WIFI_SSID_INVALID]";
-pub const TAG_LOCALE_INVALID: &str = "[AUTOCONFIG_LOCALE_INVALID]";
-/// A path the profile writes is a link or has the wrong type in the image (twin in errorUtils.ts).
-pub const TAG_UNSAFE_TARGET: &str = "[AUTOCONFIG_UNSAFE_TARGET]";
 
 const MODULE: &str = "autoconfig";
 
@@ -289,7 +268,7 @@ fn normalize_dns(raw: &str) -> Option<String> {
 }
 
 /// The preset user name, trimmed and lowercased; refused unless it is a letter then letters, digits, `_` or `-`.
-pub fn preset_user_name(config: &AutoconfigConfig) -> Result<Option<String>, String> {
+pub fn preset_user_name(config: &AutoconfigConfig) -> Result<Option<String>, AppError> {
     let Some(raw) = trimmed(&config.user_name) else {
         return Ok(None);
     };
@@ -300,9 +279,12 @@ pub fn preset_user_name(config: &AutoconfigConfig) -> Result<Option<String>, Str
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'));
     if !valid {
-        return Err(format!(
-            "{TAG_USER_NAME_INVALID} The user name must start with a letter, use only letters, digits, _ and -, and be at most {} characters",
-            cfg::USER_NAME_MAX_CHARS
+        return Err(AppError::new(
+            ErrorCode::AutoconfigUserNameInvalid,
+            format!(
+                "The user name must start with a letter, use only letters, digits, _ and -, and be at most {} characters",
+                cfg::USER_NAME_MAX_CHARS
+            ),
         ));
     }
     Ok(Some(name))
@@ -329,31 +311,34 @@ fn valid_wifi_key(key: &str) -> bool {
         || key.len() == cfg::WIFI_PSK_HEX_LENGTH && key.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-pub fn validate_profile(config: &AutoconfigConfig) -> Result<Option<String>, String> {
+pub fn validate_profile(config: &AutoconfigConfig) -> Result<Option<String>, AppError> {
     let user_name = preset_user_name(config)?;
     if sets_wifi(config) {
         let ssid = config.wifi_ssid.as_deref().unwrap_or_default();
         if ssid.contains(['"', '\\']) || ssid.len() > cfg::WIFI_NAME_MAX {
-            return Err(tagged(
-                TAG_WIFI_SSID_INVALID,
+            return Err(AppError::new(
+                ErrorCode::AutoconfigWifiSsidInvalid,
                 "The Wi-Fi name is too long or holds a double quote or a backslash",
             ));
         }
         if !valid_wifi_key(config.wifi_key.as_deref().unwrap_or_default()) {
-            return Err(tagged(
-                TAG_WIFI_KEY_INVALID,
+            return Err(AppError::new(
+                ErrorCode::AutoconfigWifiKeyInvalid,
                 "The Wi-Fi password has an invalid length, a backslash or a leading space",
             ));
         }
     }
     if trimmed(&config.locale).is_some_and(|locale| !is_valid_locale(locale)) {
-        return Err(format!("{TAG_LOCALE_INVALID} Invalid UTF-8 locale syntax"));
+        return Err(AppError::new(
+            ErrorCode::AutoconfigLocaleInvalid,
+            "Invalid UTF-8 locale syntax",
+        ));
     }
     for url in [&config.root_key_url, &config.user_key_url] {
         if trimmed(url).is_some_and(|url| crate::ssh_keys::parse_key_url(url).is_none()) {
-            return Err(format!(
-                "{} SSH key links must be HTTPS URLs without credentials",
-                crate::ssh_keys::TAG_INVALID_INPUT
+            return Err(AppError::new(
+                ErrorCode::SshKeysInvalidInput,
+                "SSH key links must be HTTPS URLs without credentials",
             ));
         }
     }
@@ -384,7 +369,7 @@ pub fn render_preset(
     config: &AutoconfigConfig,
     user_key_file: bool,
     host: &HostRegion,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     let user_name = validate_profile(config)?;
     let mut out = String::new();
     if !has_content(config) {
@@ -513,7 +498,7 @@ impl ResolvedProfile {
         root_keys: Option<String>,
         user_keys: Option<String>,
         host: HostRegion,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, AppError> {
         let user_name = preset_user_name(&config)?;
         Ok(ResolvedProfile {
             config,
@@ -528,12 +513,12 @@ impl ResolvedProfile {
         self.user_name.as_deref()
     }
 
-    fn render(&self) -> Result<String, String> {
+    fn render(&self) -> Result<String, AppError> {
         render_preset(&self.config, self.user_keys.is_some(), &self.host)
     }
 
     /// The preset for the boot partition: first login sources it as root, so it writes the key files itself.
-    fn render_for_boot_partition(&self) -> Result<String, String> {
+    fn render_for_boot_partition(&self) -> Result<String, AppError> {
         let mut out = self.render()?;
         if let Some(keys) = &self.root_keys {
             out.push_str(&format!(
@@ -569,10 +554,10 @@ async fn fetch_keys(account: &str, url: &str, state: &FlashState) -> Result<Stri
             );
             Ok(keys)
         }
-        Err(code) => {
-            log_warn!(MODULE, "SSH keys for {account}: source={kind}, {code}");
-            Err(PrepError::Failed(tagged(
-                &code,
+        Err(e) => {
+            log_warn!(MODULE, "SSH keys for {account}: source={kind}, {e}");
+            Err(PrepError::Failed(AppError::new(
+                e.code(),
                 format!("Could not get the SSH keys for the {account} account"),
             )))
         }
@@ -661,7 +646,7 @@ fn check_image(
     config: &AutoconfigConfig,
     user_name: Option<&str>,
     read: impl Fn(&str) -> Result<Vec<u8>, WriteConfError>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let script = read(cfg::FIRSTLOGIN_MARKER).unwrap_or_else(|e| {
         log_warn!(MODULE, "Could not read the first-login script: {}", e);
         Vec::new()
@@ -670,8 +655,8 @@ fn check_image(
     if user_name.is_some_and(|name| name.contains(['_', '-']))
         && !script.contains(cfg::FIRSTLOGIN_NAME_RULE)
     {
-        return Err(tagged(
-            TAG_USER_NAME_OLD_IMAGE,
+        return Err(AppError::new(
+            ErrorCode::AutoconfigUserNameOldImage,
             "This older image accepts only letters and digits in the user name",
         ));
     }
@@ -682,8 +667,8 @@ fn check_image(
             .is_some_and(|key| key.contains('"'))
         && !script.contains(cfg::FIRSTLOGIN_KEY_BLOCK)
     {
-        return Err(tagged(
-            TAG_WIFI_KEY_OLD_IMAGE,
+        return Err(AppError::new(
+            ErrorCode::AutoconfigWifiKeyOldImage,
             "This older image cannot use a Wi-Fi password with a double quote",
         ));
     }
@@ -697,9 +682,12 @@ fn check_accounts(
     user_name: Option<&str>,
     uid_capped: bool,
     read: impl Fn(&str) -> Result<Vec<u8>, WriteConfError>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let unreadable = |path: &str| {
-        format!("{TAG_USERS_UNREADABLE} Could not verify the account database {path} in this image")
+        AppError::new(
+            ErrorCode::AutoconfigUsersUnreadable,
+            format!("Could not verify the account database {path} in this image"),
+        )
     };
     let read_db = |path: &str| {
         read(path).map_err(|e| {
@@ -741,19 +729,24 @@ fn check_accounts(
     })
     .ok_or_else(|| unreadable(cfg::GROUP_PATH))?;
     if name_taken {
-        return Err(format!(
-            "{TAG_USER_NAME_TAKEN} The user name already exists in this image"
+        return Err(AppError::new(
+            ErrorCode::AutoconfigUserNameTaken,
+            "The user name already exists in this image",
         ));
     }
     if reuses_account {
-        return Err(format!(
-            "{TAG_EXISTING_USER} Armbian would reuse an existing account in this image"
+        return Err(AppError::new(
+            ErrorCode::AutoconfigExistingUser,
+            "Armbian would reuse an existing account in this image",
         ));
     }
     Ok(())
 }
 
-pub fn preflight_bare_profile(image_path: &Path, config: &AutoconfigConfig) -> Result<(), String> {
+pub fn preflight_bare_profile(
+    image_path: &Path,
+    config: &AutoconfigConfig,
+) -> Result<(), AppError> {
     let user_name = validate_profile(config)?;
     check_bare_target(image_path, config, user_name.as_deref())
 }
@@ -762,7 +755,7 @@ fn check_bare_target(
     image_path: &Path,
     config: &AutoconfigConfig,
     user_name: Option<&str>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     marker_verdict(bare_ext4_has_regular_file(
         image_path,
         cfg::FIRSTLOGIN_MARKER,
@@ -810,34 +803,33 @@ fn image_entries<'a>(profile: &'a ResolvedProfile, preset: &'a str) -> Vec<Entry
     entries
 }
 
-fn failed(what: &str, e: impl std::fmt::Display) -> String {
-    tagged(TAG_FAILED, format!("{what}: {e}"))
+fn failed(what: &str, e: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::AutoconfigFailed, e).context(what)
 }
 
-fn io_failed(what: &str, e: std::io::Error) -> String {
-    let tag = if is_disk_full(&e) {
-        TAG_NO_SPACE
+fn io_failed(what: &str, e: std::io::Error) -> AppError {
+    let code = if is_disk_full(&e) {
+        ErrorCode::AutoconfigNoSpace
     } else {
-        TAG_FAILED
+        ErrorCode::AutoconfigFailed
     };
-    tagged(tag, format!("{what}: {e}"))
+    AppError::new(code, e).context(what)
 }
 
-fn no_ext4_rootfs(e: &WriteConfError) -> String {
+fn no_ext4_rootfs(e: &WriteConfError) -> AppError {
     failed(
         "This image does not have a writable ext4 root filesystem, so the selected autoconfig profile cannot be applied",
         e,
     )
 }
 
-fn injection_error(e: WriteConfError) -> String {
+fn injection_error(e: WriteConfError) -> AppError {
     match e {
         WriteConfError::UnsupportedImage(_)
         | WriteConfError::NoExt4Rootfs(_)
         | WriteConfError::NoBootPartition(_) => no_ext4_rootfs(&e),
-        WriteConfError::UnsafeTarget(_) => format!(
-            "{TAG_UNSAFE_TARGET} The image has a link or an unexpected file where the profile writes: {e}"
-        ),
+        WriteConfError::UnsafeTarget(_) => AppError::new(ErrorCode::AutoconfigUnsafeTarget, e)
+            .context("The image has a link or an unexpected file where the profile writes"),
         WriteConfError::Io(e) => io_failed("Failed to apply autoconfig profile", e),
         other => failed("Failed to apply autoconfig profile", other),
     }
@@ -847,7 +839,7 @@ fn inject_with(
     image_path: &Path,
     profile: &ResolvedProfile,
     write: impl FnOnce(&Path, &[Entry]) -> Result<WriteEntriesReport, WriteConfError>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let preset = profile.render()?;
     let entries = image_entries(profile, &preset);
     log_info!(
@@ -888,7 +880,7 @@ fn inject_into_image(
     copy: &WorkingCopy,
     profile: &ResolvedProfile,
     destination: Destination,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let image_path = copy.path();
     match destination {
         Destination::Rootfs => {
@@ -899,7 +891,10 @@ fn inject_into_image(
     }
 }
 
-fn inject_into_boot_partition(image_path: &Path, profile: &ResolvedProfile) -> Result<(), String> {
+fn inject_into_boot_partition(
+    image_path: &Path,
+    profile: &ResolvedProfile,
+) -> Result<(), AppError> {
     let preset = profile.render_for_boot_partition()?;
     log_info!(
         MODULE,
@@ -928,10 +923,10 @@ fn inject_into_boot_partition(image_path: &Path, profile: &ResolvedProfile) -> R
 }
 
 /// [`inject_into_image`] for a BARE ext4 image (no partition table; e.g. Armbian QDL `disk-sdcard.img.root`).
-pub fn inject_into_bare_ext4_image(
+pub fn inject_into_bare_rootfs(
     image_path: &Path,
     profile: &ResolvedProfile,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     check_bare_target(image_path, &profile.config, profile.user_name())?;
     restrict_to_owner(image_path, config::autoconfig::FILE_MODE)
         .map_err(|e| io_failed("Failed to protect the rootfs image", e))?;
@@ -956,11 +951,12 @@ pub fn has_firstlogin_marker(image_path: &Path) -> Result<bool, WriteConfError> 
     rootfs_has_regular_file(image_path, config::autoconfig::FIRSTLOGIN_MARKER)
 }
 
-fn marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
+fn marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), AppError> {
     match probe {
         Ok(true) => Ok(()),
-        Ok(false) => Err(format!(
-            "{TAG_NOT_ARMBIAN} This image has no Armbian first-login setup, so the selected autoconfig profile cannot be applied"
+        Ok(false) => Err(AppError::new(
+            ErrorCode::AutoconfigNotArmbian,
+            "This image has no Armbian first-login setup, so the selected autoconfig profile cannot be applied",
         )),
         Err(e @ (WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_))) => {
             Err(no_ext4_rootfs(&e))
@@ -970,11 +966,11 @@ fn marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
 }
 
 /// Images built before armbian/build#11678 ignore a preset on the boot partition, so they are refused.
-fn boot_marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String> {
+fn boot_marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), AppError> {
     match probe {
         Ok(true) => Ok(()),
-        Ok(false) => Err(tagged(
-            TAG_FAILED,
+        Ok(false) => Err(AppError::new(
+            ErrorCode::AutoconfigFailed,
             "This image does not read a first-boot preset from its boot partition, so the selected autoconfig profile cannot be applied",
         )),
         Err(
@@ -987,7 +983,7 @@ fn boot_marker_verdict(probe: Result<bool, WriteConfError>) -> Result<(), String
 }
 
 /// Refuses an image that would ignore the profile: no first-login script, or no marker on the boot partition.
-pub fn find_destination(image_path: &Path) -> Result<Destination, String> {
+pub fn find_destination(image_path: &Path) -> Result<Destination, AppError> {
     let probe = has_firstlogin_marker(image_path);
     if let Err(e @ (WriteConfError::UnsupportedImage(_) | WriteConfError::NoExt4Rootfs(_))) = &probe
     {
@@ -1022,7 +1018,7 @@ fn check_raw_target(
     image_path: &Path,
     config: &AutoconfigConfig,
     user_name: Option<&str>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     check_image(config, user_name, |path| {
         read_rootfs_file_capped(image_path, path, cfg::IMAGE_FILE_MAX_BYTES)
     })
@@ -1095,8 +1091,8 @@ async fn blocking<T: Send + 'static>(
         } else {
             "was aborted"
         };
-        Err(PrepError::Failed(tagged(
-            TAG_FAILED,
+        Err(PrepError::Failed(AppError::new(
+            ErrorCode::AutoconfigFailed,
             format!("Autoconfig preparation {why}"),
         )))
     })

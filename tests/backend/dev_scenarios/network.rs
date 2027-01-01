@@ -28,10 +28,11 @@ fn api_faults() {
         api_action(&n(ApiFault::Empty), "boards").unwrap(),
         ApiAction::Empty
     );
-    assert!(api_action(&n(ApiFault::Offline), "boards").is_err());
-    assert!(api_action(&n(ApiFault::ServerError), "boards")
-        .unwrap_err()
-        .contains("500"));
+    let offline = api_action(&n(ApiFault::Offline), "boards").unwrap_err();
+    assert_eq!(offline.code(), ErrorCode::CatalogUnavailable);
+    let server = api_action(&n(ApiFault::ServerError), "boards").unwrap_err();
+    assert_eq!(server.code(), ErrorCode::CatalogServerError);
+    assert!(server.to_string().contains("500"));
 }
 
 #[test]
@@ -64,10 +65,9 @@ fn slow_download_rate() {
 #[test]
 fn sha_mismatch_only_replaces_a_pass() {
     let bad = net(ApiFault::Normal, DownloadFault::ShaMismatch);
-    assert!(override_sha(&bad, Ok(()))
-        .unwrap_err()
-        .starts_with(crate::download::TAG_SHA_MISMATCH));
-    let unavailable = Err("[SHA_UNAVAILABLE] x".to_string());
+    let mismatch = override_sha(&bad, Ok(())).unwrap_err();
+    assert_eq!(mismatch.code(), ErrorCode::ShaMismatch);
+    let unavailable = Err(AppError::new(ErrorCode::ShaUnavailable, "x"));
     assert_eq!(override_sha(&bad, unavailable.clone()), unavailable);
     assert!(override_sha(&NetworkSim::default(), Ok(())).is_ok());
 }

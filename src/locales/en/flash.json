@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Confirm selection",
+    "text": "Take one last look before writing.",
+    "systemWarning": "Flashing this can destroy the running OS.",
+    "warning": "ALL DATA WILL BE ERASED",
+    "actions": {
+      "start": "Erase & flash"
+    }
+  },
+  "noChecksum": {
+    "title": "No checksum available",
+    "text": "This image has no SHA checksum, so the written data can't be verified. Flashing will continue anyway."
+  },
+  "stage": {
+    "authorizing": "Requesting permission...",
+    "downloading": "Downloading image...",
+    "verifying_sha": "Verifying the download...",
+    "decompressing": "Decompressing image...",
+    "preparing": "Preparing the image...",
+    "extracting": "Extracting archive...",
+    "fetching_keys": "Getting SSH keys...",
+    "applying_profile": "Applying your profile...",
+    "qdl_sahara": "Uploading firmware loader...",
+    "qdl_firehose": "Writing partitions...",
+    "flashing": "Writing image to device...",
+    "verifying": "Verifying the written data...",
+    "complete": "Flash complete!",
+    "cancelled": "Flash cancelled",
+    "error": "Something went wrong"
+  },
+  "success": {
+    "device": "Flashing finished. You can safely remove the device and insert it into your {{boardName}}.",
+    "customImage": "Flashing finished. You can safely remove the device.",
+    "edl": "The device is ready to boot.",
+    "unverified": "Verification stopped, so the write wasn't checked.",
+    "actions": {
+      "repeat": "Flash another"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Nothing was written to the board.",
+    "duringWrite": "The board was only partly written. Select it again to start over. If it isn't listed, put it back in EDL mode."
+  }
+}

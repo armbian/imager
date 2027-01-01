@@ -8,13 +8,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::config::dev;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::verify::{data_mismatch_err, verify_cancelled_err};
-use crate::flash::{write_failed_err, FlashState};
+use crate::flash::{first_write_err, write_failed_err, FlashState};
 use crate::qdl::flash::{check_cancelled, update_qdl_stage};
 use crate::qdl::{
-    QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING, STAGE_FIREHOSE,
-    STAGE_PARTITION_PREFIX, STAGE_RESETTING, STAGE_SAHARA, TAG_QDL_CONNECTION_FAILED,
-    TAG_QDL_DISCONNECTED, TAG_QDL_ERROR, UFS_PARTITION_LABEL,
+    self, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING, STAGE_FIREHOSE,
+    STAGE_PARTITION_PREFIX, STAGE_RESETTING, STAGE_SAHARA, UFS_PARTITION_LABEL,
 };
 use crate::utils::MB;
 
@@ -70,13 +70,20 @@ pub async fn simulate_authorization(cfg: &FlashSim) -> bool {
     cfg.outcome != FlashOutcome::AuthDenied
 }
 
+fn write_error(at: u64, why: &str) -> AppError {
+    match at {
+        0 => first_write_err(0, &std::io::Error::other(why)),
+        _ => write_failed_err(at, why),
+    }
+}
+
 pub async fn simulate_block_flash(
     image_size: u64,
     cfg: &FlashSim,
     verify: bool,
     state: Arc<FlashState>,
     on_unplug: impl FnOnce(),
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     state.reset_progress();
     state.total_bytes.store(image_size, Ordering::SeqCst);
     let fail_at = fail_offset(image_size, cfg.fail_at_percent);
@@ -97,13 +104,13 @@ pub async fn simulate_block_flash(
         Err(Stop::Cancelled) => return Err(crate::flash::cancelled_err()),
         Err(Stop::FailedAt(at)) if cfg.outcome == FlashOutcome::Unplug => {
             on_unplug();
-            return Err(write_failed_err(
+            return Err(write_error(
                 at,
                 "Device not configured (os error 6), simulated",
             ));
         }
         Err(Stop::FailedAt(at)) => {
-            return Err(write_failed_err(
+            return Err(write_error(
                 at,
                 "Input/output error (os error 5), simulated",
             ));
@@ -145,7 +152,7 @@ pub async fn simulate_qdl_flash(
     cfg: &FlashSim,
     state: Arc<FlashState>,
     on_unplug: impl FnOnce(),
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     state.reset_progress();
     state.qdl.is_active.store(true, Ordering::SeqCst);
 
@@ -154,7 +161,7 @@ pub async fn simulate_qdl_flash(
         update_qdl_stage(&state, stage);
         tokio::time::sleep(Duration::from_millis(dev::QDL_STAGE_MS)).await;
         if stage == STAGE_SAHARA && cfg.outcome == FlashOutcome::LoaderRefused {
-            return Err(format!("{TAG_QDL_CONNECTION_FAILED} simulated"));
+            return Err(AppError::new(ErrorCode::QdlConnectionFailed, "simulated"));
         }
     }
     update_qdl_stage(&state, STAGE_FIREHOSE);
@@ -192,15 +199,15 @@ pub async fn simulate_qdl_flash(
         .await
         {
             Ok(()) => {}
-            Err(Stop::Cancelled) => return Err(QDL_CANCELLED_ERROR.to_string()),
+            Err(Stop::Cancelled) => return Err(qdl::cancelled()),
             Err(Stop::FailedAt(_)) if cfg.outcome == FlashOutcome::Unplug => {
                 on_unplug();
-                return Err(format!("{TAG_QDL_DISCONNECTED} simulated"));
+                return Err(AppError::new(ErrorCode::QdlDisconnected, "simulated"));
             }
             Err(Stop::FailedAt(at)) => {
-                return Err(format!(
-                    "{TAG_QDL_ERROR} Firehose program NAKed at byte {at} (simulated)"
-                ));
+                return Err(qdl::failed(format!(
+                    "Firehose program NAKed at byte {at} (simulated)"
+                )));
             }
         }
         base += part;

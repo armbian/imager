@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Benvenuto in Armbian Imager",
+    "text": "Scegli la scheda e l'immagine. Pensiamo noi a scaricarla, scriverla sulla tua scheda SD o chiavetta USB e verificarla.",
+    "actions": {
+      "start": "Inizia ora"
+    }
+  },
+  "detectedBoard": {
+    "text": "Su questo computer c'è Armbian. Vuoi scegliere subito la sua scheda e saltare i passaggi a mano?",
+    "hint": "Se annulli, il rilevamento automatico della scheda viene disattivato.",
+    "disabled": "Rilevamento automatico della scheda disattivato. Riattivalo nelle Impostazioni."
+  },
+  "offline": {
+    "title": "Sei offline!",
+    "hint": "Puoi scrivere un file che hai sul computer o un'immagine già scaricata.",
+    "restored": "Di nuovo online",
+    "actions": {
+      "openCache": "Immagini in cache"
+    }
+  },
+  "manufacturer": {
+    "label": "Produttore",
+    "placeholder": "Cerca produttori...",
+    "empty": "Nessun produttore trovato",
+    "actions": {
+      "choose": "Scegli il produttore"
+    }
+  },
+  "board": {
+    "label": "Scheda",
+    "placeholder": "Cerca schede...",
+    "empty": "Nessuna scheda trovata",
+    "count_one": "{{count}} scheda",
+    "count_other": "{{count}} schede",
+    "unsupported": {
+      "label": "Aggiornamento richiesto",
+      "hint": "Questa versione di Armbian Imager non supporta la scheda. Aggiorna l'app."
+    },
+    "actions": {
+      "choose": "Scegli la scheda"
+    }
+  },
+  "image": {
+    "label": "Sistema operativo",
+    "kind": {
+      "all": "Tutte le immagini",
+      "recommended": "Consigliato",
+      "stable": "Stabile",
+      "rolling": "Rolling Release",
+      "apps": "App",
+      "barebone": "Minimal"
+    },
+    "group": {
+      "desktop": "Desktop",
+      "minimal": "Minimal / IoT",
+      "apps": "Applicazione dedicata",
+      "rolling": "Rolling Release"
+    },
+    "empty": {
+      "title": "Nessuna immagine trovata",
+      "hint": "Al momento non ci sono immagini pubblicate per questa scheda."
+    },
+    "warning": {
+      "title": "Prima di continuare",
+      "rolling": "Le immagini rolling release sono compilate automaticamente dal codice più recente. Possono contenere modifiche non testate e bug, quindi potrebbero non avviarsi o non funzionare correttamente.",
+      "community": "Questa scheda è gestita dalla community, quindi le sue immagini potrebbero non avviarsi o non funzionare correttamente e il supporto è limitato. Quando possibile, usa le immagini ufficiali."
+    },
+    "actions": {
+      "choose": "Scegli il sistema operativo"
+    },
+    "cached": "Immagine presente in cache"
+  },
+  "customImage": {
+    "label": "Immagine personalizzata",
+    "failed": "Impossibile aprire l'immagine scelta",
+    "actions": {
+      "choose": "Usa immagine personalizzata",
+      "change": "Cambia immagine personalizzata",
+      "changeCached": "Cambia immagine in cache"
+    }
+  },
+  "storage": {
+    "label": "Dispositivo",
+    "warning": "Tutti i dati sul dispositivo scelto verranno cancellati",
+    "kind": {
+      "system": "Sistema",
+      "sd": "Scheda SD",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Nessun dispositivo trovato",
+      "hint": "Inserisci una scheda SD o una chiavetta USB"
+    },
+    "actions": {
+      "choose": "Scegli il dispositivo",
+      "showSystem": "Mostra dischi di sistema",
+      "hideSystem": "Nascondi dischi di sistema"
+    },
+    "locked": "Bloccato"
+  },
+  "edlDevice": {
+    "label": "Dispositivo",
+    "empty": "Nessun dispositivo EDL trovato. Metti la scheda in modalità EDL e collegala via USB.",
+    "hint": {
+      "jumper": "Posiziona il jumper sui pin JCTL, poi collega il cavo USB-C.",
+      "button": "Tieni premuto il pulsante EDL all'accensione, poi collega il cavo USB."
+    },
+    "actions": {
+      "choose": "Scegli il dispositivo"
+    }
+  },
+  "edlDriver": {
+    "title": "Per questa scheda serve il driver di Qualcomm",
+    "hint": "Installa il driver USB di Qualcomm. Se dopo vedi ancora questo messaggio, avvia di nuovo l'installazione.",
+    "actions": {
+      "download": "Scarica il driver"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux chiede il tuo permesso per questa scheda",
+    "hint": "Ti chiede la password una volta sola, poi la scheda funziona senza.",
+    "actions": {
+      "allow": "Consenti l'accesso",
+      "allowing": "In attesa della password..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux blocca ancora questa scheda",
+    "hint": "Scollegala e ricollegala. Se non basta, configura l'accesso a mano.",
+    "actions": {
+      "showSteps": "Mostra i passaggi"
+    }
+  }
+}

@@ -49,7 +49,7 @@ fn only_the_very_same_disk_is_unchanged() {
         other(|d| d.model = "Another".into()),
         other(|d| d.is_system = true),
     ] {
-        assert!(refusal.starts_with(TAG_CHANGED), "{refusal}");
+        assert_eq!(refusal.code(), ErrorCode::DeviceChanged, "{refusal}");
     }
 }
 
@@ -130,9 +130,9 @@ fn refuses_paths_that_are_not_byte_identical() {
     }
 }
 
-fn refused_with(devices: &[BlockDevice], expected_size: u64, allow: bool) -> String {
+fn refused_with(devices: &[BlockDevice], expected_size: u64, allow: bool) -> AppError {
     match select_flash_target(HOST_PATH, expected_size, devices, allow).unwrap_err() {
-        TargetRefusal::Refused(msg) => msg,
+        TargetRefusal::Refused(error) => error,
         other => panic!("expected Refused, got {other:?}"),
     }
 }
@@ -140,31 +140,42 @@ fn refused_with(devices: &[BlockDevice], expected_size: u64, allow: bool) -> Str
 #[test]
 fn refuses_undetected_device_as_not_found() {
     let refusal = select_flash_target(HOST_PATH, SIZE, &[], true).unwrap_err();
-    assert!(matches!(&refusal, TargetRefusal::NotFound(m) if m.starts_with(TAG_NOT_FOUND)));
+    assert!(
+        matches!(&refusal, TargetRefusal::NotFound(e) if e.code() == ErrorCode::DeviceNotFound)
+    );
 }
 
 #[test]
 fn refuses_zero_expected_size() {
-    assert!(refused_with(&removable(), 0, true).starts_with(TAG_INVALID_PATH));
+    assert_eq!(
+        refused_with(&removable(), 0, true).code(),
+        ErrorCode::DeviceInvalidPath
+    );
 }
 
 #[test]
 fn refuses_size_mismatch() {
-    let msg = refused_with(&removable(), SIZE - 512, true);
-    assert_eq!(msg, device_changed_error(HOST_PATH, SIZE - 512, SIZE));
-    assert!(msg.starts_with(TAG_CHANGED));
+    let error = refused_with(&removable(), SIZE - 512, true);
+    assert_eq!(error, device_changed_error(HOST_PATH, SIZE - 512, SIZE));
+    assert_eq!(error.code(), ErrorCode::DeviceChanged);
 }
 
 #[test]
 fn refuses_read_only_even_when_system_allowed() {
     let devices = vec![device(HOST_PATH, SIZE, false, true)];
-    assert!(refused_with(&devices, SIZE, true).starts_with(TAG_READ_ONLY));
+    assert_eq!(
+        refused_with(&devices, SIZE, true).code(),
+        ErrorCode::DeviceReadOnly
+    );
 }
 
 #[test]
 fn refuses_system_disk_unless_allowed() {
     let devices = vec![device(HOST_PATH, SIZE, true, false)];
-    assert!(refused_with(&devices, SIZE, false).starts_with(TAG_SYSTEM_BLOCKED));
+    assert_eq!(
+        refused_with(&devices, SIZE, false).code(),
+        ErrorCode::DeviceSystemBlocked
+    );
     assert!(select_flash_target(HOST_PATH, SIZE, &devices, true).is_ok());
 }
 
@@ -174,7 +185,10 @@ fn refuses_path_matching_several_devices() {
         device(HOST_PATH, SIZE, false, false),
         device(HOST_PATH, SIZE, false, false),
     ];
-    assert!(refused_with(&devices, SIZE, true).starts_with(TAG_INVALID_PATH));
+    assert_eq!(
+        refused_with(&devices, SIZE, true).code(),
+        ErrorCode::DeviceInvalidPath
+    );
 }
 
 #[test]
@@ -183,12 +197,14 @@ fn check_target_applies_guards_without_path_form() {
     assert!(check_target(&dev, SIZE, false).is_ok());
     assert!(check_target(&dev, 0, true).is_err());
     let ro = device("devsim://ro", SIZE, false, true);
-    assert!(check_target(&ro, SIZE, true)
-        .unwrap_err()
-        .starts_with(TAG_READ_ONLY));
+    assert_eq!(
+        check_target(&ro, SIZE, true).unwrap_err().code(),
+        ErrorCode::DeviceReadOnly
+    );
     let sys = device("devsim://nvme", SIZE, true, false);
-    assert!(check_target(&sys, SIZE, false)
-        .unwrap_err()
-        .starts_with(TAG_SYSTEM_BLOCKED));
+    assert_eq!(
+        check_target(&sys, SIZE, false).unwrap_err().code(),
+        ErrorCode::DeviceSystemBlocked
+    );
     assert!(check_target(&sys, SIZE, true).is_ok());
 }

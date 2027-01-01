@@ -1,0 +1,498 @@
+{
+  "picker": {
+    "label": "Autoconfig-profiel",
+    "none": "Geen",
+    "empty": "Geen wijzigingen",
+    "failed": "Opgeslagen profielen konden niet worden geladen.",
+    "missing": {
+      "label": "Profiel niet beschikbaar",
+      "hint": "Kies een ander profiel."
+    },
+    "actions": {
+      "edit": "Profiel bewerken"
+    }
+  },
+  "warning": {
+    "notReady": "Nog niet klaar, bewerk het eerst",
+    "passwordsStay": "Wachtwoorden blijven leesbaar op de schijf",
+    "noZsh": "Deze image heeft geen zsh, het board gebruikt bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Maak een profiel om netwerk, taal en accounts vooraf in te stellen bij de eerste keer opstarten.",
+      "text": "Profielen worden alleen toegepast als je er vóór het schrijven een kiest."
+    },
+    "pages": "Profielpagina's"
+  },
+  "new": {
+    "title": "Nieuw profiel",
+    "hint": "Netwerk, gebruiker en taal bij de eerste start",
+    "form": {
+      "label": "Formulier invullen",
+      "hint": "Alle opties op één pagina"
+    },
+    "guided": {
+      "label": "Begeleide instelling",
+      "hint": "Eén vraag tegelijk"
+    }
+  },
+  "wizard": {
+    "progress": "Stap <b>{{current}}</b> van {{total}}",
+    "unnamed": "Nog geen naam",
+    "actions": {
+      "skip": "Deze stap overslaan",
+      "next": "Volgende"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Naam",
+      "title": "Hoe noemen we het?",
+      "hint": "Je kiest het op naam in het overzicht."
+    },
+    "network": {
+      "label": "Netwerk",
+      "title": "Hoe maakt het verbinding?",
+      "hint": "Je kunt dit later wijzigen in Instellingen."
+    },
+    "user": {
+      "label": "Gebruiker",
+      "title": "Wie logt in?",
+      "hint": "Het account dat je op het board gebruikt, voor inloggen en voor sudo."
+    },
+    "locale": {
+      "label": "Taal en tijd",
+      "title": "Taal en tijd",
+      "hint": "Ingesteld bij de eerste login, ook als er nu geen gebruiker wordt aangemaakt."
+    },
+    "access": {
+      "label": "Toegang",
+      "title": "Hoe kom je binnen?",
+      "hint": "Met SSH-sleutels log je in zonder een wachtwoord te typen."
+    },
+    "review": {
+      "label": "Controle",
+      "title": "Klaar om {{name}} te maken",
+      "hint": "Controleer het één keer. Daarna is het geselecteerd in het overzicht."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "In {{name}} is nog niets ingesteld",
+      "hint": "Elk onderdeel behoudt de standaardwaarden van Armbian, dus er valt niets te schrijven. Bewerk er een om het te maken."
+    },
+    "actions": {
+      "edit": "Bewerken"
+    },
+    "hint": "Controleer het één keer. Daarna staat het in je profielenlijst."
+  },
+  "editor": {
+    "progress": "{{done}} van {{total}} ingesteld",
+    "progressLabel": "{{done}} van {{total}} onderdelen ingesteld",
+    "unnamed": "Naamloos",
+    "toolbar": "Profielacties",
+    "ready": "Klaar om te maken",
+    "unsaved": "Niet-opgeslagen wijzigingen",
+    "created": "Profiel aangemaakt",
+    "saved": "Profiel bijgewerkt",
+    "failed": "Kan profiel niet opslaan",
+    "actions": {
+      "create": "Profiel maken",
+      "save": "Opslaan",
+      "saving": "Opslaan...",
+      "discard": "Verwerpen"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Geef het profiel een naam om het te maken",
+      "board": "Kies minstens één board om het te maken",
+      "empty": "Stel minstens één ding in om het te maken",
+      "fix": "Corrigeer de gemarkeerde velden om het te maken"
+    },
+    "save": {
+      "name": "Geef het profiel een naam om het op te slaan",
+      "board": "Kies minstens één board om het op te slaan",
+      "empty": "Stel minstens één ding in om op te slaan",
+      "fix": "Corrigeer de gemarkeerde velden om het op te slaan"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Naam en bereik",
+      "hint": "De profielnaam en de boards waarvoor het wordt aangeboden."
+    },
+    "network": {
+      "title": "Netwerk",
+      "hint": "Hoe het board bij de eerste start verbinding maakt met het netwerk."
+    },
+    "advanced": {
+      "title": "Geavanceerd",
+      "hint": "Optionele instellingen voor ervaren gebruikers."
+    }
+  },
+  "summary": {
+    "title": "Bij de eerste start",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Kabel + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, kabel automatisch",
+    "user": "Gebruiker {{name}}",
+    "keys_one": "{{count}} SSH-sleutel · {{source}}",
+    "keys_other": "{{count}} SSH-sleutels · {{source}}",
+    "keysFromAccount": "SSH-sleutels van {{forge}}",
+    "keysFromLink": "SSH-sleutels via een link",
+    "keysMissing": "SSH-sleutels niet gevonden"
+  },
+  "name": {
+    "label": "Profielnaam",
+    "placeholder": "Mijn profiel",
+    "hint": "Alle volgende stappen zijn optioneel. Sla over wat je niet nodig hebt.",
+    "required": "Voer een profielnaam in"
+  },
+  "boards": {
+    "label": "Aangeboden voor",
+    "options": {
+      "all": "Alle boards",
+      "some": "Specifieke boards"
+    },
+    "all": {
+      "title": "Elk board",
+      "text": "Beschikbaar voor elk board waarop je schrijft, ongeacht de fabrikant."
+    },
+    "empty": {
+      "label": "Boardbereik",
+      "title": "Nog geen boards",
+      "text": "Dit profiel wordt alleen aangeboden voor de boards die je hier kiest.",
+      "hint": "Zoek op naam of filter op fabrikant"
+    },
+    "actions": {
+      "add": "Board toevoegen",
+      "remove": "{{name}} verwijderen"
+    },
+    "count_one": "{{count}} board",
+    "count_other": "{{count}} boards",
+    "selected": "{{count}} geselecteerd",
+    "none": "Geen board gekozen",
+    "required": "Kies minstens één board",
+    "pages": "Boardpagina's"
+  },
+  "defaults": {
+    "label": "Armbian-standaarden",
+    "actions": {
+      "use": "Armbian-standaarden gebruiken"
+    }
+  },
+  "more": {
+    "label": "Meer opties",
+    "wifi": "Land en IP-adres",
+    "cable": "IP-adres",
+    "user": "Volledige naam en login-shell"
+  },
+  "connection": {
+    "label": "Verbinding",
+    "options": {
+      "cable": "Kabel",
+      "wifi": "Wi-Fi",
+      "both": "Beide"
+    },
+    "unset": "Behoudt de Armbian-standaarden",
+    "cable": {
+      "text": "Steek de kabel erin vóór de eerste start. Het board krijgt zijn adres van je router.",
+      "hint": "Steek de kabel erin vóór de eerste start"
+    },
+    "wifi": {
+      "hint": "Heeft het board geen Wi-Fi, dan stopt de eerste start. Kies Kabel."
+    }
+  },
+  "wifiName": {
+    "label": "Netwerknaam",
+    "required": "Typ de netwerknaam of kies Kabel.",
+    "invalid": "Imager kan geen netwerknaam met \" of \\ gebruiken",
+    "tooLong": "Maximaal 32 tekens (letters met accenten tellen dubbel)"
+  },
+  "wifiPassword": {
+    "hint": "Laat leeg voor een open netwerk",
+    "valid": "Geldig Wi-Fi-wachtwoord",
+    "validKey": "Wi-Fi-sleutel van 64 tekens",
+    "leadingSpace": "Het wachtwoord mag niet met een spatie beginnen",
+    "invalid": "Imager kan geen wachtwoord met \\ gebruiken",
+    "wrongLength": "8 tot 63 tekens (letters met accenten tellen dubbel) of een sleutel van 64 tekens uit 0-9 en a-f"
+  },
+  "country": {
+    "label": "Land",
+    "hint": "Bepaalt de toegestane Wi-Fi-kanalen",
+    "placeholder": "Landen zoeken"
+  },
+  "addressMode": {
+    "label": "IP-adres",
+    "wifiLabel": "IP-adres (Wi-Fi)",
+    "options": {
+      "auto": "Automatisch",
+      "fixed": "Vast"
+    },
+    "hint": {
+      "auto": "Je router wijst het adres toe",
+      "fixed": "Kies een vrij adres op je netwerk",
+      "both": "De kabel krijgt altijd een automatisch adres"
+    },
+    "summary": {
+      "auto": "Automatisch adres",
+      "fixed": "Vast, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Adres",
+    "required": "Typ het adres of kies Automatisch.",
+    "valid": "Geldig adres",
+    "invalid": "Voer een geldig IPv4-adres in (bijv. 192.168.1.50)",
+    "reserved": "Dit is het netwerk- of broadcastadres van het subnet, geen bruikbaar apparaatadres. Kies er een zoals 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Netmasker",
+    "required": "Voer het subnetmasker in (bijv. 255.255.255.0)",
+    "invalid": "Voer een geldig netmasker in (bijv. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Gateway",
+    "invalid": "Voer een geldig IPv4-adres in voor de gateway (bijv. 192.168.1.1)",
+    "unreachable": "De gateway moet in hetzelfde subnet zitten als het IP-adres",
+    "sameAsAddress": "De gateway kan niet het eigen adres van het apparaat zijn"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Voer IPv4-adressen in, gescheiden door spaties of komma's (bijv. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Wie er inlogt",
+    "options": {
+      "now": "Nu aanmaken",
+      "later": "Bij de eerste login"
+    },
+    "hint": "Bij de eerste start wacht het board tot je het account aanmaakt, via SSH of met toetsenbord en monitor."
+  },
+  "username": {
+    "label": "Gebruikersnaam",
+    "valid": "Geldige gebruikersnaam",
+    "changed": "Aangemaakt als {{name}}",
+    "required": "Typ een gebruikersnaam of kies Bij de eerste login.",
+    "pattern": "Begin met een letter, daarna alleen letters, cijfers, - en _",
+    "tooLong": "Gebruik maximaal {{max}} tekens",
+    "reserved": "{{name}} is een systeemaccount. Kies een andere naam."
+  },
+  "password": {
+    "required": "Nodig om in te loggen"
+  },
+  "fullName": {
+    "label": "Volledige naam",
+    "hint": "Als het leeg is, gebruikt het board {{name}}",
+    "empty": "Volledige naam niet ingesteld",
+    "invalid": "Verwijder de dubbele punt (:)"
+  },
+  "shell": {
+    "label": "Login-shell",
+    "options": {
+      "default": "Armbian-standaard"
+    },
+    "hint": "Images zonder zsh, zoals Minimaal, gebruiken bash."
+  },
+  "region": {
+    "options": {
+      "location": "Zoals deze computer",
+      "choose": "Ik kies"
+    },
+    "hint": "Worden bij het flashen van deze computer gelezen",
+    "text": "Het board krijgt de taal en tijdzone van deze computer, uitgelezen bij het flashen.",
+    "unset": "Armbian-standaarden: Engels (VS) en de tijdzone die het board via zijn internetverbinding bepaalt"
+  },
+  "language": {
+    "label": "Taal",
+    "hint": "Als het leeg is, gebruikt het board Engels (VS)",
+    "invalid": "Kies een taal uit de lijst"
+  },
+  "timezone": {
+    "label": "Tijdzone",
+    "hint": "Als het leeg is, bepaalt het board dit via zijn internetverbinding",
+    "placeholder": "Tijdzones zoeken"
+  },
+  "login": {
+    "label": "Hoe je inlogt",
+    "options": {
+      "keys": "SSH-sleutels",
+      "password": "Alleen wachtwoord"
+    },
+    "keys": {
+      "hint": "Imager voegt de sleutels bij het flashen toe aan de image. Dan heb je internet nodig."
+    },
+    "password": {
+      "hint": "Inloggen met je wachtwoord",
+      "text": "Je logt in met je wachtwoord, via SSH of met toetsenbord en monitor."
+    }
+  },
+  "keySource": {
+    "label": "Sleutels van",
+    "options": {
+      "link": "Link"
+    }
+  },
+  "keyAccount": {
+    "label": "{{forge}}-gebruikersnaam",
+    "required": "Voer een gebruikersnaam in",
+    "invalid": "Dat is geen geldige gebruikersnaam."
+  },
+  "keyLink": {
+    "label": "Link naar de openbare sleutels",
+    "hint": "Elk https-adres dat openbare sleutels aanbiedt, één per regel.",
+    "required": "Plak een link naar de openbare sleutels",
+    "invalid": "Voer een HTTPS-link naar openbare SSH-sleutels in. Zet geen gebruikersnaam of wachtwoord in de link."
+  },
+  "keyCheck": {
+    "loading": "Sleutels controleren...",
+    "count_one": "{{count}} sleutel gevonden. Imager voegt die bij het flashen toe aan de image.",
+    "count_other": "{{count}} sleutels gevonden. Imager voegt ze bij het flashen toe aan de image.",
+    "failed": "De sleutels kunnen nu niet worden gecontroleerd. Imager downloadt ze bij het flashen, dus dan heb je internet nodig.",
+    "notFound": {
+      "account": "Geen {{forge}}-account met deze gebruikersnaam.",
+      "link": "Op deze link is niets gevonden."
+    },
+    "empty": {
+      "account": "Dit {{forge}}-account heeft nog geen openbare SSH-sleutels.",
+      "link": "Deze link levert geen openbare SSH-sleutels."
+    },
+    "tooLarge": "Dit adres levert te veel om een lijst met openbare sleutels te zijn.",
+    "wrongAccount": "Dit is geen geldige {{forge}}-gebruikersnaam.",
+    "wrongContent": "Dit adres geeft regels terug die geen openbare SSH-sleutels zijn"
+  },
+  "rootKey": {
+    "label": "Link naar SSH-sleutels voor root (optioneel)",
+    "conflict": "Stel een gebruiker in dit profiel in om beide sets SSH-sleutels te gebruiken, of verwijder er een."
+  },
+  "rootPassword": {
+    "label": "Root-wachtwoord",
+    "hint": {
+      "withUser": "Als het leeg is, krijgt root hetzelfde wachtwoord als de gebruiker",
+      "withoutUser": "Als het leeg is, vraagt Armbian erom bij de eerste login"
+    },
+    "placeholder": {
+      "withUser": "Hetzelfde als de gebruiker",
+      "withoutUser": "Niet ingesteld"
+    },
+    "summary": {
+      "set": "Root-wachtwoord ingesteld",
+      "withUser": "Root-wachtwoord hetzelfde als dat van de gebruiker",
+      "withoutUser": "Root-wachtwoord niet ingesteld"
+    }
+  },
+  "remoteConfig": {
+    "label": "URL van externe configuratie",
+    "hint": "Toegepast bij de eerste start",
+    "invalid": "Voer een geldige URL in (http of https)",
+    "needsCable": "Het board haalt de externe configuratie op voordat Wi-Fi actief is. Kies ‘Beide’ onder Netwerk of verwijder de link.",
+    "overrides": "Als de externe configuratie dezelfde accountinstellingen bevat, gelden die waarden."
+  },
+  "delete": {
+    "label": "Profiel verwijderen",
+    "hint": "Wordt uit Imager verwijderd. Reeds beschreven geheugenkaarten behouden hun instellingen.",
+    "title": "Profiel verwijderen?",
+    "text": "{{name}} wordt permanent verwijderd.",
+    "done": "Profiel verwijderd"
+  },
+  "discard": {
+    "title": "Wijzigingen verwerpen?",
+    "text": "Je niet-opgeslagen wijzigingen aan dit profiel gaan verloren."
+  },
+  "boardPicker": {
+    "title": "Boards kiezen",
+    "placeholder": "Zoek boards of fabrikanten",
+    "count_one": "<b>{{count}}</b> board van {{brands}} fabrikanten",
+    "count_other": "<b>{{count}}</b> boards van {{brands}} fabrikanten",
+    "found_one": "<b>{{count}}</b> board",
+    "found_other": "<b>{{count}}</b> boards",
+    "inBrand_one": "<b>{{count}}</b> board · {{selected}} geselecteerd",
+    "inBrand_other": "<b>{{count}}</b> boards · {{selected}} geselecteerd",
+    "empty": {
+      "title": "Niets gevonden voor “{{query}}”",
+      "hint": "Geen board- of fabrikantnaam bevat dit. Probeer een korter woord.",
+      "hintInBrand": "Geen {{brand}}-board bevat dit."
+    },
+    "actions": {
+      "selectAll": "Alle {{count}} selecteren",
+      "deselectAll": "Selectie opheffen",
+      "undo": "Ongedaan maken",
+      "done": "Klaar"
+    }
+  },
+  "foundBrands": {
+    "label": "Fabrikanten",
+    "empty": "Geen fabrikant gevonden",
+    "more": "+{{count}} meer",
+    "actions": {
+      "clear": "Alle fabrikanten tonen"
+    }
+  },
+  "brandMenu": {
+    "title": "Kies een fabrikant",
+    "label": "Fabrikanten filteren",
+    "placeholder": "Zoek in {{count}} fabrikanten",
+    "count": "{{brands}} fabrikanten · {{partners}} partners",
+    "found": "{{count}} van {{total}}",
+    "current": "Nu getoond",
+    "bestMatch": "Beste match",
+    "matches": "Resultaten",
+    "all": {
+      "title": "Alle fabrikanten",
+      "hint": "Fabrikantfilter wissen"
+    },
+    "recent": {
+      "title": "Recent",
+      "hint": "Uit je andere profielen"
+    },
+    "partners": {
+      "title": "Partners",
+      "hint": "Platina, goud en zilver"
+    },
+    "empty": {
+      "title": "Geen fabrikant gevonden voor “{{query}}”",
+      "hint": "Het kan in plaats daarvan deel van een boardnaam zijn."
+    },
+    "actions": {
+      "searchBoards": "Boards zoeken voor “{{query}}”"
+    },
+    "keys": {
+      "move": "verplaatsen",
+      "open": "fabrikant openen",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "{{count}} board geselecteerd",
+    "count_other": "{{count}} boards geselecteerd",
+    "empty": "Geen boards geselecteerd",
+    "actions": {
+      "review": "Alleen de selectie tonen",
+      "back": "Terug naar alle boards"
+    }
+  },
+  "boardReview": {
+    "title": "Selectie controleren",
+    "hint": "Verwijder boards die dit profiel moet overslaan",
+    "count_one": "board krijgt dit profiel",
+    "count_other": "boards krijgen dit profiel",
+    "tiers": "Per supportniveau",
+    "brands": "Per fabrikant",
+    "moreBrands_one": "{{count}} fabrikant meer",
+    "moreBrands_other": "{{count}} fabrikanten meer",
+    "removed": "{{name}} verwijderd",
+    "cleared_one": "{{count}} board verwijderd",
+    "cleared_other": "{{count}} boards verwijderd",
+    "pages": "Selectiepagina's",
+    "empty": {
+      "title": "Geen boards in dit profiel",
+      "hint": "Ga terug en kies de boards waarvoor het moet verschijnen."
+    },
+    "actions": {
+      "clear": "Alles wissen",
+      "showAll": "Alles tonen",
+      "browse": "Boards bekijken"
+    }
+  }
+}

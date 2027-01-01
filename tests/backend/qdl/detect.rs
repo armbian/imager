@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 use super::*;
-use crate::qdl::{TAG_QDL_DRIVER_MISSING, TAG_QDL_PERMISSION_DENIED};
 
 const PRODUCT_A: &str = "QUSB__BULK_CID:0402_SN:ABCD1234";
 const PRODUCT_B: &str = "QUSB__BULK_CID:0402_SN:FFFF0000";
@@ -54,12 +53,14 @@ fn single_device_without_serial_falls_back_to_first() {
 #[test]
 fn missing_device_is_refused() {
     let c = vec![candidate("1", 5, Some(PRODUCT_A))];
-    assert!(select_edl_serial("qdl://1/6", &c)
-        .unwrap_err()
-        .starts_with(TAG_QDL_DEVICE_NOT_FOUND));
-    assert!(select_edl_serial("qdl://1/5", &[])
-        .unwrap_err()
-        .starts_with(TAG_QDL_DEVICE_NOT_FOUND));
+    assert_eq!(
+        select_edl_serial("qdl://1/6", &c).unwrap_err().code(),
+        ErrorCode::QdlDeviceNotFound
+    );
+    assert_eq!(
+        select_edl_serial("qdl://1/5", &[]).unwrap_err().code(),
+        ErrorCode::QdlDeviceNotFound
+    );
 }
 
 #[test]
@@ -77,9 +78,10 @@ fn path_must_match_exactly() {
 fn non_qdl_paths_are_refused() {
     let c = vec![candidate("1", 5, Some(PRODUCT_A))];
     for path in ["/dev/disk4", "devsim://edl", ""] {
-        assert!(select_edl_serial(path, &c)
-            .unwrap_err()
-            .starts_with(TAG_INVALID_PATH));
+        assert_eq!(
+            select_edl_serial(path, &c).unwrap_err().code(),
+            ErrorCode::DeviceInvalidPath
+        );
     }
 }
 
@@ -107,9 +109,10 @@ fn other_device_without_product_string_is_tolerated() {
 #[test]
 fn selected_device_without_serial_among_several_is_refused() {
     let c = vec![candidate("1", 5, None), candidate("1", 6, Some(PRODUCT_B))];
-    assert!(select_edl_serial("qdl://1/5", &c)
-        .unwrap_err()
-        .starts_with(TAG_QDL_MULTIPLE_DEVICES));
+    assert_eq!(
+        select_edl_serial("qdl://1/5", &c).unwrap_err().code(),
+        ErrorCode::QdlMultipleDevices
+    );
 }
 
 #[test]
@@ -118,9 +121,10 @@ fn other_product_string_without_marker_is_refused() {
         candidate("1", 5, Some(PRODUCT_A)),
         candidate("1", 6, Some("QUSB__BULK")),
     ];
-    assert!(select_edl_serial("qdl://1/5", &c)
-        .unwrap_err()
-        .starts_with(TAG_QDL_MULTIPLE_DEVICES));
+    assert_eq!(
+        select_edl_serial("qdl://1/5", &c).unwrap_err().code(),
+        ErrorCode::QdlMultipleDevices
+    );
 }
 
 #[test]
@@ -129,9 +133,10 @@ fn case_duplicate_serials_are_refused() {
         candidate("1", 5, Some("QUSB__BULK_SN:abcd1234")),
         candidate("1", 6, Some(PRODUCT_A)),
     ];
-    assert!(select_edl_serial("qdl://1/6", &c)
-        .unwrap_err()
-        .starts_with(TAG_QDL_MULTIPLE_DEVICES));
+    assert_eq!(
+        select_edl_serial("qdl://1/6", &c).unwrap_err().code(),
+        ErrorCode::QdlMultipleDevices
+    );
 }
 
 #[test]
@@ -140,9 +145,10 @@ fn two_devices_on_the_same_path_are_refused() {
         candidate("", 5, Some(PRODUCT_A)),
         candidate("", 5, Some(PRODUCT_B)),
     ];
-    assert!(select_edl_serial("qdl:///5", &c)
-        .unwrap_err()
-        .starts_with(TAG_QDL_MULTIPLE_DEVICES));
+    assert_eq!(
+        select_edl_serial("qdl:///5", &c).unwrap_err().code(),
+        ErrorCode::QdlMultipleDevices
+    );
 }
 
 #[test]
@@ -165,9 +171,10 @@ fn only_the_drivers_the_usb_library_opens_are_usable() {
 fn a_board_without_its_driver_is_refused_before_it_is_opened() {
     let mut board = candidate("1", 5, Some(PRODUCT_A));
     board.obstacle = Some(EdlObstacle::Driver);
-    assert!(select_edl_serial("qdl://1/5", &[board])
-        .unwrap_err()
-        .starts_with(TAG_QDL_DRIVER_MISSING));
+    assert_eq!(
+        select_edl_serial("qdl://1/5", &[board]).unwrap_err().code(),
+        ErrorCode::QdlDriverMissing
+    );
 }
 
 /// Left out of the candidates, the refused board would make the other one the only choice.
@@ -176,12 +183,14 @@ fn a_board_without_permission_is_refused_and_the_other_is_never_opened_in_its_pl
     let mut refused = candidate("1", 5, None);
     refused.obstacle = Some(EdlObstacle::Permission);
     let boards = [refused, candidate("1", 6, None)];
-    assert!(select_edl_serial("qdl://1/5", &boards)
-        .unwrap_err()
-        .starts_with(TAG_QDL_PERMISSION_DENIED));
-    assert!(select_edl_serial("qdl://1/6", &boards)
-        .unwrap_err()
-        .starts_with(TAG_QDL_MULTIPLE_DEVICES));
+    assert_eq!(
+        select_edl_serial("qdl://1/5", &boards).unwrap_err().code(),
+        ErrorCode::QdlPermissionDenied
+    );
+    assert_eq!(
+        select_edl_serial("qdl://1/6", &boards).unwrap_err().code(),
+        ErrorCode::QdlMultipleDevices
+    );
 }
 
 #[test]

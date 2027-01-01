@@ -12,7 +12,6 @@ import { wizardStepError } from '../../src/config/profileWizard';
 import { IMAGE_FORMAT, type AutoconfigConfig, type AutoconfigProfile } from '../../src/types';
 import type { Translate } from '../../src/types/i18n';
 import { buildLocalImage } from '../../src/utils';
-import { canRetryFlash, isProfileRefusalError, translateFlashError } from '../../src/utils/errorUtils';
 
 const profile = (config: AutoconfigConfig): AutoconfigProfile => ({ id: 'test', updatedAt: 0, name: 'Test profile', config });
 const editor = (config: AutoconfigConfig) => toEditorModel(profile(config), { timezone: '', locale: '' });
@@ -41,7 +40,7 @@ test('at 64 bytes a Wi-Fi key must contain exactly 64 ASCII hex digits', () => {
 test('the Wi-Fi key rule is shared by the saved-profile gate, editor and wizard only when Wi-Fi applies', () => {
   const config = { applyNetwork: true, wifiEnabled: true, wifiSsid: 'Home', wifiKey: 'é'.repeat(32) };
   const active = editor(config);
-  const issue = 'settings.autoconfig.editor.wifiKeyBytes';
+  const issue = 'profiles:wifiPassword.wrongLength';
   strictEqual(wifiIssues(active.network).key, issue);
   strictEqual(wizardStepError('network', active), issue);
   strictEqual(firstBlockingGroup(active)?.group, 'network');
@@ -83,7 +82,7 @@ test('invalid primary links are visible and blocked rather than normalized into 
   const model = editor(config);
   strictEqual(model.access.source, 'link');
   strictEqual(model.access.keyLink, config.rootKeyUrl);
-  strictEqual(wizardStepError('access', model), 'settings.autoconfig.keys.publicHttpsLinkRequired');
+  strictEqual(wizardStepError('access', model), 'profiles:keyLink.invalid');
   strictEqual(profileNeedsFix(profile(config)), 'access');
 });
 
@@ -111,7 +110,7 @@ test('a saved extra root key can be repaired without losing or reassigning eithe
   const model = editor(config);
   strictEqual(profileNeedsFix(profile(config)), 'access');
   deepStrictEqual(firstBlockingGroup(model), { group: 'access', more: 'access' });
-  strictEqual(extraRootKeyError(model), 'settings.autoconfig.keys.publicHttpsLinkRequired');
+  strictEqual(extraRootKeyError(model), 'profiles:keyLink.invalid');
 
   const rootKeyUrl = 'https://example.invalid/root.keys';
   model.access.extraRootKeyUrl = ` ${rootKeyUrl} `;
@@ -169,17 +168,17 @@ test('the Wi-Fi name and password each refuse only what breaks the first-boot ne
   for (const key of ['pass"word', '"quoted"', 'ends with ', "it's $HOME", undefined]) {
     deepStrictEqual(wifi('Home', key), { issues: { ssid: undefined, key: undefined }, needsFix: null }, JSON.stringify(key));
   }
-  strictEqual(wifi('Home', 'pass\\word').issues.key, 'settings.autoconfig.editor.wifiKeyBackslash');
-  strictEqual(wifi('Home', ' password').issues.key, 'settings.autoconfig.editor.wifiKeyLeadingSpace');
+  strictEqual(wifi('Home', 'pass\\word').issues.key, 'profiles:wifiPassword.invalid');
+  strictEqual(wifi('Home', ' password').issues.key, 'profiles:wifiPassword.leadingSpace');
   strictEqual(wifi('Home', 'pass\\word').needsFix, 'network');
   strictEqual(wifi('Home', ' password').needsFix, 'network');
   for (const ssid of ['My "Home"', 'Home\\5G']) {
-    strictEqual(wifi(ssid).issues.ssid, 'settings.autoconfig.editor.wifiNameBadChars', ssid);
+    strictEqual(wifi(ssid).issues.ssid, 'profiles:wifiName.invalid', ssid);
     strictEqual(wifi(ssid).needsFix, 'network', ssid);
   }
   for (const ssid of ["Dan's café 5G", 'x'.repeat(32), 'é'.repeat(16)]) strictEqual(wifi(ssid).needsFix, null, ssid);
   for (const ssid of ['x'.repeat(33), 'é'.repeat(17)]) {
-    strictEqual(wifi(ssid).issues.ssid, 'settings.autoconfig.editor.wifiNameTooLong', ssid);
+    strictEqual(wifi(ssid).issues.ssid, 'profiles:wifiName.tooLong', ssid);
     strictEqual(wifi(ssid).needsFix, 'network', ssid);
   }
 });
@@ -217,7 +216,7 @@ test('locale validation checks UTF-8 syntax, not whether an image ships the loca
   }
   const invalid = { locale: 'en_US.utf8', timezone: 'Etc/UTC' };
   strictEqual(profileNeedsFix(profile(invalid)), 'region');
-  strictEqual(wizardStepError('locale', editor(invalid)), 'settings.autoconfig.editor.localeFormat');
+  strictEqual(wizardStepError('locale', editor(invalid)), 'profiles:language.invalid');
 });
 
 test('a region with only a language or only a time zone is valid and is saved as it is', () => {
@@ -239,8 +238,8 @@ test('a region with only a language or only a time zone is valid and is saved as
 });
 
 test('an empty root password reads as the user one only when the profile creates a user', () => {
-  strictEqual(rootPasswordCopy(editor({ userName: 'my-user', userPassword: 'example' })).hint, 'settings.autoconfig.editor.rootHintUser');
-  strictEqual(rootPasswordCopy(editor({ rootKeyUrl: 'https://example.invalid/keys' })).hint, 'settings.autoconfig.editor.rootHint');
+  strictEqual(rootPasswordCopy(editor({ userName: 'my-user', userPassword: 'example' })).hint, 'profiles:rootPassword.hint.withUser');
+  strictEqual(rootPasswordCopy(editor({ rootKeyUrl: 'https://example.invalid/keys' })).hint, 'profiles:rootPassword.hint.withoutUser');
 });
 
 test('a remote config asks for a cable only when Wi-Fi is the one network the profile sets', () => {
@@ -255,46 +254,6 @@ test('a remote config asks for a cable only when Wi-Fi is the one network the pr
 
 test('legacy empty profiles cannot be selected as if they apply settings', () => {
   strictEqual(profileNeedsFix(profile({})), 'network');
-});
-
-test('Retry is offered only where a second try can end differently', () => {
-  for (const error of ['write failed', '[AUTOCONFIG_NO_SPACE] x', '[QDL_AUTOCONFIG_FAILED] [SSH_KEYS_NETWORK] x', '[NO_SPACE] x', '[QDL_MULTIPLE_DEVICES] x']) strictEqual(canRetryFlash(error, false), true, error);
-  for (const error of ['[AUTOCONFIG_USER_NAME_OLD_IMAGE] x', '[AUTOCONFIG_FAILED] x', '[QDL_DISCONNECTED] x', '[QDL_DEVICE_NOT_FOUND] x', '[QDL_CONNECTION_FAILED] x', '[QDL_DRIVER_MISSING] x', '[QDL_PERMISSION_DENIED] x', '[QDL_ERROR] x', '[QDL_UFS_BLANK] x']) strictEqual(canRetryFlash(error, false), false, error);
-});
-
-test('a board silent before the write asks to be selected again, whatever step it stopped at', () => {
-  const error = '[QDL_CONNECTION_FAILED] Failed to read firehose welcome: [QDL_DISCONNECTED] timed out';
-  strictEqual(translateFlashError(error, (key) => key), 'error.qdlDisconnected');
-  strictEqual(canRetryFlash(error, false), false);
-});
-
-test('wrapped QDL profiles report the specific refusal instead of the generic QDL error', () => {
-  for (const [tag, key] of Object.entries({
-    AUTOCONFIG_USER_NAME_TAKEN: 'error.autoconfigUserNameTaken',
-    AUTOCONFIG_USERS_UNREADABLE: 'error.autoconfigUsersUnreadable',
-    AUTOCONFIG_EXISTING_USER: 'error.autoconfigExistingUser',
-    AUTOCONFIG_WIFI_KEY_INVALID: 'error.autoconfigWifiKeyInvalid',
-    AUTOCONFIG_LOCALE_INVALID: 'error.autoconfigLocaleInvalid',
-  })) {
-    const error = `[QDL_AUTOCONFIG_FAILED] [${tag}] Profile refused`;
-    strictEqual(isProfileRefusalError(error), true);
-    strictEqual(translateFlashError(error, translate), key);
-  }
-});
-
-test('a profile that could not be added never counts against the image', () => {
-  for (const error of [
-    '[AUTOCONFIG_FAILED] Could not add the profile',
-    '[QDL_AUTOCONFIG_FAILED] Unsupported system layout',
-    '[QDL_AUTOCONFIG_FAILED] [AUTOCONFIG_FAILED] Could not add the profile',
-  ]) {
-    strictEqual(isProfileRefusalError(error), true, error);
-    strictEqual(translateFlashError(error, translate), 'error.autoconfigFailed', error);
-  }
-  strictEqual(translateFlashError('[AUTOCONFIG_FAILED] [AUTOCONFIG_LOCALE_INVALID] x', translate), 'error.autoconfigLocaleInvalid');
-  for (const error of ['[WRITE_FAILED:1024] x', '[VERIFY_MISMATCH] x', '[QDL_ERROR] x']) {
-    strictEqual(isProfileRefusalError(error), false, error);
-  }
 });
 
 test('the password warning needs a live image and a profile with something to hide', () => {
@@ -329,10 +288,10 @@ test('the values of a profile name everything it sets, and the network without i
   const texts = (config: AutoconfigConfig) => profileValues(profile(config), translate).map((value) => value.text);
   const icons = (config: AutoconfigConfig) => profileValues(profile(config), translate).map((value) => value.icon);
   deepStrictEqual(texts({ applyNetwork: true, wifiEnabled: true, wifiSsid: 'Lab · 5', timezone: 'Europe/Rome' }), ['Lab · 5', 'Europe/Rome']);
-  deepStrictEqual(texts({ applyNetwork: true, wifiEnabled: true, wifiSsid: '' }), ['settings.autoconfig.wizard.network.wifi']);
+  deepStrictEqual(texts({ applyNetwork: true, wifiEnabled: true, wifiSsid: '' }), ['profiles:connection.options.wifi']);
   deepStrictEqual(icons({ locale: 'it_IT.UTF-8' }), ['globe']);
   deepStrictEqual(icons({ rootPassword: 'secret' }), ['lock']);
   deepStrictEqual(icons({ userName: 'mario', userPassword: 'secret', rootPassword: 'secret' }), ['user']);
-  deepStrictEqual(texts({ remoteConfigUrl: 'https://example.com/preset' }), ['settings.autoconfig.remoteConfigUrl']);
+  deepStrictEqual(texts({ remoteConfigUrl: 'https://example.com/preset' }), ['profiles:remoteConfig.label']);
   deepStrictEqual(texts({}), []);
 });

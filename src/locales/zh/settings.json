@@ -1,0 +1,243 @@
+{
+  "title": "设置",
+  "back": {
+    "manufacturer": "返回选择制造商",
+    "board": "返回选择开发板",
+    "image": "返回选择系统",
+    "device": "返回选择存储设备",
+    "edlDevice": "返回选择设备",
+    "confirm": "返回确认页面",
+    "home": "返回"
+  },
+  "general": {
+    "title": "常规",
+    "hint": "语言、外观和通知"
+  },
+  "theme": {
+    "label": "主题",
+    "options": {
+      "light": "浅色",
+      "dark": "深色",
+      "auto": "自动"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "动画和语言"
+  },
+  "motion": {
+    "label": "动画级别",
+    "hint": "在较旧的电脑上，减少动画会有帮助。",
+    "options": {
+      "full": "完整",
+      "reduce": "减弱",
+      "auto": "自动"
+    }
+  },
+  "language": {
+    "label": "语言",
+    "hint": "跟随系统语言",
+    "placeholder": "搜索语言……",
+    "auto": {
+      "label": "自动",
+      "badge": "自动"
+    },
+    "failed": "更改语言失败"
+  },
+  "notices": {
+    "title": "通知"
+  },
+  "welcome": {
+    "label": "显示欢迎界面",
+    "hint": "应用启动时显示欢迎界面",
+    "saved": "欢迎界面设置已更新",
+    "failed": "更新欢迎界面设置失败"
+  },
+  "tips": {
+    "label": "显示提示",
+    "hint": "偶尔显示实用提示和公告",
+    "saved": "提示设置已更新",
+    "failed": "更新提示设置失败"
+  },
+  "updateNotice": {
+    "label": "显示更新通知",
+    "hint": "有可用更新时提醒你",
+    "saved": "更新通知设置已更新",
+    "failed": "更新通知设置失败"
+  },
+  "writing": {
+    "title": "写入",
+    "hint": "镜像如何写入和检查"
+  },
+  "flow": {
+    "title": "过程说明",
+    "verified": {
+      "label": "写入并校验",
+      "hint": "检查、写入、回读"
+    },
+    "unverified": {
+      "label": "仅写入",
+      "hint": "下载并写入，不回读"
+    },
+    "steps": {
+      "download": "下载",
+      "write": "写入",
+      "verify": "校验"
+    }
+  },
+  "verify": {
+    "label": "写入后校验",
+    "hint": "回读设备并与镜像比较，耗时更长",
+    "on": "校验已开启",
+    "off": "校验已关闭",
+    "saved": "校验设置已更新",
+    "failed": "更新校验设置失败"
+  },
+  "boardDetection": {
+    "label": "自动检测开发板",
+    "hint": "当此设备运行 Armbian 时，自动识别其开发板",
+    "unavailable": "仅当此电脑运行 Armbian 时可用",
+    "options": {
+      "disabled": "已关闭",
+      "interactive": "交互式",
+      "silent": "静默"
+    },
+    "saved": "开发板检测已更新",
+    "failed": "更新检测模式失败"
+  },
+  "danger": {
+    "title": "危险区域"
+  },
+  "systemDrives": {
+    "label": "允许系统磁盘",
+    "hint": "有风险：可能覆盖正在运行的操作系统。",
+    "saved": "系统磁盘设置已更新",
+    "failed": "更新系统磁盘设置失败"
+  },
+  "profiles": {
+    "title": "首次启动配置文件",
+    "hint": "首次启动的设置，仅在你选择配置文件时应用",
+    "count_other": "{{count}} 个配置文件"
+  },
+  "downloads": {
+    "title": "下载与存储",
+    "hint": "镜像缓存与网络"
+  },
+  "cache": {
+    "title": "镜像缓存",
+    "label": "启用镜像缓存",
+    "hint": "保留已下载的镜像，烧录失败时重试更快",
+    "saved": "缓存设置已更新",
+    "failed": "更新缓存设置失败"
+  },
+  "cacheUsage": {
+    "label": "缓存使用量",
+    "text": "已用 {{used}}，共 {{limit}}",
+    "images": "镜像",
+    "data": "数据"
+  },
+  "cacheLimit": {
+    "label": "最大缓存容量",
+    "hint": "达到容量上限后，自动删除最早的镜像",
+    "saved": "缓存容量上限已更新",
+    "failed": "更新缓存容量失败"
+  },
+  "clearCache": {
+    "label": "清除缓存",
+    "text": "确定要删除所有缓存数据吗？此操作无法撤销。",
+    "done": "缓存已清除",
+    "failed": "清除缓存失败"
+  },
+  "cachedImages": {
+    "label": "管理缓存镜像",
+    "hint": "查看、删除或重新使用缓存镜像",
+    "title": "缓存镜像",
+    "empty": {
+      "label": "空",
+      "title": "暂无缓存数据",
+      "hint": "下载的镜像会保存在这里，再次写入同一镜像时可跳过下载。"
+    },
+    "count_other": "{{count}} 个镜像",
+    "boardCount_other": "{{count}} 款开发板",
+    "size": "共 {{size}}",
+    "unknownBoard": "未知开发板",
+    "actions": {
+      "use": "使用"
+    }
+  },
+  "deleteImage": {
+    "text": "要删除此缓存镜像吗？",
+    "done": "镜像已删除",
+    "failed": "删除镜像失败"
+  },
+  "deleteImages": {
+    "label": "全部删除",
+    "text_other": "删除此开发板的全部 {{count}} 个缓存镜像吗？"
+  },
+  "network": {
+    "title": "网络"
+  },
+  "offline": {
+    "label": "离线模式",
+    "hint": "始终离线工作，跳过连接检查，仅使用本地和缓存的镜像。",
+    "saved": "离线模式已更新",
+    "failed": "更新离线模式失败"
+  },
+  "about": {
+    "title": "关于与支持",
+    "version": "版本 {{version}}",
+    "text": "Armbian Imager 是以 GPL-2.0-or-later 许可的自由软件，由 Armbian 社区开发。"
+  },
+  "links": {
+    "title": "链接",
+    "website": "网站",
+    "documentation": "文档",
+    "forum": "社区论坛",
+    "repository": "GitHub 仓库",
+    "issues": "反馈问题",
+    "issuesHint": "GitHub 问题",
+    "donate": "支持 Armbian"
+  },
+  "log": {
+    "title": "日志",
+    "label": "会话日志",
+    "hint": "本次会话的日志，可附在问题反馈中",
+    "actions": {
+      "open": "打开",
+      "upload": "上传",
+      "uploading": "正在上传……"
+    }
+  },
+  "logViewer": {
+    "title": "查看日志",
+    "empty": "暂无日志",
+    "copied": "已复制！",
+    "actions": {
+      "copy": "复制日志"
+    }
+  },
+  "developer": {
+    "title": "开发者",
+    "label": "开发者模式",
+    "hint": "启用详细日志和调试信息"
+  },
+  "licenses": {
+    "title": "库许可证",
+    "count_other": "{{count}} 个项目",
+    "placeholder": "搜索库",
+    "empty": "未找到任何库",
+    "failed": "无法打开许可证列表。",
+    "group": {
+      "main": "主要",
+      "others": "其他"
+    },
+    "name": "{{name}} 许可证",
+    "libraries": "适用于 {{libraries}}",
+    "actions": {
+      "openSource": "源代码"
+    }
+  },
+  "setting": {
+    "failed": "保存设置失败",
+    "unreadable": "无法读取已保存的设置，将显示默认值"
+  }
+}

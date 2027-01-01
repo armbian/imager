@@ -19,20 +19,20 @@ export function NameScopeGroup({ model, status, uid, set, profileId }: NameScope
   return (
     <EditorSection
       id="name"
-      eyebrow={t('settings.autoconfig.editor.groupName')}
-      description={t('settings.autoconfig.editor.groupNameDesc')}
+      eyebrow={t('profiles:section.name.title')}
+      description={t('profiles:section.name.hint')}
       attention={status === 'attn'}
     >
       <SettingsRow
-        label={t('settings.autoconfig.nameLabel')}
+        label={t('profiles:name.label')}
         controlId={nameId}
         tall={!named}
-        description={named ? undefined : <FieldHint tone="warn">{t('settings.autoconfig.nameRequired')}</FieldHint>}
+        description={named ? undefined : <FieldHint tone="warn">{t('profiles:name.required')}</FieldHint>}
         control={
           <TextField
             id={nameId}
             value={model.name}
-            placeholder={t('settings.autoconfig.namePlaceholder')}
+            placeholder={t('profiles:name.placeholder')}
             onChange={(name) => set({ name })}
           />
         }

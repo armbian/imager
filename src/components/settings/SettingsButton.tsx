@@ -21,7 +21,7 @@ export function SettingsButton({ covered, onClick, ref }: SettingsButtonProps) {
       type="button"
       className="header-gear"
       onClick={onClick}
-      aria-label={t('settings.title')}
+      aria-label={t('settings:title')}
       aria-hidden={covered || undefined}
       inert={covered || undefined}
     >

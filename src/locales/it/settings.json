@@ -1,0 +1,248 @@
+{
+  "title": "Impostazioni",
+  "back": {
+    "manufacturer": "Torna alla scelta del produttore",
+    "board": "Torna alla scelta della scheda",
+    "image": "Torna alla scelta del sistema",
+    "device": "Torna alla scelta del dispositivo",
+    "edlDevice": "Torna alla scelta del dispositivo",
+    "confirm": "Torna alla conferma",
+    "home": "Torna indietro"
+  },
+  "general": {
+    "title": "Generali",
+    "hint": "Lingua, aspetto e notifiche"
+  },
+  "theme": {
+    "label": "Tema",
+    "options": {
+      "light": "Chiaro",
+      "dark": "Scuro",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animazioni e lingua"
+  },
+  "motion": {
+    "label": "Livello di animazione",
+    "hint": "Con meno animazioni i computer più datati vanno meglio.",
+    "options": {
+      "full": "Complete",
+      "reduce": "Ridotte",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Lingua",
+    "hint": "Segue la lingua del sistema",
+    "placeholder": "Cerca lingue...",
+    "auto": {
+      "label": "Automatico",
+      "badge": "Auto"
+    },
+    "failed": "Impossibile cambiare la lingua"
+  },
+  "notices": {
+    "title": "Notifiche"
+  },
+  "welcome": {
+    "label": "Mostra la schermata di benvenuto",
+    "hint": "Mostra la schermata di benvenuto all'avvio dell'app",
+    "saved": "Impostazione del benvenuto aggiornata",
+    "failed": "Impossibile aggiornare l'impostazione del benvenuto"
+  },
+  "tips": {
+    "label": "Mostra i suggerimenti",
+    "hint": "Mostra suggerimenti e annunci occasionali",
+    "saved": "Impostazione dei suggerimenti aggiornata",
+    "failed": "Impossibile aggiornare l'impostazione dei suggerimenti"
+  },
+  "updateNotice": {
+    "label": "Mostra le notifiche di aggiornamento",
+    "hint": "Ti avvisa quando c'è un aggiornamento",
+    "saved": "Notifiche di aggiornamento aggiornate",
+    "failed": "Impossibile aggiornare l'impostazione delle notifiche"
+  },
+  "writing": {
+    "title": "Scrittura",
+    "hint": "Come le immagini vengono scritte e controllate"
+  },
+  "flow": {
+    "title": "Cosa succede",
+    "verified": {
+      "label": "Scrivi e verifica",
+      "hint": "Controllata, scritta, riletta"
+    },
+    "unverified": {
+      "label": "Solo scrittura",
+      "hint": "Scaricata e scritta, senza rilettura"
+    },
+    "steps": {
+      "download": "Download",
+      "write": "Scrittura",
+      "verify": "Verifica"
+    }
+  },
+  "verify": {
+    "label": "Verifica dopo la scrittura",
+    "hint": "Rilegge il dispositivo e lo confronta con l'immagine. Richiede più tempo",
+    "on": "Verifica attiva",
+    "off": "Verifica disattivata",
+    "saved": "Impostazione della verifica aggiornata",
+    "failed": "Impossibile aggiornare l'impostazione della verifica"
+  },
+  "boardDetection": {
+    "label": "Rileva la scheda automaticamente",
+    "hint": "Riconosce la scheda quando su questo computer c'è Armbian",
+    "unavailable": "Solo se su questo computer c'è Armbian",
+    "options": {
+      "disabled": "Disattivato",
+      "interactive": "Interattivo",
+      "silent": "Silenzioso"
+    },
+    "saved": "Rilevamento della scheda aggiornato",
+    "failed": "Impossibile aggiornare la modalità di rilevamento"
+  },
+  "danger": {
+    "title": "Zona pericolosa"
+  },
+  "systemDrives": {
+    "label": "Consenti dischi di sistema",
+    "hint": "Rischioso: puoi sovrascrivere il sistema operativo in uso.",
+    "saved": "Impostazione dei dischi di sistema aggiornata",
+    "failed": "Impossibile aggiornare l'impostazione dei dischi di sistema"
+  },
+  "profiles": {
+    "title": "Profili di primo avvio",
+    "hint": "Impostazioni per il primo avvio, applicate solo quando scegli un profilo",
+    "count_one": "{{count}} profilo",
+    "count_other": "{{count}} profili"
+  },
+  "downloads": {
+    "title": "Download e archiviazione",
+    "hint": "Cache delle immagini e rete"
+  },
+  "cache": {
+    "title": "Cache delle immagini",
+    "label": "Attiva la cache delle immagini",
+    "hint": "Conserva le immagini scaricate: se la scrittura fallisce, riprovare è più veloce",
+    "saved": "Impostazione della cache aggiornata",
+    "failed": "Impossibile aggiornare l'impostazione della cache"
+  },
+  "cacheUsage": {
+    "label": "Utilizzo della cache",
+    "text": "{{used}} di {{limit}} usati",
+    "images": "Immagini",
+    "data": "Dati"
+  },
+  "cacheLimit": {
+    "label": "Dimensione massima della cache",
+    "hint": "Raggiunto il limite, elimina da sola le immagini più vecchie",
+    "saved": "Limite della cache aggiornato",
+    "failed": "Impossibile aggiornare la dimensione della cache"
+  },
+  "clearCache": {
+    "label": "Svuota la cache",
+    "text": "Vuoi davvero eliminare tutti i dati in cache? Non si può annullare.",
+    "done": "Cache svuotata",
+    "failed": "Impossibile svuotare la cache"
+  },
+  "cachedImages": {
+    "label": "Gestisci le immagini in cache",
+    "hint": "Visualizza, elimina o riutilizza le immagini in cache",
+    "title": "Immagini in cache",
+    "empty": {
+      "label": "Vuota",
+      "title": "Nessun dato in cache",
+      "hint": "Le immagini scaricate restano qui, così riscriverne una non richiede un nuovo download."
+    },
+    "count_one": "{{count}} immagine",
+    "count_other": "{{count}} immagini",
+    "boardCount_one": "{{count}} scheda",
+    "boardCount_other": "{{count}} schede",
+    "size": "{{size}} in totale",
+    "unknownBoard": "Scheda sconosciuta",
+    "actions": {
+      "use": "Usa"
+    }
+  },
+  "deleteImage": {
+    "text": "Eliminare questa immagine dalla cache?",
+    "done": "Immagine eliminata",
+    "failed": "Impossibile eliminare l'immagine"
+  },
+  "deleteImages": {
+    "label": "Elimina tutto",
+    "text_one": "Eliminare {{count}} immagine in cache di questa scheda?",
+    "text_other": "Eliminare tutte le {{count}} immagini in cache di questa scheda?"
+  },
+  "network": {
+    "title": "Rete"
+  },
+  "offline": {
+    "label": "Modalità offline",
+    "hint": "Lavora sempre offline: non controlla la connessione e usa solo immagini locali o in cache.",
+    "saved": "Modalità offline aggiornata",
+    "failed": "Impossibile aggiornare la modalità offline"
+  },
+  "about": {
+    "title": "Informazioni e supporto",
+    "version": "Versione {{version}}",
+    "text": "Armbian Imager è software libero con licenza GPL-2.0-or-later, creato dalla community Armbian."
+  },
+  "links": {
+    "title": "Link",
+    "website": "Sito web",
+    "documentation": "Documentazione",
+    "forum": "Forum della community",
+    "repository": "Repository GitHub",
+    "issues": "Segnala un problema",
+    "issuesHint": "Segnalazioni su GitHub",
+    "donate": "Sostieni Armbian"
+  },
+  "log": {
+    "title": "Log",
+    "label": "Log della sessione",
+    "hint": "Da allegare quando segnali un bug",
+    "actions": {
+      "open": "Apri",
+      "upload": "Carica",
+      "uploading": "Caricamento..."
+    }
+  },
+  "logViewer": {
+    "title": "Visualizza i log",
+    "empty": "Nessun log disponibile",
+    "copied": "Copiato!",
+    "actions": {
+      "copy": "Copia i log"
+    }
+  },
+  "developer": {
+    "title": "Sviluppatore",
+    "label": "Modalità sviluppatore",
+    "hint": "Attiva i log dettagliati e le informazioni di debug"
+  },
+  "licenses": {
+    "title": "Licenze delle librerie",
+    "count_one": "{{count}} progetto",
+    "count_other": "{{count}} progetti",
+    "placeholder": "Cerca una libreria",
+    "empty": "Nessuna libreria trovata",
+    "failed": "Impossibile aprire l'elenco delle licenze.",
+    "group": {
+      "main": "Principali",
+      "others": "Altre"
+    },
+    "name": "Licenza {{name}}",
+    "libraries": "Vale per {{libraries}}",
+    "actions": {
+      "openSource": "Codice sorgente"
+    }
+  },
+  "setting": {
+    "failed": "Impossibile salvare l'impostazione",
+    "unreadable": "Impossibile leggere un'impostazione: vedi il valore predefinito"
+  }
+}

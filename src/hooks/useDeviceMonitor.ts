@@ -6,12 +6,13 @@ import { getTargetDevices } from './useTauri';
 import { getAllowSystemDevices } from './useSettings';
 import { POLLING } from '../config/constants';
 import type { BlockDevice } from '../types';
-import { getDeviceSelectionError, type DeviceSelectionError } from '../utils/deviceUtils';
+import type { ErrorCode } from '../utils/appError';
+import { getDeviceSelectionError } from '../utils/deviceUtils';
 
 export function useDeviceMonitor(
   selectedDevice: BlockDevice | null,
   edl: boolean,
-  onDeviceInvalidated: (device: BlockDevice, error: DeviceSelectionError) => void,
+  onDeviceInvalidated: (device: BlockDevice, code: ErrorCode) => void,
   enabled: boolean,
 ) {
   // Retire the poll at commit, before a late reply can clear a new selection or an active flash.

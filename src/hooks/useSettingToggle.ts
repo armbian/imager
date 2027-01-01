@@ -10,8 +10,8 @@ import { logWarn } from './useTauri';
 interface SettingToggleOptions<T> {
   /** Shown when the stored value cannot be read, so the control is not left disabled */
   fallback: T;
-  /** Toasts `${toastKey}Updated` / `${toastKey}Error` */
-  toastKey?: string;
+  /** Group of settings.json whose `saved` and `failed` are shown after a change */
+  textGroup?: string;
   event?: string;
 }
 
@@ -29,7 +29,7 @@ interface SettingToggle<T> {
 export function useSettingToggle<T>(
   load: () => Promise<T>,
   save: (value: T) => Promise<void>,
-  { fallback, toastKey, event = EVENTS.SETTINGS_CHANGED }: SettingToggleOptions<T>
+  { fallback, textGroup, event = EVENTS.SETTINGS_CHANGED }: SettingToggleOptions<T>
 ): SettingToggle<T> {
   const { t } = useTranslation();
   const { showSuccess, showError } = useToasts();
@@ -64,7 +64,7 @@ export function useSettingToggle<T>(
         const now = Date.now();
         if (now - lastLoadErrorAt < TIMING.TOAST_DURATION) return;
         lastLoadErrorAt = now;
-        showError(t('settings.toast.loadError'));
+        showError(t('settings:setting.unreadable'));
       });
     return () => {
       cancelled = true;
@@ -84,18 +84,18 @@ export function useSettingToggle<T>(
       try {
         await saveRef.current(next);
         window.dispatchEvent(new Event(event));
-        if (toastKey) showSuccess(t(`${toastKey}Updated`));
+        if (textGroup) showSuccess(t(`settings:${textGroup}.saved`));
       } catch (error) {
         logWarn('settings', `Failed to save setting: ${error}`);
         valueRef.current = previous;
         setValue(previous);
-        showError(t(toastKey ? `${toastKey}Error` : 'settings.toast.saveError'));
+        showError(t(`settings:${textGroup ?? 'setting'}.failed`));
       } finally {
         busyRef.current = false;
         setBusy(false);
       }
     },
-    [event, toastKey, showSuccess, showError, t]
+    [event, textGroup, showSuccess, showError, t]
   );
 
   return { value, set, busy };

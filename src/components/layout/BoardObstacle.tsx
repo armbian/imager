@@ -19,9 +19,9 @@ export function BoardObstacle({ obstacle, asking, onResolve }: BoardObstacleProp
     return (
       <EmptyState
         icon={Usb}
-        title={t('device.qdlDriverTitle')}
-        hint={t('device.qdlDriverHint')}
-        action={{ label: t('device.qdlDriverGet'), icon: ExternalLink, onClick: onResolve }}
+        title={t('select:edlDriver.title')}
+        hint={t('select:edlDriver.hint')}
+        action={{ label: t('select:edlDriver.actions.download'), icon: ExternalLink, onClick: onResolve }}
       />
     );
   }
@@ -29,10 +29,10 @@ export function BoardObstacle({ obstacle, asking, onResolve }: BoardObstacleProp
     return (
       <EmptyState
         icon={Usb}
-        title={t('device.edlAccessTitle')}
-        hint={t('device.edlAccessHint')}
+        title={t('select:edlPermission.title')}
+        hint={t('select:edlPermission.hint')}
         action={{
-          label: t(asking ? 'device.edlAccessAsking' : 'device.edlAccessAllow'),
+          label: t(asking ? 'select:edlPermission.actions.allowing' : 'select:edlPermission.actions.allow'),
           icon: LockOpen,
           onClick: onResolve,
           disabled: asking,
@@ -43,9 +43,9 @@ export function BoardObstacle({ obstacle, asking, onResolve }: BoardObstacleProp
   return (
     <EmptyState
       icon={Usb}
-      title={t('device.edlStuckTitle')}
-      hint={t('device.edlStuckHint')}
-      action={{ label: t('device.edlStuckSteps'), icon: ExternalLink, onClick: onResolve }}
+      title={t('select:edlStuck.title')}
+      hint={t('select:edlStuck.hint')}
+      action={{ label: t('select:edlStuck.actions.showSteps'), icon: ExternalLink, onClick: onResolve }}
     />
   );
 }

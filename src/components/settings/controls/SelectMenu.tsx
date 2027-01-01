@@ -182,7 +182,7 @@ export function SelectMenu<T extends string>({
               onKeyDown={searchable ? undefined : keys.onKeyDown}
             >
               {shown.length === 0 ? (
-                <div className="set-menu__empty">{t('settings.autoconfig.wizard.noMatch')}</div>
+                <div className="set-menu__empty">{t('common:search.empty.title')}</div>
               ) : (
                 shown.map((o, i) => (
                   <div

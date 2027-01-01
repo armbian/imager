@@ -2,13 +2,14 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
-import { getErrorMessage } from '../utils';
+import { describeError, toAppError, type AppError } from '../utils/appError';
+import { logWarn } from './useTauri';
 
 /** Result of async data fetching */
 export interface AsyncDataResult<T> {
   data: T | null;
   loading: boolean;
-  error: string | null;
+  error: AppError | null;
   reload: () => Promise<void>;
 }
 
@@ -29,7 +30,7 @@ function useAsyncDataCore<T>(
 
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(initialLoading);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   // Prevent state updates after unmount
   const mountedRef = useRef(true);
@@ -60,7 +61,9 @@ function useAsyncDataCore<T>(
       }
     } catch (err) {
       if (mountedRef.current && currentFetchId === fetchIdRef.current) {
-        setError(getErrorMessage(err));
+        const failure = toAppError(err);
+        logWarn('load', `Load failed: ${describeError(failure)}`);
+        setError(failure);
       }
     } finally {
       if (mountedRef.current && currentFetchId === fetchIdRef.current) {

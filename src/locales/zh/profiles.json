@@ -1,0 +1,488 @@
+{
+  "picker": {
+    "label": "首次启动配置文件",
+    "none": "无",
+    "empty": "无更改",
+    "failed": "无法加载已保存的配置文件。",
+    "missing": {
+      "label": "配置文件不可用",
+      "hint": "请选择其他配置文件。"
+    },
+    "actions": {
+      "edit": "编辑配置文件"
+    }
+  },
+  "warning": {
+    "notReady": "尚未就绪，请先编辑",
+    "passwordsStay": "密码在此磁盘上仍可读取",
+    "noZsh": "此镜像不含 zsh，开发板将使用 bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "创建配置文件，以便在首次启动时预设网络、区域设置和账户。",
+      "text": "仅当你在写入前选择某个配置文件时才会应用。"
+    },
+    "pages": "配置文件分页"
+  },
+  "new": {
+    "title": "新建配置文件",
+    "hint": "首次启动时设置网络、用户和语言",
+    "form": {
+      "label": "填写表单",
+      "hint": "所有选项在同一页"
+    },
+    "guided": {
+      "label": "引导式设置",
+      "hint": "一次一个问题"
+    }
+  },
+  "wizard": {
+    "progress": "第 <b>{{current}}</b> 步，共 {{total}} 步",
+    "unnamed": "尚未命名",
+    "actions": {
+      "skip": "跳过此步骤",
+      "next": "下一步"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "名称",
+      "title": "给它起个什么名字？",
+      "hint": "你会在摘要页按名称选择它。"
+    },
+    "network": {
+      "label": "网络",
+      "title": "如何连接？",
+      "hint": "之后可以在设置中更改。"
+    },
+    "user": {
+      "label": "用户",
+      "title": "谁来登录？",
+      "hint": "你在开发板上使用的账户，用于登录和 sudo。"
+    },
+    "locale": {
+      "label": "语言和时间",
+      "title": "语言和时间",
+      "hint": "在首次登录时设置，无论现在是否创建用户。"
+    },
+    "access": {
+      "label": "访问",
+      "title": "如何登录？",
+      "hint": "使用 SSH 密钥，无需输入密码即可登录。"
+    },
+    "review": {
+      "label": "检查",
+      "title": "准备创建 {{name}}",
+      "hint": "检查一次。之后它会在摘要页被选中。"
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "{{name}} 中尚未设置任何内容",
+      "hint": "所有区域都保持 Armbian 默认值，因此没有可写入的内容。编辑其中一项即可创建。"
+    },
+    "actions": {
+      "edit": "编辑"
+    },
+    "hint": "检查一次。之后它会显示在你的配置文件列表中。"
+  },
+  "editor": {
+    "progress": "已设置 {{done}}/{{total}}",
+    "progressLabel": "共 {{total}} 个部分，已设置 {{done}} 个",
+    "unnamed": "未命名",
+    "toolbar": "配置文件操作",
+    "ready": "可以创建",
+    "unsaved": "有未保存的更改",
+    "created": "配置文件已创建",
+    "saved": "配置文件已更新",
+    "failed": "无法保存配置文件",
+    "actions": {
+      "create": "创建配置文件",
+      "save": "保存",
+      "saving": "正在保存……",
+      "discard": "放弃"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "先为配置文件命名才能创建",
+      "board": "至少选择一块开发板才能创建",
+      "empty": "至少设置一项才能创建",
+      "fix": "先修正标记的字段才能创建"
+    },
+    "save": {
+      "name": "先为配置文件命名才能保存",
+      "board": "至少选择一块开发板才能保存",
+      "empty": "至少设置一项才能保存",
+      "fix": "先修正标记的字段才能保存"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "名称和范围",
+      "hint": "配置文件的名称，以及可使用它的开发板。"
+    },
+    "network": {
+      "title": "网络",
+      "hint": "开发板在首次启动时如何连接网络。"
+    },
+    "advanced": {
+      "title": "高级",
+      "hint": "面向有经验用户的可选设置。"
+    }
+  },
+  "summary": {
+    "title": "首次启动时",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "网线 + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}，网线自动获取",
+    "user": "用户 {{name}}",
+    "keys_other": "{{count}} 个 SSH 密钥 · {{source}}",
+    "keysFromAccount": "来自 {{forge}} 的 SSH 密钥",
+    "keysFromLink": "来自链接的 SSH 密钥",
+    "keysMissing": "未找到 SSH 密钥"
+  },
+  "name": {
+    "label": "配置文件名称",
+    "placeholder": "我的配置文件",
+    "hint": "之后的每一步都是可选的。不需要的可以跳过。",
+    "required": "请输入配置文件名称"
+  },
+  "boards": {
+    "label": "适用于",
+    "options": {
+      "all": "所有开发板",
+      "some": "指定开发板"
+    },
+    "all": {
+      "title": "所有开发板",
+      "text": "无论哪家制造商，你写入的每块开发板都会提供。"
+    },
+    "empty": {
+      "label": "开发板范围",
+      "title": "还没有开发板",
+      "text": "此配置文件仅适用于你在此选择的开发板。",
+      "hint": "按名称搜索或按制造商筛选"
+    },
+    "actions": {
+      "add": "添加开发板",
+      "remove": "移除 {{name}}"
+    },
+    "count_other": "{{count}} 款开发板",
+    "selected": "已选 {{count}} 项",
+    "none": "未选择开发板",
+    "required": "请至少选择一块开发板",
+    "pages": "开发板分页"
+  },
+  "defaults": {
+    "label": "Armbian 默认设置",
+    "actions": {
+      "use": "使用 Armbian 默认设置"
+    }
+  },
+  "more": {
+    "label": "更多选项",
+    "wifi": "国家/地区和 IP 地址",
+    "cable": "IP 地址",
+    "user": "全名和登录 Shell"
+  },
+  "connection": {
+    "label": "连接",
+    "options": {
+      "cable": "网线",
+      "wifi": "Wi-Fi",
+      "both": "两者"
+    },
+    "unset": "保持 Armbian 默认设置",
+    "cable": {
+      "text": "首次启动前请插好网线。开发板会从你的路由器获取地址。",
+      "hint": "首次启动前请插好网线"
+    },
+    "wifi": {
+      "hint": "如果开发板没有 Wi-Fi，首次启动会停止。请选择网线。"
+    }
+  },
+  "wifiName": {
+    "label": "网络名称",
+    "required": "请输入网络名称，或选择“网线”。",
+    "invalid": "Imager 无法使用含 \" 或 \\ 的网络名称",
+    "tooLong": "最多 32 个字符（一个汉字按 3 个计）"
+  },
+  "wifiPassword": {
+    "hint": "留空表示开放网络",
+    "valid": "Wi-Fi 密码有效",
+    "validKey": "64 位 Wi-Fi 密钥",
+    "leadingSpace": "密码不能以空格开头",
+    "invalid": "Imager 无法使用含 \\ 的密码",
+    "wrongLength": "8 到 63 个字符（一个汉字按 3 个计），或由 0-9 和 a-f 组成的 64 位密钥"
+  },
+  "country": {
+    "label": "国家/地区",
+    "hint": "决定可用的 Wi-Fi 信道",
+    "placeholder": "搜索国家/地区"
+  },
+  "addressMode": {
+    "label": "IP 地址",
+    "wifiLabel": "IP 地址（Wi-Fi）",
+    "options": {
+      "auto": "自动",
+      "fixed": "固定"
+    },
+    "hint": {
+      "auto": "地址由路由器分配",
+      "fixed": "请选择网络中的空闲地址",
+      "both": "网线始终自动获取地址"
+    },
+    "summary": {
+      "auto": "自动获取地址",
+      "fixed": "固定，{{ip}}"
+    }
+  },
+  "address": {
+    "label": "地址",
+    "required": "请输入地址，或选择“自动”。",
+    "valid": "地址有效",
+    "invalid": "请输入有效的 IPv4 地址（例如 192.168.1.50）",
+    "reserved": "这是子网的网络地址或广播地址，不能用作设备地址。请选择类似 192.168.1.50 的地址"
+  },
+  "netmask": {
+    "label": "子网掩码",
+    "required": "请输入子网掩码（例如 255.255.255.0）",
+    "invalid": "请输入有效的子网掩码（例如 255.255.255.0）"
+  },
+  "gateway": {
+    "label": "网关",
+    "invalid": "请输入有效的网关 IPv4 地址（例如 192.168.1.1）",
+    "unreachable": "网关必须与 IP 地址位于同一子网",
+    "sameAsAddress": "网关不能是设备自身的地址"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "请输入 IPv4 地址，用空格或逗号分隔（例如 8.8.8.8 1.1.1.1）"
+  },
+  "account": {
+    "label": "登录用户",
+    "options": {
+      "now": "现在创建",
+      "later": "首次登录时"
+    },
+    "hint": "首次启动时，开发板会等你创建账户，可通过 SSH 或键盘和显示器完成。"
+  },
+  "username": {
+    "label": "用户名",
+    "valid": "用户名有效",
+    "changed": "将创建为 {{name}}",
+    "required": "请输入用户名，或选择“首次登录时”。",
+    "pattern": "以字母开头，之后只能使用字母、数字、- 和 _",
+    "tooLong": "最多使用 {{max}} 个字符",
+    "reserved": "{{name}} 是系统账户。请换一个名称。"
+  },
+  "password": {
+    "required": "登录所需"
+  },
+  "fullName": {
+    "label": "全名",
+    "hint": "留空时，开发板会使用 {{name}}",
+    "empty": "未设置全名",
+    "invalid": "请删除冒号（:）"
+  },
+  "shell": {
+    "label": "登录 Shell",
+    "options": {
+      "default": "Armbian 默认"
+    },
+    "hint": "不含 zsh 的镜像（如精简版）使用 bash。"
+  },
+  "region": {
+    "options": {
+      "location": "与这台电脑相同",
+      "choose": "我自己选"
+    },
+    "hint": "烧录时从这台电脑读取",
+    "text": "开发板会使用烧录时读取的这台电脑的语言和时区。",
+    "unset": "Armbian 默认值：英语（美国），时区由开发板根据互联网连接确定"
+  },
+  "language": {
+    "label": "语言",
+    "hint": "留空时，开发板使用英语（美国）",
+    "invalid": "请从列表中选择语言"
+  },
+  "timezone": {
+    "label": "时区",
+    "hint": "留空时，开发板根据互联网连接自动确定",
+    "placeholder": "搜索时区"
+  },
+  "login": {
+    "label": "登录方式",
+    "options": {
+      "keys": "SSH 密钥",
+      "password": "仅密码"
+    },
+    "keys": {
+      "hint": "烧录时 Imager 会将密钥添加到镜像。届时需要联网。"
+    },
+    "password": {
+      "hint": "使用密码登录",
+      "text": "使用密码登录，可通过 SSH，或使用键盘和显示器。"
+    }
+  },
+  "keySource": {
+    "label": "密钥来源",
+    "options": {
+      "link": "链接"
+    }
+  },
+  "keyAccount": {
+    "label": "{{forge}} 用户名",
+    "required": "请输入用户名",
+    "invalid": "这不是有效的用户名。"
+  },
+  "keyLink": {
+    "label": "公钥链接",
+    "hint": "任何提供公钥的 https 地址，每行一个。",
+    "required": "请粘贴公钥链接",
+    "invalid": "请输入 SSH 公钥的 HTTPS 链接。链接中不要包含用户名或密码。"
+  },
+  "keyCheck": {
+    "loading": "正在检查密钥……",
+    "count_other": "找到 {{count}} 个密钥。烧录时 Imager 会将它们添加到镜像。",
+    "failed": "暂时无法检查密钥。Imager 会在烧录时下载，届时需要联网。",
+    "notFound": {
+      "account": "没有使用此用户名的 {{forge}} 账户。",
+      "link": "此链接未找到任何内容。"
+    },
+    "empty": {
+      "account": "此 {{forge}} 账户还没有公开的 SSH 密钥。",
+      "link": "此链接未提供公开的 SSH 密钥。"
+    },
+    "tooLarge": "此地址返回的内容过多，不像是公钥列表。",
+    "wrongAccount": "这不是有效的 {{forge}} 用户名。",
+    "wrongContent": "此地址返回了并非 SSH 公钥的行"
+  },
+  "rootKey": {
+    "label": "root 的 SSH 密钥链接（选填）",
+    "conflict": "要同时使用两组 SSH 密钥，请在此配置文件中设置用户，或移除其中一组。"
+  },
+  "rootPassword": {
+    "label": "root 密码",
+    "hint": {
+      "withUser": "留空时，root 会使用与用户相同的密码",
+      "withoutUser": "留空时，Armbian 会在首次登录时询问"
+    },
+    "placeholder": {
+      "withUser": "与用户相同",
+      "withoutUser": "未设置"
+    },
+    "summary": {
+      "set": "已设置 root 密码",
+      "withUser": "root 密码与用户相同",
+      "withoutUser": "未设置 root 密码"
+    }
+  },
+  "remoteConfig": {
+    "label": "远程配置 URL",
+    "hint": "首次启动时应用",
+    "invalid": "请输入有效的 URL（http 或 https）",
+    "needsCable": "开发板会在 Wi-Fi 连接之前获取远程配置。请在“网络”中选择“两者”，或删除该链接。",
+    "overrides": "如果远程配置设置了相同的账户选项，以远程配置的值为准。"
+  },
+  "delete": {
+    "label": "删除配置文件",
+    "hint": "将从 Imager 中移除。已写入的存储卡仍保留其设置。",
+    "title": "删除配置文件？",
+    "text": "{{name}} 将被永久删除。",
+    "done": "配置文件已删除"
+  },
+  "discard": {
+    "title": "放弃更改？",
+    "text": "对此配置文件所做的未保存更改将丢失。"
+  },
+  "boardPicker": {
+    "title": "选择开发板",
+    "placeholder": "搜索开发板或制造商",
+    "count_other": "来自 {{brands}} 家制造商的 <b>{{count}}</b> 款开发板",
+    "found_other": "<b>{{count}}</b> 款开发板",
+    "inBrand_other": "<b>{{count}}</b> 款开发板 · 已选 {{selected}} 款",
+    "empty": {
+      "title": "没有与“{{query}}”匹配的内容",
+      "hint": "没有开发板或制造商名称包含它。请试试更短的词。",
+      "hintInBrand": "{{brand}} 没有包含它的开发板。"
+    },
+    "actions": {
+      "selectAll": "全选 {{count}} 款",
+      "deselectAll": "取消全选",
+      "undo": "撤销",
+      "done": "完成"
+    }
+  },
+  "foundBrands": {
+    "label": "制造商",
+    "empty": "没有匹配的制造商",
+    "more": "另外 {{count}} 家",
+    "actions": {
+      "clear": "显示所有制造商"
+    }
+  },
+  "brandMenu": {
+    "title": "选择制造商",
+    "label": "筛选制造商",
+    "placeholder": "在 {{count}} 家制造商中搜索",
+    "count": "{{brands}} 家制造商 · {{partners}} 家合作伙伴",
+    "found": "{{count}} / {{total}}",
+    "current": "当前显示",
+    "bestMatch": "最佳匹配",
+    "matches": "匹配项",
+    "all": {
+      "title": "所有制造商",
+      "hint": "清除制造商筛选"
+    },
+    "recent": {
+      "title": "最近",
+      "hint": "来自你的其他配置文件"
+    },
+    "partners": {
+      "title": "合作伙伴",
+      "hint": "白金、金牌和银牌"
+    },
+    "empty": {
+      "title": "没有与“{{query}}”匹配的制造商",
+      "hint": "它可能是开发板名称的一部分。"
+    },
+    "actions": {
+      "searchBoards": "搜索与“{{query}}”相关的开发板"
+    },
+    "keys": {
+      "move": "移动",
+      "open": "打开制造商",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_other": "已选 {{count}} 款开发板",
+    "empty": "未选择开发板",
+    "actions": {
+      "review": "仅显示已选",
+      "back": "返回所有开发板"
+    }
+  },
+  "boardReview": {
+    "title": "查看所选内容",
+    "hint": "移除此配置文件应跳过的开发板",
+    "count_other": "款开发板应用此配置文件",
+    "tiers": "按支持等级",
+    "brands": "按制造商",
+    "moreBrands_other": "另外 {{count}} 家制造商",
+    "removed": "已移除 {{name}}",
+    "cleared_other": "已清除 {{count}} 款开发板",
+    "pages": "所选内容分页",
+    "empty": {
+      "title": "此配置文件中没有开发板",
+      "hint": "返回并选择它应出现的开发板。"
+    },
+    "actions": {
+      "clear": "全部清除",
+      "showAll": "全部显示",
+      "browse": "浏览开发板"
+    }
+  }
+}

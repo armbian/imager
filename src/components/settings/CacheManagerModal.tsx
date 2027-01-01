@@ -13,8 +13,9 @@ import { BoardBadges } from '../shared/BoardBadges';
 import { BoardImage } from '../shared/BoardImage';
 import { MarqueeText } from '../shared/MarqueeText';
 import { useToasts } from '../../hooks/useToasts';
-import { boardDisplayName, formatBytes, parseArmbianFilename, formatRelativeTime, splitArmbianVersion, getErrorMessage, splitUfsKernel, hexToRgba } from '../../utils';
+import { boardDisplayName, formatBytes, parseArmbianFilename, formatRelativeTime, splitArmbianVersion, splitUfsKernel, hexToRgba } from '../../utils';
 import { EVENTS, UI, COLORS } from '../../config';
+import { describeError, errorText, toAppError, type AppError } from '../../utils/appError';
 import { getOsInfo } from '../../config/os-info';
 import { getMonoLogo } from '../../config/mono-logos';
 import { distroBlock } from '../../utils/distroTheme';
@@ -92,14 +93,14 @@ function CachedImageRow({ image, index, busy, onUse, onDelete }: {
       </span>
       <button type="button" className="btn btn-secondary btn-pill" onClick={onUse}>
         <RotateCcw size={16} aria-hidden="true" />
-        {t('settings.cache.useImage')}
+        {t('settings:cachedImages.actions.use')}
       </button>
       <button
         type="button"
         className="cache-modal__delete"
         onClick={onDelete}
         disabled={busy}
-        aria-label={`${t('settings.cache.deleteImage')}: ${title}${osName ? ` ${osName}` : ''}`}
+        aria-label={`${t('common:actions.delete')}: ${title}${osName ? ` ${osName}` : ''}`}
       >
         <Trash2 size={16} aria-hidden="true" />
       </button>
@@ -116,7 +117,7 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
   const [allBoards, setAllBoards] = useState<BoardInfo[]>([]);
   const [boardImageUrls, setBoardImageUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<AppError | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CachedImageInfo | null>(null);
   const [deleteAllGroup, setDeleteAllGroup] = useState<BoardGroup | null>(null);
@@ -170,12 +171,13 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
       setBoardImageUrls(Object.fromEntries(results.filter((r) => r !== null)));
       setSelectedKey(null);
     } catch (err) {
-      logWarn('cache-manager', `Failed to load cache data: ${err}`);
-      setLoadError(getErrorMessage(err, t('settings.cache.loadError')));
+      const failure = toAppError(err);
+      logWarn('cache-manager', `Failed to load cache data: ${describeError(failure)}`);
+      setLoadError(failure);
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mount fetch; its first sets repeat the initial state
@@ -193,7 +195,7 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
       const board = slug ? allBoards.find((b) => b.slug === slug) ?? null : null;
       return {
         key,
-        name: board ? boardDisplayName(board) : images[0]?.board_name ?? t('settings.cache.unknownBoard'),
+        name: board ? boardDisplayName(board) : images[0]?.board_name ?? t('settings:cachedImages.unknownBoard'),
         board,
         imageUrl: slug ? boardImageUrls[slug] ?? null : null,
         images,
@@ -211,9 +213,10 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
     try {
       await deleteCachedImage(deleteTarget.filename);
       setCachedImages((prev) => prev.filter((img) => img.filename !== deleteTarget.filename));
-      showSuccess(t('settings.cache.deleteSuccess'));
-    } catch {
-      showError(t('settings.cache.deleteError'));
+      showSuccess(t('settings:deleteImage.done'));
+    } catch (err) {
+      logWarn('cache-manager', `Failed to delete a cached image: ${describeError(err)}`);
+      showError(t('settings:deleteImage.failed'));
     } finally {
       setIsDeleting(false);
       setDeleteTarget(null);
@@ -227,9 +230,10 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
     try {
       await Promise.all(deleteAllGroup.images.map((img) => deleteCachedImage(img.filename)));
       setCachedImages((prev) => prev.filter((img) => !filenames.has(img.filename)));
-      showSuccess(t('settings.cache.deleteSuccess'));
-    } catch {
-      showError(t('settings.cache.deleteError'));
+      showSuccess(t('settings:deleteImage.done'));
+    } catch (err) {
+      logWarn('cache-manager', `Failed to delete a cached image: ${describeError(err)}`);
+      showError(t('settings:deleteImage.failed'));
     } finally {
       setIsDeleting(false);
       setDeleteAllGroup(null);
@@ -255,10 +259,10 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
   const summary = loading || loadError
     ? null
     : isEmpty
-      ? t('settings.downloads.manageEmpty')
+      ? t('settings:cachedImages.empty.label')
       : [
-          t('settings.cache.imageCount', { count: cachedImages.length }),
-          t('settings.cache.boardCount', { count: boardGroups.length }),
+          t('settings:cachedImages.count', { count: cachedImages.length }),
+          t('settings:cachedImages.boardCount', { count: boardGroups.length }),
         ].join(UI.SUMMARY_SEPARATOR);
 
   const renderBody = () => {
@@ -266,14 +270,14 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
       return (
         <div className="cache-modal__state" role="status">
           <Loader2 size={20} className="spinning" aria-hidden="true" />
-          {t('modal.loading')}
+          {t('common:loading')}
         </div>
       );
     }
     if (loadError) {
       return (
         <div className="cache-modal__state">
-          <ErrorDisplay error={loadError} onRetry={loadData} compact />
+          <ErrorDisplay error={errorText(loadError, t)} onRetry={loadData} />
         </div>
       );
     }
@@ -283,11 +287,11 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
           <span className="cache-modal__empty-disc" aria-hidden="true">
             <Archive size={40} strokeWidth={1.5} />
           </span>
-          <h3>{t('settings.cache.noCachedImages')}</h3>
-          <p>{t('settings.cache.emptyHint')}</p>
+          <h3>{t('settings:cachedImages.empty.title')}</h3>
+          <p>{t('settings:cachedImages.empty.hint')}</p>
           <button type="button" className="btn btn-secondary btn-pill" onClick={loadData}>
             <RefreshCw size={16} aria-hidden="true" />
-            {t('device.refresh')}
+            {t('common:actions.refresh')}
           </button>
         </div>
       );
@@ -308,7 +312,7 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
               >
                 <span className="cache-modal__board-text">
                   <MarqueeText text={group.name} className="cache-modal__board-name" />
-                  <small>{t('settings.cache.imageCount', { count: group.images.length })}</small>
+                  <small>{t('settings:cachedImages.count', { count: group.images.length })}</small>
                 </span>
                 <span className="cache-modal__board-size">{formatBytes(group.totalSize)}</span>
               </button>
@@ -325,7 +329,7 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
               <MarqueeText text={selectedGroup.name} className="cache-modal__head-name" />
               <span className="cache-modal__head-meta">
                 {selectedGroup.board && <BoardBadges board={selectedGroup.board} className="cache-modal__tier" />}
-                <span>{t('settings.cache.totalSize', { size: formatBytes(selectedGroup.totalSize) })}</span>
+                <span>{t('settings:cachedImages.size', { size: formatBytes(selectedGroup.totalSize) })}</span>
               </span>
             </span>
             <button
@@ -335,12 +339,12 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
               disabled={isDeleting}
             >
               <Trash2 size={16} aria-hidden="true" />
-              {t('settings.cache.deleteAll')}
+              {t('settings:deleteImages.label')}
             </button>
           </div>
 
           <h4 className="cache-modal__count">
-            {t('settings.cache.imageCount', { count: selectedGroup.images.length })}
+            {t('settings:cachedImages.count', { count: selectedGroup.images.length })}
           </h4>
 
           <ul className="cache-modal__images" key={selectedGroup.key}>
@@ -372,9 +376,9 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
           onClick={(e) => e.stopPropagation()}
         >
           <header className="cache-modal__header">
-            <h2 id="cache-manager-title">{t('settings.cache.managerTitle')}</h2>
+            <h2 id="cache-manager-title">{t('settings:cachedImages.title')}</h2>
             {summary && <span className="cache-modal__summary">{summary}</span>}
-            <button ref={closeRef} type="button" className="modal-close cache-modal__close" onClick={handleClose} aria-label={t('common.close')}>
+            <button ref={closeRef} type="button" className="modal-close cache-modal__close" onClick={handleClose} aria-label={t('common:actions.close')}>
               <X size={20} aria-hidden="true" />
             </button>
           </header>
@@ -384,9 +388,9 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
 
       <ConfirmationDialog
         isOpen={deleteTarget !== null}
-        title={t('settings.cache.deleteImage')}
-        message={t('settings.cache.deleteConfirmSingle')}
-        confirmText={t('settings.cache.deleteImage')}
+        title={t('common:actions.delete')}
+        message={t('settings:deleteImage.text')}
+        confirmText={t('common:actions.delete')}
         isDanger
         onCancel={() => !isDeleting && setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
@@ -394,9 +398,9 @@ function CacheManagerDialog({ onClose, returnFocusRef }: Omit<CacheManagerModalP
 
       <ConfirmationDialog
         isOpen={deleteAllGroup !== null}
-        title={t('settings.cache.deleteAll')}
-        message={t('settings.cache.deleteConfirmAll', { count: deleteAllGroup?.images.length ?? 0 })}
-        confirmText={t('settings.cache.deleteAll')}
+        title={t('settings:deleteImages.label')}
+        message={t('settings:deleteImages.text', { count: deleteAllGroup?.images.length ?? 0 })}
+        confirmText={t('settings:deleteImages.label')}
         isDanger
         onCancel={() => !isDeleting && setDeleteAllGroup(null)}
         onConfirm={handleDeleteAllConfirm}

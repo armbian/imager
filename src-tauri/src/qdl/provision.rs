@@ -8,7 +8,9 @@ use std::path::PathBuf;
 
 use xmltree::{Element, XMLNode};
 
+use super::failed;
 use crate::config;
+use crate::errors::AppError;
 use crate::log_info;
 use crate::qdl::registry::ResolvedQdl;
 use crate::utils::{fetch_to_file, loaders_dir};
@@ -69,10 +71,11 @@ fn validate_provision_bytes(bytes: &[u8], expected_sha: Option<&str>) -> Result<
 }
 
 /// Parse the `<ufs>` elements (in document order) into per-command attribute lists.
-pub fn parse_ufs_commands(path: &std::path::Path) -> Result<Vec<Vec<(String, String)>>, String> {
-    let data = std::fs::read(path).map_err(|e| format!("Failed to read provision XML: {e}"))?;
-    let root =
-        Element::parse(&data[..]).map_err(|e| format!("Failed to parse provision XML: {e}"))?;
+pub fn parse_ufs_commands(path: &std::path::Path) -> Result<Vec<Vec<(String, String)>>, AppError> {
+    let data =
+        std::fs::read(path).map_err(|e| failed(e).context("Failed to read provision XML"))?;
+    let root = Element::parse(&data[..])
+        .map_err(|e| failed(e).context("Failed to parse provision XML"))?;
 
     let commands: Vec<Vec<(String, String)>> = root
         .children
@@ -84,7 +87,7 @@ pub fn parse_ufs_commands(path: &std::path::Path) -> Result<Vec<Vec<(String, Str
         .collect();
 
     if commands.is_empty() {
-        return Err("Provision XML contains no <ufs> commands".to_string());
+        return Err(failed("Provision XML contains no <ufs> commands"));
     }
     Ok(commands)
 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
-import type { FlashPhase } from '../../types';
-import { stagePhase, PHASE_ORDER, type FlashStage } from './FlashStageIcon';
+import type { FlashPhase, FlashStage } from '../../types';
+import { stagePhase, PHASE_ORDER } from './FlashStageIcon';
 
 /** Active dot index for the current stage within the planned phases. */
 function activeIndex(stage: FlashStage, phases: FlashPhase[]): number {

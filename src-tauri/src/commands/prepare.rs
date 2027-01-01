@@ -9,11 +9,12 @@ use std::sync::Arc;
 
 use crate::autoconfig::{prepare_flash_copy, validate_profile, AutoconfigConfig};
 use crate::cache::remove_damaged_archive;
-use crate::decompress::{unpack, TAG_DECOMPRESS_FAILED};
+use crate::decompress::unpack;
 use crate::devices::target::DiskIdentity;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::{check_capacity, FlashState};
 use crate::log_error;
-use crate::utils::{ensure_regular_nonempty, needs_decompression, tagged, TAG_IMAGE_DAMAGED};
+use crate::utils::{check_image, needs_decompression};
 use crate::working_copy::{ImageSource, PrepError, WorkingCopy};
 
 const MODULE: &str = "prepare";
@@ -37,7 +38,7 @@ pub(crate) async fn prepare_image(
         profile,
         state,
     } = job;
-    let size = ensure_regular_nonempty(&image).map_err(PrepError::Image)?;
+    let size = check_image(&image).map_err(PrepError::Image)?;
     if let Some(profile) = &profile {
         validate_profile(profile).map_err(PrepError::Failed)?;
     }
@@ -65,29 +66,36 @@ async fn unpack_archive(
     state: Arc<FlashState>,
 ) -> Result<WorkingCopy, PrepError> {
     tokio::task::spawn_blocking(move || {
-        unpack(&image, &copies, capacity, &state).inspect_err(|e| {
-            if let PrepError::Image(message) = e {
-                log_error!(MODULE, "{} not unpacked: {}", image.display(), message);
-                discard_if_damaged(&image, message);
-            }
-        })
+        unpack_or_discard(&image, &copies, capacity, &state, remove_damaged_archive)
     })
     .await
     .unwrap_or_else(|e| {
         let stopped = format!("Unpacking stopped: {e}");
-        Err(PrepError::Image(tagged(TAG_DECOMPRESS_FAILED, stopped)))
+        let error = AppError::new(ErrorCode::DecompressFailed, stopped);
+        Err(PrepError::Image(error))
     })
 }
 
-pub(crate) fn discard_if_damaged(archive: &Path, error: &str) {
-    if costs_the_file(error) {
-        remove_damaged_archive(archive);
-    }
+fn unpack_or_discard(
+    image: &Path,
+    copies: &Path,
+    capacity: Option<u64>,
+    state: &FlashState,
+    remove: impl FnOnce(&Path),
+) -> Result<WorkingCopy, PrepError> {
+    unpack(image, copies, capacity, state).inspect_err(|e| {
+        if let PrepError::Image(error) = e {
+            log_error!(MODULE, "{} not unpacked: {}", image.display(), error);
+            if costs_the_file(error) {
+                remove(image);
+            }
+        }
+    })
 }
 
 /// Memory, space, a failed read or a cancel say nothing about the archive: only its own content does.
-fn costs_the_file(error: &str) -> bool {
-    error.starts_with(TAG_IMAGE_DAMAGED)
+pub(crate) fn costs_the_file(error: &AppError) -> bool {
+    error.code() == ErrorCode::ImageDamaged
 }
 
 /// Unpacking can take a minute: the disk is looked for before it, and again when only the write is left.
@@ -95,13 +103,13 @@ pub(crate) async fn prepare_and_write<T, R, W>(
     job: ImageJob,
     find_target: impl Fn() -> R,
     write: impl FnOnce(ImageSource, T) -> W,
-) -> Result<(), String>
+) -> Result<(), AppError>
 where
     T: AsRef<DiskIdentity>,
-    R: Future<Output = Result<T, String>>,
-    W: Future<Output = Result<(), String>>,
+    R: Future<Output = Result<T, AppError>>,
+    W: Future<Output = Result<(), AppError>>,
 {
-    let refuse = |e: String| {
+    let refuse = |e: AppError| {
         log_error!(MODULE, "Refusing to write: {}", e);
         e
     };
@@ -116,7 +124,7 @@ where
 
     let target = find_target().await?;
     confirmed.check_unchanged(target.as_ref()).map_err(refuse)?;
-    ensure_regular_nonempty(image.path())
+    check_image(image.path())
         .and_then(|size| check_capacity(size, target.as_ref().size()))
         .map_err(refuse)?;
     state.ensure_not_cancelled()?;

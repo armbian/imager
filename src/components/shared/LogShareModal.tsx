@@ -32,18 +32,18 @@ export function LogShareModal({ isOpen, onClose, url, qr, onOpen, returnFocusRef
   }
 
   const [urlHead, urlTail] = url ? splitUrlTail(url) : ['', ''];
-  const copyLabel = copied ? t('errorDisplay.copied') : t('errorDisplay.copyLink');
+  const copyLabel = copied ? t('common:logs.copied') : t('common:logs.actions.copyLink');
 
   return (
     <Modal
       isOpen={isOpen && !!url}
       onClose={onClose}
-      title={t('errorDisplay.logsUploaded')}
+      title={t('common:logs.title')}
       className="log-share-modal"
       returnFocusRef={returnFocusRef}
       footer={(close) => (
         <button type="button" className="btn btn-primary btn-pill" onClick={close}>
-          {t('common.done')}
+          {t('common:actions.done')}
         </button>
       )}
     >
@@ -51,18 +51,18 @@ export function LogShareModal({ isOpen, onClose, url, qr, onOpen, returnFocusRef
         <span className="log-share__island" />
         <div className="log-share__screen">
           {qr && <img src={qr} alt="" className="log-share__qr" />}
-          <span className="log-share__caption">{t('errorDisplay.logsCaption')}</span>
+          <span className="log-share__caption">{t('common:logs.label')}</span>
         </div>
       </div>
 
       <ol className="log-share__steps">
-        <li>{t('errorDisplay.logsStepScan')}</li>
+        <li>{t('common:logs.steps.scan')}</li>
         <li>
           <button type="button" className="log-share__step-link" onClick={() => openExternal(LINKS.ISSUES)}>
-            {t('errorDisplay.logsStepIssue')}
+            {t('common:logs.steps.report')}
           </button>
         </li>
-        <li>{t('errorDisplay.logsStepPaste')}</li>
+        <li>{t('common:logs.steps.paste')}</li>
       </ol>
 
       <div className="log-share__link">
@@ -75,8 +75,8 @@ export function LogShareModal({ isOpen, onClose, url, qr, onOpen, returnFocusRef
           type="button"
           className="log-share__icon-btn"
           onClick={onOpen}
-          aria-label={t('errorDisplay.openInBrowser')}
-          title={t('errorDisplay.openInBrowser')}
+          aria-label={t('common:logs.actions.open')}
+          title={t('common:logs.actions.open')}
         >
           <ExternalLink size={UI.ICON_SIZE.BUTTON} />
         </button>
@@ -90,7 +90,7 @@ export function LogShareModal({ isOpen, onClose, url, qr, onOpen, returnFocusRef
           {copied ? <Check size={UI.ICON_SIZE.BUTTON} /> : <Copy size={UI.ICON_SIZE.BUTTON} />}
         </button>
         <span className="log-share__status" role="status">
-          {copied ? t('errorDisplay.copied') : ''}
+          {copied ? t('common:logs.copied') : ''}
         </span>
       </div>
     </Modal>

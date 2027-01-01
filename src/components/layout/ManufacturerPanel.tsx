@@ -76,7 +76,7 @@ export function ManufacturerPanel({ onSelect }: ManufacturerPanelProps) {
     <div className="mfr-panel" ref={panelRef}>
       {!error && (
         <div className="mfr-panel__head">
-          <SearchBox value={search} onChange={setSearch} placeholder={t('modal.searchManufacturer')} autoFocus={false} />
+          <SearchBox value={search} onChange={setSearch} placeholder={t('select:manufacturer.placeholder')} autoFocus={false} />
         </div>
       )}
 
@@ -100,16 +100,16 @@ export function ManufacturerPanel({ onSelect }: ManufacturerPanelProps) {
         search ? (
           <EmptyState
             icon={SearchX}
-            title={t('modal.noManufacturers')}
-            hint={t('modal.searchEmptyHint')}
-            action={{ label: t('modal.clearSearch'), icon: X, onClick: () => setSearch('') }}
+            title={t('select:manufacturer.empty')}
+            hint={t('common:search.empty.hint')}
+            action={{ label: t('common:search.actions.clear'), icon: X, onClick: () => setSearch('') }}
           />
         ) : (
           <EmptyState
             icon={Factory}
-            title={t('modal.noManufacturers')}
-            hint={t('modal.listEmptyHint')}
-            action={{ label: t('device.refresh'), icon: RefreshCw, onClick: reloadAll }}
+            title={t('select:manufacturer.empty')}
+            hint={t('common:list.empty')}
+            action={{ label: t('common:actions.refresh'), icon: RefreshCw, onClick: reloadAll }}
           />
         )
       ) : (
@@ -131,7 +131,7 @@ export function ManufacturerPanel({ onSelect }: ManufacturerPanelProps) {
                   </div>
                   <div className="mfr-card__body">
                     <span className="mfr-card__name">{mfr.name}</span>
-                    <span className="mfr-card__count">{t('home.boardCount', { count: mfr.boardCount })}</span>
+                    <span className="mfr-card__count">{t('select:board.count', { count: mfr.boardCount })}</span>
                   </div>
                 </button>
               );

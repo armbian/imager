@@ -124,7 +124,7 @@ export function BoardPickerSheet({ selected, onDone, onCancel, profileId, return
               <button
                 type="button"
                 className="bps__back"
-                aria-label={t('settings.autoconfig.boardSheet.backToAll')}
+                aria-label={t('profiles:selection.actions.back')}
                 autoFocus
                 onClick={() => picker.setView('browse')}
               >
@@ -132,21 +132,21 @@ export function BoardPickerSheet({ selected, onDone, onCancel, profileId, return
               </button>
               <span className="bps__titles">
                 <h2 id={titleId} className="bps__title">
-                  {t('settings.autoconfig.boardSheet.reviewTitle')}
+                  {t('profiles:boardReview.title')}
                 </h2>
-                <span className="bps__sub">{t('settings.autoconfig.boardSheet.reviewHint')}</span>
+                <span className="bps__sub">{t('profiles:boardReview.hint')}</span>
               </span>
-              <button type="button" className="modal-close" onClick={cancel} aria-label={t('common.close')}>
+              <button type="button" className="modal-close" onClick={cancel} aria-label={t('common:actions.close')}>
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
           ) : (
             <div key="browse" className="bps__face">
               <h2 id={titleId} className="bps__title">
-                {t('settings.autoconfig.editor.chooseBoards')}
+                {t('profiles:boardPicker.title')}
               </h2>
               <BoardSearch picker={picker} inputRef={searchRef} />
-              <button type="button" className="modal-close" onClick={cancel} aria-label={t('common.close')}>
+              <button type="button" className="modal-close" onClick={cancel} aria-label={t('common:actions.close')}>
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
@@ -185,16 +185,16 @@ export function BoardPickerSheet({ selected, onDone, onCancel, profileId, return
             <BoardLedger picker={picker} />
             <span className="bps__actions">
               <button type="button" className="pe-pill__btn is-secondary" onClick={cancel}>
-                {t('common.cancel')}
+                {t('common:actions.cancel')}
               </button>
               <button
                 type="button"
                 className="pe-pill__btn is-primary"
                 aria-disabled={draft.length === 0}
-                title={draft.length === 0 ? t('settings.autoconfig.editor.saveNeedsBoard') : undefined}
+                title={draft.length === 0 ? t('profiles:blocked.save.board') : undefined}
                 onClick={finish}
               >
-                {t('settings.autoconfig.editor.done')}
+                {t('profiles:boardPicker.actions.done')}
               </button>
             </span>
           </footer>
@@ -213,7 +213,7 @@ export function BoardPickerSheet({ selected, onDone, onCancel, profileId, return
                   setUndoable(null);
                 }}
               >
-                {t('settings.autoconfig.boardSheet.undo')}
+                {t('profiles:boardPicker.actions.undo')}
               </button>
             </div>
           )}

@@ -120,7 +120,7 @@ export function DevicePanel({
   const offersOnlyNew = !showProfileLoading && !profilesError && !selectedProfileId && profiles.length === 0;
   const missingProfile = !!selectedProfileId && !selectedProfile && !showProfileLoading && !profilesError;
 
-  const blockedReason = missingProfile ? 'flash.profile.chooseAnother' : warning === 'notReady' ? 'flash.profile.notReady' : null;
+  const blockedReason = missingProfile ? 'profiles:picker.missing.hint' : warning === 'notReady' ? 'profiles:warning.notReady' : null;
   const confirmBlocked = wizardOpen || (showAutoconfig && (menuOpen || profileBlocked));
 
   const closePicker = () => {
@@ -218,7 +218,7 @@ export function DevicePanel({
   const refreshButton = (
     <button className="device-refresh-btn" onClick={reload} disabled={loading}>
       <RefreshCw size={15} className={loading ? 'spin' : ''} />
-      {t('device.refresh')}
+      {t('common:actions.refresh')}
     </button>
   );
 
@@ -239,8 +239,8 @@ export function DevicePanel({
             )}
 
             <div className={`device-confirm__main${showAutoconfig && menuOpen ? ` is-picking${pickerRise}` : ''}`}>
-              <h2 className="device-confirm__title">{t('flash.confirmTitle')}</h2>
-              <p className="device-confirm__subtitle">{t('flash.confirmText')}</p>
+              <h2 className="device-confirm__title">{t('flash:confirm.title')}</h2>
+              <p className="device-confirm__subtitle">{t('flash:confirm.text')}</p>
 
               <ul className="device-summary">
                 {summary.map((row) => (
@@ -255,7 +255,7 @@ export function DevicePanel({
                 ))}
                 {/* Target device as a label/value row, consistent with the rows above. */}
                 <li className="device-summary__target">
-                  <span className="device-summary__label">{t(isQdlMode ? 'home.device' : 'home.storage')}</span>
+                  <span className="device-summary__label">{t(isQdlMode ? 'select:edlDevice.label' : 'select:storage.label')}</span>
                   <span className="device-summary__targetinfo">
                     <MarqueeText
                       text={selectedDevice.model || selectedDevice.name}
@@ -272,7 +272,7 @@ export function DevicePanel({
                 {selectedDevice.is_system && (
                   <li className="device-summary__syswarn">
                     <TriangleAlert size={15} />
-                    <span>{t('flash.systemDeviceWarning')}</span>
+                    <span>{t('flash:confirm.systemWarning')}</span>
                   </li>
                 )}
                 {/* Opt-in autoconfig profile, integrated as the final summary row (Armbian images only). */}
@@ -288,28 +288,28 @@ export function DevicePanel({
                       aria-busy={showProfileLoading || undefined}
                       disabled={showProfileLoading && !profilesData && !selectedProfileId}
                     >
-                      <span className="device-summary__label">{t('flash.profile.rowLabel')}</span>
+                      <span className="device-summary__label">{t('profiles:picker.label')}</span>
                       <span className="device-summary__profileval">
                         {showProfileLoading ? (
                           <>
                             <span className="sk-shim device-summary__profileskeleton" aria-hidden="true" />
-                            <span className="visually-hidden">{t('modal.loading')}</span>
+                            <span className="visually-hidden">{t('common:loading')}</span>
                           </>
                         ) : selectedProfile ? (
                           <>
-                            {warning && <IconTip tone="warn" size={15} label={t(`flash.profile.${warning}`)} />}
+                            {warning && <IconTip tone="warn" size={15} label={t(`profiles:warning.${warning}`)} />}
                             <span className="device-summary__profilename">{selectedProfile.name}</span>
                           </>
                         ) : offersOnlyNew ? (
                           <span className="device-summary__profilenew">
                             <Plus size={UI.ICON_SIZE.BUTTON} aria-hidden="true" />
-                            {t('flash.profile.newProfile')}
+                            {t('profiles:new.title')}
                           </span>
                         ) : (
                           <>
-                            {missingProfile && <IconTip tone="warn" size={15} label={t('flash.profile.chooseAnother')} />}
+                            {missingProfile && <IconTip tone="warn" size={15} label={t('profiles:picker.missing.hint')} />}
                             <span className="device-summary__profilenone">
-                              {t(selectedProfileId ? 'flash.profile.unavailable' : 'flash.profile.none')}
+                              {t(selectedProfileId ? 'profiles:picker.missing.label' : 'profiles:picker.none')}
                             </span>
                           </>
                         )}
@@ -319,7 +319,7 @@ export function DevicePanel({
 
                     {profilesError ? (
                       <div className="device-summary__profile-note" role="alert">
-                        <ErrorDisplay error={t('flash.profile.loadFailed')} onRetry={reloadProfiles} compact />
+                        <ErrorDisplay error={t('profiles:picker.failed')} onRetry={reloadProfiles} />
                       </div>
                     ) : null}
                   </li>
@@ -328,12 +328,12 @@ export function DevicePanel({
 
               <div className="device-confirm__warn">
                 <TriangleAlert size={15} />
-                {t('flash.confirmWarning')}
+                {t('flash:confirm.warning')}
               </div>
 
               <div className="device-confirm__actions">
                 <button type="button" className="device-confirm__cancel" onClick={onCancel}>
-                  {t('common.cancel')}
+                  {t('common:actions.cancel')}
                 </button>
                 <button
                   type="button"
@@ -342,7 +342,7 @@ export function DevicePanel({
                   disabled={confirmBlocked}
                   title={blockedReason ? t(blockedReason) : undefined}
                 >
-                  {t('flash.eraseAndFlash')}
+                  {t('flash:confirm.actions.start')}
                 </button>
               </div>
 
@@ -385,7 +385,7 @@ export function DevicePanel({
           <span className="device-alert__icon">
             <TriangleAlert size={16} />
           </span>
-          <span className="device-alert__text">{t('flash.dataWarning')}</span>
+          <span className="device-alert__text">{t('select:storage.warning')}</span>
 
           {!isQdlMode && !allowSystemDevices && (
             <button
@@ -394,7 +394,7 @@ export function DevicePanel({
               className={`device-toggle ${showSystemDevices ? 'is-active' : ''}`}
             >
               <Shield size={14} />
-              <span>{showSystemDevices ? t('device.hideSystemDevices') : t('device.showSystemDevices')}</span>
+              <span>{showSystemDevices ? t('select:storage.actions.hideSystem') : t('select:storage.actions.showSystem')}</span>
             </button>
           )}
         </div>
@@ -426,9 +426,9 @@ export function DevicePanel({
           {filteredDevices.length === 0 && !showSkeleton && !loading && (
             <EmptyState
               icon={Usb}
-              title={isQdlMode ? t('device.qdlNotFound') : t('modal.noDevices')}
-              hint={isQdlMode ? t(qdlInstructionsKey(edlEntry)) : t('modal.insertDevice')}
-              action={{ label: t('device.refresh'), icon: RefreshCw, onClick: reload }}
+              title={isQdlMode ? t('select:edlDevice.empty') : t('select:storage.empty.title')}
+              hint={isQdlMode ? t(qdlInstructionsKey(edlEntry)) : t('select:storage.empty.hint')}
+              action={{ label: t('common:actions.refresh'), icon: RefreshCw, onClick: reload }}
             />
           )}
 

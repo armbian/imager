@@ -42,7 +42,7 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
 
   const countries = useMemo<SelectOption<string>[]>(
     () => [
-      { value: '', label: t('settings.autoconfig.selectPlaceholder') },
+      { value: '', label: t('common:choice.placeholder') },
       ...WIFI_COUNTRY_CODES.map((c) => ({
         value: c.code,
         label: countryName(c.code, c.name, i18n.language),
@@ -56,9 +56,9 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
   const summary = [
     n.ip === 'fixed'
       ? n.address.trim()
-        ? t('settings.autoconfig.editor.netFixed', { ip: n.address.trim() })
-        : t('settings.autoconfig.wizard.network.ipFixed')
-      : t('settings.autoconfig.editor.netAuto'),
+        ? t('profiles:addressMode.summary.fixed', { ip: n.address.trim() })
+        : t('profiles:addressMode.options.fixed')
+      : t('profiles:addressMode.summary.auto'),
     wifi && n.country,
   ]
     .filter(Boolean)
@@ -67,40 +67,40 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
   const ipProblem = (field: keyof StaticIpErrors) => ipErrors[field] ?? (field === 'ip' || field === 'mask' ? ipMissing[field] : undefined);
   const ipHint = (field: keyof StaticIpErrors) => {
     const problem = ipProblem(field);
-    if (problem) return <FieldHint tone="warn">{t(`settings.autoconfig.${problem}`)}</FieldHint>;
-    return field === 'ip' ? <FieldHint tone="ok">{t('settings.autoconfig.editor.addressOk')}</FieldHint> : undefined;
+    if (problem) return <FieldHint tone="warn">{t(`profiles:${problem}`)}</FieldHint>;
+    return field === 'ip' ? <FieldHint tone="ok">{t('profiles:address.valid')}</FieldHint> : undefined;
   };
 
   return (
     <EditorSection
       id="network"
-      eyebrow={t('settings.autoconfig.groupNetwork')}
-      description={t('settings.autoconfig.editor.groupNetworkDesc')}
+      eyebrow={t('profiles:section.network.title')}
+      description={t('profiles:section.network.hint')}
       attention={status === 'attn'}
       action={n.apply ? <DefaultsAction onClick={(byPointer) => keepDefaults('network', byPointer)} /> : undefined}
     >
       <SettingsRow
-        label={t('settings.autoconfig.editor.connection')}
+        label={t('profiles:connection.label')}
         tall
         description={
           <FieldHint>
             {t(
               !n.apply
-                ? 'settings.autoconfig.armbianDefaults'
+                ? 'profiles:defaults.label'
                 : wifi
-                  ? 'settings.autoconfig.editor.wifiNoAdapterHint'
-                  : 'settings.autoconfig.editor.cableHint'
+                  ? 'profiles:connection.wifi.hint'
+                  : 'profiles:connection.cable.hint'
             )}
           </FieldHint>
         }
         control={
           <SegmentedControl<NetMode>
             value={n.apply ? n.mode : null}
-            ariaLabel={t('settings.autoconfig.editor.connection')}
+            ariaLabel={t('profiles:connection.label')}
             options={[
-              { value: 'cable', label: t('settings.autoconfig.wizard.network.cable'), icon: <Cable aria-hidden="true" /> },
-              { value: 'wifi', label: t('settings.autoconfig.wizard.network.wifi'), icon: <Wifi aria-hidden="true" /> },
-              { value: 'both', label: t('settings.autoconfig.wizard.network.both'), icon: <Network aria-hidden="true" /> },
+              { value: 'cable', label: t('profiles:connection.options.cable'), icon: <Cable aria-hidden="true" /> },
+              { value: 'wifi', label: t('profiles:connection.options.wifi'), icon: <Wifi aria-hidden="true" /> },
+              { value: 'both', label: t('profiles:connection.options.both'), icon: <Network aria-hidden="true" /> },
             ]}
             onChange={(mode) => patch('network', { mode })}
           />
@@ -109,7 +109,7 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
       {wifi && (
         <>
           <SettingsRow
-            label={t('settings.autoconfig.wizard.network.ssid')}
+            label={t('profiles:wifiName.label')}
             controlId={ssidId}
             tall={!!wifiProblems.ssid}
             description={wifiProblems.ssid ? <FieldHint id={`${ssidId}-hint`} tone="warn">{t(wifiProblems.ssid)}</FieldHint> : undefined}
@@ -126,7 +126,7 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
             }
           />
           <SettingsRow
-            label={t('settings.autoconfig.wizard.password')}
+            label={t('common:password.label')}
             controlId={keyId}
             tall
             description={<WifiKeyHint id={`${keyId}-hint`} wifiKey={n.key} issue={wifiProblems.key} />}
@@ -144,7 +144,7 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
       )}
       {n.apply && (
         <MoreRow
-          label={t('settings.autoconfig.editor.moreOptions')}
+          label={t('profiles:more.label')}
           value={summary}
           open={more}
           controls={subId}
@@ -154,42 +154,42 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
       <div id={subId} className="pe-sub" hidden={!n.apply || !more}>
         {wifi && (
           <SettingsRow
-            label={t('settings.autoconfig.wizard.network.country')}
+            label={t('profiles:country.label')}
             tall
-            description={<FieldHint>{t('settings.autoconfig.editor.countryHint')}</FieldHint>}
+            description={<FieldHint>{t('profiles:country.hint')}</FieldHint>}
             control={
               <SelectMenu
                 value={n.country}
                 options={countries}
                 onChange={(country) => patch('network', { country })}
-                ariaLabel={t('settings.autoconfig.wizard.network.country')}
+                ariaLabel={t('profiles:country.label')}
                 searchable
-                searchPlaceholder={t('settings.autoconfig.wizard.network.searchCountry')}
+                searchPlaceholder={t('profiles:country.placeholder')}
               />
             }
           />
         )}
         <SettingsRow
-          label={t(both ? 'settings.autoconfig.editor.ipLabelWifi' : 'settings.autoconfig.wizard.network.ip')}
+          label={t(both ? 'profiles:addressMode.wifiLabel' : 'profiles:addressMode.label')}
           tall
           description={
             <FieldHint>
               {t(
                 both
-                  ? 'settings.autoconfig.editor.bothCableAuto'
+                  ? 'profiles:addressMode.hint.both'
                   : n.ip === 'fixed'
-                    ? 'settings.autoconfig.editor.ipFixedHint'
-                    : 'settings.autoconfig.editor.ipAutoHint'
+                    ? 'profiles:addressMode.hint.fixed'
+                    : 'profiles:addressMode.hint.auto'
               )}
             </FieldHint>
           }
           control={
             <SegmentedControl<IpMode>
               value={n.ip}
-              ariaLabel={t('settings.autoconfig.wizard.network.ip')}
+              ariaLabel={t('profiles:addressMode.label')}
               options={[
-                { value: 'auto', label: t('settings.autoconfig.wizard.network.ipAuto') },
-                { value: 'fixed', label: t('settings.autoconfig.wizard.network.ipFixed') },
+                { value: 'auto', label: t('profiles:addressMode.options.auto') },
+                { value: 'fixed', label: t('profiles:addressMode.options.fixed') },
               ]}
               onChange={(ip) => patch('network', { ip })}
             />
@@ -202,7 +202,7 @@ export function NetworkGroup({ model, status, uid, patch, keepDefaults, more, to
             return (
               <SettingsRow
                 key={key}
-                label={t(`settings.autoconfig.wizard.network.${label}`)}
+                label={t(`profiles:${label}.label`)}
                 controlId={id}
                 tall={!!hint}
                 description={hint}

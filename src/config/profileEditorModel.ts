@@ -58,13 +58,6 @@ export function firstLoginUserName(name: string): string {
 
 export type UserNameIssue = 'required' | 'pattern' | 'tooLong' | 'reserved';
 
-export const USER_NAME_ISSUE_KEY: Record<UserNameIssue, string> = {
-  required: 'settings.autoconfig.wizard.usernameRequired',
-  pattern: 'settings.autoconfig.editor.userNameFormat',
-  tooLong: 'settings.autoconfig.editor.userTooLong',
-  reserved: 'settings.autoconfig.editor.userReserved',
-};
-
 export function userNameIssue(name: string): UserNameIssue | null {
   const raw = trimProfileValue(name);
   if (!raw) return 'required';
@@ -75,11 +68,11 @@ export function userNameIssue(name: string): UserNameIssue | null {
 
 /** i18n key of what is wrong with the full name, or null; ':' would break the passwd entry */
 export const realNameIssue = (realName: string): string | null =>
-  realName.includes(':') ? 'settings.autoconfig.editor.realNameColon' : null;
+  realName.includes(':') ? 'profiles:fullName.invalid' : null;
 
 /** i18n key of what to know about the chosen shell, or null: Armbian leaves zsh out of its Minimal images */
 export const shellNote = (shell: UserShell | ''): string | null =>
-  shell === 'zsh' ? 'settings.autoconfig.editor.zshMissing' : null;
+  shell === 'zsh' ? 'profiles:shell.hint' : null;
 
 /** The full name written when none is typed: the account with its first letter uppercased */
 export function defaultRealName(name: string): string {
@@ -120,8 +113,8 @@ export const createsUser = (m: EditorModel): boolean => m.user.mode === 'now' &&
 /** i18n keys of the root password field: left empty, it takes the created user's password, else Armbian asks for it */
 export function rootPasswordCopy(m: EditorModel): { hint: string; placeholder: string } {
   return createsUser(m)
-    ? { hint: 'settings.autoconfig.editor.rootHintUser', placeholder: 'settings.autoconfig.editor.rootSameAsUser' }
-    : { hint: 'settings.autoconfig.editor.rootHint', placeholder: 'settings.autoconfig.editor.rootPlaceholder' };
+    ? { hint: 'profiles:rootPassword.hint.withUser', placeholder: 'profiles:rootPassword.placeholder.withUser' }
+    : { hint: 'profiles:rootPassword.hint.withoutUser', placeholder: 'profiles:rootPassword.placeholder.withoutUser' };
 }
 const hasCable = (mode: NetMode) => mode !== 'wifi';
 
@@ -244,24 +237,24 @@ export function keySourceError(access: EditorModel['access']): string | null {
   if (access.mode !== 'keys') return null;
   const hasRootKey = !!editorRootKeyUrl(access);
   if (access.source === 'link') {
-    if (!trimProfileValue(access.keyLink)) return hasRootKey ? null : 'settings.autoconfig.editor.keyLinkRequired';
+    if (!trimProfileValue(access.keyLink)) return hasRootKey ? null : 'profiles:keyLink.required';
     return isValidSshKeyLink(access.keyLink) ? null : SSH_KEY_LINK_ISSUE;
   }
-  if (!access.keyUser.trim()) return hasRootKey ? null : 'settings.autoconfig.editor.keyUserRequired';
-  return isValidGitHubUser(access.keyUser) ? null : 'settings.autoconfig.wizard.keyUserInvalid';
+  if (!access.keyUser.trim()) return hasRootKey ? null : 'profiles:keyAccount.required';
+  return isValidGitHubUser(access.keyUser) ? null : 'profiles:keyAccount.invalid';
 }
 
 export function extraRootKeyError(m: EditorModel): string | null {
   const url = editorRootKeyUrl(m.access);
   if (!url) return null;
   if (!isValidSshKeyLink(url)) return SSH_KEY_LINK_ISSUE;
-  return !createsUser(m) && editorKeyUrl(m.access) ? 'settings.autoconfig.editor.rootKeyNeedsUser' : null;
+  return !createsUser(m) && editorKeyUrl(m.access) ? 'profiles:rootKey.conflict' : null;
 }
 
 export function remoteConfigIssue(m: EditorModel): string | null {
   const url = trimProfileValue(m.remote);
   if (!url) return null;
-  return isHttpUrl(url) ? null : 'settings.autoconfig.urlInvalid';
+  return isHttpUrl(url) ? null : 'profiles:remoteConfig.invalid';
 }
 
 /** The board fetches the remote config before the profile's Wi-Fi is up, so only a cable reaches it */
@@ -278,8 +271,8 @@ export function editorIpErrors(n: EditorModel['network']) {
 export function editorIpMissing(n: EditorModel['network']): Pick<StaticIpErrors, 'ip' | 'mask'> {
   if (n.ip !== 'fixed') return {};
   return {
-    ip: n.address.trim() ? undefined : 'wizard.addressRequired',
-    mask: n.mask.trim() ? undefined : 'editor.maskRequired',
+    ip: n.address.trim() ? undefined : 'address.required',
+    mask: n.mask.trim() ? undefined : 'netmask.required',
   };
 }
 
@@ -287,18 +280,18 @@ export function editorIpMissing(n: EditorModel['network']): Pick<StaticIpErrors,
 export function wifiIssues(n: EditorModel['network']): { ssid?: string; key?: string } {
   if (!n.apply || !hasWifi(n.mode)) return {};
   const ssid = !n.ssid.trim()
-    ? 'settings.autoconfig.wizard.ssidRequired'
+    ? 'profiles:wifiName.required'
     : hasUnsafeSsidChar(n.ssid)
-      ? 'settings.autoconfig.editor.wifiNameBadChars'
+      ? 'profiles:wifiName.invalid'
       : isWifiNameTooLong(n.ssid)
-        ? 'settings.autoconfig.editor.wifiNameTooLong'
+        ? 'profiles:wifiName.tooLong'
         : undefined;
   let key: string | undefined;
   // An empty key is an open network
   if (n.key) {
-    if (/^\s/.test(n.key)) key = 'settings.autoconfig.editor.wifiKeyLeadingSpace';
-    else if (hasUnsafeWifiKeyChar(n.key)) key = 'settings.autoconfig.editor.wifiKeyBackslash';
-    else if (!isValidWifiKey(n.key)) key = 'settings.autoconfig.editor.wifiKeyBytes';
+    if (/^\s/.test(n.key)) key = 'profiles:wifiPassword.leadingSpace';
+    else if (hasUnsafeWifiKeyChar(n.key)) key = 'profiles:wifiPassword.invalid';
+    else if (!isValidWifiKey(n.key)) key = 'profiles:wifiPassword.wrongLength';
   }
   return { ssid, key };
 }
@@ -323,7 +316,7 @@ function userBlocked(u: EditorModel['user']): boolean {
 
 /** i18n key of what is wrong with the chosen language, or null; the language and the time zone can both stay empty */
 export function regionIssue(r: EditorModel['region']): string | null {
-  return r.apply && r.mode === 'choose' && !isValidProfileLocale(r.locale) ? 'settings.autoconfig.editor.localeFormat' : null;
+  return r.apply && r.mode === 'choose' && !isValidProfileLocale(r.locale) ? 'profiles:language.invalid' : null;
 }
 
 export interface ProfileProgress {
@@ -369,9 +362,8 @@ export function firstBlockingGroup(m: EditorModel): BlockingGroup | null {
 export function blockingReason(m: EditorModel, isNew: boolean): string | null {
   const blocking = firstBlockingGroup(m);
   if (!blocking) return null;
-  const key = !m.name.trim() ? 'Name' : blocking.group === 'name' ? 'Board' : blocking.empty ? 'Something' : 'Fix';
-  if (isNew && key === 'Name') return 'settings.autoconfig.editor.addNameToCreate';
-  return `settings.autoconfig.editor.${isNew ? 'create' : 'save'}Needs${key}`;
+  const reason = !m.name.trim() ? 'name' : blocking.group === 'name' ? 'board' : blocking.empty ? 'empty' : 'fix';
+  return `profiles:blocked.${isNew ? 'create' : 'save'}.${reason}`;
 }
 
 const NO_DEFAULTS = { timezone: '', locale: '' };
@@ -419,46 +411,46 @@ export function profileFacts(m: EditorModel, keyCount: number | null, keyProblem
   const join = (parts: (string | false)[]) => parts.filter(Boolean).join(sep);
   const netText =
     n.mode === 'cable'
-      ? join([t('settings.autoconfig.wizard.network.cable'), address || t('settings.autoconfig.editor.factDhcp')])
+      ? join([t('profiles:connection.options.cable'), address || t('profiles:summary.automaticAddress')])
       : n.mode === 'wifi'
-        ? join([t('settings.autoconfig.wizard.network.wifi'), n.ssid.trim(), address])
+        ? join([t('profiles:connection.options.wifi'), n.ssid.trim(), address])
         : address
-          ? t('settings.autoconfig.editor.factBothFixed', { address })
-          : t('settings.autoconfig.editor.factCableWifi');
+          ? t('profiles:summary.fixedWifi', { address })
+          : t('profiles:summary.cableAndWifi');
 
   const userNow = createsUser(m);
   const a = m.access;
   const forge = a.source === 'link' || !editorKeyUrl(a) ? null : GITHUB_KEYS.label;
   let access: ProfileFact;
-  if (a.mode === 'password') access = { icon: 'lock', text: t('settings.autoconfig.wizard.access.passwordOnly'), tone: 'plain' };
-  else if (keySourceError(a) || extraRootKeyError(m) || keyProblem) access = { icon: 'keys', text: t('settings.autoconfig.editor.factKeysMissing'), tone: 'off' };
+  if (a.mode === 'password') access = { icon: 'lock', text: t('profiles:login.options.password'), tone: 'plain' };
+  else if (keySourceError(a) || extraRootKeyError(m) || keyProblem) access = { icon: 'keys', text: t('profiles:summary.keysMissing'), tone: 'off' };
   else if (keyCount !== null) {
-    const source = forge ?? t('settings.autoconfig.wizard.access.link');
-    access = { icon: 'keys', text: t('settings.autoconfig.editor.factKeys', { count: keyCount, source }), tone: 'ok' };
+    const source = forge ?? t('profiles:keySource.options.link');
+    access = { icon: 'keys', text: t('profiles:summary.keys', { count: keyCount, source }), tone: 'ok' };
   } else {
-    const text = forge ? t('settings.autoconfig.wizard.sum.keysFrom', { forge }) : t('settings.autoconfig.wizard.sum.keysLink');
+    const text = forge ? t('profiles:summary.keysFromAccount', { forge }) : t('profiles:summary.keysFromLink');
     access = { icon: 'keys', text, tone: 'ok' };
   }
 
   const region: ProfileFact = !m.region.apply
-    ? { icon: 'globe', text: t('settings.autoconfig.armbianDefaults'), tone: 'plain' }
+    ? { icon: 'globe', text: t('profiles:defaults.label'), tone: 'plain' }
     : {
         icon: 'globe',
         text:
           m.region.mode === 'location'
-            ? t('settings.autoconfig.wizard.locale.thisComputer')
-            : m.region.timezone || m.region.locale || t('settings.autoconfig.armbianDefaults'),
+            ? t('profiles:region.options.location')
+            : m.region.timezone || m.region.locale || t('profiles:defaults.label'),
         tone: 'ok',
       };
   const network: ProfileFact = n.apply
     ? { icon: n.mode === 'cable' ? 'cable' : 'wifi', text: netText, tone: 'ok' }
-    : { icon: 'wifi', text: t('settings.autoconfig.armbianDefaults'), tone: 'plain' };
+    : { icon: 'wifi', text: t('profiles:defaults.label'), tone: 'plain' };
 
   return [
     network,
     {
       icon: 'user',
-      text: userNow ? t('settings.autoconfig.editor.factUser', { name: firstLoginUserName(m.user.name) }) : t('settings.autoconfig.wizard.user.later'),
+      text: userNow ? t('profiles:summary.user', { name: firstLoginUserName(m.user.name) }) : t('profiles:account.options.later'),
       tone: userNow ? 'ok' : 'plain',
     },
     access,
@@ -477,10 +469,10 @@ export function profileSpec(profile: AutoconfigProfile, t: Translate): ProfileSp
   const [network, user, access, region] = profileFacts(model, null, false, t);
   const account = model.user.mode === 'now' ? firstLoginUserName(model.user.name) : '';
   return [
-    { ...network, label: 'settings.autoconfig.wizard.steps.network' },
-    { ...user, text: account || user.text, label: 'settings.autoconfig.wizard.steps.user' },
-    { ...region, label: 'settings.autoconfig.wizard.steps.locale' },
-    { ...access, label: 'settings.autoconfig.wizard.steps.access' },
+    { ...network, label: 'profiles:step.network.label' },
+    { ...user, text: account || user.text, label: 'profiles:step.user.label' },
+    { ...region, label: 'profiles:step.locale.label' },
+    { ...access, label: 'profiles:step.access.label' },
   ];
 }
 
@@ -492,14 +484,14 @@ export interface ProfileValue {
 /** What a saved profile sets. The network name stands without "Wi-Fi", which its icon already says */
 export function profileValues(profile: AutoconfigProfile, t: Translate): ProfileValue[] {
   const { config } = profile;
-  const wifi = `${t('settings.autoconfig.wizard.network.wifi')}${PROFILE_EDITOR.SEPARATOR}`;
+  const wifi = `${t('profiles:connection.options.wifi')}${PROFILE_EDITOR.SEPARATOR}`;
   const values: ProfileValue[] = profileSpec(profile, t)
     .filter((fact) => fact.tone === 'ok')
     .map(({ icon, text }) => ({ icon, text: icon === 'wifi' && text.startsWith(wifi) ? text.slice(wifi.length) : text }));
   if (config.rootPassword && !values.some((value) => value.icon === 'user')) {
-    values.push({ icon: 'lock', text: t('settings.autoconfig.rootPassword') });
+    values.push({ icon: 'lock', text: t('profiles:rootPassword.label') });
   }
-  if (isSetProfileValue(config.remoteConfigUrl)) values.push({ icon: 'globe', text: t('settings.autoconfig.remoteConfigUrl') });
+  if (isSetProfileValue(config.remoteConfigUrl)) values.push({ icon: 'globe', text: t('profiles:remoteConfig.label') });
   return values;
 }
 
@@ -513,7 +505,7 @@ export function profileWarning(profile: AutoconfigProfile, image: ImageTraits): 
 }
 
 export function profileScopeLabel(boards: readonly ProfileBoard[], t: Translate): string {
-  if (boards.length === 0) return t('settings.profiles.allBoards');
+  if (boards.length === 0) return t('profiles:boards.options.all');
   if (boards.length === 1) return boards[0].name;
-  return t('settings.profiles.boardCount', { count: boards.length });
+  return t('profiles:boards.count', { count: boards.length });
 }

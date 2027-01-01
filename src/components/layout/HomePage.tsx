@@ -102,8 +102,8 @@ function deviceStepMeta(
   t: (key: string) => string
 ): { icon: ComponentType<{ size?: number }>; label: string; cta: string } {
   return image && isEdlImage(image)
-    ? { icon: Usb, label: t('home.device'), cta: t('home.chooseDevice') }
-    : { icon: HardDrive, label: t('home.storage'), cta: t('home.chooseStorage') };
+    ? { icon: Usb, label: t('select:edlDevice.label'), cta: t('select:edlDevice.actions.choose') }
+    : { icon: HardDrive, label: t('select:storage.label'), cta: t('select:storage.actions.choose') };
 }
 
 function SplitLayout({
@@ -200,10 +200,10 @@ export function HomePage({
 
   // Upstream selections shown in the inline storage confirm summary.
   const deviceSummary = [
-    selectedManufacturer && { label: t('home.manufacturer'), value: selectedManufacturer.name },
-    selectedBoard && { label: t('home.board'), value: selectedBoard.name },
+    selectedManufacturer && { label: t('select:manufacturer.label'), value: selectedManufacturer.name },
+    selectedBoard && { label: t('select:board.label'), value: selectedBoard.name },
     selectedImage && {
-      label: t('home.operatingSystem'),
+      label: t('select:image.label'),
       value: osLabelText(selectedImage, t),
       sub: formatKernelLabel(selectedImage),
     },
@@ -244,19 +244,19 @@ export function HomePage({
           </div>
 
           <div className="offline__main">
-            <h2 className="offline__title">{t('home.offlineTitle')}</h2>
-            <p className="offline__hint">{t('home.offlineHint')}</p>
+            <h2 className="offline__title">{t('select:offline.title')}</h2>
+            <p className="offline__hint">{t('select:offline.hint')}</p>
 
             {/* Two quiet rows on one translucent surface, hairline between. */}
             <div className="offline__actions">
               <button type="button" className="offline__row" onClick={onChooseCustomImage}>
                 <span className="offline__chip"><FolderOpen size={18} /></span>
-                <span className="offline__label">{t('home.useCustomImage')}</span>
+                <span className="offline__label">{t('select:customImage.actions.choose')}</span>
                 <ArrowRight className="offline__arrow" size={16} />
               </button>
               <button type="button" className="offline__row" onClick={onOpenCacheManager}>
                 <span className="offline__chip"><Archive size={18} /></span>
-                <span className="offline__label">{t('home.cachedImages')}</span>
+                <span className="offline__label">{t('select:offline.actions.openCache')}</span>
                 <ArrowRight className="offline__arrow" size={16} />
               </button>
             </div>
@@ -269,24 +269,24 @@ export function HomePage({
   const content: Record<SelectionStep, Omit<Step, 'key' | 'state' | 'index'>> = {
     manufacturer: {
       icon: Factory,
-      label: t('home.manufacturer'),
-      cta: t('home.chooseBrand'),
+      label: t('select:manufacturer.label'),
+      cta: t('select:manufacturer.actions.choose'),
       value: selectedManufacturer && <MarqueeText text={selectedManufacturer.name} className="val-text" />,
       onClick: onChooseManufacturer,
       panel: <ManufacturerPanel onSelect={onSelectManufacturer} />,
     },
     board: {
       icon: Cpu,
-      label: t('home.board'),
-      cta: t('home.chooseBoard'),
+      label: t('select:board.label'),
+      cta: t('select:board.actions.choose'),
       value: selectedBoard && <MarqueeText text={selectedBoard.name} className="val-text" />,
       onClick: onChooseBoard,
       panel: selectedManufacturer && <BoardPanel manufacturer={selectedManufacturer} onSelect={onSelectBoard} />,
     },
     image: {
       icon: Database,
-      label: t('home.operatingSystem'),
-      cta: t('home.chooseOs'),
+      label: t('select:image.label'),
+      cta: t('select:image.actions.choose'),
       value: selectedImage && <MarqueeText text={osLabelText(selectedImage, t)} className="val-text" />,
       onClick: onChooseImage,
       panel: selectedBoard && <OsPanel board={selectedBoard} onSelect={onSelectImage} />,
@@ -300,8 +300,8 @@ export function HomePage({
   };
   const isKnownCached = selectedImage?.image_variant === IMAGE_VARIANT.CACHED && !isGeneric;
   const sourceLabel = selectedImage?.is_custom
-    ? t(isKnownCached ? 'home.changeCachedImage' : 'home.changeCustomImage')
-    : !selectedManufacturer && t('home.useCustomImage');
+    ? t(isKnownCached ? 'select:customImage.actions.changeCached' : 'select:customImage.actions.change')
+    : !selectedManufacturer && t('select:customImage.actions.choose');
 
   const steps = selectionSteps(selection).map((status, i) => ({ ...status, ...content[status.key], index: i + 1 }));
 

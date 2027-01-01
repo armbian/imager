@@ -10,9 +10,10 @@ use tauri::State;
 
 use crate::config;
 use crate::decompress::read_image_head;
+use crate::errors::{AppError, ErrorCode};
 use crate::images::{fetch_boards, map_board, BoardInfo};
 use crate::qdl::extract::open_tar_reader;
-use crate::utils::{ensure_regular_nonempty, normalize_slug, parse_armbian_filename};
+use crate::utils::{check_image, normalize_slug, parse_armbian_filename};
 use crate::{log_debug, log_error, log_info, log_warn};
 
 use super::state::AppState;
@@ -27,7 +28,9 @@ pub struct CustomImageInfo {
 
 /// Select a custom image file using native file picker
 #[tauri::command]
-pub async fn select_custom_image(window: tauri::Window) -> Result<Option<CustomImageInfo>, String> {
+pub async fn select_custom_image(
+    window: tauri::Window,
+) -> Result<Option<CustomImageInfo>, AppError> {
     use tauri_plugin_dialog::DialogExt;
 
     log_info!("custom_image", "Opening file picker dialog");
@@ -51,9 +54,9 @@ pub async fn select_custom_image(window: tauri::Window) -> Result<Option<CustomI
         Some(file_path) => {
             let path_buf = file_path.as_path().ok_or_else(|| {
                 log_error!("custom_image", "Invalid path: not a valid file path");
-                "Invalid path: not a valid file path".to_string()
+                AppError::new(ErrorCode::Unknown, "Invalid path: not a valid file path")
             })?;
-            let size = ensure_regular_nonempty(path_buf)?;
+            let size = check_image(path_buf)?;
 
             let name = path_buf
                 .file_name()
@@ -143,7 +146,7 @@ fn autoconfig_rule(filename: &str, is_qdl: bool, board_matched: bool) -> Autocon
 pub async fn classify_custom_image(
     path: String,
     state: State<'_, AppState>,
-) -> Result<CustomImageClassification, String> {
+) -> Result<CustomImageClassification, AppError> {
     let filename = std::path::Path::new(&path)
         .file_name()
         .and_then(|n| n.to_str())
@@ -259,7 +262,7 @@ fn check_tar_for_qdl<R: std::io::Read>(reader: R) -> bool {
 async fn match_board_from_filename(
     filename: &str,
     state: &AppState,
-) -> Result<Option<BoardInfo>, String> {
+) -> Result<Option<BoardInfo>, AppError> {
     log_debug!(
         "custom_image",
         "Starting board detection from filename: {}",
@@ -270,7 +273,7 @@ async fn match_board_from_filename(
     let filename_only = path
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or("Invalid filename")?;
+        .ok_or_else(|| AppError::new(ErrorCode::Unknown, "Invalid filename"))?;
 
     let parsed = match parse_armbian_filename(filename_only) {
         Some(info) => info,
@@ -304,7 +307,7 @@ async fn match_board_from_filename(
             log_debug!("custom_image", "Board data not cached, fetching from API");
             let api_boards = fetch_boards().await.map_err(|e| {
                 log_error!("custom_image", "Failed to fetch board data: {}", e);
-                format!("Failed to fetch board data: {}", e)
+                e.context("Failed to fetch board data")
             })?;
 
             let mut boards_guard = state.boards.lock().await;
@@ -316,7 +319,9 @@ async fn match_board_from_filename(
 
     let matching_board = {
         let boards_guard = state.boards.lock().await;
-        let api_boards = boards_guard.as_ref().ok_or("Boards not loaded")?;
+        let api_boards = boards_guard
+            .as_ref()
+            .ok_or_else(|| AppError::new(ErrorCode::Unknown, "Boards not loaded"))?;
 
         let boards: Vec<BoardInfo> = api_boards.iter().map(map_board).collect();
         log_debug!("custom_image", "Found {} boards in database", boards.len());

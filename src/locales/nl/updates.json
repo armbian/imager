@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "Controleren…",
+    "current": "Up-to-date",
+    "never": "Nog niet gecontroleerd",
+    "failed": "Kan niet op updates controleren",
+    "actions": {
+      "start": "Nu controleren",
+      "repeat": "Opnieuw controleren"
+    }
+  },
+  "available": {
+    "title": "Update beschikbaar",
+    "text": "Armbian Imager {{version}} is beschikbaar"
+  },
+  "downloading": {
+    "title": "Update downloaden",
+    "text": "{{version}} downloaden",
+    "progress": "{{done}} van {{total}}"
+  },
+  "ready": {
+    "title": "Update gereed",
+    "text": "{{version}} is gereed",
+    "hint": "De update is gedownload. Start de app opnieuw om de installatie te voltooien.",
+    "blocked": "Je kunt herstarten zodra het flashen klaar is."
+  },
+  "failed": {
+    "title": "Update mislukt",
+    "download": "Kan de update niet downloaden. Probeer het later opnieuw.",
+    "install": "Kan de update niet installeren. Probeer het opnieuw.",
+    "location": "Verplaats de app naar de map Programma's en probeer het opnieuw.",
+    "relaunch": "De update is geïnstalleerd. Sluit de app af en open hem opnieuw om het te voltooien."
+  },
+  "actions": {
+    "install": "Installeren",
+    "download": "Downloaden",
+    "restart": "Nu herstarten",
+    "restarting": "Herstarten...",
+    "retry": "Opnieuw proberen",
+    "showNotes": "Wat is er nieuw"
+  },
+  "notes": {
+    "title": "Wat is er nieuw",
+    "loading": "Changelog laden...",
+    "empty": "Geen changelog beschikbaar",
+    "failed": "Controleer of je online bent en of de versie op GitHub bestaat.",
+    "contributors": "Bijdragers",
+    "actions": {
+      "open": "Bekijk op GitHub"
+    }
+  }
+}

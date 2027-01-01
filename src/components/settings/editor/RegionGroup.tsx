@@ -17,7 +17,7 @@ export function RegionGroup({ model, uid, status, patch, keepDefaults }: EditorG
   const localeIssue = regionIssue(r);
   const localeHintId = `${uid}-locale-hint`;
   const timezoneHintId = `${uid}-timezone-hint`;
-  const placeholder = t('settings.autoconfig.selectPlaceholder');
+  const placeholder = t('common:choice.placeholder');
 
   const locales = useMemo<SelectOption<string>[]>(
     () => [
@@ -45,26 +45,26 @@ export function RegionGroup({ model, uid, status, patch, keepDefaults }: EditorG
   return (
     <EditorSection
       id="region"
-      eyebrow={t('settings.autoconfig.wizard.steps.locale')}
-      description={t('settings.autoconfig.wizard.locale.sub')}
+      eyebrow={t('profiles:step.locale.label')}
+      description={t('profiles:step.locale.hint')}
       attention={status === 'attn'}
       action={r.apply ? <DefaultsAction onClick={(byPointer) => keepDefaults('region', byPointer)} /> : undefined}
     >
       <SettingsRow
-        label={t('settings.autoconfig.wizard.steps.locale')}
+        label={t('profiles:step.locale.label')}
         tall={!choose}
         description={
           choose ? undefined : (
-            <FieldHint>{t(r.apply ? 'settings.autoconfig.editor.thisComputerHint' : 'settings.autoconfig.editor.regionDefaults')}</FieldHint>
+            <FieldHint>{t(r.apply ? 'profiles:region.hint' : 'profiles:region.unset')}</FieldHint>
           )
         }
         control={
           <SegmentedControl<RegionMode>
             value={r.apply ? r.mode : null}
-            ariaLabel={t('settings.autoconfig.wizard.steps.locale')}
+            ariaLabel={t('profiles:step.locale.label')}
             options={[
-              { value: 'location', label: t('settings.autoconfig.wizard.locale.thisComputer'), icon: <Laptop aria-hidden="true" /> },
-              { value: 'choose', label: t('settings.autoconfig.wizard.locale.choose'), icon: <Globe aria-hidden="true" /> },
+              { value: 'location', label: t('profiles:region.options.location'), icon: <Laptop aria-hidden="true" /> },
+              { value: 'choose', label: t('profiles:region.options.choose'), icon: <Globe aria-hidden="true" /> },
             ]}
             onChange={(mode) => patch('region', { mode })}
           />
@@ -73,13 +73,13 @@ export function RegionGroup({ model, uid, status, patch, keepDefaults }: EditorG
       {choose && (
         <>
           <SettingsRow
-            label={t('settings.autoconfig.wizard.locale.language')}
+            label={t('profiles:language.label')}
             tall={!!localeIssue || !r.locale}
             description={
               localeIssue ? (
                 <FieldHint id={localeHintId} tone="warn">{t(localeIssue)}</FieldHint>
               ) : !r.locale ? (
-                <FieldHint id={localeHintId}>{t('settings.autoconfig.editor.localeEmpty')}</FieldHint>
+                <FieldHint id={localeHintId}>{t('profiles:language.hint')}</FieldHint>
               ) : undefined
             }
             control={
@@ -89,25 +89,25 @@ export function RegionGroup({ model, uid, status, patch, keepDefaults }: EditorG
                 describedBy={localeIssue || !r.locale ? localeHintId : undefined}
                 options={locales}
                 onChange={(locale) => patch('region', { locale })}
-                ariaLabel={t('settings.autoconfig.wizard.locale.language')}
+                ariaLabel={t('profiles:language.label')}
                 searchable
-                searchPlaceholder={t('settings.searchLanguage')}
+                searchPlaceholder={t('settings:language.placeholder')}
               />
             }
           />
           <SettingsRow
-            label={t('settings.autoconfig.timezone')}
+            label={t('profiles:timezone.label')}
             tall={!r.timezone}
-            description={r.timezone ? undefined : <FieldHint id={timezoneHintId}>{t('settings.autoconfig.editor.timezoneEmpty')}</FieldHint>}
+            description={r.timezone ? undefined : <FieldHint id={timezoneHintId}>{t('profiles:timezone.hint')}</FieldHint>}
             control={
               <SelectMenu
                 value={r.timezone}
                 describedBy={r.timezone ? undefined : timezoneHintId}
                 options={timezones}
                 onChange={(timezone) => patch('region', { timezone })}
-                ariaLabel={t('settings.autoconfig.timezone')}
+                ariaLabel={t('profiles:timezone.label')}
                 searchable
-                searchPlaceholder={t('settings.autoconfig.wizard.locale.searchTimezone')}
+                searchPlaceholder={t('profiles:timezone.placeholder')}
               />
             }
           />

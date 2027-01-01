@@ -4,10 +4,9 @@
 // Drives the full flash lifecycle: authorize, download, flash, verify, cleanup
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
-import type { ImageInfo, BlockDevice, AutoconfigConfig, FlashPhase, FlashProgress } from '../types';
-import { FLASH_METHOD, deriveFlashMethod, isEdlMethod, isIdleFlashProgress, isQdlWriteDone, isQdlWriteStage } from '../types';
-import { PHASE_ORDER, prepScreenStage, type FlashStage } from '../components/flash/FlashStageIcon';
+import type { ImageInfo, BlockDevice, AutoconfigConfig, FlashPhase, FlashProgress, FlashStage } from '../types';
+import { FLASH_METHOD, deriveFlashMethod, isIdleFlashProgress, isQdlWriteDone, isQdlWriteStage } from '../types';
+import { PHASE_ORDER, prepScreenStage } from '../components/flash/FlashStageIcon';
 import {
   downloadImage,
   flashImage,
@@ -28,10 +27,29 @@ import {
 } from './useTauri';
 import { getAllowSystemDevices, getSkipVerify } from './useSettings';
 import { POLLING, CACHE, STORAGE_KEYS, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
-import { getErrorMessage } from '../utils';
+import {
+  appError,
+  blamesCachedImage,
+  canRetryFlash,
+  describeError,
+  isLocalImageLost,
+  saysLessThanUnplugged,
+  toAppError,
+  type AppError,
+} from '../utils/appError';
 import { getDeviceSelectionError } from '../utils/deviceUtils';
-import { cachedFileFor, flashPhases, needsPreparation, writeStarted } from '../utils/flashRun';
-import { canRetryFlash, isDeviceRefusalError, isLocalImageLost, isProfileRefusalError, isShaUnavailableError, qdlErrorKey, tagEdlError, translateFlashError } from '../utils/errorUtils';
+import {
+  NO_WRITES,
+  beginWrite,
+  cachedFileFor,
+  endWrite,
+  flashPhases,
+  needsPreparation,
+  watchWrite,
+  writeStarted,
+  writtenState,
+  type Written,
+} from '../utils/flashRun';
 
 interface UseFlashOperationProps {
   image: ImageInfo;
@@ -49,9 +67,11 @@ interface UseFlashOperationReturn {
   stage: FlashStage;
   phases: FlashPhase[];
   progress: number;
-  error: string | null;
+  error: AppError | null;
   /** False when Retry would only repeat the same refusal */
   retryHelps: boolean;
+  /** What the attempts since this screen opened left on the device; null when nothing true can be said */
+  written: Written;
   showShaWarning: boolean;
   verifyAborted: boolean;
   /** An EDL flash cancelled after the board's storage started to change. */
@@ -84,20 +104,19 @@ export function useFlashOperation({
   autoconfig,
   onBack,
 }: UseFlashOperationProps): UseFlashOperationReturn {
-  const { t } = useTranslation();
-
   const flashMethod = deriveFlashMethod(image);
   const isQdlMode = flashMethod === FLASH_METHOD.QDL;
   const isUfsMode = flashMethod === FLASH_METHOD.QDL_UFS;
-  const isEdlFlash = isEdlMethod(flashMethod);
+  const isEdlFlash = isQdlMode || isUfsMode;
   const hasProfile = !!autoconfig;
   const isLocalImage = !!image.is_custom;
+  const run = { method: flashMethod, isLocalImage };
 
   const [stage, setStage] = useState<FlashStage>(isEdlFlash ? 'preparing' : 'authorizing');
   const [phases, setPhases] = useState<FlashPhase[]>(() => [...PHASE_ORDER]);
   const [progress, setProgress] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [retryHelps, setRetryHelps] = useState(true);
+  const [error, setError] = useState<AppError | null>(null);
+  const [writes, setWrites] = useState(NO_WRITES);
   const [showShaWarning, setShowShaWarning] = useState(false);
   const [verifyAborted, setVerifyAborted] = useState(false);
   const [cancelledAfterWrite, setCancelledAfterWrite] = useState(false);
@@ -164,21 +183,46 @@ export function useFlashOperation({
     }
   }, []);
 
-  /** Single exit into the error screen: never empty, honors the precedence latch, never covers a cancel. */
+  /** Single exit into the error screen: honors the precedence latch, never covers a cancel. */
   const failFlash = useCallback(
-    (message: string, specific = true) => {
+    (failure: AppError, specific = true) => {
       if (userCancelledRef.current) return;
       if (shownErrorRef.current === 'specific') return;
       if (shownErrorRef.current === 'generic' && !specific) return;
       shownErrorRef.current = specific ? 'specific' : 'generic';
-      setError(message.trim() || t('error.flashFailed'));
+      logWarn('flash', `Flash stopped: ${describeError(failure)}`);
+      setError(failure);
       setStage('error');
     },
-    [t]
+    []
   );
 
   // Cancel or unmount during an await must not start the next step, above all the write.
   const isAborted = () => userCancelledRef.current || !mountedRef.current;
+
+  /** Handle device disconnection during operations */
+  const handleDeviceDisconnectedInternal = useCallback(async () => {
+    if (deviceDisconnectedRef.current) return;
+    deviceDisconnectedRef.current = true;
+    setShowShaWarning(false);
+    clearIntervals();
+    // Error state first, synchronously: the UI must never wait on backend cleanup.
+    // For a Qualcomm board nothing may cover it: its address can belong to another board, and a later error could offer Retry.
+    failFlash(appError(isEdlFlash ? 'QDL_DEVICE_NOT_FOUND' : 'DEVICE_DISCONNECTED'), isEdlFlash);
+    pendingCleanupRef.current = (async () => {
+      try {
+        await cancelOperation();
+      } catch {
+        // Ignore
+      }
+      try {
+        await cleanupFailedDownload();
+      } catch {
+        // Ignore cleanup errors
+      }
+    })();
+    await pendingCleanupRef.current;
+  }, [isEdlFlash, clearIntervals, failFlash]);
 
   /** Check the device is connected; trigger the disconnect handler and return false if not */
   const checkDeviceOrDisconnect = useCallback(async (): Promise<boolean> => {
@@ -193,30 +237,6 @@ export function useFlashOperation({
     return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [device.path, isEdlFlash]);
-
-  /** Handle device disconnection during operations */
-  const handleDeviceDisconnectedInternal = useCallback(async () => {
-    if (deviceDisconnectedRef.current) return;
-    deviceDisconnectedRef.current = true;
-    setShowShaWarning(false);
-    clearIntervals();
-    // Error state first, synchronously: the UI must never wait on backend cleanup.
-    failFlash(t(isEdlFlash ? 'error.qdlDeviceNotFound' : 'error.deviceDisconnected'), false);
-    if (isEdlFlash) setRetryHelps(false);
-    pendingCleanupRef.current = (async () => {
-      try {
-        await cancelOperation();
-      } catch {
-        // Ignore
-      }
-      try {
-        await cleanupFailedDownload();
-      } catch {
-        // Ignore cleanup errors
-      }
-    })();
-    await pendingCleanupRef.current;
-  }, [t, isEdlFlash, clearIntervals, failFlash]);
 
   // Monitor device connection during active operations.
   // QDL flash stages are excluded: the USB device is busy/resets during Sahara/Firehose (expected).
@@ -277,11 +297,6 @@ export function useFlashOperation({
             setProgress(newProgress);
           }
         }
-
-        if (prog.error && !deviceDisconnectedRef.current) {
-          failFlash(translateFlashError(prog.error, t));
-          stopProgressPolling(polling);
-        }
       } catch {
         // Ignore polling errors
       }
@@ -298,16 +313,16 @@ export function useFlashOperation({
     } catch (err) {
       stopProgressPolling(polling);
 
-      const errorMsg = getErrorMessage(err, String(err));
+      const failure = toAppError(err);
 
       // SHA fetch failed: show modal; the file is downloaded and kept
-      if (!deviceDisconnectedRef.current && isShaUnavailableError(errorMsg)) {
+      if (!deviceDisconnectedRef.current && failure.code === 'SHA_UNAVAILABLE') {
         setShowShaWarning(true);
         return;
       }
 
-      if (deviceDisconnectedRef.current && /cancel/i.test(errorMsg)) return;
-      failFlash(errorMsg.trim() ? translateFlashError(errorMsg, t) : t('error.downloadFailed'));
+      if (deviceDisconnectedRef.current && saysLessThanUnplugged(failure)) return;
+      failFlash(failure);
     }
   }
 
@@ -331,6 +346,7 @@ export function useFlashOperation({
       try {
         const prog = await getFlashProgress();
         if (intervalRef.current !== polling || prog.is_waiting || isAborted()) return;
+        setWrites((known) => watchWrite(known, prog));
 
         if (prepTracking !== 'none') {
           const qdlStarted = prog.is_qdl_mode && prog.qdl_stage && !isQdlWriteDone(prog.qdl_stage);
@@ -390,11 +406,6 @@ export function useFlashOperation({
             }
           }
         }
-        if (prog.error && !deviceDisconnectedRef.current) {
-          failFlash(translateFlashError(prog.error, t));
-          setRetryHelps(canRetryFlash(prog.error, isLocalImage));
-          stopProgressPolling(polling);
-        }
       } catch {
         // Ignore polling errors
       } finally {
@@ -405,6 +416,7 @@ export function useFlashOperation({
 
     try {
       flashSentRef.current = true;
+      setWrites(beginWrite);
       if (isUfsMode) {
         await flashQdlUfsImage(path, soc ?? '', boardSlug ?? '', device.path, autoconfig ?? undefined);
       } else if (isQdlMode) {
@@ -424,23 +436,19 @@ export function useFlashOperation({
     } catch (err) {
       stopProgressPolling(polling);
 
-      const message = getErrorMessage(err, String(err));
-      const rawError = isEdlFlash ? tagEdlError(message) : message;
-      // The screen no longer shows these words.
-      if (rawError !== message) logWarn('flash', `Untagged board error: ${message}`);
+      const failure = toAppError(err);
       // User-initiated cancel: handleCancel owns navigation/messaging.
       if (userCancelledRef.current) return;
-      // Cancel-shaped rejection triggered by the disconnect handler's own cancelOperation:
-      // the generic disconnect message is already on screen and more truthful.
-      const causedByDisconnectCancel = deviceDisconnectedRef.current && /cancel/i.test(rawError);
+      const causedByDisconnectCancel = deviceDisconnectedRef.current && saysLessThanUnplugged(failure);
       if (!causedByDisconnectCancel) {
-        failFlash(translateFlashError(rawError, t));
-        setRetryHelps(canRetryFlash(rawError, isLocalImage));
-        imageLostRef.current = isLocalImageLost(rawError, isLocalImage);
+        failFlash(failure);
+        imageLostRef.current = isLocalImageLost(failure, run);
       }
+      const finalProgress = lastProgress();
+      void finalProgress.then((prog) => setWrites((known) => endWrite(known, failure.code, prog)));
 
-      // A disconnect, a board that cannot be reached, a refused device or a refused profile says nothing about the cached image.
-      if (!isLocalImage && !isQdlMode && !deviceDisconnectedRef.current && !isDeviceRefusalError(rawError) && !isProfileRefusalError(rawError) && !qdlErrorKey(rawError) && (await hasWriteStarted())) {
+      // A disconnect says nothing about the cached image.
+      if (blamesCachedImage(failure, run) && !deviceDisconnectedRef.current && hasWriteStarted(await finalProgress)) {
         const currentCount = getFlashFailureCount() + 1;
         setFlashFailureCount(currentCount);
 
@@ -460,13 +468,15 @@ export function useFlashOperation({
   }
 
   /** The backend keeps the last numbers of a failed run until the next one starts */
-  async function hasWriteStarted(): Promise<boolean> {
+  async function lastProgress(): Promise<FlashProgress | null> {
     try {
-      return writeStarted(await getFlashProgress());
+      return await getFlashProgress();
     } catch {
-      return false;
+      return null;
     }
   }
+
+  const hasWriteStarted = (prog: FlashProgress | null) => prog !== null && writeStarted(prog);
 
   async function findCachedFile(): Promise<string | undefined> {
     try {
@@ -489,8 +499,7 @@ export function useFlashOperation({
       if (!current) return false;
       const refusal = await getDeviceSelectionError(device, current, getAllowSystemDevices, isEdlFlash);
       if (!refusal) return false;
-      failFlash(t(refusal));
-      setRetryHelps(false);
+      failFlash(appError(refusal));
       return true;
     } catch {
       return false;
@@ -502,7 +511,6 @@ export function useFlashOperation({
     setStage(isEdlFlash ? 'preparing' : 'authorizing');
     setProgress(0);
     setError(null);
-    setRetryHelps(true);
     shownErrorRef.current = null;
     userCancelledRef.current = false;
 
@@ -519,7 +527,7 @@ export function useFlashOperation({
         const authorized = await requestWriteAuthorization(device.path, device.size);
         if (isAborted()) return;
         if (!authorized) {
-          failFlash(t('error.authCancelled'));
+          failFlash(appError('AUTH_CANCELLED'));
           return;
         }
       }
@@ -534,7 +542,7 @@ export function useFlashOperation({
         await startDownload(!!cached);
       }
     } catch (err) {
-      failFlash(translateFlashError(getErrorMessage(err, t('error.authFailed')), t));
+      failFlash(toAppError(err));
     }
   }
 
@@ -665,9 +673,9 @@ export function useFlashOperation({
       imagePathRef.current = path;
       runRef.current = startFlash(path);
     } catch (err) {
-      const raw = getErrorMessage(err, '');
-      if (deviceDisconnectedRef.current && /cancel/i.test(raw)) return;
-      failFlash(raw && translateFlashError(raw, t));
+      const failure = toAppError(err);
+      if (deviceDisconnectedRef.current && saysLessThanUnplugged(failure)) return;
+      failFlash(failure);
     }
   };
 
@@ -677,12 +685,15 @@ export function useFlashOperation({
     onBack(false);
   };
 
+  const retryHelps = error !== null && canRetryFlash(error, { method: flashMethod, isLocalImage });
+
   return {
     stage,
     phases,
     progress,
     error,
     retryHelps,
+    written: error && writtenState(writes, error.code),
     showShaWarning,
     verifyAborted,
     cancelledAfterWrite,

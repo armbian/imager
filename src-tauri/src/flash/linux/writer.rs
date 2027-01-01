@@ -13,24 +13,20 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use crate::config;
-use crate::devices::{device_changed_error, FlashTarget, TAG_INVALID_PATH};
+use crate::devices::{device_changed_error, invalid_path_error, FlashTarget};
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::{open_image, reject_simulated, sync_device, unmount_device, FlashState};
-use crate::utils::{bytes_to_gb, tagged, ProgressTracker};
+use crate::utils::{bytes_to_gb, ProgressTracker};
 use crate::{log_debug, log_error, log_info};
 
 const MODULE: &str = "flash::linux::writer";
-
-// Twins of DEVICE_ERROR_KEYS in src/utils/errorUtils.ts
-const TAG_AUTH_CANCELLED: &str = "[AUTH_CANCELLED]";
-const TAG_AUTH_FAILED: &str = "[AUTH_FAILED]";
-const TAG_OPEN_FAILED: &str = "[DEVICE_OPEN_FAILED]";
 
 #[derive(Debug)]
 enum UdisksFailure {
     /// No request left, so nobody can have refused it.
     NotAsked(String),
     /// Maybe refused: UDisks2 also answers `Failed` when polkit breaks. Nothing else may open the device.
-    Asked(String),
+    Asked(AppError),
 }
 
 /// Open a block device for writing via UDisks2, which prompts polkit auth as needed.
@@ -79,18 +75,18 @@ async fn open_device_udisks2(device_path: &str) -> Result<File, UdisksFailure> {
     Ok(file)
 }
 
-fn open_error(error: &udisks2::Error) -> String {
+fn open_error(error: &udisks2::Error) -> AppError {
     use udisks2::Error::{NotAuthorized, NotAuthorizedCanObtain, NotAuthorizedDismissed};
-    let tag = match error {
-        NotAuthorizedDismissed => TAG_AUTH_CANCELLED,
-        NotAuthorized | NotAuthorizedCanObtain => TAG_AUTH_FAILED,
-        _ => TAG_OPEN_FAILED,
+    let code = match error {
+        NotAuthorizedDismissed => ErrorCode::AuthCancelled,
+        NotAuthorized | NotAuthorizedCanObtain => ErrorCode::AuthFailed,
+        _ => ErrorCode::DeviceOpenFailed,
     };
-    tagged(tag, format!("UDisks2 did not open the device: {error}"))
+    AppError::new(code, format!("UDisks2 did not open the device: {error}"))
 }
 
 /// The kernel decides here: only root and the `disk` group get through.
-fn open_after_udisks(failure: UdisksFailure, device_path: &str) -> Result<File, String> {
+fn open_after_udisks(failure: UdisksFailure, device_path: &str) -> Result<File, AppError> {
     match failure {
         UdisksFailure::Asked(reason) => Err(reason),
         UdisksFailure::NotAsked(reason) => {
@@ -100,13 +96,13 @@ fn open_after_udisks(failure: UdisksFailure, device_path: &str) -> Result<File, 
     }
 }
 
-fn open_device_direct(device_path: &str) -> Result<File, String> {
+fn open_device_direct(device_path: &str) -> Result<File, AppError> {
     use std::fs::OpenOptions;
 
     if !device_path.starts_with("/dev/") || device_path.contains("..") {
-        return Err(format!(
-            "{TAG_INVALID_PATH} refusing direct open of {device_path:?}"
-        ));
+        return Err(invalid_path_error(format!(
+            "refusing direct open of {device_path:?}"
+        )));
     }
 
     log_debug!(MODULE, "Attempting direct device open: {}", device_path);
@@ -117,31 +113,36 @@ fn open_device_direct(device_path: &str) -> Result<File, String> {
         .custom_flags(libc::O_NOFOLLOW)
         .open(device_path)
         .map_err(|e| {
-            let tag = match e.kind() {
-                std::io::ErrorKind::PermissionDenied => TAG_AUTH_FAILED,
-                _ => TAG_OPEN_FAILED,
+            let code = match e.kind() {
+                std::io::ErrorKind::PermissionDenied => ErrorCode::AuthFailed,
+                _ => ErrorCode::DeviceOpenFailed,
             };
-            tagged(tag, format!("Failed to open device {device_path}: {e}"))
+            AppError::new(code, format!("Failed to open device {device_path}: {e}"))
         })
 }
 
-fn check_opened_device(device: &mut File, target: &FlashTarget) -> Result<(), String> {
+/// An open disk that did not answer. Nothing says why, so no code names a cause.
+fn not_ready(what: &str, e: &std::io::Error) -> AppError {
+    AppError::new(ErrorCode::Unknown, e).context(what)
+}
+
+fn check_opened_device(device: &mut File, target: &FlashTarget) -> Result<(), AppError> {
     let metadata = device
         .metadata()
-        .map_err(|e| format!("Failed to stat device {}: {}", target.path(), e))?;
+        .map_err(|e| not_ready(&format!("Failed to stat device {}", target.path()), &e))?;
     if !metadata.file_type().is_block_device() {
-        return Err(format!(
-            "{TAG_INVALID_PATH} {:?} is not a block device",
+        return Err(invalid_path_error(format!(
+            "{:?} is not a block device",
             target.path()
-        ));
+        )));
     }
 
     let size = device
         .seek(SeekFrom::End(0))
-        .map_err(|e| format!("Failed to read device size: {}", e))?;
+        .map_err(|e| not_ready("Failed to read device size", &e))?;
     device
         .seek(SeekFrom::Start(0))
-        .map_err(|e| format!("Failed to seek to start: {}", e))?;
+        .map_err(|e| not_ready("Failed to seek to start", &e))?;
 
     if size != target.size() {
         return Err(device_changed_error(target.path(), target.size(), size));
@@ -155,7 +156,7 @@ pub async fn flash_image(
     target: &FlashTarget,
     state: Arc<FlashState>,
     verify: bool,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     reject_simulated(target.path())?;
     let device_path = target.path();
     state.reset_progress();
@@ -226,7 +227,7 @@ pub async fn flash_image(
 
         let bytes_read = image_file
             .read(&mut buffer)
-            .map_err(|e| format!("Failed to read image: {}", e))?;
+            .map_err(crate::flash::image_read_err)?;
 
         if bytes_read == 0 {
             break;
@@ -281,7 +282,7 @@ pub async fn flash_image(
 
         device
             .seek(SeekFrom::Start(0))
-            .map_err(|e| format!("Failed to seek device: {}", e))?;
+            .map_err(|e| not_ready("Failed to seek device", &e))?;
 
         verify_written_data(&mut image_file, &mut device, state.clone())?;
     }
@@ -291,7 +292,7 @@ pub async fn flash_image(
 }
 
 /// Zero the first portion of the device to wipe the old partition table.
-fn quick_erase(device: &mut File) -> Result<(), String> {
+fn quick_erase(device: &mut File) -> Result<(), AppError> {
     let erase_size = config::flash::QUICK_ERASE_SIZE;
     let chunk_size = config::flash::ERASE_CHUNK_SIZE;
 
@@ -303,7 +304,7 @@ fn quick_erase(device: &mut File) -> Result<(), String> {
 
     device
         .seek(SeekFrom::Start(0))
-        .map_err(|e| format!("Failed to seek to start: {}", e))?;
+        .map_err(|e| not_ready("Failed to seek to start", &e))?;
 
     crate::flash::write_zeros(device, erase_size, chunk_size)?;
 
@@ -314,7 +315,7 @@ fn quick_erase(device: &mut File) -> Result<(), String> {
     // Rewind so the image write starts at offset 0.
     device
         .seek(SeekFrom::Start(0))
-        .map_err(|e| format!("Failed to seek to start: {}", e))?;
+        .map_err(|e| not_ready("Failed to seek to start", &e))?;
 
     log_debug!(MODULE, "Quick erase complete");
     Ok(())
@@ -325,7 +326,7 @@ fn verify_written_data(
     image_file: &mut File,
     device: &mut File,
     state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     crate::flash::verify::rewind_image(image_file)?;
     crate::flash::verify::verify_data(image_file, device, state)
 }

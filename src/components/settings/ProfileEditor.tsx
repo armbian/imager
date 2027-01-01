@@ -26,7 +26,7 @@ import { logWarn } from '../../hooks/useTauri';
 import { useToasts } from '../../hooks/useToasts';
 import type { AutoconfigProfile, LeaveGuard } from '../../types';
 import { firstInvalidField, focusAfterInput } from '../../utils';
-import { isSshKeysSourceError } from '../../utils/errorUtils';
+import { isSshKeysSourceError } from '../../utils/appError';
 import { ConfirmationDialog } from '../shared/ConfirmationDialog';
 import { AccessGroup } from './editor/AccessGroup';
 import { SettingsGroup, SettingsRow } from './controls';
@@ -156,13 +156,13 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
     };
     try {
       await upsertAutoconfigProfile(next);
-      showSuccess(t(isNew ? 'settings.autoconfig.toastCreated' : 'settings.autoconfig.toastUpdated'));
+      showSuccess(t(isNew ? 'profiles:editor.created' : 'profiles:editor.saved'));
       setSaved(model);
       dirtyRef.current = false;
       onSaved(next);
     } catch (error) {
       logWarn('autoconfig', `Failed to save profile: ${error}`);
-      showError(t('settings.autoconfig.toastError'));
+      showError(t('profiles:editor.failed'));
     } finally {
       setSaving(false);
     }
@@ -174,12 +174,12 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
     setSaving(true);
     try {
       await deleteAutoconfigProfile(profile.id);
-      showSuccess(t('settings.autoconfig.toastDeleted'));
+      showSuccess(t('profiles:delete.done'));
       dirtyRef.current = false;
       onDeleted?.(profile.id);
     } catch (error) {
       logWarn('autoconfig', `Failed to delete profile: ${error}`);
-      showError(t('settings.autoconfig.toastError'));
+      showError(t('profiles:editor.failed'));
       setSaving(false);
     }
   };
@@ -196,7 +196,7 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
     <div ref={rootRef} className="pe">
       <button type="button" className="pe-back" onClick={leave}>
         <ChevronLeft size={16} aria-hidden="true" />
-        {t('settings.nav.profiles')}
+        {t('settings:profiles.title')}
       </button>
 
       <EditorHeader model={model} isNew={isNew} progress={progress} facts={facts} />
@@ -209,15 +209,15 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
         <RegionGroup {...groupProps} status={progress.status.region} />
         <AdvancedGroup {...groupProps} status={progress.status.advanced} />
         {!isNew && (
-          <SettingsGroup eyebrow={t('settings.writing.dangerZone')} danger>
+          <SettingsGroup eyebrow={t('settings:danger.title')} danger>
             <SettingsRow
               danger
-              label={t('settings.autoconfig.editor.deleteProfile')}
-              description={t('settings.autoconfig.editor.deleteProfileDesc')}
+              label={t('profiles:delete.label')}
+              description={t('profiles:delete.hint')}
               control={
                 <button type="button" className="btn btn-danger btn-pill" disabled={saving} onClick={() => setConfirm('delete')}>
                   <Trash2 size={14} aria-hidden="true" />
-                  {t('settings.autoconfig.delete')}
+                  {t('common:actions.delete')}
                 </button>
               }
             />
@@ -237,17 +237,17 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
 
       <ConfirmationDialog
         isOpen={confirm === 'delete'}
-        title={t('settings.autoconfig.deleteConfirmTitle')}
-        message={t('settings.autoconfig.deleteConfirmBody', { name: profile?.name ?? '' })}
-        confirmText={t('settings.autoconfig.delete')}
+        title={t('profiles:delete.title')}
+        message={t('profiles:delete.text', { name: profile?.name ?? '' })}
+        confirmText={t('common:actions.delete')}
         onCancel={() => setConfirm(null)}
         onConfirm={remove}
       />
       <ConfirmationDialog
         isOpen={confirm === 'discard' || leaving !== null}
-        title={t('settings.profiles.discardTitle')}
-        message={t('settings.profiles.discardBody')}
-        confirmText={t('settings.autoconfig.editor.discard')}
+        title={t('profiles:discard.title')}
+        message={t('profiles:discard.text')}
+        confirmText={t('profiles:editor.actions.discard')}
         onCancel={() => (leaving ? resolveLeaving(false) : setConfirm(null))}
         onConfirm={() => {
           if (leaving) {

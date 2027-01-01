@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Die Armbian-Server antworten nicht",
+      "hint": "Das liegt nicht an deiner Verbindung. Versuche es in ein paar Minuten erneut."
+    },
+    "network": {
+      "title": "Armbian ist nicht erreichbar",
+      "hint": "Prüfe deine Internetverbindung oder versuche es in ein paar Minuten erneut."
+    },
+    "other": {
+      "title": "Diese Liste konnte nicht geladen werden",
+      "hint": "Versuche es erneut. Wenn es weiter auftritt, lade die Logs hoch, damit das Armbian-Team es prüfen kann."
+    },
+    "devices": {
+      "title": "Speichergeräte konnten nicht geprüft werden",
+      "hint": "Verbinde den Kartenleser oder das Laufwerk neu und versuche es erneut."
+    },
+    "edl": {
+      "title": "Suche nach Geräten im EDL-Modus fehlgeschlagen",
+      "hint": "Verbinde das Board im EDL-Modus neu und versuche es erneut."
+    },
+    "retryFailed": "Funktioniert weiterhin nicht."
+  },
+  "screen": {
+    "untouched": "Es wurde nichts verändert.",
+    "incomplete": "Die Kopie ist unvollständig."
+  },
+  "page": {
+    "learnMore": "Mehr erfahren",
+    "steps": "Was du tun kannst",
+    "reference": "Referenz",
+    "copy": "Code und Referenz kopieren",
+    "copied": "Code und Referenz kopiert.",
+    "notCopied": "Code und Referenz konnten nicht kopiert werden."
+  },
+  "UNKNOWN": {
+    "title": "Etwas ist schiefgelaufen",
+    "text": "Der Vorgang wurde durch einen Fehler beendet, den die App nicht kennt.",
+    "cause": "Das System oder ein Teil der App hat ein Problem gemeldet, das nicht in der Liste bekannter Fehler steht.",
+    "steps": [
+      "Beginne von vorn und wähle das Gerät oder das Board erneut aus.",
+      "Bricht der Vorgang wieder ab, schließe andere Programme und fang neu an."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Gerät nicht verwendbar",
+    "text": "Die App kann nicht auf das ausgewählte Gerät schreiben.",
+    "cause": "Die App schreibt nur auf einen ganzen Datenträger, den sie erkennen kann. Diese Auswahl hat die Prüfung nicht bestanden.",
+    "steps": [
+      "Geh zurück und wähle das Gerät erneut aus.",
+      "Wird es wieder abgelehnt, stecke es neu ein und wähle es aus.",
+      "Klappt es immer noch nicht, nimm einen anderen Leser oder ein anderes Laufwerk."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Gerät nicht gefunden",
+    "text": "Das ausgewählte Gerät ist nicht mehr verbunden.",
+    "cause": "Es wurde abgezogen oder das System führt es jetzt an anderer Stelle. Ein wackliger Leser oder ein Kabel kann das auslösen.",
+    "steps": [
+      "Stecke das Gerät wieder ein.",
+      "Klicke auf „Erneut versuchen“.",
+      "Reicht das nicht, geh zurück und wähle es erneut aus."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Das Gerät hat sich geändert",
+    "text": "An der Stelle deines Geräts ist jetzt ein anderes.",
+    "cause": "Eine andere Karte oder ein anderes Laufwerk wurde eingesteckt, oder das System hat die Adresse neu vergeben.",
+    "steps": [
+      "Prüfe, welche Karte oder welches Laufwerk eingesteckt ist.",
+      "Geh zurück und wähle es erneut aus. Achte dabei auf Name und Größe."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Gerät ist schreibgeschützt",
+    "text": "Das Gerät lässt sich lesen, aber nicht beschreiben.",
+    "cause": "Meist ist der Schreibschutzschalter an der SD-Karte oder ihrem Adapter eingeschaltet.",
+    "steps": [
+      "Schiebe bei SD-Karten den Schalter an der Seite um und stecke die Karte neu ein.",
+      "Klicke auf „Erneut versuchen“.",
+      "Bleibt es gesperrt, nimm eine andere Karte oder ein anderes Laufwerk."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Gerät ist belegt",
+    "text": "Ein anderes Programm verwendet das Gerät.",
+    "cause": "Meist ist ein Fenster oder eine Datei auf dem Gerät geöffnet. Auch Windows oder ein Virenscanner kann es blockieren.",
+    "steps": [
+      "Schließe die Fenster und Dateien, die auf dem Gerät geöffnet sind.",
+      "Klicke auf „Erneut versuchen“.",
+      "Reicht das nicht, stecke das Gerät neu ein und wähle es erneut aus."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Systemlaufwerk gesperrt",
+    "text": "Das ist ein Systemlaufwerk, deshalb schützt die App es.",
+    "cause": "Das System kennzeichnet es als Systemlaufwerk, und das Schreiben auf Systemlaufwerke ist ausgeschaltet.",
+    "steps": [
+      "Geh zurück und wähle ein anderes Gerät.",
+      "Meinst du wirklich dieses Laufwerk, aktiviere „Systemlaufwerke zulassen“ unter „Einstellungen“."
+    ],
+    "avoid": {
+      "order": "Nicht auf Systemlaufwerke schreiben",
+      "reason": "Das kann das Betriebssystem und deine Dateien löschen."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Gerät ist zu klein",
+    "text": "Das Image braucht mindestens {{needed}}, das Gerät fasst {{available}}.",
+    "cause": "Das entpackte Image ist größer als der verfügbare Platz. Eine Karte fasst meist etwas weniger als angegeben.",
+    "steps": [
+      "Geh zurück und wähle eine größere Karte oder ein größeres Laufwerk.",
+      "Oder nimm ein kleineres Image, etwa ein Minimal-Image."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Gerät ließ sich nicht öffnen",
+    "text": "Das System hat der App das Öffnen nicht erlaubt.",
+    "cause": "Das System hat die Anfrage abgelehnt. Oft liegt es daran, dass ein anderes Programm das Gerät verwendet.",
+    "steps": [
+      "Schließe die Programme, die das Gerät verwenden könnten.",
+      "Stecke das Gerät neu ein und klicke auf „Erneut versuchen“.",
+      "Klappt es wieder nicht, nimm einen anderen Leser oder Anschluss."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Gerät nimmt keine Daten an",
+    "text": "Das Gerät hat die Daten von Anfang an abgelehnt.",
+    "cause": "Meist ist die Karte beschädigt oder gesperrt, der Leser defekt oder das Gerät abgezogen worden.",
+    "steps": [
+      "Stecke das Gerät neu ein und klicke auf „Erneut versuchen“.",
+      "Klappt es wieder nicht, nimm einen anderen Leser oder Anschluss.",
+      "Klappt es immer noch nicht, nimm eine andere Karte oder ein anderes Laufwerk."
+    ],
+    "avoid": {
+      "order": "Verlass dich nicht auf alte Daten",
+      "reason": "Ein Teil davon ist vielleicht schon gelöscht."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Gerät getrennt",
+    "text": "Das Gerät wurde abgezogen.",
+    "cause": "Es wurde herausgezogen, oder Leser, Kabel oder Anschluss haben den Kontakt verloren.",
+    "steps": [
+      "Stecke das Gerät wieder ein.",
+      "Klicke auf „Erneut versuchen“ und lass es bis zum Ende stecken.",
+      "Trennt es sich wieder, nimm einen anderen Anschluss oder Leser."
+    ],
+    "avoid": {
+      "order": "Gerät noch nicht verwenden",
+      "reason": "Das Schreiben wurde unterbrochen, das System ist unvollständig."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Wird noch abgeschlossen",
+    "text": "Der vorherige Schreibvorgang hat das Gerät noch nicht freigegeben.",
+    "cause": "Ein abgebrochener oder fehlgeschlagener Schreibvorgang läuft noch aus, meist weil das Gerät langsam antwortet.",
+    "steps": [
+      "Warte ein paar Sekunden.",
+      "Klicke auf „Erneut versuchen“."
+    ],
+    "avoid": {
+      "order": "Gerät nicht abziehen",
+      "reason": "Der andere Schreibvorgang läuft noch aus: Du könntest es beschädigen."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Keine Berechtigung erteilt",
+    "text": "Die Berechtigungsanfrage wurde geschlossen oder abgelehnt.",
+    "cause": "Das Systemfenster zur Berechtigung wurde geschlossen, oder das System hat die Anfrage abgelehnt.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“.",
+      "Bestätige die Anfrage im Systemfenster."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Zugriff verweigert",
+    "text": "Das System hat das Schreiben auf das Gerät nicht erlaubt.",
+    "cause": "Meist war das Passwort falsch, oder das Konto darf nicht auf Datenträger schreiben.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“ und gib das Passwort sorgfältig ein.",
+      "Klappt es wieder nicht, verwende ein Administratorkonto."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Schreiben unterbrochen",
+    "text": "Das Gerät hat ab {{offset}} keine Daten mehr angenommen.",
+    "cause": "Meist eine instabile Verbindung, ein defekter Leser oder eine beschädigte Karte.",
+    "steps": [
+      "Stecke das Gerät neu ein und klicke auf „Erneut versuchen“.",
+      "Bricht es wieder ab, wechsle den USB-Anschluss oder den Leser.",
+      "Bricht es immer noch ab, nimm eine andere Karte oder ein anderes Laufwerk."
+    ],
+    "avoid": {
+      "order": "Gerät noch nicht verwenden",
+      "reason": "Es enthält nur einen Teil des Systems."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Überprüfung fehlgeschlagen",
+    "text": "Das Zurückgelesene stimmt nicht mit dem Image überein.",
+    "cause": "Meist ist die Karte beschädigt oder gefälscht. Auch ein defekter Leser kann die Ursache sein.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“.",
+      "Klappt es wieder nicht, nimm einen anderen Leser oder Anschluss.",
+      "Klappt es immer noch nicht, nimm eine andere Karte oder ein anderes Laufwerk."
+    ],
+    "avoid": {
+      "order": "Gerät noch nicht verwenden",
+      "reason": "Das System startet vielleicht nicht oder geht später kaputt."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Überprüfung nicht möglich",
+    "text": "Das Schreiben ist fertig, ließ sich aber nicht prüfen.",
+    "cause": "Meist haben Leser, Verbindung oder Karte beim Zurücklesen nicht mehr geantwortet.",
+    "steps": [
+      "Stecke das Gerät neu ein.",
+      "Klicke auf „Erneut versuchen“.",
+      "Passiert es wieder, nimm einen anderen Leser oder eine andere Karte."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Vorgang abgebrochen",
+    "text": "Der Vorgang wurde vorzeitig beendet.",
+    "cause": "Du hast während des Vorgangs auf „Abbrechen“ geklickt.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“, um neu zu beginnen."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Download fehlgeschlagen",
+    "text": "Das Image wurde nicht vollständig heruntergeladen.",
+    "cause": "Meist ist die Verbindung abgebrochen, oder der Server hat die Datei nicht geliefert.",
+    "steps": [
+      "Prüfe die Internetverbindung.",
+      "Klicke auf „Erneut versuchen“.",
+      "Klappt es wieder nicht, warte ein paar Minuten."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Download beschädigt",
+    "text": "Die heruntergeladene Datei weicht vom Original ab.",
+    "cause": "Meist wurde sie bei der Übertragung beschädigt, oder ein Spiegelserver hat eine falsche Kopie gesendet.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“, um sie neu herunterzuladen.",
+      "Passiert es wieder, warte etwas oder nutze ein anderes Netzwerk."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Download nicht prüfbar",
+    "text": "Die Prüfsumme der Datei ist nicht angekommen.",
+    "cause": "Der Server hat keine Prüfsumme gesendet oder etwas, das keine ist.",
+    "steps": [
+      "Prüfe die Internetverbindung.",
+      "Klicke auf „Erneut versuchen“."
+    ],
+    "avoid": {
+      "order": "Lieber nicht ohne Prüfung weiter",
+      "reason": "Du könntest ein beschädigtes Image schreiben."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Image ließ sich nicht entpacken",
+    "text": "Das Entpacken des Images ist fehlgeschlagen.",
+    "cause": "Meist fehlt freier Arbeitsspeicher, oder die Datei ließ sich nicht lesen. Die Datei selbst kann in Ordnung sein.",
+    "steps": [
+      "Schließe andere Programme und klicke auf „Erneut versuchen“.",
+      "Passiert es wieder, starte den Computer neu.",
+      "Passiert es immer noch, wähle ein anderes Image."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Image beschädigt",
+    "text": "Die Image-Datei ist beschädigt oder unvollständig.",
+    "cause": "Meist wurde ein Download unterbrochen, oder beim Kopieren ging etwas schief.",
+    "steps": [
+      "Hat die App es heruntergeladen, lade es mit „Erneut versuchen“ neu.",
+      "Ist es deine eigene Datei, geh zurück und wähle eine andere Kopie."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Image nicht verwendbar",
+    "text": "Diese Datei lässt sich nicht als Image schreiben.",
+    "cause": "Die Datei ist leer, keine normale Datei oder wurde währenddessen geändert. Auch ein Board-Archiv kann unvollständig sein.",
+    "steps": [
+      "Geh zurück und wähle ein anderes Image.",
+      "Hat die App es heruntergeladen, lösche es bei den zwischengespeicherten Images.",
+      "Lade es danach erneut herunter."
+    ],
+    "avoid": {
+      "order": "Gerät noch nicht verwenden",
+      "reason": "Falls schon geschrieben wurde, ist das System vielleicht unvollständig."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Image-Datei nicht gefunden",
+    "text": "Die Image-Datei ist nicht mehr da.",
+    "cause": "Die Datei wurde verschoben, umbenannt oder gelöscht, oder ihr Laufwerk ist nicht verbunden.",
+    "steps": [
+      "Eigene Datei: Prüfe, wo sie liegt, und wähle sie neu. Ein externes Laufwerk verbindest du zuerst.",
+      "Von der App geladenes Image: Klicke auf „Erneut versuchen“, dann wird es neu geladen."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Image nicht lesbar",
+    "text": "Die Image-Datei ließ sich nicht mehr lesen.",
+    "cause": "Meist wurde das Laufwerk mit der Datei getrennt, oder es ist fehlerhaft.",
+    "steps": [
+      "Liegt die Datei auf einem externen Laufwerk, prüfe, ob es verbunden ist.",
+      "Klicke auf „Erneut versuchen“.",
+      "Passiert es wieder, kopiere die Datei auf diesen Computer und wähle die Kopie."
+    ],
+    "avoid": {
+      "order": "Gerät noch nicht verwenden",
+      "reason": "Falls schon geschrieben wurde, ist das System vielleicht unvollständig."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Image nicht gespeichert",
+    "text": "Die Datei ließ sich nicht auf diesem Computer speichern.",
+    "cause": "Meist blockiert ein Virenscanner die Datei, oder die App darf nicht in diesen Ordner schreiben.",
+    "steps": [
+      "Warte einen Moment und klicke auf „Erneut versuchen“.",
+      "Passiert es wieder, prüfe, ob der Virenscanner die App blockiert."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Speicherplatz auf dem Computer fehlt",
+    "text": "Zum Vorbereiten des Images ist nicht genug Platz frei.",
+    "cause": "Der Datenträger des Computers oder dein Anteil daran ist voll.",
+    "steps": [
+      "Gib auf diesem Computer Speicherplatz frei.",
+      "Auch das Leeren des Image-Caches unter „Einstellungen“ hilft.",
+      "Klicke auf „Erneut versuchen“."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Dateiname nicht erlaubt",
+    "text": "Die App kann keine Datei mit diesem Namen verwenden.",
+    "cause": "Er ist zu lang, enthält Schrägstrich oder Doppelpunkt, endet auf Punkt oder Leerzeichen oder ist in Windows reserviert.",
+    "steps": [
+      "Geh zurück und wähle ein anderes Image.",
+      "Ist es deine eigene Datei, gib ihr einen kurzen, einfachen Namen und wähle sie neu."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profil nicht anwendbar",
+    "text": "Dieses Image nimmt kein Profil für den ersten Start an.",
+    "cause": "Die App hat die nötige Einrichtung im Image nicht gefunden.",
+    "steps": [
+      "Geh zurück und entferne das Profil.",
+      "Oder wähle ein Armbian-Image."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Benutzername ungültig",
+    "text": "Der Benutzername im Profil wird nicht akzeptiert.",
+    "cause": "Er beginnt nicht mit einem Buchstaben, ist länger als 32 Zeichen oder enthält ein unerlaubtes Zeichen.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Beginne mit einem Buchstaben, dann Buchstaben, Ziffern, Bindestriche oder Unterstriche.",
+      "Bleib bei höchstens 32 Zeichen."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Benutzername schon vergeben",
+    "text": "Den Benutzernamen aus dem Profil gibt es im Image schon.",
+    "cause": "Das Image verwendet diesen Namen bereits für einen Benutzer oder eine Gruppe.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Wähle einen anderen Benutzernamen."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Benutzer im Image nicht lesbar",
+    "text": "Die App konnte die Konten im Image nicht prüfen.",
+    "cause": "Die Kontenliste im Image fehlt, ist nicht lesbar oder hat nicht die erwartete Form.",
+    "steps": [
+      "Geh zurück und entferne den Benutzer aus dem Profil.",
+      "Oder wähle ein anderes Image."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Es gibt schon einen Benutzer",
+    "text": "Dieses Image hat bereits einen eigenen Benutzer.",
+    "cause": "Das Image wurde mit einem vorhandenen Konto vorbereitet.",
+    "steps": [
+      "Geh zurück und entferne den Benutzer aus dem Profil.",
+      "Oder wähle ein Image, das noch keinen Benutzer hat."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "WLAN-Passwort ungültig",
+    "text": "Das WLAN-Passwort im Profil wird nicht akzeptiert.",
+    "cause": "Es ist kürzer als 8 oder länger als 63 Zeichen und auch kein Schlüssel mit 64 Zeichen.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Gib dein WLAN-Passwort ein, 8 bis 63 Zeichen. Umlaute und Akzente zählen doppelt.",
+      "Bei einem Schlüssel gib alle 64 Zeichen ein: Ziffern und Buchstaben von a bis f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Benutzername nicht unterstützt",
+    "text": "Dieses Image erlaubt nur Buchstaben und Ziffern im Benutzernamen.",
+    "cause": "Das Image ist älter, und seine Ersteinrichtung kennt keine Bindestriche oder Unterstriche.",
+    "steps": [
+      "Geh zurück und entferne Bindestriche und Unterstriche aus dem Namen.",
+      "Oder wähle ein neueres Image."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "WLAN-Passwort nicht unterstützt",
+    "text": "Dieses Image erlaubt kein Anführungszeichen im Passwort.",
+    "cause": "Das Image ist älter, und seine Ersteinrichtung kommt mit dem Anführungszeichen nicht zurecht.",
+    "steps": [
+      "Geh zurück und wähle ein neueres Image.",
+      "Oder ändere das WLAN-Passwort im Router und im Profil."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "WLAN-Name ungültig",
+    "text": "Der Netzwerkname im Profil wird nicht akzeptiert.",
+    "cause": "Er ist länger als 32 Zeichen oder enthält ein Anführungszeichen oder einen Backslash.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Prüfe den Netzwerknamen, höchstens 32 Zeichen. Umlaute und Akzente zählen doppelt.",
+      "Enthält er Anführungszeichen oder Backslash, benenne das Netzwerk im Router um."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Sprache ungültig",
+    "text": "Die Sprache im Profil ist ungültig.",
+    "cause": "Der gespeicherte Wert ist kein Sprachcode in der Form, die Linux erwartet.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Wähle eine Sprache aus der Liste."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Image für Profil nicht sicher",
+    "text": "Im Image liegt am Zielort des Profils etwas Unerwartetes.",
+    "cause": "Wo die Einstellungen hingehören, liegt eine Verknüpfung oder eine ungewöhnliche Datei.",
+    "steps": [
+      "Geh zurück und entferne das Profil.",
+      "Oder wähle ein anderes Image."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profil nicht hinzugefügt",
+    "text": "Das Profil ließ sich diesem Image nicht hinzufügen.",
+    "cause": "Meist hat das Image einen Aufbau oder ein Dateisystem, auf das die App nicht schreiben kann.",
+    "steps": [
+      "Geh zurück und entferne das Profil.",
+      "Oder wähle ein anderes Image."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profil nicht hinzugefügt",
+    "text": "Das Profil ließ sich diesem Image nicht hinzufügen.",
+    "cause": "Meist hat das Image einen Aufbau oder ein Dateisystem, auf das die App nicht schreiben kann.",
+    "steps": [
+      "Geh zurück und entferne das Profil.",
+      "Oder wähle ein anderes Image."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Kein Platz für das Profil",
+    "text": "Zum Hinzufügen des Profils ist nicht genug Platz frei.",
+    "cause": "Der Datenträger des Computers oder dein Anteil daran ist voll.",
+    "steps": [
+      "Gib auf diesem Computer Speicherplatz frei.",
+      "Klicke auf „Erneut versuchen“."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "SSH-Schlüssel nicht abrufbar",
+    "text": "Die Seite mit deinen SSH-Schlüsseln hat nicht richtig geantwortet.",
+    "cause": "Meist fehlt die Verbindung, oder die Seite ist nicht erreichbar oder antwortet mit einem Fehler.",
+    "steps": [
+      "Prüfe die Internetverbindung.",
+      "Klicke auf „Erneut versuchen“.",
+      "Klappt es wieder nicht, warte ein paar Minuten."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "SSH-Schlüssel nicht gefunden",
+    "text": "Unter der Adresse im Profil gibt es keine Schlüssel.",
+    "cause": "Meist ist der Benutzername oder der Link vertippt, oder das Konto wurde umbenannt.",
+    "steps": [
+      "Verlasse diesen Bildschirm und bearbeite das Profil.",
+      "Prüfe den Benutzernamen oder den Link.",
+      "Ist das Konto ganz neu, warte kurz und klicke auf „Erneut versuchen“."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Keine öffentlichen SSH-Schlüssel",
+    "text": "Das Konto oder der Link enthält keine öffentlichen Schlüssel.",
+    "cause": "Dort wurde noch kein öffentlicher SSH-Schlüssel hinzugefügt.",
+    "steps": [
+      "Füge dem Konto einen öffentlichen Schlüssel hinzu.",
+      "Klicke auf „Erneut versuchen“.",
+      "Oder verlasse diesen Bildschirm und bearbeite das Profil."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Keine SSH-Schlüssel",
+    "text": "Der Link liefert keine öffentlichen SSH-Schlüssel.",
+    "cause": "Meist führt der Link zu einer Webseite oder einer anderen Datei statt zu den Schlüsseln.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Nimm den Link zur reinen Liste öffentlicher Schlüssel, einer pro Zeile."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Schlüsselliste zu groß",
+    "text": "Der Link liefert zu viel für eine Liste von Schlüsseln.",
+    "cause": "Meist führt der Link zu einer großen Seite oder Datei.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Nimm einen Link, der nur die Schlüssel enthält."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Schlüsseladresse ungültig",
+    "text": "Die Schlüsselquelle im Profil ist ungültig.",
+    "cause": "Der Benutzername enthält unerlaubte Zeichen, oder der Link ist keine einfache https-Adresse.",
+    "steps": [
+      "Geh zurück und bearbeite das Profil.",
+      "Gib einen gültigen Benutzernamen oder einen https-Link ohne Passwort ein."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "Board antwortet nicht mehr",
+    "text": "Die Verbindung zum Board ging verloren.",
+    "cause": "Meist liegt es am USB-Kabel, am Anschluss oder an der Stromversorgung des Boards.",
+    "steps": [
+      "Trenne Strom und USB vom Board.",
+      "Versetze es wieder in den EDL-Modus und wähle es erneut aus.",
+      "Passiert es wieder, wechsle das Kabel oder den Anschluss."
+    ],
+    "avoid": {
+      "order": "Board noch nicht starten",
+      "reason": "Nach einem Abbruch startet es vielleicht nicht: zuerst neu beschreiben."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Board nicht gefunden",
+    "text": "Das ausgewählte Board ist nicht mehr verbunden.",
+    "cause": "Es wurde abgezogen oder neu gestartet. Beim erneuten Verbinden kann es auch eine neue Adresse erhalten.",
+    "steps": [
+      "Verbinde das Board wieder im EDL-Modus.",
+      "Wähle es erneut aus."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Keine Verbindung zum Board",
+    "text": "Das Board hat nicht wie erwartet geantwortet.",
+    "cause": "Meist liegt es am USB-Kabel oder Anschluss. Auch ein Board, das von einem früheren Versuch hängt, kann es sein.",
+    "steps": [
+      "Trenne Strom und USB vom Board.",
+      "Versetze es wieder in den EDL-Modus und wähle es erneut aus.",
+      "Klappt es wieder nicht, wechsle das USB-Kabel oder den Anschluss."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Qualcomm-Treiber fehlt",
+    "text": "Windows hat für dieses Board keinen Treiber.",
+    "cause": "Der WinUSB-Treiber von Qualcomm ist dafür nicht installiert.",
+    "steps": [
+      "Installiere den USB-Treiber von Qualcomm.",
+      "Wähle das Board erneut aus.",
+      "Bleibt die Meldung, führe das Installationsprogramm noch einmal aus."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Zugriff auf das Board verweigert",
+    "text": "Das System lässt die App dieses Board nicht verwenden.",
+    "cause": "Unter Linux fehlt meist noch die Berechtigung. Sonst wird das Board meist von einem anderen Programm belegt.",
+    "steps": [
+      "Klicke unter Linux auf „Zugriff erlauben“, sobald die Schaltfläche erscheint.",
+      "Schließe andere Programme, die das Board verwenden könnten.",
+      "Wähle das Board erneut aus."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "UFS-Modul nicht bereit",
+    "text": "Das UFS-Modul ließ sich nicht einrichten.",
+    "cause": "Meist ist das Modul neu oder sitzt nicht richtig. Eine Vorbereitungsdatei kann auch fehlen oder nicht geladen sein.",
+    "steps": [
+      "Trenne den Strom und prüfe dann, ob das Modul richtig sitzt.",
+      "Prüfe die Internetverbindung.",
+      "Versetze das Board wieder in den EDL-Modus und wähle es erneut aus."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Schreiben aufs Board misslungen",
+    "text": "Das Schreiben auf das Board wurde nicht abgeschlossen.",
+    "cause": "Das Board hat einen Befehl abgelehnt oder der Vorgang brach ab. Genaueres weiß die App nicht.",
+    "steps": [
+      "Trenne Strom und USB vom Board.",
+      "Versetze es wieder in den EDL-Modus und wähle es erneut aus.",
+      "Klappt es wieder nicht, wechsle das USB-Kabel oder den Anschluss."
+    ],
+    "avoid": {
+      "order": "Board noch nicht starten",
+      "reason": "Es startet vielleicht erst, wenn ein Schreibvorgang durchgelaufen ist."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Mehrere Boards im EDL-Modus",
+    "text": "Die App kann nicht erkennen, welches Board deines ist.",
+    "cause": "Die verbundenen Boards lassen sich nicht unterscheiden, deshalb rät die App nicht.",
+    "steps": [
+      "Lass nur das Board verbunden, das du beschreiben möchtest.",
+      "Klicke auf „Erneut versuchen“."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Board-Datei nicht verfügbar",
+    "text": "Eine für dieses Board nötige Datei ließ sich nicht laden.",
+    "cause": "Meist fehlt die Verbindung, oder der Download ist nicht vollständig angekommen.",
+    "steps": [
+      "Prüfe die Internetverbindung.",
+      "Klicke auf „Erneut versuchen“."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Board-Schreiben abgebrochen",
+    "text": "Das Schreiben auf das Board wurde gestoppt.",
+    "cause": "Du hast „Abbrechen“ geklickt, während das Board vorbereitet oder beschrieben wurde.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“.",
+      "Startet es nicht, versetze das Board wieder in den EDL-Modus und wähle es neu."
+    ],
+    "avoid": {
+      "order": "Board noch nicht starten",
+      "reason": "Falls schon geschrieben wurde, startet es vielleicht nicht."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Liste nicht geladen",
+    "text": "Die Liste ließ sich nicht herunterladen.",
+    "cause": "Meist fehlt die Verbindung, wenn die App zum ersten Mal verwendet wird.",
+    "steps": [
+      "Prüfe die Internetverbindung.",
+      "Klicke auf „Erneut versuchen“."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Die Armbian-Server antworten nicht",
+    "text": "Die Liste ist gerade nicht verfügbar.",
+    "cause": "Der Armbian-Server hat mit einem Fehler oder mit Daten geantwortet, die die App nicht lesen kann.",
+    "steps": [
+      "Warte ein paar Minuten.",
+      "Klicke auf „Erneut versuchen“."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Logs nicht hochgeladen",
+    "text": "Die Logs ließen sich nicht senden.",
+    "cause": "Meist fehlt die Verbindung, oder der Dienst hat den Upload nicht angenommen.",
+    "steps": [
+      "Prüfe die Internetverbindung.",
+      "Lade die Logs erneut hoch."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Log nicht lesbar",
+    "text": "Die Logdatei ließ sich nicht lesen.",
+    "cause": "Das System hat der App das Öffnen oder Lesen der Datei nicht erlaubt.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“.",
+      "Passiert es wieder, starte den Computer neu."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Cache nicht lesbar",
+    "text": "Die heruntergeladenen Images ließen sich nicht lesen.",
+    "cause": "Das System hat der App das Lesen des Cache-Ordners nicht erlaubt.",
+    "steps": [
+      "Klicke auf „Erneut versuchen“.",
+      "Passiert es wieder, starte den Computer neu."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Versionshinweise nicht verfügbar",
+    "text": "Die Hinweise zu dieser Version ließen sich nicht laden.",
+    "cause": "Meist fehlt die Verbindung, für die Version gibt es dort keine Hinweise oder GitHub begrenzt die Anfragen.",
+    "steps": [
+      "Prüfe die Internetverbindung.",
+      "Klicke auf „Erneut versuchen“."
+    ]
+  }
+}

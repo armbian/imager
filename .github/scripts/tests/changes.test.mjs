@@ -11,7 +11,7 @@ import { changedFiles, checksFor } from '../changes.mjs';
 const CASES = [
   ['a guide needs no check', ['README.md', 'DEVELOPMENT.md'], ''],
   ['another workflow needs no check', ['.github/workflows/maintenance-release.yml'], ''],
-  ['a screen needs only the interface', ['src/components/flash/FlashStage.tsx', 'src/locales/it.json'], 'interface'],
+  ['a screen needs only the interface', ['src/components/flash/FlashStage.tsx', 'src/locales/it/common.json'], 'interface'],
   ['a backend test does not need a package', ['tests/backend/cache.rs'], 'rust'],
   ['backend code needs Rust and the packages', ['src-tauri/src/main.rs'], 'rust packages'],
   ['Rust libraries are searched for vulnerabilities', ['src-tauri/Cargo.lock'], 'rust packages audit'],
@@ -19,6 +19,7 @@ const CASES = [
   ['a script that only people run needs no check', ['scripts/build/build-linux.sh', 'scripts/lib/common.sh'], ''],
   ['the list of licenses goes in every package', ['scripts/build/licenses/collect.mjs'], 'packages'],
   ['the permissions of the window need the tests of the interface', ['src-tauri/tauri.conf.json', 'src-tauri/capabilities/default.json'], 'interface rust packages'],
+  ['the error catalog is read by both sides', ['catalog/errors.json'], 'interface rust packages'],
   ['two areas add up', ['src/App.tsx', 'tests/backend/cache.rs'], 'interface rust'],
   ['a guide does not hide the code changed with it', ['README.md', 'src-tauri/src/main.rs'], 'rust packages'],
   ['npm test and the checks in scripts need the interface', ['scripts/test.mjs', 'scripts/check/check-test-layout.mjs'], 'interface'],

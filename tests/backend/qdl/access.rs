@@ -64,7 +64,7 @@ fn a_refused_password_is_a_no_and_everything_else_an_error() {
         (None, "killed"),
     ] {
         let error = read_outcome(code, "").unwrap_err();
-        assert!(error.starts_with(TAG_QDL_PERMISSION_DENIED), "{meaning}");
+        assert_eq!(error.code(), ErrorCode::QdlPermissionDenied, "{meaning}");
     }
 }
 

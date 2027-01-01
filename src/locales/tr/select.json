@@ -1,0 +1,138 @@
+{
+  "welcome": {
+    "title": "Armbian Imager'a hoş geldiniz",
+    "text": "Kartınızı ve bir imajı seçin. İndirme, SD karta ya da USB sürücüye yazma ve doğrulama işini biz hallederiz.",
+    "actions": {
+      "start": "Hemen başla"
+    }
+  },
+  "detectedBoard": {
+    "text": "Bu cihaz Armbian çalıştırıyor. Bu kartı önceden seçip manuel adımları atlamak ister misiniz?",
+    "hint": "İptal ederseniz kart otomatik algılama kapanır.",
+    "disabled": "Kart otomatik algılama devre dışı bırakıldı. Ayarlar'dan yeniden açabilirsiniz."
+  },
+  "offline": {
+    "title": "Çevrimdışısınız!",
+    "hint": "Yerel bir dosyadan veya daha önce indirdiğiniz bir imajdan yazın.",
+    "restored": "Tekrar çevrimiçi",
+    "actions": {
+      "openCache": "Önbellekteki imajlar"
+    }
+  },
+  "manufacturer": {
+    "label": "Üretici",
+    "placeholder": "Üretici ara...",
+    "empty": "Üretici bulunamadı",
+    "actions": {
+      "choose": "Üretici seç"
+    }
+  },
+  "board": {
+    "label": "Kart",
+    "placeholder": "Kart ara...",
+    "empty": "Kart bulunamadı",
+    "count_one": "{{count}} kart",
+    "count_other": "{{count}} kart",
+    "unsupported": {
+      "label": "Güncelleme gerekli",
+      "hint": "Bu kart bu Armbian Imager sürümü tarafından desteklenmiyor. Lütfen güncelleyin."
+    },
+    "actions": {
+      "choose": "Kart seç"
+    }
+  },
+  "image": {
+    "label": "İşletim sistemi",
+    "kind": {
+      "all": "Tüm imajlar",
+      "recommended": "Önerilen",
+      "stable": "Kararlı",
+      "rolling": "Sürekli sürüm",
+      "apps": "Uygulamalar",
+      "barebone": "Minimal"
+    },
+    "group": {
+      "desktop": "Masaüstü",
+      "minimal": "Minimal / IoT",
+      "apps": "Özel uygulama",
+      "rolling": "Sürekli sürüm"
+    },
+    "empty": {
+      "title": "İmaj bulunamadı",
+      "hint": "Bu kart için şu anda yayımlanmış imaj yok."
+    },
+    "warning": {
+      "title": "Devam etmeden önce",
+      "rolling": "Sürekli sürüm imajları en güncel koddan otomatik olarak derlenir. Test edilmemiş değişiklikler ve hatalar içerebilir, bu yüzden önyükleme yapmayabilir veya düzgün çalışmayabilir.",
+      "community": "Bu kart topluluk tarafından sürdürülüyor; imajları önyükleme yapmayabilir veya düzgün çalışmayabilir, üstelik destek sınırlıdır. Mümkün olduğunda resmi derlemeleri tercih edin."
+    },
+    "actions": {
+      "choose": "İşletim sistemi seç"
+    },
+    "cached": "İmaj önbellekte mevcut"
+  },
+  "customImage": {
+    "label": "Özel imaj",
+    "failed": "Seçilen imaj açılamadı",
+    "actions": {
+      "choose": "Özel imaj kullan",
+      "change": "Özel imajı değiştir",
+      "changeCached": "Önbellekteki imajı değiştir"
+    }
+  },
+  "storage": {
+    "label": "Depolama",
+    "warning": "Seçili cihazdaki tüm veriler silinecek",
+    "kind": {
+      "system": "Sistem",
+      "sd": "SD kart",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Cihaz bulunamadı",
+      "hint": "Bir SD kart veya USB sürücü takın"
+    },
+    "actions": {
+      "choose": "Depolama seç",
+      "showSystem": "Sistem sürücülerini göster",
+      "hideSystem": "Sistem sürücülerini gizle"
+    },
+    "locked": "Kilitli"
+  },
+  "edlDevice": {
+    "label": "Cihaz",
+    "empty": "EDL cihazı bulunamadı. Kartınızı EDL moduna alın ve USB ile bağlayın.",
+    "hint": {
+      "jumper": "JCTL pinlerine jumper yerleştirin, ardından USB-C kablosunu bağlayın.",
+      "button": "Açılışta EDL düğmesini basılı tutun, ardından USB kablosunu bağlayın."
+    },
+    "actions": {
+      "choose": "Cihaz seç"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows'un bu kart için Qualcomm sürücü yazılımına ihtiyacı var",
+    "hint": "Qualcomm USB sürücü yazılımını kurun. Sonrasında bu iletiyi hâlâ görüyorsanız kurulum programını yeniden çalıştırın.",
+    "actions": {
+      "download": "Sürücü yazılımını al"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux'un bu kartı kullanmak için onayınıza ihtiyacı var",
+    "hint": "Parolanız yalnızca bir kez sorulacak. Sonrasında kart parola istemeden çalışır.",
+    "actions": {
+      "allow": "Erişime izin ver",
+      "allowing": "Parolanız bekleniyor..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux bu kartı hâlâ engelliyor",
+    "hint": "Kartı çıkarıp yeniden takın. Bu işe yaramazsa erişimi elle ayarlayın.",
+    "actions": {
+      "showSteps": "Adımları göster"
+    }
+  }
+}

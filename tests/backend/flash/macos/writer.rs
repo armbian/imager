@@ -57,7 +57,7 @@ async fn refuses_a_disk_without_room_for_image_and_erase() {
     let err = flash_to_vdisk(&image, "test", file, Arc::new(FlashState::new()), false)
         .await
         .unwrap_err();
-    assert!(err.starts_with("[DEVICE_TOO_SMALL:"), "{err}");
+    assert!(err.to_string().starts_with("[DEVICE_TOO_SMALL:"), "{err}");
     assert_eq!(
         std::fs::metadata(&disk).unwrap().len(),
         11 * 1024 * 1024 - 512
@@ -132,9 +132,31 @@ fn a_newer_authorization_is_left_for_its_own_flash() {
         saved_at: 7,
     });
 
-    assert!(open_device_with_saved_auth("/dev/rdisk99", 7).is_err());
+    let refused = open_device_with_saved_auth("/dev/rdisk99", 7)
+        .err()
+        .unwrap();
+    assert_eq!(refused.code(), ErrorCode::DeviceOpenFailed);
     let kept = SAVED_AUTH.lock().unwrap().take();
     assert_eq!(kept.map(|auth| auth.saved_at), Some(7));
+}
+
+#[test]
+fn only_an_open_that_fails_frees_the_authorization() {
+    let auth_ref = std::ptr::dangling_mut::<libc::c_void>() as AuthorizationRef;
+    let mut freed = Vec::new();
+    let refused = keep_authorization(Err(not_opened("authopen failed")), auth_ref, |freed_ref| {
+        freed.push(freed_ref)
+    });
+    assert_eq!(
+        refused.err().unwrap().to_string(),
+        "[DEVICE_OPEN_FAILED] authopen failed"
+    );
+    assert_eq!(freed, [auth_ref]);
+
+    let kept = keep_authorization(Ok(tempfile::tempfile().unwrap()), auth_ref, |_| {
+        panic!("the open disk needs it")
+    });
+    assert_eq!(kept.unwrap().auth_ref.0, auth_ref);
 }
 
 #[tokio::test]
@@ -156,7 +178,7 @@ async fn refuses_anything_but_a_regular_file() {
     )
     .await
     .unwrap_err();
-    assert!(err.starts_with(TAG_INVALID_PATH), "{err}");
+    assert_eq!(err.code(), ErrorCode::DeviceInvalidPath, "{err}");
 }
 
 fn sentinel(len: usize) -> Vec<u8> {
@@ -177,7 +199,7 @@ async fn an_empty_image_leaves_the_disk_untouched() {
         .await
         .unwrap_err();
 
-    assert!(err.starts_with(crate::utils::TAG_IMAGE_INVALID), "{err}");
+    assert_eq!(err.code(), ErrorCode::ImageInvalid, "{err}");
     assert_eq!(state.written_bytes.load(Ordering::SeqCst), 0);
     assert!(
         std::fs::read(&disk).unwrap() == before,
@@ -199,7 +221,7 @@ async fn a_directory_as_image_leaves_the_disk_untouched() {
         .await
         .unwrap_err();
 
-    assert!(err.starts_with(crate::utils::TAG_IMAGE_INVALID), "{err}");
+    assert_eq!(err.code(), ErrorCode::ImageInvalid, "{err}");
     assert!(
         std::fs::read(&disk).unwrap() == before,
         "nothing may be erased"

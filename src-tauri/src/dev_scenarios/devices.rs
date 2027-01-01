@@ -6,8 +6,10 @@
 use crate::config::dev;
 use crate::config::flash::SIMULATED_DEVICE_PREFIX;
 use crate::devices::target::device_not_found_error;
-use crate::devices::{BlockDevice, TAG_INVALID_PATH};
-use crate::qdl::{QdlDevice, TAG_QDL_DEVICE_NOT_FOUND};
+use crate::devices::{invalid_path_error, BlockDevice};
+use crate::errors::AppError;
+use crate::qdl::detect::board_not_found;
+use crate::qdl::QdlDevice;
 use crate::utils::format_size;
 
 use super::model::{validate_id, FakeDevice, FakeEdlDevice};
@@ -17,13 +19,13 @@ pub fn sim_path(id: &str) -> String {
     format!("{SIMULATED_DEVICE_PREFIX}{id}")
 }
 
-pub fn parse_sim_path(path: &str) -> Result<&str, String> {
+pub fn parse_sim_path(path: &str) -> Result<&str, AppError> {
     path.strip_prefix(SIMULATED_DEVICE_PREFIX)
-        .ok_or_else(|| format!("{TAG_INVALID_PATH} {path:?} is not a simulated device path"))
+        .ok_or_else(|| invalid_path_error(format!("{path:?} is not a simulated device path")))
         .and_then(|id| {
             validate_id(id)
                 .map(|_| id)
-                .map_err(|e| format!("{TAG_INVALID_PATH} {path:?}: {e}"))
+                .map_err(|e| invalid_path_error(format!("{path:?}: {e}")))
         })
 }
 
@@ -68,9 +70,9 @@ pub fn find_block_device(
 
 pub fn list_block_devices(
     view: &View,
-    real: impl FnOnce() -> Result<Vec<BlockDevice>, String>,
+    real: impl FnOnce() -> Result<Vec<BlockDevice>, AppError>,
     vdisk_size: impl Fn(&str) -> Option<u64>,
-) -> Result<Vec<BlockDevice>, String> {
+) -> Result<Vec<BlockDevice>, AppError> {
     let mut devices = if view.scenario.hide_real_devices {
         Vec::new()
     } else {
@@ -90,7 +92,7 @@ pub fn route_block(
     view: &View,
     path: &str,
     vdisk_size: impl Fn(&str) -> Option<u64>,
-) -> Result<Option<(FakeDevice, BlockDevice)>, String> {
+) -> Result<Option<(FakeDevice, BlockDevice)>, AppError> {
     if crate::flash::is_simulated_path(path) {
         let id = parse_sim_path(path)?;
         return find_block_device(view, id, vdisk_size)
@@ -98,9 +100,9 @@ pub fn route_block(
             .ok_or_else(|| device_not_found_error(path));
     }
     if view.scenario.hide_real_devices {
-        return Err(format!(
-            "{TAG_INVALID_PATH} {path:?}: real devices are hidden by the dev scenario"
-        ));
+        return Err(invalid_path_error(format!(
+            "{path:?}: real devices are hidden by the dev scenario"
+        )));
     }
     Ok(None)
 }
@@ -135,21 +137,19 @@ pub fn find_edl_device(view: &View, id: &str) -> Option<QdlDevice> {
         .then(|| to_qdl(device, u8::try_from(index + 1).unwrap_or(u8::MAX)))
 }
 
-pub fn route_edl(view: &View, path: &str) -> Result<Option<QdlDevice>, String> {
+pub fn route_edl(view: &View, path: &str) -> Result<Option<QdlDevice>, AppError> {
     if crate::flash::is_simulated_path(path) {
         let id = parse_sim_path(path)?;
-        let device = find_edl_device(view, id).ok_or_else(|| {
-            format!("{TAG_QDL_DEVICE_NOT_FOUND} {path:?} is not a connected EDL device")
-        })?;
+        let device = find_edl_device(view, id).ok_or_else(|| board_not_found(path))?;
         if let Some(obstacle) = device.obstacle {
             return Err(obstacle.refusal(path));
         }
         return Ok(Some(device));
     }
     if real_edl_blocked(view) {
-        return Err(format!(
-            "{TAG_INVALID_PATH} {path:?}: real EDL devices are hidden by the dev scenario"
-        ));
+        return Err(invalid_path_error(format!(
+            "{path:?}: real EDL devices are hidden by the dev scenario"
+        )));
     }
     Ok(None)
 }

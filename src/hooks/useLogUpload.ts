@@ -5,8 +5,8 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import QRCode from 'qrcode';
 import { COLORS, QR_CODE } from '../config';
-import { getErrorMessage } from '../utils';
-import { openExternal, uploadLogs } from './useTauri';
+import { describeError, errorText, toAppError } from '../utils/appError';
+import { logWarn, openExternal, uploadLogs } from './useTauri';
 
 interface LogUpload {
   /** Resolves to the paste URL, or null when the upload failed (see error) */
@@ -30,12 +30,17 @@ export function useLogUpload(): LogUpload {
   const upload = useCallback(async () => {
     setUploading(true);
     setError(null);
+    const fail = (err: unknown) => {
+      const failure = toAppError(err);
+      logWarn('log-share', `Log sharing failed: ${describeError(failure)}`);
+      setError(errorText(failure, t));
+    };
     let pasteUrl: string;
     try {
       pasteUrl = (await uploadLogs()).url;
       setUrl(pasteUrl);
     } catch (err) {
-      setError(getErrorMessage(err, t('error.uploadFailed')));
+      fail(err);
       setUploading(false);
       return null;
     }
@@ -46,7 +51,7 @@ export function useLogUpload(): LogUpload {
         color: { dark: COLORS.QR_DARK, light: COLORS.QR_LIGHT },
       }));
     } catch (err) {
-      setError(getErrorMessage(err, t('error.uploadFailed')));
+      fail(err);
     }
     setUploading(false);
     return pasteUrl;

@@ -36,6 +36,7 @@ export {
   QDL_STAGE,
   LINKS,
   TIMING,
+  NBSP,
   BYTES_PER_KB,
   ZERO_BYTES_LABEL,
   BYTES_PER_MB,

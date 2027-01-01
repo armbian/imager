@@ -25,16 +25,16 @@ import { logWarn } from '../../hooks/useTauri';
 import { SettingsHero } from './SettingsHero';
 import { SegmentedControl, SelectMenu, SettingsGroup, SettingsRow, ToggleRow, type SelectOption } from './controls';
 
-const THEME_CARDS: { value: Theme; Icon: typeof Sun; labelKey: string }[] = [
-  { value: SETTINGS.THEME_MODES.LIGHT, Icon: Sun, labelKey: 'settings.themeLight' },
-  { value: SETTINGS.THEME_MODES.DARK, Icon: Moon, labelKey: 'settings.themeDark' },
-  { value: SETTINGS.THEME_MODES.AUTO, Icon: Monitor, labelKey: 'settings.themeAuto' },
+const THEME_CARDS: { value: Theme; Icon: typeof Sun }[] = [
+  { value: SETTINGS.THEME_MODES.LIGHT, Icon: Sun },
+  { value: SETTINGS.THEME_MODES.DARK, Icon: Moon },
+  { value: SETTINGS.THEME_MODES.AUTO, Icon: Monitor },
 ];
 
-const MOTION_OPTIONS: { value: MotionMode; Icon: typeof Sun; labelKey: string }[] = [
-  { value: SETTINGS.MOTION_MODES.FULL, Icon: Sparkles, labelKey: 'settings.motionFull' },
-  { value: SETTINGS.MOTION_MODES.REDUCE, Icon: Gauge, labelKey: 'settings.motionReduce' },
-  { value: SETTINGS.MOTION_MODES.AUTO, Icon: Monitor, labelKey: 'settings.motionAuto' },
+const MOTION_OPTIONS: { value: MotionMode; Icon: typeof Sun }[] = [
+  { value: SETTINGS.MOTION_MODES.FULL, Icon: Sparkles },
+  { value: SETTINGS.MOTION_MODES.REDUCE, Icon: Gauge },
+  { value: SETTINGS.MOTION_MODES.AUTO, Icon: Monitor },
 ];
 
 function WindowPreview({ mode }: { mode: Theme }) {
@@ -85,16 +85,16 @@ export function GeneralSection() {
 
   const welcome = useSettingToggle(getShowWelcome, setShowWelcome, {
     fallback: SETTINGS.DEFAULTS.SHOW_WELCOME,
-    toastKey: 'settings.toast.welcome',
+    textGroup: 'welcome',
   });
   const motd = useSettingToggle(getShowMotd, setShowMotd, {
     fallback: SETTINGS.DEFAULTS.SHOW_MOTD,
-    toastKey: 'settings.toast.motd',
+    textGroup: 'tips',
     event: EVENTS.MOTD_CHANGED,
   });
   const updater = useSettingToggle(getShowUpdaterModal, setShowUpdaterModal, {
     fallback: SETTINGS.DEFAULTS.SHOW_UPDATER_MODAL,
-    toastKey: 'settings.toast.updater',
+    textGroup: 'updateNotice',
   });
 
   const { data: systemLanguage } = useAsyncData(getSystemLanguage, []);
@@ -106,9 +106,9 @@ export function GeneralSection() {
           ? {
               value: lang.code,
               label: SUPPORTED_LANGUAGES.find((l) => l.code === systemCode)?.name ?? systemCode,
-              hint: t('settings.languageAuto'),
+              hint: t('settings:language.auto.label'),
               flagUrl: flagUrl(systemCode),
-              badge: t('settings.general.autoBadge'),
+              badge: t('settings:language.auto.badge'),
             }
           : { value: lang.code, label: lang.name, flagUrl: flagUrl(lang.code) }
       ),
@@ -122,7 +122,7 @@ export function GeneralSection() {
       window.dispatchEvent(new Event(EVENTS.SETTINGS_CHANGED));
     } catch (error) {
       logWarn('settings', `Failed to change language: ${error}`);
-      showError(t('settings.toast.languageError'));
+      showError(t('settings:language.failed'));
     }
   };
 
@@ -130,17 +130,17 @@ export function GeneralSection() {
     <>
       <SettingsHero
         hero="general"
-        title={t('settings.nav.general')}
-        lead={t('settings.general.lead')}
+        title={t('settings:general.title')}
+        lead={t('settings:general.hint')}
         heroState={{ theme: resolvedTheme }}
       />
 
       <section className="set-group" aria-labelledby={themeHeadingId}>
         <h3 id={themeHeadingId} className="set-group__eyebrow">
-          {t('settings.theme')}
+          {t('settings:theme.label')}
         </h3>
         <div className="theme-cards" role="group" aria-labelledby={themeHeadingId}>
-          {THEME_CARDS.map(({ value, Icon, labelKey }) => (
+          {THEME_CARDS.map(({ value, Icon }) => (
             <button
               key={value}
               type="button"
@@ -153,7 +153,7 @@ export function GeneralSection() {
               </span>
               <span className="theme-card__foot">
                 <Icon size={16} className="theme-card__icon" aria-hidden="true" />
-                <span className="theme-card__label">{t(labelKey)}</span>
+                <span className="theme-card__label">{t(`settings:theme.options.${value}`)}</span>
                 <span className="theme-card__radio" aria-hidden="true" />
               </span>
             </button>
@@ -161,60 +161,60 @@ export function GeneralSection() {
         </div>
       </section>
 
-      <SettingsGroup eyebrow={t('settings.general.animLangEyebrow')}>
+      <SettingsGroup eyebrow={t('settings:motionAndLanguage.title')}>
         <SettingsRow
-          label={t('settings.general.animationLevel')}
-          description={t('settings.motionHint')}
+          label={t('settings:motion.label')}
+          description={t('settings:motion.hint')}
           control={
             <SegmentedControl
               value={motion}
-              ariaLabel={t('settings.general.animationLevel')}
+              ariaLabel={t('settings:motion.label')}
               onChange={(v) => setMotion(v)}
-              options={MOTION_OPTIONS.map(({ value, Icon, labelKey }) => ({
+              options={MOTION_OPTIONS.map(({ value, Icon }) => ({
                 value,
-                label: t(labelKey),
+                label: t(`settings:motion.options.${value}`),
                 icon: <Icon aria-hidden="true" />,
               }))}
             />
           }
         />
         <SettingsRow
-          label={t('settings.language')}
-          description={language === AUTO_LANGUAGE_CODE ? t('settings.general.languageFollowsSystem') : undefined}
+          label={t('settings:language.label')}
+          description={language === AUTO_LANGUAGE_CODE ? t('settings:language.hint') : undefined}
           control={
             <SelectMenu
               value={language ?? AUTO_LANGUAGE_CODE}
               disabled={language === null}
               options={languageOptions}
               onChange={handleLanguageChange}
-              ariaLabel={t('settings.language')}
+              ariaLabel={t('settings:language.label')}
               searchable
-              searchPlaceholder={t('settings.searchLanguage')}
+              searchPlaceholder={t('settings:language.placeholder')}
             />
           }
         />
       </SettingsGroup>
 
-      <SettingsGroup eyebrow={t('settings.general.noticesEyebrow')}>
+      <SettingsGroup eyebrow={t('settings:notices.title')}>
         <ToggleRow
-          label={t('settings.notifications.showWelcome')}
-          description={t('settings.notifications.showWelcomeDescription')}
+          label={t('settings:welcome.label')}
+          description={t('settings:welcome.hint')}
           checked={welcome.value ?? false}
           loading={welcome.value === undefined}
           busy={welcome.busy}
           onChange={welcome.set}
         />
         <ToggleRow
-          label={t('settings.notifications.showMotd')}
-          description={t('settings.notifications.showMotdDescription')}
+          label={t('settings:tips.label')}
+          description={t('settings:tips.hint')}
           checked={motd.value ?? false}
           loading={motd.value === undefined}
           busy={motd.busy}
           onChange={motd.set}
         />
         <ToggleRow
-          label={t('settings.notifications.showUpdaterModal')}
-          description={t('settings.notifications.showUpdaterModalDescription')}
+          label={t('settings:updateNotice.label')}
+          description={t('settings:updateNotice.hint')}
           checked={updater.value ?? false}
           loading={updater.value === undefined}
           busy={updater.busy}

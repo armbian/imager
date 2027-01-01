@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Selectie bevestigen",
+    "text": "Werp er nog even een blik op voordat je schrijft.",
+    "systemWarning": "Schrijven kan het draaiende besturingssysteem vernietigen.",
+    "warning": "ALLE DATA WORDT GEWIST",
+    "actions": {
+      "start": "Wissen en flashen"
+    }
+  },
+  "noChecksum": {
+    "title": "Geen checksum beschikbaar",
+    "text": "Deze image heeft geen SHA-checksum, dus de geschreven data kan niet worden geverifieerd. Het flashen gaat toch door."
+  },
+  "stage": {
+    "authorizing": "Autorisatie aanvragen...",
+    "downloading": "Image downloaden...",
+    "verifying_sha": "Download controleren...",
+    "decompressing": "Image uitpakken...",
+    "preparing": "Image voorbereiden...",
+    "extracting": "Archief uitpakken...",
+    "fetching_keys": "SSH-sleutels ophalen...",
+    "applying_profile": "Profiel toepassen...",
+    "qdl_sahara": "Firmware-loader uploaden...",
+    "qdl_firehose": "Partities schrijven...",
+    "flashing": "Image naar apparaat schrijven...",
+    "verifying": "Geschreven data verifiëren...",
+    "complete": "Flash voltooid!",
+    "cancelled": "Flash geannuleerd",
+    "error": "Er is een fout opgetreden"
+  },
+  "success": {
+    "device": "Flash voltooid. Je kunt het apparaat veilig verwijderen en op je {{boardName}} aansluiten.",
+    "customImage": "Flash voltooid. Je kunt het apparaat veilig verwijderen.",
+    "edl": "Het apparaat is klaar om op te starten.",
+    "unverified": "Verificatie afgebroken: de geschreven data is niet geverifieerd.",
+    "actions": {
+      "repeat": "Nog een flashen"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Er is niets naar het board geschreven.",
+    "duringWrite": "Het board is maar gedeeltelijk beschreven. Selecteer het nog een keer om opnieuw te beginnen. Staat het niet in de lijst, zet het dan weer in EDL-modus."
+  }
+}

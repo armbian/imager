@@ -88,7 +88,7 @@ export function ProfileTile({ boards, size, autoplay = true }: ProfileTileProps)
   if (count === 0) {
     return (
       <span className="profile-tile profile-tile--all" style={style}>
-        <img className="profile-tile__all" src={ALL_BOARDS_ART} alt={t('settings.profiles.allBoards')} />
+        <img className="profile-tile__all" src={ALL_BOARDS_ART} alt={t('profiles:boards.options.all')} />
       </span>
     );
   }

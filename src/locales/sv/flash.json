@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Bekräfta val",
+    "text": "Ta en sista titt innan du skriver.",
+    "systemWarning": "Att skriva till den kan förstöra operativsystemet som körs.",
+    "warning": "ALL DATA KOMMER ATT RADERAS",
+    "actions": {
+      "start": "Radera och flasha"
+    }
+  },
+  "noChecksum": {
+    "title": "Ingen kontrollsumma tillgänglig",
+    "text": "Den här avbildningen saknar SHA-kontrollsumma, så den skrivna datan kan inte verifieras. Flashningen fortsätter ändå."
+  },
+  "stage": {
+    "authorizing": "Begär behörighet...",
+    "downloading": "Laddar ner avbildning...",
+    "verifying_sha": "Verifierar nedladdningen...",
+    "decompressing": "Packar upp avbildning...",
+    "preparing": "Förbereder avbildningen...",
+    "extracting": "Extraherar arkiv...",
+    "fetching_keys": "Hämtar SSH-nycklar...",
+    "applying_profile": "Tillämpar din profil...",
+    "qdl_sahara": "Laddar upp firmware-laddare...",
+    "qdl_firehose": "Skriver partitioner...",
+    "flashing": "Skriver avbildning till enhet...",
+    "verifying": "Verifierar skriven data...",
+    "complete": "Flashningen är klar!",
+    "cancelled": "Flashningen avbröts",
+    "error": "Något gick fel"
+  },
+  "success": {
+    "device": "Flashningen är klar. Du kan koppla från enheten och ansluta den till din {{boardName}}.",
+    "customImage": "Flashningen är klar. Du kan koppla från enheten när du vill.",
+    "edl": "Enheten är redo att starta.",
+    "unverified": "Verifieringen avbröts: skrivningen verifierades inte.",
+    "actions": {
+      "repeat": "Flasha en till"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Ingenting skrevs till kortet.",
+    "duringWrite": "Kortet skrevs bara delvis. Välj det på nytt för att börja om. Om det inte visas, sätt det i EDL-läge igen."
+  }
+}

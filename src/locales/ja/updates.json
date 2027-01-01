@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "確認中...",
+    "current": "最新です",
+    "never": "まだ確認していません",
+    "failed": "更新を確認できませんでした",
+    "actions": {
+      "start": "今すぐ確認",
+      "repeat": "もう一度確認"
+    }
+  },
+  "available": {
+    "title": "更新が利用可能です",
+    "text": "Armbian Imager {{version}} が利用可能です"
+  },
+  "downloading": {
+    "title": "更新をダウンロード中",
+    "text": "{{version}} をダウンロード中",
+    "progress": "{{done}} / {{total}}"
+  },
+  "ready": {
+    "title": "更新の準備ができました",
+    "text": "{{version}} の準備ができました",
+    "hint": "更新のダウンロードが完了しました。インストールを完了するには、アプリを再起動してください。",
+    "blocked": "書き込みが完了すると再起動できます。"
+  },
+  "failed": {
+    "title": "更新に失敗しました",
+    "download": "更新のダウンロードに失敗しました。しばらくしてからもう一度お試しください。",
+    "install": "更新をインストールできませんでした。もう一度お試しください。",
+    "location": "アプリをアプリケーションフォルダに移動してから、もう一度お試しください。",
+    "relaunch": "更新をインストールしました。アプリを終了して開き直すと完了します。"
+  },
+  "actions": {
+    "install": "インストール",
+    "download": "ダウンロード",
+    "restart": "今すぐ再起動",
+    "restarting": "再起動しています...",
+    "retry": "再試行",
+    "showNotes": "新着情報"
+  },
+  "notes": {
+    "title": "新着情報",
+    "loading": "変更履歴を読み込んでいます...",
+    "empty": "変更履歴はありません",
+    "failed": "オンラインであること、そのバージョンがGitHubに存在することを確認してください。",
+    "contributors": "貢献者",
+    "actions": {
+      "open": "GitHubで見る"
+    }
+  }
+}

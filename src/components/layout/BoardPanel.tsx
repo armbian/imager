@@ -83,7 +83,7 @@ export function BoardPanel({ manufacturer, onSelect }: BoardPanelProps) {
     <div className="mfr-panel" ref={panelRef}>
       {!error && (
         <div className="mfr-panel__head">
-          <SearchBox value={search} onChange={setSearch} placeholder={t('modal.searchBoard')} autoFocus={false} />
+          <SearchBox value={search} onChange={setSearch} placeholder={t('select:board.placeholder')} autoFocus={false} />
         </div>
       )}
 
@@ -107,16 +107,16 @@ export function BoardPanel({ manufacturer, onSelect }: BoardPanelProps) {
         search ? (
           <EmptyState
             icon={SearchX}
-            title={t('modal.noBoards')}
-            hint={t('modal.searchEmptyHint')}
-            action={{ label: t('modal.clearSearch'), icon: X, onClick: () => setSearch('') }}
+            title={t('select:board.empty')}
+            hint={t('common:search.empty.hint')}
+            action={{ label: t('common:search.actions.clear'), icon: X, onClick: () => setSearch('') }}
           />
         ) : (
           <EmptyState
             icon={CircuitBoard}
-            title={t('modal.noBoards')}
-            hint={t('modal.listEmptyHint')}
-            action={{ label: t('device.refresh'), icon: RefreshCw, onClick: reload }}
+            title={t('select:board.empty')}
+            hint={t('common:list.empty')}
+            action={{ label: t('common:actions.refresh'), icon: RefreshCw, onClick: reload }}
           />
         )
       ) : (
@@ -143,7 +143,7 @@ export function BoardPanel({ manufacturer, onSelect }: BoardPanelProps) {
                   style={{ animationDelay: staggerDelay(index) }}
                   onClick={() => onSelect(board)}
                   disabled={needsUpdate}
-                  title={needsUpdate ? t('modal.boardUpdateRequiredHint') : undefined}
+                  title={needsUpdate ? t('select:board.unsupported.hint') : undefined}
                 >
                   <div className="board-card__img">
                     {img === undefined ? (
@@ -159,7 +159,7 @@ export function BoardPanel({ manufacturer, onSelect }: BoardPanelProps) {
                     {tierLabel && !needsUpdate && (
                       <span className={`bp-tier is-${tier}`}>{tierLabel}</span>
                     )}
-                    {needsUpdate && <span className="bp-lock">{t('modal.boardUpdateRequired')}</span>}
+                    {needsUpdate && <span className="bp-lock">{t('select:board.unsupported.label')}</span>}
                   </div>
                   <div className="board-card__info">
                     {showVendor && <span className="board-card__vendor">{vendorName}</span>}

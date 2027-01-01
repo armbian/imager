@@ -14,7 +14,7 @@ import {
 } from './useTauri';
 import { EVENTS } from '../config';
 import { DEV_ARMBIAN_HOST, DEV_SCENARIOS } from '../config/devScenarios';
-import { getErrorMessage } from '../utils';
+import { describeError } from '../utils/appError';
 import type { DevPreset, DevScenario, DevScenariosStatus, DevTestImage } from '../types';
 
 export interface DevScenarioApi {
@@ -57,7 +57,7 @@ export function useDevScenario(): DevScenarioApi {
         if (success) showSuccess(success);
         return result;
       } catch (err) {
-        showError(getErrorMessage(err, 'Dev scenario change failed'));
+        showError(describeError(err));
         return null;
       } finally {
         await reload();

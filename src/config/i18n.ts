@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 // Copyright (c) 2026 Ricardo Pardini, ricardo@pardini.net
 
-// Supported-language config. To add one: drop src/locales/{code}.json and add an entry below.
+// Supported-language config. To add one: create the folder src/locales/{code}/ and add an entry below.
 
 import { SETTINGS } from './constants';
 

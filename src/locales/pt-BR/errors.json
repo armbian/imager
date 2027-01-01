@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Os servidores do Armbian não estão respondendo",
+      "hint": "O problema não é a sua conexão. Tente novamente em alguns minutos."
+    },
+    "network": {
+      "title": "Não foi possível acessar o Armbian",
+      "hint": "Verifique sua conexão com a internet ou tente novamente em alguns minutos."
+    },
+    "other": {
+      "title": "Esta lista não foi carregada",
+      "hint": "Tente novamente. Se continuar acontecendo, envie os logs para que a equipe do Armbian possa investigar."
+    },
+    "devices": {
+      "title": "Não foi possível verificar seus dispositivos de armazenamento",
+      "hint": "Reconecte o leitor de cartão ou a unidade e tente novamente."
+    },
+    "edl": {
+      "title": "Não foi possível procurar dispositivos em modo EDL",
+      "hint": "Reconecte a placa em modo EDL e tente novamente."
+    },
+    "retryFailed": "Ainda não está funcionando."
+  },
+  "screen": {
+    "untouched": "Nada foi alterado.",
+    "incomplete": "A cópia está incompleta."
+  },
+  "page": {
+    "learnMore": "Saiba mais",
+    "steps": "O que fazer",
+    "reference": "Referência",
+    "copy": "Copiar o código e a referência",
+    "copied": "Código e referência copiados.",
+    "notCopied": "Não foi possível copiar o código e a referência."
+  },
+  "UNKNOWN": {
+    "title": "Algo deu errado",
+    "text": "A operação parou por um erro que o app não reconhece.",
+    "cause": "O sistema ou uma parte do app informou um problema que não está na lista de erros conhecidos.",
+    "steps": [
+      "Comece de novo selecionando o dispositivo ou a placa.",
+      "Se parar outra vez, feche os outros programas e recomece."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Este dispositivo não pode ser usado",
+    "text": "O app não consegue gravar no dispositivo selecionado.",
+    "cause": "O app só grava em um disco inteiro que consiga identificar. Esta escolha não passou nesse teste.",
+    "steps": [
+      "Volte e selecione o dispositivo novamente.",
+      "Se for recusado outra vez, reconecte-o e selecione-o.",
+      "Se continuar, use outro leitor ou outra unidade."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Dispositivo não encontrado",
+    "text": "O dispositivo selecionado não está mais conectado.",
+    "cause": "Ele foi desconectado ou o sistema agora o lista em outro lugar. Um leitor ou cabo frouxo pode causar isso.",
+    "steps": [
+      "Conecte o dispositivo novamente.",
+      "Clique em “Tentar novamente”.",
+      "Se não resolver, volte e selecione-o outra vez."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "O dispositivo mudou",
+    "text": "Agora há outro dispositivo no lugar do seu.",
+    "cause": "Outro cartão ou unidade foi inserido, ou o sistema deu o mesmo endereço a um dispositivo diferente.",
+    "steps": [
+      "Confira qual cartão ou unidade está conectado.",
+      "Volte e selecione-o novamente, conferindo o nome e o tamanho."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Dispositivo protegido contra gravação",
+    "text": "Dá para ler o dispositivo, mas ele recusa qualquer gravação.",
+    "cause": "Geralmente a chave de bloqueio do cartão SD ou do adaptador está ativada.",
+    "steps": [
+      "Se for um cartão SD, deslize a chave de bloqueio na lateral e insira-o de novo.",
+      "Clique em “Tentar novamente”.",
+      "Se continuar bloqueado, use outro cartão ou unidade."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Dispositivo ocupado",
+    "text": "Outro programa está usando o dispositivo.",
+    "cause": "Geralmente há uma janela ou um arquivo dele aberto. O Windows ou um antivírus também podem estar prendendo o dispositivo.",
+    "steps": [
+      "Feche as janelas e os arquivos abertos no dispositivo.",
+      "Clique em “Tentar novamente”.",
+      "Se não resolver, reconecte o dispositivo e selecione-o novamente."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Disco do sistema bloqueado",
+    "text": "Este é um disco do sistema, por isso o app o protege.",
+    "cause": "O sistema o marca como disco do sistema, e a gravação nesses discos está desativada.",
+    "steps": [
+      "Volte e selecione outro dispositivo.",
+      "Se for mesmo este disco que você quer, ative “Permitir discos do sistema” em Configurações."
+    ],
+    "avoid": {
+      "order": "Não grave em um disco do sistema",
+      "reason": "Isso pode apagar o sistema operacional e os seus arquivos."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Dispositivo pequeno demais",
+    "text": "A imagem precisa de {{needed}}, e o dispositivo tem {{available}}.",
+    "cause": "A imagem descompactada é maior que o espaço disponível. Um cartão costuma ter um pouco menos do que diz o rótulo.",
+    "steps": [
+      "Volte e selecione um cartão ou uma unidade maior.",
+      "Ou escolha uma imagem menor, como uma do tipo Mínima."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Não foi possível abrir o dispositivo",
+    "text": "O sistema não deixou o app abrir o dispositivo.",
+    "cause": "O sistema recusou o pedido. É comum que outro programa esteja usando o dispositivo.",
+    "steps": [
+      "Feche os programas que possam estar usando o dispositivo.",
+      "Reconecte o dispositivo e clique em “Tentar novamente”.",
+      "Se falhar de novo, tente outro leitor ou porta."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "O dispositivo não aceita dados",
+    "text": "O dispositivo recusou os dados logo no início.",
+    "cause": "Geralmente é um cartão danificado ou bloqueado, um leitor com defeito ou um dispositivo retirado.",
+    "steps": [
+      "Reconecte o dispositivo e clique em “Tentar novamente”.",
+      "Se falhar de novo, tente outro leitor ou porta.",
+      "Se ainda falhar, use outro cartão ou unidade."
+    ],
+    "avoid": {
+      "order": "Não conte com o conteúdo antigo",
+      "reason": "Parte dele pode já ter sido apagada."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Dispositivo desconectado",
+    "text": "O dispositivo foi desconectado.",
+    "cause": "Ele foi retirado, ou o leitor, o cabo ou a porta perderam o contato.",
+    "steps": [
+      "Conecte o dispositivo novamente.",
+      "Clique em “Tentar novamente” e não o retire até o fim.",
+      "Se desconectar outra vez, troque de porta ou de leitor."
+    ],
+    "avoid": {
+      "order": "Não use o dispositivo ainda",
+      "reason": "A gravação foi interrompida e o sistema está incompleto."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Ainda finalizando",
+    "text": "A gravação anterior ainda não liberou o dispositivo.",
+    "cause": "Uma gravação cancelada ou com falha ainda está encerrando, geralmente porque o dispositivo responde devagar.",
+    "steps": [
+      "Aguarde alguns segundos.",
+      "Clique em “Tentar novamente”."
+    ],
+    "avoid": {
+      "order": "Não desconecte o dispositivo",
+      "reason": "A outra gravação ainda está encerrando: você pode danificá-lo."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Permissão não concedida",
+    "text": "O pedido de permissão foi fechado ou recusado.",
+    "cause": "A janela do sistema que pedia permissão foi fechada, ou o sistema recusou o pedido.",
+    "steps": [
+      "Clique em “Tentar novamente”.",
+      "Confirme o pedido na janela do sistema."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Permissão negada",
+    "text": "O sistema não permitiu gravar no dispositivo.",
+    "cause": "Geralmente é uma senha errada ou uma conta sem permissão para gravar em discos.",
+    "steps": [
+      "Clique em “Tentar novamente” e digite a senha com atenção.",
+      "Se falhar de novo, use uma conta de administrador."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "A gravação parou",
+    "text": "O dispositivo parou de aceitar dados em {{offset}}.",
+    "cause": "Geralmente é uma conexão instável, um leitor com defeito ou um cartão danificado.",
+    "steps": [
+      "Reconecte o dispositivo e clique em “Tentar novamente”.",
+      "Se parar outra vez, troque de porta USB ou de leitor.",
+      "Se continuar parando, tente outro cartão ou unidade."
+    ],
+    "avoid": {
+      "order": "Não use o dispositivo ainda",
+      "reason": "Ele contém apenas parte do sistema."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Falha na verificação",
+    "text": "O que foi lido de volta não confere com a imagem.",
+    "cause": "Geralmente é um cartão danificado ou falsificado. Um leitor com defeito também pode causar isso.",
+    "steps": [
+      "Clique em “Tentar novamente”.",
+      "Se falhar de novo, tente outro leitor ou porta.",
+      "Se ainda falhar, use outro cartão ou unidade."
+    ],
+    "avoid": {
+      "order": "Não use o dispositivo ainda",
+      "reason": "O sistema pode não iniciar ou falhar mais tarde."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Não foi possível verificar",
+    "text": "A gravação terminou, mas não pôde ser conferida.",
+    "cause": "Geralmente o leitor, a conexão ou o cartão pararam de responder durante a leitura.",
+    "steps": [
+      "Conecte o dispositivo novamente.",
+      "Clique em “Tentar novamente”.",
+      "Se acontecer outra vez, tente outro leitor ou cartão."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Operação cancelada",
+    "text": "A operação foi interrompida antes do fim.",
+    "cause": "Você clicou em “Cancelar” enquanto ela estava em andamento.",
+    "steps": [
+      "Clique em “Tentar novamente” para recomeçar."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Falha no download",
+    "text": "O download da imagem não foi concluído.",
+    "cause": "Geralmente a conexão caiu ou o servidor não entregou o arquivo.",
+    "steps": [
+      "Verifique a conexão com a internet.",
+      "Clique em “Tentar novamente”.",
+      "Se falhar de novo, espere alguns minutos."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Download danificado",
+    "text": "O arquivo baixado é diferente do original.",
+    "cause": "Geralmente ele se corrompeu no caminho, ou um servidor espelho enviou uma cópia errada.",
+    "steps": [
+      "Clique em “Tentar novamente” para baixá-lo de novo.",
+      "Se acontecer outra vez, espere um pouco ou use outra rede."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Não dá para conferir o download",
+    "text": "O código usado para conferir o arquivo não chegou.",
+    "cause": "O servidor não enviou o checksum ou enviou algo que não é um checksum.",
+    "steps": [
+      "Verifique a conexão com a internet.",
+      "Clique em “Tentar novamente”."
+    ],
+    "avoid": {
+      "order": "Melhor não continuar sem conferir",
+      "reason": "Você poderia gravar uma imagem danificada."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Não foi possível descompactar a imagem",
+    "text": "A descompactação da imagem parou.",
+    "cause": "Geralmente falta memória livre ou o arquivo não pôde ser lido. O arquivo em si pode estar bom.",
+    "steps": [
+      "Feche os outros programas e clique em “Tentar novamente”.",
+      "Se acontecer outra vez, reinicie o computador.",
+      "Se continuar, selecione outra imagem."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Imagem danificada",
+    "text": "O arquivo de imagem está danificado ou incompleto.",
+    "cause": "Geralmente é um download interrompido ou uma cópia que não deu certo.",
+    "steps": [
+      "Se o app a baixou, clique em “Tentar novamente” para baixá-la de novo.",
+      "Se o arquivo é seu, volte e selecione outra cópia."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Imagem inutilizável",
+    "text": "Este arquivo não pode ser gravado como imagem.",
+    "cause": "O arquivo está vazio, não é um arquivo normal ou mudou durante o processo. Um pacote para a placa também pode estar incompleto.",
+    "steps": [
+      "Volte e selecione outra imagem.",
+      "Se o app a baixou, exclua-a das imagens em cache.",
+      "Depois baixe-a novamente."
+    ],
+    "avoid": {
+      "order": "Não use o dispositivo ainda",
+      "reason": "Se a gravação tinha começado, o sistema pode estar incompleto."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Arquivo de imagem não encontrado",
+    "text": "O arquivo de imagem não está mais lá.",
+    "cause": "O arquivo foi movido, renomeado ou excluído, ou a unidade onde ele está foi desconectada.",
+    "steps": [
+      "Se o arquivo era seu, veja onde está e selecione-o de novo. Se estiver em um disco externo, conecte-o antes.",
+      "Se o app tinha baixado a imagem, clique em “Tentar novamente”: ela será baixada outra vez."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Não foi possível ler a imagem",
+    "text": "Não foi mais possível ler o arquivo de imagem.",
+    "cause": "Geralmente a unidade com o arquivo foi desconectada ou está com defeito.",
+    "steps": [
+      "Se o arquivo está em um disco externo, confira se ele está conectado.",
+      "Clique em “Tentar novamente”.",
+      "Se acontecer outra vez, copie o arquivo para este computador e selecione a cópia."
+    ],
+    "avoid": {
+      "order": "Não use o dispositivo ainda",
+      "reason": "Se a gravação tinha começado, o sistema pode estar incompleto."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Não foi possível salvar a imagem",
+    "text": "O arquivo não pôde ser salvo neste computador.",
+    "cause": "Geralmente um antivírus está prendendo o arquivo, ou o app não tem permissão para gravar nessa pasta.",
+    "steps": [
+      "Aguarde um momento e clique em “Tentar novamente”.",
+      "Se acontecer outra vez, confira se o antivírus não está bloqueando o app."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Computador sem espaço",
+    "text": "Não há espaço suficiente para preparar a imagem.",
+    "cause": "O disco do computador, ou a sua cota nele, está cheio.",
+    "steps": [
+      "Libere espaço neste computador.",
+      "Limpar o cache de imagens em Configurações também ajuda.",
+      "Clique em “Tentar novamente”."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Nome de arquivo não permitido",
+    "text": "O app não pode usar um arquivo com este nome.",
+    "cause": "É longo demais, tem barra ou dois-pontos, termina com ponto ou espaço, ou é um nome reservado pelo Windows.",
+    "steps": [
+      "Volte e selecione outra imagem.",
+      "Se o arquivo é seu, dê a ele um nome curto e simples e selecione-o novamente."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "O perfil não pode ser aplicado",
+    "text": "Esta imagem não aceita um perfil de primeira inicialização.",
+    "cause": "O app não encontrou essa configuração dentro da imagem.",
+    "steps": [
+      "Volte e remova o perfil.",
+      "Ou selecione uma imagem Armbian."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Nome de usuário inválido",
+    "text": "O nome de usuário do perfil não é aceito.",
+    "cause": "Ele não começa com uma letra, tem mais de 32 caracteres ou contém um símbolo não permitido.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Comece o nome com uma letra e use letras, números, hífens ou sublinhados.",
+      "Não passe de 32 caracteres."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Nome de usuário já em uso",
+    "text": "O nome de usuário do perfil já existe nesta imagem.",
+    "cause": "A imagem já usa esse nome para um usuário ou um grupo.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Escolha outro nome de usuário."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Não dá para ler os usuários da imagem",
+    "text": "O app não conseguiu verificar as contas da imagem.",
+    "cause": "A lista de contas da imagem está ausente, ilegível ou fora do formato esperado.",
+    "steps": [
+      "Volte e remova o usuário do perfil.",
+      "Ou selecione outra imagem."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Já existe um usuário",
+    "text": "Esta imagem já tem um usuário próprio.",
+    "cause": "A imagem foi preparada já com uma conta.",
+    "steps": [
+      "Volte e remova o usuário do perfil.",
+      "Ou selecione uma imagem que ainda não tenha usuário."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Senha do Wi-Fi inválida",
+    "text": "A senha do Wi-Fi no perfil não é aceita.",
+    "cause": "Ela tem menos de 8 ou mais de 63 caracteres e não é uma chave de 64 caracteres.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Digite a senha da sua rede, de 8 a 63 caracteres. Letras acentuadas contam como duas.",
+      "Se usar uma chave, informe os 64 caracteres: números e letras de a a f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Nome de usuário não suportado",
+    "text": "Esta imagem só aceita letras e números no nome de usuário.",
+    "cause": "A imagem é antiga e a configuração de primeira inicialização não aceita hífens nem sublinhados.",
+    "steps": [
+      "Volte e remova os hífens e sublinhados do nome.",
+      "Ou selecione uma imagem mais recente."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Senha do Wi-Fi não suportada",
+    "text": "Esta imagem não aceita aspas duplas na senha.",
+    "cause": "A imagem é antiga e a configuração de primeira inicialização não lida com aspas duplas.",
+    "steps": [
+      "Volte e selecione uma imagem mais recente.",
+      "Ou mude a senha do Wi-Fi no roteador e no perfil."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Nome do Wi-Fi inválido",
+    "text": "O nome da rede no perfil não é aceito.",
+    "cause": "Ele tem mais de 32 caracteres ou contém aspas duplas ou barra invertida.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Confira o nome da rede, com até 32 caracteres. Letras acentuadas contam como duas.",
+      "Se o nome tiver aspas duplas ou barra invertida, renomeie a rede no roteador."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Idioma inválido",
+    "text": "O idioma no perfil não é válido.",
+    "cause": "O valor salvo não é um código de idioma no formato que o Linux espera.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Escolha um idioma da lista."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Imagem insegura para o perfil",
+    "text": "A imagem tem algo inesperado onde o perfil é gravado.",
+    "cause": "Há um link ou um arquivo incomum no lugar onde as configurações deveriam ser gravadas.",
+    "steps": [
+      "Volte e remova o perfil.",
+      "Ou selecione outra imagem."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Perfil não adicionado",
+    "text": "Não foi possível adicionar o perfil a esta imagem.",
+    "cause": "Geralmente a imagem tem uma estrutura ou um sistema de arquivos em que o app não consegue gravar.",
+    "steps": [
+      "Volte e remova o perfil.",
+      "Ou selecione outra imagem."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Perfil não adicionado",
+    "text": "Não foi possível adicionar o perfil a esta imagem.",
+    "cause": "Geralmente a imagem tem uma estrutura ou um sistema de arquivos em que o app não consegue gravar.",
+    "steps": [
+      "Volte e remova o perfil.",
+      "Ou selecione outra imagem."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Sem espaço para o perfil",
+    "text": "Não há espaço suficiente para adicionar o perfil.",
+    "cause": "O disco do computador, ou a sua cota nele, está cheio.",
+    "steps": [
+      "Libere espaço neste computador.",
+      "Clique em “Tentar novamente”."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "Não foi possível obter as chaves SSH",
+    "text": "O site com as suas chaves SSH não respondeu corretamente.",
+    "cause": "Geralmente não há conexão, ou o site está fora do ar ou responde com um erro.",
+    "steps": [
+      "Verifique a conexão com a internet.",
+      "Clique em “Tentar novamente”.",
+      "Se falhar de novo, espere alguns minutos."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "Chaves SSH não encontradas",
+    "text": "Não há chaves no endereço indicado no perfil.",
+    "cause": "Geralmente há um erro de digitação no nome de usuário ou no link, ou a conta mudou de nome.",
+    "steps": [
+      "Saia desta tela e edite o perfil.",
+      "Confira o nome de usuário ou o link.",
+      "Se a conta acabou de ser criada, aguarde um momento e clique em “Tentar novamente”."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Nenhuma chave SSH pública",
+    "text": "A conta ou o link não tem chaves públicas.",
+    "cause": "Nenhuma chave SSH pública foi adicionada ali ainda.",
+    "steps": [
+      "Adicione uma chave pública à conta.",
+      "Clique em “Tentar novamente”.",
+      "Ou saia desta tela e edite o perfil."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Não são chaves SSH",
+    "text": "O link não retorna chaves SSH públicas.",
+    "cause": "Geralmente o link aponta para uma página da web ou outro arquivo em vez das chaves.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Use o link para a lista simples de chaves públicas, uma por linha."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Lista de chaves grande demais",
+    "text": "O link retorna dados demais para ser uma lista de chaves.",
+    "cause": "Geralmente o link aponta para uma página ou um arquivo grande.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Use um link que contenha apenas as chaves."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Endereço de chaves inválido",
+    "text": "A origem das chaves no perfil não é válida.",
+    "cause": "O nome de usuário tem caracteres não permitidos, ou o link não é um endereço https simples.",
+    "steps": [
+      "Volte e edite o perfil.",
+      "Digite um nome de usuário válido ou um link https sem senha."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "A placa parou de responder",
+    "text": "A conexão com a placa foi perdida.",
+    "cause": "Geralmente é o cabo USB, a porta ou a alimentação da placa.",
+    "steps": [
+      "Desconecte a energia e o USB da placa.",
+      "Coloque-a de novo em modo EDL e selecione-a novamente.",
+      "Se acontecer outra vez, troque o cabo ou a porta."
+    ],
+    "avoid": {
+      "order": "Não ligue a placa ainda",
+      "reason": "Após uma gravação interrompida, ela pode não iniciar: grave-a de novo antes."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Placa não encontrada",
+    "text": "A placa selecionada não está mais conectada.",
+    "cause": "Ela foi desconectada ou reiniciada. Ao reconectar, ela também pode receber um novo endereço.",
+    "steps": [
+      "Reconecte a placa em modo EDL.",
+      "Selecione-a novamente."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Falha ao conectar à placa",
+    "text": "A placa não respondeu como esperado.",
+    "cause": "Geralmente é o cabo ou a porta USB. Uma placa presa em uma tentativa anterior também pode causar isso.",
+    "steps": [
+      "Desconecte a energia e o USB da placa.",
+      "Coloque-a de novo em modo EDL e selecione-a novamente.",
+      "Se falhar de novo, troque o cabo ou a porta USB."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Falta o driver da Qualcomm",
+    "text": "O Windows não tem o driver para esta placa.",
+    "cause": "O driver WinUSB da Qualcomm não está instalado para ela.",
+    "steps": [
+      "Instale o driver USB da Qualcomm.",
+      "Selecione a placa novamente.",
+      "Se a mensagem continuar, execute o instalador mais uma vez."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Acesso à placa negado",
+    "text": "O sistema não deixa o app usar esta placa.",
+    "cause": "No Linux, a permissão geralmente ainda não foi configurada. Nos outros sistemas, costuma ser outro programa usando a placa.",
+    "steps": [
+      "No Linux, clique em “Permitir acesso” quando aparecer.",
+      "Feche outros programas que possam estar usando a placa.",
+      "Selecione a placa novamente."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "Módulo UFS não está pronto",
+    "text": "Não foi possível configurar o módulo UFS.",
+    "cause": "Geralmente o módulo é novo ou está mal encaixado. Um arquivo de preparação também pode estar faltando ou não ter sido baixado.",
+    "steps": [
+      "Desconecte a energia e confira se o módulo está bem encaixado.",
+      "Verifique a conexão com a internet.",
+      "Coloque a placa de novo em modo EDL e selecione-a novamente."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Falha ao gravar na placa",
+    "text": "A gravação na placa não foi concluída.",
+    "cause": "A placa recusou um comando ou o processo foi interrompido. O app não tem um motivo mais preciso.",
+    "steps": [
+      "Desconecte a energia e o USB da placa.",
+      "Coloque-a de novo em modo EDL e selecione-a novamente.",
+      "Se falhar de novo, troque o cabo ou a porta USB."
+    ],
+    "avoid": {
+      "order": "Não ligue a placa ainda",
+      "reason": "Ela pode não iniciar até que uma gravação seja concluída."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Várias placas em EDL",
+    "text": "O app não sabe qual é a sua placa.",
+    "cause": "As placas conectadas não podem ser diferenciadas, então o app não tenta adivinhar.",
+    "steps": [
+      "Deixe conectada apenas a placa que você quer gravar.",
+      "Clique em “Tentar novamente”."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Arquivo da placa indisponível",
+    "text": "Um arquivo de que esta placa precisa não pôde ser baixado.",
+    "cause": "Geralmente não há conexão ou o download não chegou íntegro.",
+    "steps": [
+      "Verifique a conexão com a internet.",
+      "Clique em “Tentar novamente”."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Gravação na placa cancelada",
+    "text": "A gravação na placa foi interrompida.",
+    "cause": "Você clicou em “Cancelar” enquanto a placa era preparada ou gravada.",
+    "steps": [
+      "Clique em “Tentar novamente”.",
+      "Se não começar, coloque a placa de novo em modo EDL e selecione-a novamente."
+    ],
+    "avoid": {
+      "order": "Não ligue a placa ainda",
+      "reason": "Se a gravação tinha começado, ela pode não iniciar."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Lista não carregada",
+    "text": "Não foi possível baixar a lista.",
+    "cause": "Geralmente não há conexão na primeira vez que o app é usado.",
+    "steps": [
+      "Verifique a conexão com a internet.",
+      "Clique em “Tentar novamente”."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Os servidores do Armbian não respondem",
+    "text": "A lista não está disponível no momento.",
+    "cause": "O servidor do Armbian respondeu com um erro ou com dados que o app não consegue ler.",
+    "steps": [
+      "Espere alguns minutos.",
+      "Clique em “Tentar novamente”."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Logs não enviados",
+    "text": "Não foi possível enviar os logs.",
+    "cause": "Geralmente não há conexão ou o serviço não aceitou o envio.",
+    "steps": [
+      "Verifique a conexão com a internet.",
+      "Envie os logs novamente."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Não dá para ler o log",
+    "text": "Não foi possível ler o arquivo de log.",
+    "cause": "O sistema não deixou o app abrir ou ler o arquivo.",
+    "steps": [
+      "Clique em “Tentar novamente”.",
+      "Se acontecer outra vez, reinicie o computador."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Não dá para ler o cache",
+    "text": "Não foi possível ler as imagens baixadas.",
+    "cause": "O sistema não deixou o app ler a pasta de cache.",
+    "steps": [
+      "Clique em “Tentar novamente”.",
+      "Se acontecer outra vez, reinicie o computador."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Notas da versão indisponíveis",
+    "text": "Não foi possível carregar as notas desta versão.",
+    "cause": "Geralmente não há conexão, a versão não tem notas lá ou o GitHub está limitando as solicitações.",
+    "steps": [
+      "Verifique a conexão com a internet.",
+      "Clique em “Tentar novamente”."
+    ]
+  }
+}

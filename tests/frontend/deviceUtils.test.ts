@@ -67,27 +67,27 @@ test('invalidates confirmation for known media changes without reading system po
   const lockedSystem = { ...locked, is_system: true };
   const smallerSystem = { ...card, size: card.size / 2, is_system: true };
   const unexpectedRead = () => { throw new Error('System policy was read unnecessarily'); };
-  strictEqual(await getDeviceSelectionError(card, lockedSystem, unexpectedRead, false), 'error.deviceReadOnly');
-  strictEqual(await getDeviceSelectionError(card, undefined, unexpectedRead, false), 'error.deviceNotFound');
-  strictEqual(await getDeviceSelectionError(card, smallerSystem, unexpectedRead, false), 'error.deviceChanged');
+  strictEqual(await getDeviceSelectionError(card, lockedSystem, unexpectedRead, false), 'DEVICE_READ_ONLY');
+  strictEqual(await getDeviceSelectionError(card, undefined, unexpectedRead, false), 'DEVICE_NOT_FOUND');
+  strictEqual(await getDeviceSelectionError(card, smallerSystem, unexpectedRead, false), 'DEVICE_CHANGED');
   strictEqual(await getDeviceSelectionError(card, card, unexpectedRead, false), null);
-  strictEqual(await getDeviceSelectionError(card, { ...card, model: 'Another stick' }, unexpectedRead, false), 'error.deviceChanged');
-  strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'permission' }, unexpectedRead, true), 'error.qdlPermissionDenied');
-  strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'driver' }, unexpectedRead, true), 'error.qdlDriverMissing');
+  strictEqual(await getDeviceSelectionError(card, { ...card, model: 'Another stick' }, unexpectedRead, false), 'DEVICE_CHANGED');
+  strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'permission' }, unexpectedRead, true), 'QDL_PERMISSION_DENIED');
+  strictEqual(await getDeviceSelectionError(card, { ...card, obstacle: 'driver' }, unexpectedRead, true), 'QDL_DRIVER_MISSING');
 });
 
 test('requires an allowed system drive and a confirmation that names it as such', async () => {
   const system = { ...card, is_system: true };
-  strictEqual(await getDeviceSelectionError(system, system, denySystem, false), 'error.deviceSystemBlocked');
-  strictEqual(await getDeviceSelectionError(system, system, unavailableSetting, false), 'error.deviceSystemBlocked');
+  strictEqual(await getDeviceSelectionError(system, system, denySystem, false), 'DEVICE_SYSTEM_BLOCKED');
+  strictEqual(await getDeviceSelectionError(system, system, unavailableSetting, false), 'DEVICE_SYSTEM_BLOCKED');
   strictEqual(await getDeviceSelectionError(system, system, allowSystem, false), null);
-  strictEqual(await getDeviceSelectionError(card, system, allowSystem, false), 'error.deviceChanged');
+  strictEqual(await getDeviceSelectionError(card, system, allowSystem, false), 'DEVICE_CHANGED');
 });
 
 test('keeps a connected EDL target with no block capacity and uses EDL-specific disconnect copy', async () => {
   const edl = { ...card, path: 'test://edl', size: 0 };
   strictEqual(await getDeviceSelectionError(edl, edl, denySystem, true), null);
-  strictEqual(await getDeviceSelectionError(edl, undefined, denySystem, true), 'error.qdlDeviceNotFound');
+  strictEqual(await getDeviceSelectionError(edl, undefined, denySystem, true), 'QDL_DEVICE_NOT_FOUND');
 });
 
 test('blocks a confirm click even before React paints the poll invalidation', () => {

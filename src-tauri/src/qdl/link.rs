@@ -3,17 +3,18 @@
 
 //! The USB link handed to the qdl crate, which unwraps an image read error and answers a failed write with another write.
 
+use std::error::Error as StdError;
 use std::fmt::Display;
 use std::io::{BufRead, Error, ErrorKind, Read, Result, Write};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use qdl::types::{QdlDevice, QdlReadWrite};
 
+use super::failed;
 use super::flash::check_cancelled;
-use super::{TAG_QDL_DISCONNECTED, TAG_QDL_ERROR};
 use crate::config::flash::{QDL_PIECE_BYTES, QDL_SILENT_READS};
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::FlashState;
-use crate::utils::tagged;
 
 const SAHARA_READ_DATA: u32 = 3;
 const SAHARA_END_OF_IMAGE: u32 = 4;
@@ -23,7 +24,7 @@ pub type Board = QdlDevice<BoardLink>;
 
 #[derive(Default)]
 struct Stop {
-    reason: Option<String>,
+    reason: Option<AppError>,
     reported: bool,
 }
 
@@ -43,15 +44,34 @@ impl StopReason {
     }
 
     /// Returns the reason that holds, this one or an earlier one.
-    pub fn set(&self, reason: impl Display) -> Error {
+    pub fn set(&self, reason: AppError) -> Error {
         let mut stop = self.lock();
-        let reason = stop.reason.get_or_insert_with(|| reason.to_string());
-        Error::other(reason.clone())
+        Error::other(stop.reason.get_or_insert(reason).clone())
     }
 
     pub fn check(&self) -> Result<()> {
         self.lock().error().map_or(Ok(()), Err)
     }
+}
+
+/// The code the link put in an error of the crate. Not the reason to stop: after a refusal that one only says that the board left.
+pub fn code_of(error: &(dyn StdError + 'static)) -> Option<ErrorCode> {
+    // An `io::Error` does not give what it holds as its source, so each one is opened.
+    std::iter::successors(Some(error), |error| (*error).source())
+        .find_map(|error| {
+            let held = error.downcast_ref::<Error>()?.get_ref()?;
+            held.downcast_ref::<AppError>()
+        })
+        .map(AppError::code)
+}
+
+pub fn explain(error: impl AsRef<dyn StdError> + Display) -> AppError {
+    let code = code_of(error.as_ref()).unwrap_or(ErrorCode::QdlError);
+    AppError::new(code, format!("{error:#}"))
+}
+
+fn disconnected(error: Error) -> AppError {
+    AppError::new(ErrorCode::QdlDisconnected, error)
 }
 
 /// How much trouble the link forgives.
@@ -150,7 +170,7 @@ impl BoardLink {
                 _ => error,
             };
         }
-        self.stop.set(tagged(TAG_QDL_DISCONNECTED, error))
+        self.stop.set(disconnected(error))
     }
 }
 
@@ -162,8 +182,7 @@ impl Write for BoardLink {
             self.phase = Phase::Listening;
             // The crate answers a refused restart with another one, without end.
             if std::mem::replace(&mut self.restart_sent, true) {
-                let refused = "The board refused to restart";
-                self.stop.set(tagged(TAG_QDL_ERROR, refused));
+                self.stop.set(failed("The board refused to restart"));
             }
         }
         if self.stop.check().is_ok() {
@@ -171,7 +190,7 @@ impl Write for BoardLink {
                 Ok(n) if n == buf.len() || self.phase == Phase::Loading => return Ok(n),
                 Ok(n) => {
                     let part = format!("The board took {n} of {} bytes", buf.len());
-                    self.stop.set(tagged(TAG_QDL_ERROR, part));
+                    self.stop.set(failed(part));
                 }
                 Err(e) if self.phase == Phase::Loading => return Err(self.lost(e)),
                 Err(e) => drop(self.lost(e)),
@@ -214,8 +233,7 @@ impl BufRead for BoardLink {
                 Err(e) if self.phase == Phase::Loading => return Err(e),
                 // Still a timeout for the crate, with a text for the user if no message came at all.
                 Err(e) if self.phase == Phase::Listening => {
-                    let text = tagged(TAG_QDL_DISCONNECTED, e);
-                    return Err(Error::new(ErrorKind::TimedOut, text));
+                    return Err(Error::new(ErrorKind::TimedOut, disconnected(e)));
                 }
                 Err(e) => match check_cancelled(&self.state) {
                     Err(cancelled) => return Err(self.stop.set(cancelled)),

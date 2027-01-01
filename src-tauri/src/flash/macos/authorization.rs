@@ -7,6 +7,7 @@ use once_cell::sync::Lazy;
 use std::sync::Mutex;
 
 use crate::devices::FlashTarget;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::reject_simulated;
 use crate::{log_debug, log_error, log_info};
 
@@ -32,14 +33,18 @@ pub struct SavedAuthorization {
 pub static SAVED_AUTH: Lazy<Mutex<Option<SavedAuthorization>>> = Lazy::new(|| Mutex::new(None));
 
 /// Show the auth dialog up front (on Write click) so the prompt precedes the download.
-pub fn request_authorization(target: &FlashTarget) -> Result<bool, String> {
+pub fn request_authorization(target: &FlashTarget) -> Result<bool, AppError> {
     reject_simulated(target.path())?;
     let raw_device = target.path().replace("/dev/disk", "/dev/rdisk");
 
     unsafe {
         let right_name = format!("sys.openfile.readwrite.{}", raw_device);
-        let right_name_cstr = std::ffi::CString::new(right_name.clone())
-            .map_err(|_| "Invalid device path: contains null byte".to_string())?;
+        let right_name_cstr = std::ffi::CString::new(right_name.clone()).map_err(|_| {
+            AppError::new(
+                ErrorCode::Unknown,
+                "Invalid device path: contains null byte",
+            )
+        })?;
 
         let mut item = AuthorizationItem {
             name: right_name_cstr.as_ptr(),
@@ -86,7 +91,10 @@ pub fn request_authorization(target: &FlashTarget) -> Result<bool, String> {
         if status != 0 {
             AuthorizationFree(auth_ref, 0);
             log_error!(MODULE, "AuthorizationMakeExternalForm failed: {}", status);
-            return Err(format!("Failed to create authorization: {}", status));
+            return Err(AppError::new(
+                ErrorCode::Unknown,
+                format!("Failed to create authorization: {status}"),
+            ));
         }
 
         // Keep auth_ref alive: the saved external form is only valid while it lives.

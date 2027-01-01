@@ -1,0 +1,696 @@
+{
+  "panel": {
+    "server": {
+      "title": "Armbians servrar svarar inte",
+      "hint": "Det beror inte på din anslutning. Försök igen om några minuter."
+    },
+    "network": {
+      "title": "Det går inte att nå Armbian",
+      "hint": "Kontrollera din internetanslutning eller försök igen om några minuter."
+    },
+    "other": {
+      "title": "Den här listan kunde inte laddas",
+      "hint": "Försök igen. Om det fortsätter, ladda upp loggarna så att Armbian-teamet kan undersöka det."
+    },
+    "devices": {
+      "title": "Det gick inte att kontrollera dina lagringsenheter",
+      "hint": "Anslut kortläsaren eller enheten igen och försök på nytt."
+    },
+    "edl": {
+      "title": "Det gick inte att söka efter enheter i EDL-läge",
+      "hint": "Anslut kortet i EDL-läge igen och försök på nytt."
+    },
+    "retryFailed": "Det fungerar fortfarande inte."
+  },
+  "screen": {
+    "untouched": "Ingenting har ändrats.",
+    "incomplete": "Kopian är ofullständig."
+  },
+  "page": {
+    "learnMore": "Läs mer",
+    "steps": "Så här gör du",
+    "reference": "Referens",
+    "copy": "Kopiera koden och referensen",
+    "copied": "Kod och referens kopierade.",
+    "notCopied": "Det gick inte att kopiera koden och referensen."
+  },
+  "UNKNOWN": {
+    "title": "Något gick fel",
+    "text": "Åtgärden stoppades av ett fel som appen inte känner igen.",
+    "cause": "Systemet eller en del av appen rapporterade ett problem som inte finns bland de kända felen.",
+    "steps": [
+      "Börja om genom att välja enheten eller kortet.",
+      "Om det stannar igen, stäng andra program och börja om."
+    ]
+  },
+  "DEVICE_INVALID_PATH": {
+    "title": "Enheten kan inte användas",
+    "text": "Appen kan inte skriva till den valda enheten.",
+    "cause": "Appen skriver bara till en hel disk som den kan identifiera. Det här valet klarade inte den kontrollen.",
+    "steps": [
+      "Gå tillbaka och välj enheten igen.",
+      "Om den nekas igen, anslut den på nytt och välj den.",
+      "Om det ändå händer, använd en annan läsare eller disk."
+    ]
+  },
+  "DEVICE_NOT_FOUND": {
+    "title": "Enheten hittades inte",
+    "text": "Den valda enheten är inte längre ansluten.",
+    "cause": "Den drogs ur, eller så visar systemet den nu på en annan plats. En glappande läsare eller kabel kan göra det.",
+    "steps": [
+      "Anslut enheten igen.",
+      "Klicka på ”Försök igen”.",
+      "Räcker inte det, gå tillbaka och välj den igen."
+    ]
+  },
+  "DEVICE_CHANGED": {
+    "title": "Enheten har bytts ut",
+    "text": "Där din enhet fanns finns nu en annan.",
+    "cause": "Ett annat minneskort eller en annan disk har satts i, eller så har systemet gett en annan samma adress.",
+    "steps": [
+      "Kontrollera vilket minneskort eller vilken disk som sitter i.",
+      "Gå tillbaka och välj den igen. Titta på namn och storlek."
+    ]
+  },
+  "DEVICE_READ_ONLY": {
+    "title": "Enheten är skrivskyddad",
+    "text": "Enheten går att läsa men tar inte emot någon skrivning.",
+    "cause": "Oftast är låsreglaget på SD-kortet eller dess adapter påslaget.",
+    "steps": [
+      "Skjut låsreglaget på SD-kortets sida och sätt i det igen.",
+      "Klicka på ”Försök igen”.",
+      "Är den fortfarande låst, använd ett annat minneskort eller en annan disk."
+    ]
+  },
+  "DEVICE_IN_USE": {
+    "title": "Enheten är upptagen",
+    "text": "Ett annat program använder enheten.",
+    "cause": "Oftast är ett fönster eller en fil på enheten öppen. Windows eller ett antivirusprogram kan också hålla i den.",
+    "steps": [
+      "Stäng fönster och filer som är öppna på enheten.",
+      "Klicka på ”Försök igen”.",
+      "Räcker inte det, anslut enheten på nytt och välj den igen."
+    ]
+  },
+  "DEVICE_SYSTEM_BLOCKED": {
+    "title": "Systemdisk blockerad",
+    "text": "Det här är en systemdisk, så appen skyddar den.",
+    "cause": "Systemet markerar den som systemdisk, och skrivning till systemdiskar är avstängd.",
+    "steps": [
+      "Gå tillbaka och välj en annan enhet.",
+      "Menar du verkligen den här disken, slå på ”Tillåt systemdiskar” i ”Inställningar”."
+    ],
+    "avoid": {
+      "order": "Skriv inte till en systemdisk",
+      "reason": "Det kan radera operativsystemet och dina filer."
+    }
+  },
+  "DEVICE_TOO_SMALL": {
+    "title": "Enheten är för liten",
+    "text": "Avbildningen behöver minst {{needed}}, enheten rymmer {{available}}.",
+    "cause": "Den uppackade avbildningen är större än utrymmet. Ett minneskort rymmer oftast lite mindre än vad etiketten säger.",
+    "steps": [
+      "Gå tillbaka och välj ett större minneskort eller en större disk.",
+      "Eller välj en mindre avbildning, till exempel en Minimal."
+    ]
+  },
+  "DEVICE_OPEN_FAILED": {
+    "title": "Det gick inte att öppna enheten",
+    "text": "Systemet lät inte appen öppna den.",
+    "cause": "Systemet nekade begäran. Ofta beror det på att ett annat program använder enheten.",
+    "steps": [
+      "Stäng program som kan tänkas använda enheten.",
+      "Anslut enheten igen och klicka på ”Försök igen”.",
+      "Misslyckas det igen, prova en annan läsare eller port."
+    ]
+  },
+  "DEVICE_NOT_WRITABLE": {
+    "title": "Enheten tar inte emot data",
+    "text": "Enheten nekade data redan från början.",
+    "cause": "Oftast ett skadat eller låst minneskort, en trasig läsare eller en enhet som dragits ur.",
+    "steps": [
+      "Anslut enheten igen och klicka på ”Försök igen”.",
+      "Misslyckas det igen, prova en annan läsare eller port.",
+      "Går det ändå inte, använd ett annat minneskort eller en annan disk."
+    ],
+    "avoid": {
+      "order": "Lita inte på det gamla innehållet",
+      "reason": "En del av det kan redan vara raderat."
+    }
+  },
+  "DEVICE_DISCONNECTED": {
+    "title": "Enheten kopplades från",
+    "text": "Enheten drogs ur.",
+    "cause": "Den drogs ut, eller så tappade läsaren, kabeln eller porten kontakten.",
+    "steps": [
+      "Anslut enheten igen.",
+      "Klicka på ”Försök igen” och låt den sitta kvar tills allt är klart.",
+      "Kopplas den från igen, byt port eller läsare."
+    ],
+    "avoid": {
+      "order": "Använd inte enheten än",
+      "reason": "Skrivningen avbröts och systemet är ofullständigt."
+    }
+  },
+  "FLASH_BUSY": {
+    "title": "Avslutar fortfarande",
+    "text": "Den förra skrivningen har inte släppt enheten än.",
+    "cause": "En avbruten eller misslyckad skrivning håller på att avslutas, oftast för att enheten svarar långsamt.",
+    "steps": [
+      "Vänta några sekunder.",
+      "Klicka på ”Försök igen”."
+    ],
+    "avoid": {
+      "order": "Dra inte ur enheten",
+      "reason": "Den andra skrivningen pågår ännu: du kan skada enheten."
+    }
+  },
+  "AUTH_CANCELLED": {
+    "title": "Behörighet gavs inte",
+    "text": "Förfrågan om behörighet stängdes eller nekades.",
+    "cause": "Systemfönstret som bad om behörighet stängdes, eller så avslog systemet begäran.",
+    "steps": [
+      "Klicka på ”Försök igen”.",
+      "Bekräfta förfrågan i systemfönstret."
+    ]
+  },
+  "AUTH_FAILED": {
+    "title": "Åtkomst nekad",
+    "text": "Systemet tillät inte skrivning till enheten.",
+    "cause": "Oftast fel lösenord, eller ett konto som inte får skriva till diskar.",
+    "steps": [
+      "Klicka på ”Försök igen” och skriv lösenordet noga.",
+      "Misslyckas det igen, använd ett administratörskonto."
+    ]
+  },
+  "WRITE_FAILED": {
+    "title": "Skrivningen stoppades",
+    "text": "Enheten slutade ta emot data vid {{offset}}.",
+    "cause": "Oftast en ostabil anslutning, en trasig läsare eller ett skadat minneskort.",
+    "steps": [
+      "Anslut enheten igen och klicka på ”Försök igen”.",
+      "Stannar skrivningen igen, byt USB-port eller läsare.",
+      "Stannar den ändå, prova ett annat minneskort eller en annan disk."
+    ],
+    "avoid": {
+      "order": "Använd inte enheten än",
+      "reason": "Den innehåller bara en del av systemet."
+    }
+  },
+  "VERIFY_MISMATCH": {
+    "title": "Verifieringen misslyckades",
+    "text": "Det som lästes tillbaka stämmer inte med avbildningen.",
+    "cause": "Oftast ett skadat eller förfalskat minneskort. En trasig läsare kan också göra det.",
+    "steps": [
+      "Klicka på ”Försök igen”.",
+      "Misslyckas det igen, prova en annan läsare eller port.",
+      "Går det ändå inte, använd ett annat minneskort eller en annan disk."
+    ],
+    "avoid": {
+      "order": "Använd inte enheten än",
+      "reason": "Systemet kanske inte startar eller går sönder senare."
+    }
+  },
+  "VERIFY_READ_FAILED": {
+    "title": "Kunde inte verifiera",
+    "text": "Skrivningen blev klar men kunde inte kontrolleras.",
+    "cause": "Oftast slutade läsaren, anslutningen eller minneskortet svara under inläsningen.",
+    "steps": [
+      "Anslut enheten igen.",
+      "Klicka på ”Försök igen”.",
+      "Händer det igen, prova en annan läsare eller ett annat minneskort."
+    ]
+  },
+  "CANCELLED": {
+    "title": "Åtgärden avbröts",
+    "text": "Åtgärden stoppades innan den var klar.",
+    "cause": "Du klickade på ”Avbryt” medan den pågick.",
+    "steps": [
+      "Klicka på ”Försök igen” för att börja om."
+    ]
+  },
+  "DOWNLOAD_FAILED": {
+    "title": "Nedladdningen misslyckades",
+    "text": "Avbildningen laddades inte ned helt.",
+    "cause": "Oftast bröts anslutningen, eller så levererade servern inte filen.",
+    "steps": [
+      "Kontrollera internetanslutningen.",
+      "Klicka på ”Försök igen”.",
+      "Misslyckas det igen, vänta några minuter."
+    ]
+  },
+  "SHA_MISMATCH": {
+    "title": "Skadad nedladdning",
+    "text": "Den nedladdade filen skiljer sig från originalet.",
+    "cause": "Oftast har den skadats på vägen, eller så skickade en spegelserver fel kopia.",
+    "steps": [
+      "Klicka på ”Försök igen” för att ladda ned den på nytt.",
+      "Händer det igen, vänta en stund eller använd ett annat nätverk."
+    ]
+  },
+  "SHA_UNAVAILABLE": {
+    "title": "Nedladdningen kan inte kontrolleras",
+    "text": "Kontrollsumman för filen kom inte fram.",
+    "cause": "Servern skickade ingen kontrollsumma, eller något som inte är en.",
+    "steps": [
+      "Kontrollera internetanslutningen.",
+      "Klicka på ”Försök igen”."
+    ],
+    "avoid": {
+      "order": "Fortsätt helst inte utan kontroll",
+      "reason": "Du kan råka skriva en skadad avbildning."
+    }
+  },
+  "DECOMPRESS_FAILED": {
+    "title": "Kunde inte packa upp avbildningen",
+    "text": "Uppackningen av avbildningen stoppades.",
+    "cause": "Oftast finns det för lite ledigt minne, eller så kunde filen inte läsas. Filen kan mycket väl vara hel.",
+    "steps": [
+      "Stäng andra program och klicka på ”Försök igen”.",
+      "Händer det igen, starta om datorn.",
+      "Händer det ändå, välj en annan avbildning."
+    ]
+  },
+  "IMAGE_DAMAGED": {
+    "title": "Skadad avbildning",
+    "text": "Avbildningsfilen är skadad eller ofullständig.",
+    "cause": "Oftast en avbruten nedladdning eller en kopiering som gick fel.",
+    "steps": [
+      "Har appen laddat ned den, klicka på ”Försök igen” för att hämta den på nytt.",
+      "Är det din egen fil, gå tillbaka och välj en annan kopia."
+    ]
+  },
+  "IMAGE_INVALID": {
+    "title": "Oanvändbar avbildning",
+    "text": "Den här filen kan inte skrivas som en avbildning.",
+    "cause": "Filen är tom, inte en vanlig fil eller ändrades under arbetet. Ett kortarkiv kan också vara ofullständigt.",
+    "steps": [
+      "Gå tillbaka och välj en annan avbildning.",
+      "Har appen laddat ned den, ta bort den bland de cachade avbildningarna.",
+      "Ladda sedan ned den igen."
+    ],
+    "avoid": {
+      "order": "Använd inte enheten än",
+      "reason": "Hade skrivningen börjat kan systemet vara ofullständigt."
+    }
+  },
+  "IMAGE_MISSING": {
+    "title": "Avbildningsfilen hittades inte",
+    "text": "Avbildningsfilen finns inte längre.",
+    "cause": "Filen har flyttats, bytt namn eller tagits bort, eller så är dess disk inte ansluten.",
+    "steps": [
+      "Egen fil: kontrollera var den finns och välj den igen. Anslut en extern disk först.",
+      "Hade appen laddat ned avbildningen, klicka på ”Försök igen” så hämtas den på nytt."
+    ]
+  },
+  "IMAGE_READ_FAILED": {
+    "title": "Kunde inte läsa avbildningen",
+    "text": "Avbildningsfilen gick inte längre att läsa.",
+    "cause": "Oftast har disken med filen kopplats från eller så har den ett fel.",
+    "steps": [
+      "Ligger filen på en extern disk, kontrollera att den är ansluten.",
+      "Klicka på ”Försök igen”.",
+      "Händer det igen, kopiera filen till den här datorn och välj kopian."
+    ],
+    "avoid": {
+      "order": "Använd inte enheten än",
+      "reason": "Hade skrivningen börjat kan systemet vara ofullständigt."
+    }
+  },
+  "IMAGE_NOT_SAVED": {
+    "title": "Kunde inte spara avbildningen",
+    "text": "Filen kunde inte sparas på den här datorn.",
+    "cause": "Oftast håller ett antivirusprogram i filen, eller så får appen inte skriva i mappen.",
+    "steps": [
+      "Vänta en stund och klicka på ”Försök igen”.",
+      "Händer det igen, kontrollera att antivirusprogrammet inte blockerar appen."
+    ]
+  },
+  "NO_SPACE": {
+    "title": "Datorn har för lite utrymme",
+    "text": "Det finns inte plats för att förbereda avbildningen.",
+    "cause": "Datorns disk, eller din del av den, är full.",
+    "steps": [
+      "Frigör utrymme på den här datorn.",
+      "Att rensa avbildningscachen i ”Inställningar” hjälper också.",
+      "Klicka på ”Försök igen”."
+    ]
+  },
+  "INVALID_FILE_NAME": {
+    "title": "Filnamnet tillåts inte",
+    "text": "Appen kan inte använda en fil med det här namnet.",
+    "cause": "Det är för långt, har snedstreck eller kolon, slutar med punkt eller mellanslag eller är reserverat av Windows.",
+    "steps": [
+      "Gå tillbaka och välj en annan avbildning.",
+      "Är det din egen fil, ge den ett kort och enkelt namn och välj den igen."
+    ]
+  },
+  "AUTOCONFIG_NOT_ARMBIAN": {
+    "title": "Profilen kan inte användas",
+    "text": "Den här avbildningen tar inte emot en profil för första uppstarten.",
+    "cause": "Appen hittade inte den konfigurationen i avbildningen.",
+    "steps": [
+      "Gå tillbaka och ta bort profilen.",
+      "Eller välj en Armbian-avbildning."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_INVALID": {
+    "title": "Ogiltigt användarnamn",
+    "text": "Profilens användarnamn godtas inte.",
+    "cause": "Det börjar inte med en bokstav, är längre än 32 tecken eller har ett otillåtet tecken.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Börja med en bokstav, sedan bokstäver, siffror, bindestreck eller understreck.",
+      "Håll dig till högst 32 tecken."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_TAKEN": {
+    "title": "Användarnamnet är upptaget",
+    "text": "Profilens användarnamn finns redan i den här avbildningen.",
+    "cause": "Avbildningen använder redan namnet för en användare eller grupp.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Välj ett annat användarnamn."
+    ]
+  },
+  "AUTOCONFIG_USERS_UNREADABLE": {
+    "title": "Kan inte läsa användarna",
+    "text": "Appen kunde inte kontrollera kontona i avbildningen.",
+    "cause": "Listan över konton i avbildningen saknas, går inte att läsa eller har inte väntad form.",
+    "steps": [
+      "Gå tillbaka och ta bort användaren ur profilen.",
+      "Eller välj en annan avbildning."
+    ]
+  },
+  "AUTOCONFIG_EXISTING_USER": {
+    "title": "Det finns redan en användare",
+    "text": "Den här avbildningen har redan en egen användare.",
+    "cause": "Avbildningen förbereddes med ett konto redan inlagt.",
+    "steps": [
+      "Gå tillbaka och ta bort användaren ur profilen.",
+      "Eller välj en avbildning som inte har någon användare än."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_INVALID": {
+    "title": "Ogiltigt Wi-Fi-lösenord",
+    "text": "Profilens Wi-Fi-lösenord godtas inte.",
+    "cause": "Det är kortare än 8 eller längre än 63 tecken och är ingen nyckel på 64 tecken.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Skriv nätverkets lösenord, 8 till 63 tecken. Å, ä, ö och accenter räknas som två.",
+      "Använder du en nyckel, ange alla 64 tecken: siffror och bokstäver från a till f."
+    ]
+  },
+  "AUTOCONFIG_USER_NAME_OLD_IMAGE": {
+    "title": "Användarnamnet stöds inte",
+    "text": "Den här avbildningen tillåter bara bokstäver och siffror i namnet.",
+    "cause": "Avbildningen är äldre och dess första uppstart klarar inte bindestreck eller understreck.",
+    "steps": [
+      "Gå tillbaka och ta bort bindestreck och understreck ur namnet.",
+      "Eller välj en nyare avbildning."
+    ]
+  },
+  "AUTOCONFIG_WIFI_KEY_OLD_IMAGE": {
+    "title": "Wi-Fi-lösenordet stöds inte",
+    "text": "Den här avbildningen klarar inte citattecken i lösenordet.",
+    "cause": "Avbildningen är äldre och dess första uppstart kan inte hantera citattecknet.",
+    "steps": [
+      "Gå tillbaka och välj en nyare avbildning.",
+      "Eller byt Wi-Fi-lösenord i routern och i profilen."
+    ]
+  },
+  "AUTOCONFIG_WIFI_SSID_INVALID": {
+    "title": "Ogiltigt Wi-Fi-namn",
+    "text": "Nätverksnamnet i profilen godtas inte.",
+    "cause": "Det är längre än 32 tecken eller innehåller citattecken eller omvänt snedstreck.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Kontrollera nätverksnamnet, högst 32 tecken. Å, ä, ö och accenter räknas som två.",
+      "Har namnet citattecken eller omvänt snedstreck, byt namn på nätverket i routern."
+    ]
+  },
+  "AUTOCONFIG_LOCALE_INVALID": {
+    "title": "Ogiltigt språk",
+    "text": "Språket i profilen är inte giltigt.",
+    "cause": "Det sparade värdet är ingen språkkod i den form Linux väntar sig.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Välj ett språk i listan."
+    ]
+  },
+  "AUTOCONFIG_UNSAFE_TARGET": {
+    "title": "Osäker avbildning för profil",
+    "text": "Avbildningen har något oväntat där profilen ska läggas.",
+    "cause": "En länk eller en ovanlig fil ligger där inställningarna ska skrivas.",
+    "steps": [
+      "Gå tillbaka och ta bort profilen.",
+      "Eller välj en annan avbildning."
+    ]
+  },
+  "AUTOCONFIG_FAILED": {
+    "title": "Profilen lades inte till",
+    "text": "Profilen kunde inte läggas till i avbildningen.",
+    "cause": "Oftast har avbildningen en uppbyggnad eller ett filsystem som appen inte kan skriva till.",
+    "steps": [
+      "Gå tillbaka och ta bort profilen.",
+      "Eller välj en annan avbildning."
+    ]
+  },
+  "QDL_AUTOCONFIG_FAILED": {
+    "title": "Profilen lades inte till",
+    "text": "Profilen kunde inte läggas till i avbildningen.",
+    "cause": "Oftast har avbildningen en uppbyggnad eller ett filsystem som appen inte kan skriva till.",
+    "steps": [
+      "Gå tillbaka och ta bort profilen.",
+      "Eller välj en annan avbildning."
+    ]
+  },
+  "AUTOCONFIG_NO_SPACE": {
+    "title": "Ingen plats för profilen",
+    "text": "Det finns inte plats för att lägga till profilen.",
+    "cause": "Datorns disk, eller din del av den, är full.",
+    "steps": [
+      "Frigör utrymme på den här datorn.",
+      "Klicka på ”Försök igen”."
+    ]
+  },
+  "SSH_KEYS_NETWORK": {
+    "title": "Kunde inte hämta SSH-nycklar",
+    "text": "Webbplatsen med dina SSH-nycklar svarade inte som den skulle.",
+    "cause": "Oftast saknas anslutning, eller så är webbplatsen nere eller svarar med ett fel.",
+    "steps": [
+      "Kontrollera internetanslutningen.",
+      "Klicka på ”Försök igen”.",
+      "Misslyckas det igen, vänta några minuter."
+    ]
+  },
+  "SSH_KEYS_NOT_FOUND": {
+    "title": "SSH-nycklar hittades inte",
+    "text": "Det finns inga nycklar på adressen i profilen.",
+    "cause": "Oftast är användarnamnet eller länken felstavad, eller så har kontot bytt namn.",
+    "steps": [
+      "Lämna den här skärmen och redigera profilen.",
+      "Kontrollera användarnamnet eller länken.",
+      "Skapades kontot nyss, vänta en stund och klicka på ”Försök igen”."
+    ]
+  },
+  "SSH_KEYS_NONE": {
+    "title": "Inga publika SSH-nycklar",
+    "text": "Kontot eller länken har inga publika nycklar.",
+    "cause": "Ingen publik SSH-nyckel har lagts till där ännu.",
+    "steps": [
+      "Lägg till en publik nyckel på kontot.",
+      "Klicka på ”Försök igen”.",
+      "Eller lämna den här skärmen och redigera profilen."
+    ]
+  },
+  "SSH_KEYS_INVALID_KEY": {
+    "title": "Inga SSH-nycklar",
+    "text": "Länken ger inga publika SSH-nycklar.",
+    "cause": "Oftast leder länken till en webbsida eller en annan fil i stället för till nycklarna.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Använd länken till den rena listan med publika nycklar, en per rad."
+    ]
+  },
+  "SSH_KEYS_TOO_LARGE": {
+    "title": "Nyckellistan är för stor",
+    "text": "Länken ger för mycket för att vara en lista med nycklar.",
+    "cause": "Oftast leder länken till en stor sida eller fil.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Använd en länk som bara innehåller nycklarna."
+    ]
+  },
+  "SSH_KEYS_INVALID_INPUT": {
+    "title": "Ogiltig nyckeladress",
+    "text": "Nyckelkällan i profilen är inte giltig.",
+    "cause": "Användarnamnet har otillåtna tecken, eller så är länken ingen vanlig https-adress.",
+    "steps": [
+      "Gå tillbaka och redigera profilen.",
+      "Skriv ett giltigt användarnamn eller en https-länk utan lösenord."
+    ]
+  },
+  "QDL_DISCONNECTED": {
+    "title": "Kortet slutade svara",
+    "text": "Anslutningen till kortet bröts.",
+    "cause": "Oftast beror det på USB-kabeln, porten eller kortets strömförsörjning.",
+    "steps": [
+      "Koppla bort ström och USB från kortet.",
+      "Sätt det i EDL-läge igen och välj det på nytt.",
+      "Händer det igen, byt kabel eller port."
+    ],
+    "avoid": {
+      "order": "Starta inte kortet än",
+      "reason": "Efter ett avbrott startar det kanske inte: skriv till det igen först."
+    }
+  },
+  "QDL_DEVICE_NOT_FOUND": {
+    "title": "Kortet hittades inte",
+    "text": "Det valda kortet är inte längre anslutet.",
+    "cause": "Det drogs ur eller startade om. Att ansluta det igen kan också ge det en ny adress.",
+    "steps": [
+      "Anslut kortet igen i EDL-läge.",
+      "Välj det på nytt."
+    ]
+  },
+  "QDL_CONNECTION_FAILED": {
+    "title": "Kunde inte ansluta till kortet",
+    "text": "Kortet svarade inte som väntat.",
+    "cause": "Oftast USB-kabeln eller porten. Ett kort som hängt sig sedan ett tidigare försök kan också göra det.",
+    "steps": [
+      "Koppla bort ström och USB från kortet.",
+      "Sätt det i EDL-läge igen och välj det på nytt.",
+      "Misslyckas det igen, byt USB-kabel eller port."
+    ]
+  },
+  "QDL_DRIVER_MISSING": {
+    "title": "Qualcomm-drivrutinen saknas",
+    "text": "Windows saknar drivrutinen för det här kortet.",
+    "cause": "Qualcomms WinUSB-drivrutin är inte installerad för det.",
+    "steps": [
+      "Installera Qualcomms USB-drivrutin.",
+      "Välj kortet igen.",
+      "Finns meddelandet kvar, kör installationsprogrammet en gång till."
+    ]
+  },
+  "QDL_PERMISSION_DENIED": {
+    "title": "Åtkomst till kortet nekad",
+    "text": "Systemet låter inte appen använda det här kortet.",
+    "cause": "På Linux är behörigheten oftast inte inställd än. Annars håller oftast ett annat program i kortet.",
+    "steps": [
+      "På Linux, klicka på ”Tillåt åtkomst” när den visas.",
+      "Stäng andra program som kan tänkas använda kortet.",
+      "Välj kortet igen."
+    ]
+  },
+  "QDL_UFS_BLANK": {
+    "title": "UFS-modulen är inte klar",
+    "text": "UFS-modulen kunde inte konfigureras.",
+    "cause": "Oftast en ny eller dåligt isatt modul. En förberedelsefil kan också saknas eller inte ha laddats ned.",
+    "steps": [
+      "Koppla bort strömmen och kontrollera sedan att modulen sitter ordentligt.",
+      "Kontrollera internetanslutningen.",
+      "Sätt kortet i EDL-läge igen och välj det på nytt."
+    ]
+  },
+  "QDL_ERROR": {
+    "title": "Skrivningen till kortet misslyckades",
+    "text": "Skrivningen till kortet blev inte klar.",
+    "cause": "Kortet nekade ett kommando eller så bröts arbetet. Appen har ingen närmare orsak.",
+    "steps": [
+      "Koppla bort ström och USB från kortet.",
+      "Sätt det i EDL-läge igen och välj det på nytt.",
+      "Misslyckas det igen, byt USB-kabel eller port."
+    ],
+    "avoid": {
+      "order": "Starta inte kortet än",
+      "reason": "Det startar kanske inte förrän en skrivning har gått klart."
+    }
+  },
+  "QDL_MULTIPLE_DEVICES": {
+    "title": "Flera kort i EDL-läge",
+    "text": "Appen kan inte avgöra vilket kort som är ditt.",
+    "cause": "De anslutna korten går inte att skilja åt, så appen gissar inte.",
+    "steps": [
+      "Låt bara kortet du vill skriva till vara anslutet.",
+      "Klicka på ”Försök igen”."
+    ]
+  },
+  "QDL_LOADER_UNAVAILABLE": {
+    "title": "Kortets fil är inte tillgänglig",
+    "text": "En fil som kortet behöver kunde inte laddas ned.",
+    "cause": "Oftast saknas anslutning, eller så kom nedladdningen inte fram hel.",
+    "steps": [
+      "Kontrollera internetanslutningen.",
+      "Klicka på ”Försök igen”."
+    ]
+  },
+  "QDL_CANCELLED": {
+    "title": "Skrivningen till kortet avbröts",
+    "text": "Skrivningen till kortet stoppades.",
+    "cause": "Du klickade på ”Avbryt” medan kortet förbereddes eller skrevs.",
+    "steps": [
+      "Klicka på ”Försök igen”.",
+      "Startar det inte, sätt kortet i EDL-läge igen och välj det på nytt."
+    ],
+    "avoid": {
+      "order": "Starta inte kortet än",
+      "reason": "Hade skrivningen börjat kanske det inte startar."
+    }
+  },
+  "CATALOG_UNAVAILABLE": {
+    "title": "Listan har inte laddats",
+    "text": "Listan kunde inte laddas ned.",
+    "cause": "Oftast saknas anslutning första gången appen används.",
+    "steps": [
+      "Kontrollera internetanslutningen.",
+      "Klicka på ”Försök igen”."
+    ]
+  },
+  "CATALOG_SERVER_ERROR": {
+    "title": "Armbians servrar svarar inte",
+    "text": "Listan är inte tillgänglig just nu.",
+    "cause": "Armbians server svarade med ett fel eller med data som appen inte kan läsa.",
+    "steps": [
+      "Vänta några minuter.",
+      "Klicka på ”Försök igen”."
+    ]
+  },
+  "LOGS_UPLOAD_FAILED": {
+    "title": "Loggarna laddades inte upp",
+    "text": "Loggarna kunde inte skickas.",
+    "cause": "Oftast saknas anslutning, eller så tog tjänsten inte emot uppladdningen.",
+    "steps": [
+      "Kontrollera internetanslutningen.",
+      "Ladda upp loggarna igen."
+    ]
+  },
+  "LOGS_UNREADABLE": {
+    "title": "Kan inte läsa loggen",
+    "text": "Loggfilen kunde inte läsas.",
+    "cause": "Systemet lät inte appen öppna eller läsa filen.",
+    "steps": [
+      "Klicka på ”Försök igen”.",
+      "Händer det igen, starta om datorn."
+    ]
+  },
+  "CACHE_UNREADABLE": {
+    "title": "Kan inte läsa cachen",
+    "text": "De nedladdade avbildningarna kunde inte läsas.",
+    "cause": "Systemet lät inte appen läsa cachemappen.",
+    "steps": [
+      "Klicka på ”Försök igen”.",
+      "Händer det igen, starta om datorn."
+    ]
+  },
+  "RELEASE_NOTES_UNAVAILABLE": {
+    "title": "Versionsinformation saknas",
+    "text": "Informationen om den här versionen kunde inte laddas.",
+    "cause": "Oftast saknas anslutning, versionen har ingen information där eller så begränsar GitHub antalet förfrågningar.",
+    "steps": [
+      "Kontrollera internetanslutningen.",
+      "Klicka på ”Försök igen”."
+    ]
+  }
+}

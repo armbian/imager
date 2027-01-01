@@ -22,15 +22,15 @@ interface EditorHeaderProps {
 export function EditorHeader({ model, isNew, progress, facts }: EditorHeaderProps) {
   const { t } = useTranslation();
   const boards = model.scope === 'some' ? model.boards : [];
-  const title = model.name.trim() || t(isNew ? 'settings.autoconfig.newProfile' : 'settings.autoconfig.editor.untitled');
+  const title = model.name.trim() || t(isNew ? 'profiles:new.title' : 'profiles:editor.unnamed');
   const scope =
     model.scope === 'all'
-      ? t('settings.profiles.allBoards')
+      ? t('profiles:boards.options.all')
       : boards.length === 0
-        ? t('settings.autoconfig.editor.noBoardPicked')
+        ? t('profiles:boards.none')
         : boards.length === 1
           ? boards[0].name
-          : t('settings.profiles.boardCount', { count: boards.length });
+          : t('profiles:boards.count', { count: boards.length });
 
   return (
     <div className="pe-head">
@@ -44,17 +44,17 @@ export function EditorHeader({ model, isNew, progress, facts }: EditorHeaderProp
           <span
             className="pe-head__progress"
             role="img"
-            aria-label={t('settings.autoconfig.editor.sectionsSetLabel', { done: progress.done, total: progress.total })}
+            aria-label={t('profiles:editor.progressLabel', { done: progress.done, total: progress.total })}
           >
             {EDITOR_GROUPS.map((g) => (
               <i key={g} className={`pe-head__seg is-${progress.status[g]}`} />
             ))}
-            <em>{t('settings.autoconfig.editor.sectionsSet', { done: progress.done, total: progress.total })}</em>
+            <em>{t('profiles:editor.progress', { done: progress.done, total: progress.total })}</em>
           </span>
         </div>
       </div>
       <div className="pe-head__boot">
-        <h3 className="pe-head__kicker">{t('settings.autoconfig.editor.atFirstBoot')}</h3>
+        <h3 className="pe-head__kicker">{t('profiles:summary.title')}</h3>
         <ul className="pe-head__facts">
           {facts.map((f) => (
             <li key={f.icon} className={`pe-fact is-${f.tone}`}>

@@ -1,0 +1,52 @@
+{
+  "check": {
+    "loading": "正在检查……",
+    "current": "已是最新",
+    "never": "尚未检查",
+    "failed": "无法检查更新",
+    "actions": {
+      "start": "立即检查",
+      "repeat": "再次检查"
+    }
+  },
+  "available": {
+    "title": "有可用更新",
+    "text": "Armbian Imager {{version}} 现已可用"
+  },
+  "downloading": {
+    "title": "正在下载更新",
+    "text": "正在下载 {{version}}",
+    "progress": "{{done}} / {{total}}"
+  },
+  "ready": {
+    "title": "更新已就绪",
+    "text": "{{version}} 已就绪",
+    "hint": "更新已下载完成。请重启应用以完成安装。",
+    "blocked": "烧录完成后即可重启。"
+  },
+  "failed": {
+    "title": "更新失败",
+    "download": "更新下载失败，请稍后再试。",
+    "install": "更新安装失败，请重试。",
+    "location": "请先将应用移动到“应用程序”文件夹，然后重试。",
+    "relaunch": "更新已安装。请退出并重新打开应用以完成。"
+  },
+  "actions": {
+    "install": "安装",
+    "download": "下载",
+    "restart": "立即重启",
+    "restarting": "正在重启……",
+    "retry": "重试",
+    "showNotes": "更新内容"
+  },
+  "notes": {
+    "title": "更新内容",
+    "loading": "正在加载更新日志……",
+    "empty": "暂无更新日志",
+    "failed": "请确认你已联网，且该版本在 GitHub 上存在。",
+    "contributors": "贡献者",
+    "actions": {
+      "open": "在 GitHub 上查看"
+    }
+  }
+}

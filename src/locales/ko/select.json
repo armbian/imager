@@ -1,0 +1,137 @@
+{
+  "welcome": {
+    "title": "Armbian Imager에 오신 것을 환영합니다",
+    "text": "보드와 이미지를 고르기만 하세요. 다운로드부터 SD 카드나 USB 드라이브 기록, 검증까지 저희가 알아서 처리합니다.",
+    "actions": {
+      "start": "지금 시작"
+    }
+  },
+  "detectedBoard": {
+    "text": "이 장치에서 Armbian이 실행 중입니다. 이 보드를 미리 선택하고 수동 단계를 건너뛸까요?",
+    "hint": "취소하면 보드 자동 감지가 꺼집니다.",
+    "disabled": "보드 자동 감지를 껐습니다. 설정에서 다시 켤 수 있습니다."
+  },
+  "offline": {
+    "title": "오프라인 상태입니다",
+    "hint": "로컬 파일이나 이전에 다운로드해 둔 이미지로 플래시하세요.",
+    "restored": "다시 연결됨",
+    "actions": {
+      "openCache": "캐시된 이미지"
+    }
+  },
+  "manufacturer": {
+    "label": "제조사",
+    "placeholder": "제조사 검색...",
+    "empty": "제조사를 찾을 수 없습니다",
+    "actions": {
+      "choose": "제조사 선택"
+    }
+  },
+  "board": {
+    "label": "보드",
+    "placeholder": "보드 검색...",
+    "empty": "보드를 찾을 수 없습니다",
+    "count_other": "보드 {{count}}개",
+    "unsupported": {
+      "label": "업데이트 필요",
+      "hint": "이 보드는 이 버전의 Armbian Imager에서 지원되지 않습니다. 업데이트하세요."
+    },
+    "actions": {
+      "choose": "보드 선택"
+    }
+  },
+  "image": {
+    "label": "운영 체제",
+    "kind": {
+      "all": "모든 이미지",
+      "recommended": "추천",
+      "stable": "안정 버전",
+      "rolling": "롤링 릴리스",
+      "apps": "앱",
+      "barebone": "미니멀"
+    },
+    "group": {
+      "desktop": "데스크톱",
+      "minimal": "미니멀 / IoT",
+      "apps": "전용 애플리케이션",
+      "rolling": "롤링 릴리스"
+    },
+    "empty": {
+      "title": "이미지를 찾을 수 없습니다",
+      "hint": "현재 이 보드에 게시된 이미지가 없습니다."
+    },
+    "warning": {
+      "title": "계속하기 전에",
+      "rolling": "롤링 릴리스 이미지는 최신 코드에서 자동으로 빌드됩니다. 테스트되지 않은 변경 사항과 버그가 포함될 수 있어 부팅되지 않거나 제대로 동작하지 않을 수 있습니다.",
+      "community": "이 보드는 커뮤니티에서 관리합니다. 이미지가 부팅되지 않거나 제대로 동작하지 않을 수 있고 지원도 제한적입니다. 가능하면 공식 빌드를 사용하세요."
+    },
+    "actions": {
+      "choose": "OS 선택"
+    },
+    "cached": "이미지가 캐시에 있습니다"
+  },
+  "customImage": {
+    "label": "사용자 지정 이미지",
+    "failed": "선택한 이미지를 열지 못했습니다",
+    "actions": {
+      "choose": "사용자 지정 이미지 사용",
+      "change": "사용자 지정 이미지 변경",
+      "changeCached": "캐시된 이미지 변경"
+    }
+  },
+  "storage": {
+    "label": "저장 장치",
+    "warning": "선택한 장치의 모든 데이터가 삭제됩니다",
+    "kind": {
+      "system": "시스템",
+      "sd": "SD 카드",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "장치를 찾을 수 없습니다",
+      "hint": "SD 카드나 USB 드라이브를 연결하세요"
+    },
+    "actions": {
+      "choose": "저장 장치 선택",
+      "showSystem": "시스템 드라이브 표시",
+      "hideSystem": "시스템 드라이브 숨기기"
+    },
+    "locked": "잠김"
+  },
+  "edlDevice": {
+    "label": "장치",
+    "empty": "EDL 장치를 찾을 수 없습니다. 보드를 EDL 모드로 전환한 뒤 USB로 연결하세요.",
+    "hint": {
+      "jumper": "JCTL 핀에 점퍼를 끼운 다음 USB-C 케이블을 연결하세요.",
+      "button": "전원을 켤 때 EDL 버튼을 누른 채로 USB 케이블을 연결하세요."
+    },
+    "actions": {
+      "choose": "장치 선택"
+    }
+  },
+  "edlDriver": {
+    "title": "이 보드를 사용하려면 Windows에 Qualcomm 드라이버가 필요합니다",
+    "hint": "Qualcomm USB 드라이버를 설치하세요. 설치 후에도 이 메시지가 보이면 설치 프로그램을 다시 실행하세요.",
+    "actions": {
+      "download": "드라이버 받기"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux에서 이 보드를 사용하려면 허용이 필요합니다",
+    "hint": "비밀번호는 한 번만 묻습니다. 그 후에는 비밀번호 없이 보드를 사용할 수 있습니다.",
+    "actions": {
+      "allow": "접근 허용",
+      "allowing": "비밀번호 입력 대기 중..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux가 아직 이 보드를 차단하고 있습니다",
+    "hint": "보드를 뽑았다가 다시 연결하세요. 그래도 안 되면 접근 권한을 직접 설정하세요.",
+    "actions": {
+      "showSteps": "단계 보기"
+    }
+  }
+}

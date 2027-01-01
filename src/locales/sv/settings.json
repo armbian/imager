@@ -1,0 +1,248 @@
+{
+  "title": "Inställningar",
+  "back": {
+    "manufacturer": "Tillbaka till tillverkarna",
+    "board": "Tillbaka till korten",
+    "image": "Tillbaka till operativsystemen",
+    "device": "Tillbaka till lagringen",
+    "edlDevice": "Tillbaka till enheterna",
+    "confirm": "Tillbaka till bekräftelsen",
+    "home": "Tillbaka"
+  },
+  "general": {
+    "title": "Allmänt",
+    "hint": "Språk, utseende och aviseringar"
+  },
+  "theme": {
+    "label": "Tema",
+    "options": {
+      "light": "Ljust",
+      "dark": "Mörkt",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animationer och språk"
+  },
+  "motion": {
+    "label": "Animationsnivå",
+    "hint": "Färre animationer hjälper på äldre datorer.",
+    "options": {
+      "full": "Fulla",
+      "reduce": "Minskade",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Språk",
+    "hint": "Följer systemspråket",
+    "placeholder": "Sök språk...",
+    "auto": {
+      "label": "Automatisk",
+      "badge": "Auto"
+    },
+    "failed": "Det gick inte att byta språk"
+  },
+  "notices": {
+    "title": "Aviseringar"
+  },
+  "welcome": {
+    "label": "Visa välkomstskärm",
+    "hint": "Visa välkomstskärmen när appen startar",
+    "saved": "Inställning för välkomstskärm uppdaterad",
+    "failed": "Det gick inte att uppdatera inställningen för välkomstskärm"
+  },
+  "tips": {
+    "label": "Visa tips",
+    "hint": "Se enstaka tips och meddelanden",
+    "saved": "Tipsinställning uppdaterad",
+    "failed": "Det gick inte att uppdatera tipsinställningen"
+  },
+  "updateNotice": {
+    "label": "Visa uppdateringsaviseringar",
+    "hint": "Få meddelande när en uppdatering finns tillgänglig",
+    "saved": "Uppdateringsaviseringar uppdaterade",
+    "failed": "Det gick inte att uppdatera aviseringsinställningen"
+  },
+  "writing": {
+    "title": "Skrivning",
+    "hint": "Hur avbildningar skrivs och kontrolleras"
+  },
+  "flow": {
+    "title": "Vad som händer",
+    "verified": {
+      "label": "Skriv och verifiera",
+      "hint": "Kontrollerad, skriven, återläst"
+    },
+    "unverified": {
+      "label": "Endast skrivning",
+      "hint": "Nedladdad och skriven, inte återläst"
+    },
+    "steps": {
+      "download": "Nedladdning",
+      "write": "Skrivning",
+      "verify": "Verifiering"
+    }
+  },
+  "verify": {
+    "label": "Verifiera efter skrivning",
+    "hint": "Läser tillbaka enheten och jämför den med avbildningen. Tar längre tid",
+    "on": "Verifiering på",
+    "off": "Verifiering av",
+    "saved": "Verifieringsinställning uppdaterad",
+    "failed": "Det gick inte att uppdatera verifieringsinställningen"
+  },
+  "boardDetection": {
+    "label": "Identifiera kort automatiskt",
+    "hint": "Identifiera kortet automatiskt när den här enheten kör Armbian",
+    "unavailable": "Bara när den här datorn kör Armbian",
+    "options": {
+      "disabled": "Avstängd",
+      "interactive": "Interaktiv",
+      "silent": "Tyst"
+    },
+    "saved": "Kortidentifiering uppdaterad",
+    "failed": "Det gick inte att uppdatera identifieringsläget"
+  },
+  "danger": {
+    "title": "Farozon"
+  },
+  "systemDrives": {
+    "label": "Tillåt systemdiskar",
+    "hint": "Riskabelt: du kan skriva över operativsystemet som körs.",
+    "saved": "Inställning för systemdiskar uppdaterad",
+    "failed": "Det gick inte att uppdatera inställningen för systemdiskar"
+  },
+  "profiles": {
+    "title": "Profiler för första uppstarten",
+    "hint": "Inställningar för första uppstarten, tillämpas bara när du väljer en profil",
+    "count_one": "{{count}} profil",
+    "count_other": "{{count}} profiler"
+  },
+  "downloads": {
+    "title": "Nedladdningar och lagring",
+    "hint": "Avbildningscache och nätverk"
+  },
+  "cache": {
+    "title": "Avbildningscache",
+    "label": "Aktivera avbildningscache",
+    "hint": "Behåll nedladdade avbildningar så att ett nytt försök går snabbare om flashningen misslyckas",
+    "saved": "Cacheinställning uppdaterad",
+    "failed": "Det gick inte att uppdatera cacheinställningen"
+  },
+  "cacheUsage": {
+    "label": "Cacheanvändning",
+    "text": "{{used}} av {{limit}} används",
+    "images": "Avbildningar",
+    "data": "Data"
+  },
+  "cacheLimit": {
+    "label": "Maximal cachestorlek",
+    "hint": "Tar automatiskt bort de äldsta avbildningarna när storleksgränsen nås",
+    "saved": "Gräns för cachestorlek uppdaterad",
+    "failed": "Det gick inte att uppdatera cachestorleken"
+  },
+  "clearCache": {
+    "label": "Rensa cache",
+    "text": "Är du säker på att du vill ta bort all cachad data? Detta går inte att ångra.",
+    "done": "Cachen rensad",
+    "failed": "Det gick inte att rensa cachen"
+  },
+  "cachedImages": {
+    "label": "Hantera cachade avbildningar",
+    "hint": "Visa, ta bort eller återanvänd cachade avbildningar",
+    "title": "Cachade avbildningar",
+    "empty": {
+      "label": "Tom",
+      "title": "Inga cachade data",
+      "hint": "Nedladdade avbildningar sparas här, så att du slipper ladda ner dem igen när du skriver en på nytt."
+    },
+    "count_one": "{{count}} avbildning",
+    "count_other": "{{count}} avbildningar",
+    "boardCount_one": "{{count}} kort",
+    "boardCount_other": "{{count}} kort",
+    "size": "{{size}} totalt",
+    "unknownBoard": "Okänt kort",
+    "actions": {
+      "use": "Använd"
+    }
+  },
+  "deleteImage": {
+    "text": "Ta bort den här cachade avbildningen?",
+    "done": "Avbildning borttagen",
+    "failed": "Det gick inte att ta bort avbildningen"
+  },
+  "deleteImages": {
+    "label": "Ta bort alla",
+    "text_one": "Ta bort {{count}} cachad avbildning för det här kortet?",
+    "text_other": "Ta bort alla {{count}} cachade avbildningar för det här kortet?"
+  },
+  "network": {
+    "title": "Nätverk"
+  },
+  "offline": {
+    "label": "Offlineläge",
+    "hint": "Arbeta alltid offline: hoppa över anslutningskontrollen och använd endast lokala och cachade avbildningar.",
+    "saved": "Offlineläge uppdaterat",
+    "failed": "Det gick inte att uppdatera offlineläget"
+  },
+  "about": {
+    "title": "Om och support",
+    "version": "Version {{version}}",
+    "text": "Armbian Imager är fri programvara under licensen GPL-2.0-or-later, skapad av Armbian-communityn."
+  },
+  "links": {
+    "title": "Länkar",
+    "website": "Webbplats",
+    "documentation": "Dokumentation",
+    "forum": "Communityforum",
+    "repository": "GitHub-förråd",
+    "issues": "Rapportera problem",
+    "issuesHint": "GitHub-ärenden",
+    "donate": "Stöd Armbian"
+  },
+  "log": {
+    "title": "Loggar",
+    "label": "Sessionslogg",
+    "hint": "Loggen för den här sessionen, att bifoga till felrapporter",
+    "actions": {
+      "open": "Öppna",
+      "upload": "Ladda upp",
+      "uploading": "Laddar upp..."
+    }
+  },
+  "logViewer": {
+    "title": "Visa loggar",
+    "empty": "Inga loggar tillgängliga",
+    "copied": "Kopierat!",
+    "actions": {
+      "copy": "Kopiera loggar"
+    }
+  },
+  "developer": {
+    "title": "Utvecklare",
+    "label": "Utvecklarläge",
+    "hint": "Aktivera detaljerad loggning och felsökningsinformation"
+  },
+  "licenses": {
+    "title": "Bibliotekens licenser",
+    "count_one": "{{count}} projekt",
+    "count_other": "{{count}} projekt",
+    "placeholder": "Sök bibliotek",
+    "empty": "Inget bibliotek hittades",
+    "failed": "Det gick inte att öppna listan över licenser.",
+    "group": {
+      "main": "Huvudsakliga",
+      "others": "Övriga"
+    },
+    "name": "{{name}}-licens",
+    "libraries": "Gäller {{libraries}}",
+    "actions": {
+      "openSource": "Källkod"
+    }
+  },
+  "setting": {
+    "failed": "Det gick inte att spara inställningen",
+    "unreadable": "Det gick inte att läsa en sparad inställning, standardvärdet visas"
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "title": "Paramètres",
+  "back": {
+    "manufacturer": "Retour aux fabricants",
+    "board": "Retour aux cartes",
+    "image": "Retour aux systèmes d'exploitation",
+    "device": "Retour au stockage",
+    "edlDevice": "Retour aux périphériques",
+    "confirm": "Retour à la confirmation",
+    "home": "Retour"
+  },
+  "general": {
+    "title": "Général",
+    "hint": "Langue, apparence et notifications"
+  },
+  "theme": {
+    "label": "Thème",
+    "options": {
+      "light": "Clair",
+      "dark": "Sombre",
+      "auto": "Auto"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animations et langue"
+  },
+  "motion": {
+    "label": "Niveau d'animation",
+    "hint": "Moins d'animations soulagent les machines anciennes.",
+    "options": {
+      "full": "Complètes",
+      "reduce": "Réduites",
+      "auto": "Auto"
+    }
+  },
+  "language": {
+    "label": "Langue",
+    "hint": "Suit la langue du système",
+    "placeholder": "Rechercher des langues...",
+    "auto": {
+      "label": "Automatique",
+      "badge": "Auto"
+    },
+    "failed": "Échec du changement de langue"
+  },
+  "notices": {
+    "title": "Notifications"
+  },
+  "welcome": {
+    "label": "Afficher l'écran d'accueil",
+    "hint": "Afficher l'écran d'accueil au démarrage de l'application",
+    "saved": "Paramètre de l'écran d'accueil mis à jour",
+    "failed": "Échec de la mise à jour du paramètre de l'écran d'accueil"
+  },
+  "tips": {
+    "label": "Afficher les conseils",
+    "hint": "Recevoir occasionnellement des conseils et des annonces",
+    "saved": "Paramètre des conseils mis à jour",
+    "failed": "Échec de la mise à jour du paramètre des conseils"
+  },
+  "updateNotice": {
+    "label": "Afficher les notifications de mise à jour",
+    "hint": "Vous prévenir lorsqu'une mise à jour est disponible",
+    "saved": "Paramètre des notifications de mise à jour modifié",
+    "failed": "Échec de la mise à jour du paramètre de notification"
+  },
+  "writing": {
+    "title": "Écriture",
+    "hint": "Comment les images sont écrites et contrôlées"
+  },
+  "flow": {
+    "title": "Ce qui se passe",
+    "verified": {
+      "label": "Écriture et vérification",
+      "hint": "Contrôlée, écrite, relue"
+    },
+    "unverified": {
+      "label": "Écriture seule",
+      "hint": "Téléchargée puis écrite, sans relecture"
+    },
+    "steps": {
+      "download": "Téléchargement",
+      "write": "Écriture",
+      "verify": "Vérification"
+    }
+  },
+  "verify": {
+    "label": "Vérifier après l'écriture",
+    "hint": "Relit le périphérique et le compare à l'image. Plus long",
+    "on": "Vérification activée",
+    "off": "Vérification désactivée",
+    "saved": "Paramètre de vérification mis à jour",
+    "failed": "Échec de la mise à jour du paramètre de vérification"
+  },
+  "boardDetection": {
+    "label": "Détecter la carte automatiquement",
+    "hint": "Identifier automatiquement la carte lorsque cet appareil exécute Armbian",
+    "unavailable": "Uniquement quand cet ordinateur exécute Armbian",
+    "options": {
+      "disabled": "Désactivé",
+      "interactive": "Interactif",
+      "silent": "Silencieux"
+    },
+    "saved": "Détection de carte mise à jour",
+    "failed": "Échec de la mise à jour du mode de détection"
+  },
+  "danger": {
+    "title": "Zone de danger"
+  },
+  "systemDrives": {
+    "label": "Autoriser les disques système",
+    "hint": "Risqué : peut écraser le système d'exploitation en cours d'exécution.",
+    "saved": "Paramètre des disques système mis à jour",
+    "failed": "Échec de la mise à jour du paramètre des disques système"
+  },
+  "profiles": {
+    "title": "Profils de premier démarrage",
+    "hint": "Réglages du premier démarrage, appliqués seulement si vous choisissez un profil",
+    "count_one": "{{count}} profil",
+    "count_other": "{{count}} profils"
+  },
+  "downloads": {
+    "title": "Téléchargements et stockage",
+    "hint": "Cache d'images et réseau"
+  },
+  "cache": {
+    "title": "Cache d'images",
+    "label": "Activer le cache d'images",
+    "hint": "Conserver les images téléchargées pour une nouvelle tentative plus rapide en cas d'échec du flash",
+    "saved": "Paramètre du cache mis à jour",
+    "failed": "Échec de la mise à jour du paramètre du cache"
+  },
+  "cacheUsage": {
+    "label": "Utilisation du cache",
+    "text": "{{used}} utilisés sur {{limit}}",
+    "images": "Images",
+    "data": "Données"
+  },
+  "cacheLimit": {
+    "label": "Taille maximale du cache",
+    "hint": "Supprimer automatiquement les images les plus anciennes lorsque la limite est dépassée",
+    "saved": "Limite de taille du cache mise à jour",
+    "failed": "Échec de la mise à jour de la taille du cache"
+  },
+  "clearCache": {
+    "label": "Vider le cache",
+    "text": "Êtes-vous sûr de vouloir supprimer toutes les données en cache ? Cette action est irréversible.",
+    "done": "Cache vidé",
+    "failed": "Échec du vidage du cache"
+  },
+  "cachedImages": {
+    "label": "Gérer les images en cache",
+    "hint": "Afficher, supprimer ou réutiliser les images en cache",
+    "title": "Images en cache",
+    "empty": {
+      "label": "Vide",
+      "title": "Aucune donnée en cache",
+      "hint": "Les images téléchargées sont conservées ici, donc réécrire l'une d'elles évite de la télécharger à nouveau."
+    },
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "boardCount_one": "{{count}} carte",
+    "boardCount_other": "{{count}} cartes",
+    "size": "{{size}} au total",
+    "unknownBoard": "Carte inconnue",
+    "actions": {
+      "use": "Utiliser"
+    }
+  },
+  "deleteImage": {
+    "text": "Supprimer cette image en cache ?",
+    "done": "Image supprimée",
+    "failed": "Échec de la suppression de l'image"
+  },
+  "deleteImages": {
+    "label": "Tout supprimer",
+    "text_one": "Supprimer {{count}} image en cache de cette carte ?",
+    "text_other": "Supprimer les {{count}} images en cache de cette carte ?"
+  },
+  "network": {
+    "title": "Réseau"
+  },
+  "offline": {
+    "label": "Mode hors ligne",
+    "hint": "Toujours travailler hors ligne : ignorer la vérification de connectivité et utiliser uniquement les images locales et en cache.",
+    "saved": "Mode hors ligne mis à jour",
+    "failed": "Échec de la mise à jour du mode hors ligne"
+  },
+  "about": {
+    "title": "À propos et assistance",
+    "version": "Version {{version}}",
+    "text": "Armbian Imager est un logiciel libre sous licence GPL-2.0-or-later, développé par la communauté Armbian."
+  },
+  "links": {
+    "title": "Liens",
+    "website": "Site web",
+    "documentation": "Documentation",
+    "forum": "Forum communautaire",
+    "repository": "Dépôt GitHub",
+    "issues": "Signaler un problème",
+    "issuesHint": "Tickets GitHub",
+    "donate": "Soutenir Armbian"
+  },
+  "log": {
+    "title": "Logs",
+    "label": "Logs de la session",
+    "hint": "Logs de cette session, à joindre aux rapports de bogue",
+    "actions": {
+      "open": "Ouvrir",
+      "upload": "Téléverser",
+      "uploading": "Téléversement..."
+    }
+  },
+  "logViewer": {
+    "title": "Voir les logs",
+    "empty": "Aucun log disponible",
+    "copied": "Copié !",
+    "actions": {
+      "copy": "Copier les logs"
+    }
+  },
+  "developer": {
+    "title": "Développeur",
+    "label": "Mode développeur",
+    "hint": "Activer la journalisation détaillée et les infos de débogage"
+  },
+  "licenses": {
+    "title": "Licences des bibliothèques",
+    "count_one": "{{count}} projet",
+    "count_other": "{{count}} projets",
+    "placeholder": "Rechercher des bibliothèques",
+    "empty": "Aucune bibliothèque trouvée",
+    "failed": "Impossible d'ouvrir la liste des licences.",
+    "group": {
+      "main": "Principales",
+      "others": "Autres"
+    },
+    "name": "Licence {{name}}",
+    "libraries": "S'applique à {{libraries}}",
+    "actions": {
+      "openSource": "Code source"
+    }
+  },
+  "setting": {
+    "failed": "Échec de l'enregistrement du paramètre",
+    "unreadable": "Impossible de lire un paramètre enregistré, sa valeur par défaut est affichée"
+  }
+}

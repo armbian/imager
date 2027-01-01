@@ -26,17 +26,17 @@ export function DeviceIcon({ type, size = 24 }: { type: DeviceType; size?: numbe
 export function getDeviceBadge(type: DeviceType, t: (key: string) => string): string | null {
   switch (type) {
     case 'system':
-      return t('device.system');
+      return t('select:storage.kind.system');
     case 'sd':
-      return t('device.sdCard');
+      return t('select:storage.kind.sd');
     case 'usb':
-      return t('device.usb');
+      return t('select:storage.kind.usb');
     case 'sata':
-      return t('device.sata');
+      return t('select:storage.kind.sata');
     case 'sas':
-      return t('device.sas');
+      return t('select:storage.kind.sas');
     case 'nvme':
-      return t('device.nvme');
+      return t('select:storage.kind.nvme');
     default:
       return null;
   }

@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getBoards, getCachedBoardImage } from '../../hooks/useTauri';
 import { shuffle } from '../../utils';
-import { SUPPORT_TIER, TIMING, UI } from '../../config';
+import { NBSP, SUPPORT_TIER, TIMING, UI } from '../../config';
 import { BoardImage } from '../shared';
 import type { BoardInfo } from '../../types';
 
@@ -17,9 +17,6 @@ interface WelcomePageProps {
 
 /** Only showcase well-supported boards on the landing. */
 const TIERS = new Set<string>([SUPPORT_TIER.PLATINUM]);
-
-/** Non-breaking space, used to keep the product name on a single line. */
-const NBSP = String.fromCharCode(160);
 
 /** Landing screen: an auto-advancing coverflow of well-supported boards, plus a "Start now" CTA. */
 export function WelcomePage({ onStart }: WelcomePageProps) {
@@ -79,7 +76,7 @@ export function WelcomePage({ onStart }: WelcomePageProps) {
   }, [deckLen]);
 
   // NBSP-bind "Armbian Imager" so the title wraps before the product name, not mid-name.
-  const heading = t('home.welcomeHeading').replace(/Armbian\s*Imager/u, `Armbian${NBSP}Imager`);
+  const heading = t('select:welcome.title').replace(/Armbian\s*Imager/u, `Armbian${NBSP}Imager`);
 
   return (
     <div className="welcome">
@@ -115,9 +112,9 @@ export function WelcomePage({ onStart }: WelcomePageProps) {
 
       <div className="welcome__content">
         <h1 className="welcome__heading">{heading}</h1>
-        <p className="welcome__intro">{t('home.welcomeIntro')}</p>
+        <p className="welcome__intro">{t('select:welcome.text')}</p>
         <button type="button" className="welcome__cta" onClick={onStart}>
-          {t('home.startNow')}
+          {t('select:welcome.actions.start')}
           <ArrowRight size={18} />
         </button>
       </div>

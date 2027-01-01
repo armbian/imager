@@ -4,6 +4,8 @@
 //! QDL flash orchestration: connect to EDL device via USB, upload firehose programmer via Sahara, configure
 //! Firehose and program partitions from rawprogram0.xml, apply patch0.xml patches, then reset the device.
 
+use std::error::Error as StdError;
+use std::fmt::Display;
 use std::fs;
 use std::io::{Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -22,18 +24,18 @@ use qdl::{
 use xmltree::{Element, XMLNode};
 
 use super::extract::{resolve_flash_file, FIREHOSE_ELF, PATCH_XML, RAWPROGRAM_XML};
-use super::link::{Board, BoardLink, Phase};
+use super::link::{code_of, explain, Board, BoardLink, Phase};
 use super::program::{program_in_pieces, ImageReader, ProgramError, Target};
 use super::provision::ProvisionSource;
 use super::{
-    QdlStorage, QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING,
+    cancelled, failed, QdlStorage, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING,
     STAGE_FIREHOSE, STAGE_PARTITION_PREFIX, STAGE_PATCHING, STAGE_PROVISIONING, STAGE_RESETTING,
-    STAGE_SAHARA, TAG_QDL_AUTOCONFIG_FAILED, TAG_QDL_CONNECTION_FAILED, TAG_QDL_ERROR,
-    TAG_QDL_PERMISSION_DENIED, TAG_QDL_UFS_BLANK, UFS_PARTITION_LABEL,
+    STAGE_SAHARA, UFS_PARTITION_LABEL,
 };
 use crate::config::flash::QDL_MAX_BLOCK_BYTES;
+use crate::errors::{AppError, ErrorCode};
 use crate::flash::FlashState;
-use crate::utils::{tagged, TAG_IMAGE_INVALID};
+use crate::utils::{check_image, check_raw_image};
 use crate::{log_error, log_info, log_warn};
 
 pub fn qdl_flash(
@@ -41,7 +43,7 @@ pub fn qdl_flash(
     plan: &TarProgram,
     device_path: &str,
     state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     check_cancelled(&state)?;
     state.qdl.is_active.store(true, Ordering::SeqCst);
 
@@ -86,9 +88,9 @@ pub fn qdl_flash_ufs(
     device_path: &str,
     provision: ProvisionSource,
     state: Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     // Refused before connecting, so an empty image can never reach the NAK-means-provision path.
-    let img_len = crate::utils::ensure_raw_image(image_path)?;
+    let img_len = check_raw_image(image_path)?;
     check_cancelled(&state)?;
 
     state.qdl.is_active.store(true, Ordering::SeqCst);
@@ -115,32 +117,33 @@ pub fn qdl_flash_ufs(
         num_sectors
     );
 
-    if let Err(e) = write_ufs_image(&mut device, image_path, img_len, &state) {
+    match write_ufs_image(&mut device, image_path, img_len, &state) {
+        Ok(()) => {}
+        Err(ProgramError::Failed(e)) => return Err(e.context("Failed to write UFS image")),
         // A program NAK on UFS means the module has no LUN 0 (a brand-new, unprovisioned module):
         // provision it in-session, then retry the write once.
-        if matches!(e, ProgramError::Refused(_)) {
-            match provision {
-                ProvisionSource::Ready(prov) => {
-                    check_cancelled(&state)?;
-                    update_qdl_stage(&state, STAGE_PROVISIONING);
-                    provision_ufs(&mut device, &prov)?;
-                    check_cancelled(&state)?;
-                    update_qdl_stage(&state, STAGE_FIREHOSE);
-                    state.written_bytes.store(0, Ordering::SeqCst);
-                    write_ufs_image(&mut device, image_path, img_len, &state).map_err(|e| {
-                        format!("Failed to write UFS image after provisioning: {e}")
-                    })?;
-                }
-                ProvisionSource::Absent => {
-                    return Err(tagged(TAG_QDL_UFS_BLANK, format!("Failed to write UFS image: {e} The UFS module is likely unprovisioned (no LUN 0); provision it before flashing.")));
-                }
-                ProvisionSource::Unavailable(reason) => {
-                    return Err(tagged(TAG_QDL_UFS_BLANK, format!("Failed to write UFS image: {e} The module looks unprovisioned and auto-provisioning could not run: {reason}")));
-                }
+        Err(ProgramError::Refused(words)) => match provision {
+            ProvisionSource::Ready(prov) => {
+                check_cancelled(&state)?;
+                update_qdl_stage(&state, STAGE_PROVISIONING);
+                provision_ufs(&mut device, &prov)?;
+                check_cancelled(&state)?;
+                update_qdl_stage(&state, STAGE_FIREHOSE);
+                state.written_bytes.store(0, Ordering::SeqCst);
+                write_ufs_image(&mut device, image_path, img_len, &state).map_err(|e| {
+                    e.into_error()
+                        .context("Failed to write UFS image after provisioning")
+                })?;
             }
-        } else {
-            return Err(format!("Failed to write UFS image: {e}"));
-        }
+            ProvisionSource::Absent => {
+                let why = "The UFS module is likely unprovisioned (no LUN 0); provision it before flashing.";
+                return Err(blank_module(&words, why));
+            }
+            ProvisionSource::Unavailable(reason) => {
+                let why = "The module looks unprovisioned and auto-provisioning could not run";
+                return Err(blank_module(&words, &format!("{why}: {reason}")));
+            }
+        },
     }
 
     state.qdl.partitions_written.store(1, Ordering::SeqCst);
@@ -160,6 +163,11 @@ pub fn qdl_flash_ufs(
     Ok(())
 }
 
+fn blank_module(refusal: &str, why: &str) -> AppError {
+    AppError::new(ErrorCode::QdlUfsBlank, format!("{refusal} {why}"))
+        .context("Failed to write UFS image")
+}
+
 /// Sectors needed to hold `len` bytes, rounding the final partial sector up.
 fn raw_num_sectors(len: u64, sector: usize) -> usize {
     len.div_ceil(sector as u64) as usize
@@ -172,7 +180,7 @@ fn write_ufs_image(
     state: &Arc<FlashState>,
 ) -> Result<(), ProgramError> {
     let file = fs::File::open(image_path)
-        .map_err(|e| ProgramError::Failed(format!("Failed to open image: {e}")))?;
+        .map_err(|e| ProgramError::Failed(failed(e).context("Failed to open image")))?;
     let progress_state = state.clone();
     let stop = device.rw.stop.clone();
     let mut reader = ImageReader::new(file, image_len, state.clone(), stop, move |sent| {
@@ -191,7 +199,7 @@ fn write_ufs_image(
 /// Provision a blank UFS module in the current session from the qcombin `<ufs>` descriptor.
 /// Configures with SkipStorageInit (a blank module has no LUN to init), sends each `<ufs>`
 /// command, then re-initialises storage so the new LUN 0 is writable.
-fn provision_ufs(device: &mut Board, xml_path: &Path) -> Result<(), String> {
+fn provision_ufs(device: &mut Board, xml_path: &Path) -> Result<(), AppError> {
     let commands = super::provision::parse_ufs_commands(xml_path)?;
     log_info!(
         "qdl::flash",
@@ -200,9 +208,10 @@ fn provision_ufs(device: &mut Board, xml_path: &Path) -> Result<(), String> {
         xml_path.display()
     );
 
-    firehose_configure(device, true).map_err(|e| format!("Provision configure failed: {e:#}"))?;
+    firehose_configure(device, true)
+        .map_err(|e| explain(e).context("Provision configure failed"))?;
     firehose_read(device, firehose_parser_ack_nak)
-        .map_err(|e| format!("Provision configure handshake failed: {e:#}"))?;
+        .map_err(|e| explain(e).context("Provision configure handshake failed"))?;
 
     for cmd in &commands {
         let mut packet = build_ufs_packet(cmd);
@@ -211,13 +220,13 @@ fn provision_ufs(device: &mut Board, xml_path: &Path) -> Result<(), String> {
             &mut packet,
             "send UFS provisioning command".to_string(),
         )
-        .map_err(|e| format!("UFS provisioning command failed: {e:#}"))?;
+        .map_err(|e| explain(e).context("UFS provisioning command failed"))?;
     }
 
     firehose_configure(device, false)
-        .map_err(|e| format!("Post-provision configure failed: {e:#}"))?;
+        .map_err(|e| explain(e).context("Post-provision configure failed"))?;
     firehose_read(device, firehose_parser_ack_nak)
-        .map_err(|e| format!("Post-provision configure handshake failed: {e:#}"))?;
+        .map_err(|e| explain(e).context("Post-provision configure handshake failed"))?;
 
     log_info!("qdl::flash", "UFS provisioning complete");
     Ok(())
@@ -238,16 +247,16 @@ fn build_ufs_packet(attrs: &[(String, String)]) -> Vec<u8> {
 }
 
 /// The crate names the serial number in its errors, and logs get published with bug reports.
-fn open_failed(error: &str, serial: Option<&str>) -> String {
+fn open_failed(error: &str, serial: Option<&str>) -> AppError {
     let error = serial.map_or_else(|| error.to_string(), |sn| error.replace(sn, "(hidden)"));
     let lowercase = error.to_lowercase();
     let denied = ["errno 13", "permission denied", "access denied"];
-    let tag = if denied.iter().any(|text| lowercase.contains(text)) {
-        TAG_QDL_PERMISSION_DENIED
+    let code = if denied.iter().any(|text| lowercase.contains(text)) {
+        ErrorCode::QdlPermissionDenied
     } else {
-        TAG_QDL_CONNECTION_FAILED
+        ErrorCode::QdlConnectionFailed
     };
-    tagged(tag, error)
+    AppError::new(code, error)
 }
 
 /// Connect, upload the firehose programmer from `elf_path`, and configure Firehose for `storage`.
@@ -256,7 +265,7 @@ fn connect_and_configure(
     elf_path: &Path,
     storage: QdlStorage,
     state: &Arc<FlashState>,
-) -> Result<Board, String> {
+) -> Result<Board, AppError> {
     update_qdl_stage(state, STAGE_CONNECTING);
     log_info!(
         "qdl::flash",
@@ -307,8 +316,8 @@ fn connect_and_configure(
         false,
     )
     .map_err(|e| {
-        tagged(
-            TAG_QDL_CONNECTION_FAILED,
+        AppError::new(
+            ErrorCode::QdlConnectionFailed,
             format!("Sahara handshake failed: {e:#}"),
         )
     })?;
@@ -328,7 +337,7 @@ fn connect_and_configure(
     }
     log_info!("qdl::flash", "Uploading firehose programmer...");
     let elf_data =
-        fs::read(elf_path).map_err(|e| format!("Failed to read firehose programmer: {}", e))?;
+        fs::read(elf_path).map_err(|e| failed(e).context("Failed to read firehose programmer"))?;
     upload_loader(&mut device, elf_data)?;
     log_info!("qdl::flash", "Firehose programmer uploaded successfully");
 
@@ -345,7 +354,7 @@ fn connect_and_configure(
     Ok(device)
 }
 
-fn upload_loader(device: &mut Board, loader: Vec<u8>) -> Result<(), String> {
+fn upload_loader(device: &mut Board, loader: Vec<u8>) -> Result<(), AppError> {
     device.rw.forget_loading();
     sahara_run(
         device,
@@ -359,28 +368,30 @@ fn upload_loader(device: &mut Board, loader: Vec<u8>) -> Result<(), String> {
         let refusal = device.rw.loader_refusal();
         let detail = refusal.map_or_else(String::new, |refusal| format!(" ({refusal})"));
         // A bad cable gets the loader refused too, and the board must lose power before it listens again.
-        tagged(
-            TAG_QDL_CONNECTION_FAILED,
+        AppError::new(
+            ErrorCode::QdlConnectionFailed,
             format!("Sahara upload failed: {e:#}{detail}"),
         )
     })
     .map(drop)
 }
 
-fn configure(device: &mut Board) -> Result<(), String> {
+/// Only a lost board has a code of its own here. A cancel is `code` too: the board must be selected again.
+fn not_configured(code: ErrorCode, error: impl AsRef<dyn StdError> + Display) -> AppError {
+    let code = match code_of(error.as_ref()) {
+        Some(ErrorCode::QdlDisconnected) => ErrorCode::QdlDisconnected,
+        _ => code,
+    };
+    AppError::new(code, format!("{error:#}"))
+}
+
+fn configure(device: &mut Board) -> Result<(), AppError> {
     firehose_read(device, firehose_parser_ack_nak).map_err(|e| {
-        tagged(
-            TAG_QDL_CONNECTION_FAILED,
-            format!("Failed to read firehose welcome: {e:#}"),
-        )
+        not_configured(ErrorCode::QdlConnectionFailed, e).context("Failed to read firehose welcome")
     })?;
     device.rw.phase = Phase::Answering;
-    let refused = |e| {
-        tagged(
-            TAG_QDL_ERROR,
-            format!("Firehose configuration failed: {e:#}"),
-        )
-    };
+    let refused =
+        |e| not_configured(ErrorCode::QdlError, e).context("Firehose configuration failed");
     firehose_configure(device, false).map_err(refused)?;
     // The crate can take a late welcome line for the answer. Only the real one sets this again.
     device.fh_cfg.send_buffer_size = 0;
@@ -390,8 +401,7 @@ fn configure(device: &mut Board) -> Result<(), String> {
     })
     .map_err(refused)?;
     if device.fh_cfg.send_buffer_size == 0 {
-        let reason = "The board did not give a usable block size";
-        return Err(tagged(TAG_QDL_ERROR, reason));
+        return Err(failed("The board did not give a usable block size"));
     }
     Ok(())
 }
@@ -412,38 +422,40 @@ fn usable_blocks(attrs: &IndexMap<String, String>, sector: usize) -> IndexMap<St
     attrs
 }
 
+fn no_profile(why: impl Display) -> AppError {
+    AppError::new(ErrorCode::QdlAutoconfigFailed, why)
+}
+
 pub struct InjectableRootfs {
     path: PathBuf,
     window_bytes: u64,
 }
 
 impl InjectableRootfs {
-    pub fn preflight(&self, config: &crate::autoconfig::AutoconfigConfig) -> Result<(), String> {
+    pub fn preflight(&self, config: &crate::autoconfig::AutoconfigConfig) -> Result<(), AppError> {
         crate::autoconfig::preflight_bare_profile(&self.path, config)
-            .map_err(|e| format!("{TAG_QDL_AUTOCONFIG_FAILED} {e}"))
     }
 
-    pub fn inject(&self, profile: &crate::autoconfig::ResolvedProfile) -> Result<(), String> {
-        let apply = || {
-            if check_plain_file(&self.path)? > self.window_bytes {
-                return Err("Rootfs no longer fits in the Firehose write window".to_string());
-            }
-            crate::autoconfig::inject_into_bare_ext4_image(&self.path, profile)?;
-            if check_plain_file(&self.path)? > self.window_bytes {
-                return Err(
-                    "Rootfs grew beyond the Firehose write window after injection".to_string(),
-                );
-            }
-            Ok(())
-        };
-        apply().map_err(|e| format!("{TAG_QDL_AUTOCONFIG_FAILED} {e}"))
+    pub fn inject(&self, profile: &crate::autoconfig::ResolvedProfile) -> Result<(), AppError> {
+        if check_plain_file(&self.path)? > self.window_bytes {
+            return Err(no_profile(
+                "Rootfs no longer fits in the Firehose write window",
+            ));
+        }
+        crate::autoconfig::inject_into_bare_rootfs(&self.path, profile)?;
+        if check_plain_file(&self.path)? > self.window_bytes {
+            return Err(no_profile(
+                "Rootfs grew beyond the Firehose write window after injection",
+            ));
+        }
+        Ok(())
     }
 }
 
-fn parse_xml(xml_path: &Path) -> Result<Element, String> {
+fn parse_xml(xml_path: &Path) -> Result<Element, AppError> {
     let name = xml_path.file_name().unwrap_or_default().to_string_lossy();
-    let xml_data = fs::read(xml_path).map_err(|e| format!("Failed to read {name}: {e}"))?;
-    Element::parse(&xml_data[..]).map_err(|e| format!("Failed to parse {name}: {e}"))
+    let xml_data = fs::read(xml_path).map_err(|e| failed(format!("Failed to read {name}: {e}")))?;
+    Element::parse(&xml_data[..]).map_err(|e| failed(format!("Failed to parse {name}: {e}")))
 }
 
 fn program_elements(xml: &Element) -> impl Iterator<Item = &Element> {
@@ -458,7 +470,7 @@ fn program_file(
     extract_root: &Path,
     flash_dir: &Path,
     attrs: &IndexMap<String, String>,
-) -> Result<Option<PathBuf>, String> {
+) -> Result<Option<PathBuf>, AppError> {
     let filename = attrs.get("filename").map(|s| s.as_str()).unwrap_or("");
     if filename.is_empty() {
         return Ok(None);
@@ -467,17 +479,23 @@ fn program_file(
 }
 
 // The rootfs is written in place, so it must be a plain file owned by the extraction alone.
-fn check_plain_file(path: &Path) -> Result<u64, String> {
+fn check_plain_file(path: &Path) -> Result<u64, AppError> {
     let meta = fs::symlink_metadata(path)
-        .map_err(|e| format!("Failed to stat rootfs {}: {e}", path.display()))?;
+        .map_err(|e| no_profile(format!("Failed to stat rootfs {}: {e}", path.display())))?;
     if !meta.is_file() {
-        return Err(format!("Rootfs {} is not a regular file", path.display()));
+        return Err(no_profile(format!(
+            "Rootfs {} is not a regular file",
+            path.display()
+        )));
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         if meta.nlink() != 1 {
-            return Err(format!("Rootfs {} has other hard links", path.display()));
+            return Err(no_profile(format!(
+                "Rootfs {} has other hard links",
+                path.display()
+            )));
         }
     }
     Ok(meta.len())
@@ -492,7 +510,7 @@ struct ProgramGeometry {
 }
 
 impl ProgramGeometry {
-    fn parse(attrs: &IndexMap<String, String>, sector_size: usize) -> Result<Self, String> {
+    fn parse(attrs: &IndexMap<String, String>, sector_size: usize) -> Result<Self, AppError> {
         let sectors = attrs
             .get("num_partition_sectors")
             .and_then(|s| s.parse::<usize>().ok())
@@ -511,11 +529,11 @@ impl ProgramGeometry {
         // The TAR writer always configures eMMC. XML may describe a different sector size, but never changes the write window.
         let window_bytes = sectors
             .checked_mul(sector_size)
-            .ok_or_else(|| "TAR program sector count overflows its write window".to_string())?
+            .ok_or_else(|| failed("TAR program sector count overflows its write window"))?
             as u64;
         let offset_bytes = u64::from(offset.unwrap_or(0))
             .checked_mul(sector_size as u64)
-            .ok_or_else(|| "TAR program file offset overflows".to_string())?;
+            .ok_or_else(|| failed("TAR program file offset overflows"))?;
         Ok(Self {
             sectors,
             sector_size,
@@ -530,19 +548,19 @@ impl ProgramGeometry {
     }
 
     /// Bytes `path` has for this partition, never none.
-    fn data_len(&self, path: &Path) -> Result<u64, String> {
-        let len = crate::utils::ensure_regular_nonempty(path)?;
+    fn data_len(&self, path: &Path) -> Result<u64, AppError> {
+        let len = check_image(path)?;
         match len.saturating_sub(self.offset_bytes) {
             0 => {
                 let reason = format!("{} ends before its partition starts", path.display());
-                Err(tagged(TAG_IMAGE_INVALID, reason))
+                Err(AppError::new(ErrorCode::ImageInvalid, reason))
             }
             left => Ok(left),
         }
     }
 
     /// Sectors `path` fills, never past the partition. What follows them keeps its old content, as on an SD card.
-    fn data_sectors(&self, path: &Path) -> Result<usize, String> {
+    fn data_sectors(&self, path: &Path) -> Result<usize, AppError> {
         let needed = raw_num_sectors(self.data_len(path)?, self.sector_size);
         Ok(needed.min(self.sectors))
     }
@@ -564,7 +582,7 @@ pub struct TarProgram {
 }
 
 impl TarProgram {
-    pub fn read(flash_dir: &Path, extract_root: &Path) -> Result<Self, String> {
+    pub fn read(flash_dir: &Path, extract_root: &Path) -> Result<Self, AppError> {
         let xml = parse_xml(&flash_dir.join(RAWPROGRAM_XML))?;
         let sector_size = QdlStorage::Emmc.sector_size();
         let mut entries = Vec::new();
@@ -580,17 +598,17 @@ impl TarProgram {
                 match fs::metadata(path) {
                     Err(e) if geometry.sectors > 0 => {
                         let reason = format!("{filename} is missing from the archive: {e}");
-                        return Err(tagged(TAG_IMAGE_INVALID, reason));
+                        return Err(AppError::new(ErrorCode::ImageInvalid, reason));
                     }
                     Ok(meta) if geometry.sectors == 0 && meta.len() > 0 => {
                         let reason = format!("{filename} has data but no sector count");
-                        return Err(tagged(TAG_IMAGE_INVALID, reason));
+                        return Err(AppError::new(ErrorCode::ImageInvalid, reason));
                     }
                     Ok(meta) if meta.len() > 0 => {
                         let sectors = geometry.data_sectors(path)?;
                         total_bytes = total_bytes
                             .checked_add(sectors as u64 * sector_size as u64)
-                            .ok_or_else(|| "TAR program total write size overflows".to_string())?;
+                            .ok_or_else(|| failed("TAR program total write size overflows"))?;
                     }
                     _ => {
                         log_warn!(
@@ -616,7 +634,7 @@ impl TarProgram {
         }
         if total_bytes == 0 {
             let reason = "The archive has nothing to write";
-            return Err(tagged(TAG_IMAGE_INVALID, reason));
+            return Err(AppError::new(ErrorCode::ImageInvalid, reason));
         }
         Ok(Self {
             entries,
@@ -625,33 +643,35 @@ impl TarProgram {
     }
 
     /// The rootfs a profile can be written into, or why this archive has none.
-    pub fn injectable_rootfs(&self) -> Result<InjectableRootfs, String> {
+    pub fn injectable_rootfs(&self) -> Result<InjectableRootfs, AppError> {
         let mut candidates = self
             .entries
             .iter()
             .filter(|entry| entry.label.eq_ignore_ascii_case("rootfs"));
         let (Some(rootfs), None) = (candidates.next(), candidates.next()) else {
-            return Err("The archive does not hold exactly one rootfs partition".to_string());
+            return Err(no_profile(
+                "The archive does not hold exactly one rootfs partition",
+            ));
         };
         if !rootfs.geometry.injectable {
-            return Err("The rootfs is sparse, read back or split".to_string());
+            return Err(no_profile("The rootfs is sparse, read back or split"));
         }
         let Some(path) = &rootfs.file else {
-            return Err("The rootfs file is missing from the archive".to_string());
+            return Err(no_profile("The rootfs file is missing from the archive"));
         };
         let window_bytes = rootfs.geometry.window_bytes;
         if check_plain_file(path)? > window_bytes {
-            return Err("The rootfs is larger than its partition".to_string());
+            return Err(no_profile("The rootfs is larger than its partition"));
         }
         if self.entries.iter().any(|other| {
             !std::ptr::eq(rootfs, other)
                 && other.geometry.sectors > 0
                 && other.file.as_ref() == Some(path)
         }) {
-            return Err("Another partition uses the rootfs file".to_string());
+            return Err(no_profile("Another partition uses the rootfs file"));
         }
         verify_bare_ext4_layout(path)
-            .map_err(|e| format!("The rootfs cannot take a profile: {e}"))?;
+            .map_err(|e| no_profile(e).context("The rootfs cannot take a profile"))?;
         Ok(InjectableRootfs {
             path: path.clone(),
             window_bytes,
@@ -663,7 +683,7 @@ fn program_partitions(
     device: &mut Board,
     plan: &TarProgram,
     state: &Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let entries = plan.entries.iter().filter_map(|entry| {
         entry
             .file
@@ -698,11 +718,11 @@ fn program_partitions(
             path.display(),
             entry.geometry.sectors
         );
-        let mut file =
-            fs::File::open(path).map_err(|e| format!("Failed to open {}: {e}", path.display()))?;
+        let mut file = fs::File::open(path)
+            .map_err(|e| failed(format!("Failed to open {}: {e}", path.display())))?;
         if entry.geometry.offset_bytes > 0 {
             file.seek(SeekFrom::Start(entry.geometry.offset_bytes))
-                .map_err(|e| format!("Failed to seek in {}: {e}", path.display()))?;
+                .map_err(|e| failed(format!("Failed to seek in {}: {e}", path.display())))?;
         }
         let progress_state = state.clone();
         let base_bytes = bytes_written;
@@ -720,8 +740,10 @@ fn program_partitions(
             phys_part_idx: entry.phys_part_idx,
             start_sector: &entry.start_sector,
         };
-        program_in_pieces(device, &mut reader, &target)
-            .map_err(|e| format!("Failed to program partition {label}: {e}"))?;
+        program_in_pieces(device, &mut reader, &target).map_err(|e| {
+            e.into_error()
+                .context(&format!("Failed to program partition {label}"))
+        })?;
         bytes_written += sectors as u64 * entry.geometry.sector_size as u64;
         state.written_bytes.store(bytes_written, Ordering::SeqCst);
         log_info!("qdl::flash", "Partition {label} programmed successfully");
@@ -735,7 +757,7 @@ fn program_partitions(
 }
 
 /// Parse patch0.xml and apply patches via Firehose
-fn patch_from_xml(device: &mut Board, patch_path: &Path) -> Result<(), String> {
+fn patch_from_xml(device: &mut Board, patch_path: &Path) -> Result<(), AppError> {
     let xml = parse_xml(patch_path)?;
 
     let mut patch_count = 0;
@@ -788,7 +810,7 @@ fn patch_from_xml(device: &mut Board, patch_path: &Path) -> Result<(), String> {
                     start_sector,
                     value,
                 )
-                .map_err(|e| format!("Patch command failed: {}", e))?;
+                .map_err(|e| explain(e).context("Patch command failed"))?;
 
                 patch_count += 1;
             }
@@ -806,10 +828,10 @@ pub(crate) fn update_qdl_stage(state: &FlashState, stage: &str) {
 }
 
 /// Check if the operation has been cancelled and return an error if so
-pub(crate) fn check_cancelled(state: &FlashState) -> Result<(), String> {
+pub(crate) fn check_cancelled(state: &FlashState) -> Result<(), AppError> {
     if state.is_cancelled.load(Ordering::SeqCst) {
         log_info!("qdl::flash", "Operation cancelled by user");
-        Err(QDL_CANCELLED_ERROR.to_string())
+        Err(cancelled())
     } else {
         Ok(())
     }

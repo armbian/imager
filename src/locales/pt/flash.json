@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Confirmar seleção",
+    "text": "Dê uma última olhada antes de gravar.",
+    "systemWarning": "Gravar aqui pode destruir o sistema operativo em execução.",
+    "warning": "TODOS OS DADOS SERÃO APAGADOS",
+    "actions": {
+      "start": "Apagar e Gravar"
+    }
+  },
+  "noChecksum": {
+    "title": "Sem checksum disponível",
+    "text": "Esta imagem não tem checksum SHA, por isso não é possível verificar os dados gravados. A gravação prossegue mesmo assim."
+  },
+  "stage": {
+    "authorizing": "A solicitar autorização...",
+    "downloading": "A transferir imagem...",
+    "verifying_sha": "A verificar a transferência...",
+    "decompressing": "A descomprimir imagem...",
+    "preparing": "A preparar a imagem...",
+    "extracting": "A extrair o arquivo...",
+    "fetching_keys": "A obter as chaves SSH...",
+    "applying_profile": "A aplicar o seu perfil...",
+    "qdl_sahara": "A carregar o carregador de firmware...",
+    "qdl_firehose": "A escrever partições...",
+    "flashing": "A gravar imagem no dispositivo...",
+    "verifying": "A verificar os dados gravados...",
+    "complete": "Gravação concluída!",
+    "cancelled": "Gravação cancelada",
+    "error": "Ocorreu um erro"
+  },
+  "success": {
+    "device": "Gravação concluída. Pode remover o dispositivo em segurança e ligá-lo ao seu {{boardName}}.",
+    "customImage": "Gravação concluída. Pode remover o dispositivo em segurança.",
+    "edl": "O dispositivo está pronto para arrancar.",
+    "unverified": "Verificação interrompida: a gravação não foi verificada.",
+    "actions": {
+      "repeat": "Gravar outra"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Nada foi gravado na placa.",
+    "duringWrite": "A placa foi gravada apenas parcialmente. Selecione-a novamente para recomeçar. Se não aparecer, volte a colocá-la em modo EDL."
+  }
+}

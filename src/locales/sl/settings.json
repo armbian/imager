@@ -1,0 +1,258 @@
+{
+  "title": "Nastavitve",
+  "back": {
+    "manufacturer": "Nazaj na proizvajalce",
+    "board": "Nazaj na plošče",
+    "image": "Nazaj na operacijske sisteme",
+    "device": "Nazaj na shrambo",
+    "edlDevice": "Nazaj na naprave",
+    "confirm": "Nazaj na potrditev",
+    "home": "Nazaj"
+  },
+  "general": {
+    "title": "Splošno",
+    "hint": "Jezik, videz in obvestila"
+  },
+  "theme": {
+    "label": "Tema",
+    "options": {
+      "light": "Svetla",
+      "dark": "Temna",
+      "auto": "Samodejno"
+    }
+  },
+  "motionAndLanguage": {
+    "title": "Animacije in jezik"
+  },
+  "motion": {
+    "label": "Raven animacij",
+    "hint": "Manj animacij pomaga na starejših računalnikih.",
+    "options": {
+      "full": "Polne",
+      "reduce": "Zmanjšane",
+      "auto": "Samodejno"
+    }
+  },
+  "language": {
+    "label": "Jezik",
+    "hint": "Sledi jeziku sistema",
+    "placeholder": "Iskanje jezikov...",
+    "auto": {
+      "label": "Samodejno",
+      "badge": "Samodejno"
+    },
+    "failed": "Jezika ni bilo mogoče spremeniti"
+  },
+  "notices": {
+    "title": "Obvestila"
+  },
+  "welcome": {
+    "label": "Pokaži pozdravni zaslon",
+    "hint": "Pokaži pozdravni zaslon ob zagonu aplikacije",
+    "saved": "Nastavitev pozdravnega zaslona posodobljena",
+    "failed": "Nastavitve pozdravnega zaslona ni bilo mogoče posodobiti"
+  },
+  "tips": {
+    "label": "Pokaži nasvete",
+    "hint": "Občasno prikaži nasvete in obvestila",
+    "saved": "Nastavitev nasvetov posodobljena",
+    "failed": "Nastavitve nasvetov ni bilo mogoče posodobiti"
+  },
+  "updateNotice": {
+    "label": "Pokaži obvestila o posodobitvah",
+    "hint": "Obvesti vas, ko je na voljo posodobitev",
+    "saved": "Obvestila o posodobitvah posodobljena",
+    "failed": "Nastavitve obvestil ni bilo mogoče posodobiti"
+  },
+  "writing": {
+    "title": "Zapisovanje",
+    "hint": "Kako se slike zapišejo in preverijo"
+  },
+  "flow": {
+    "title": "Kaj se zgodi",
+    "verified": {
+      "label": "Zapiši in preveri",
+      "hint": "Preverjeno, zapisano, prebrano nazaj"
+    },
+    "unverified": {
+      "label": "Samo zapis",
+      "hint": "Preneseno in zapisano, brez ponovnega branja"
+    },
+    "steps": {
+      "download": "Prenos",
+      "write": "Zapis",
+      "verify": "Preverjanje"
+    }
+  },
+  "verify": {
+    "label": "Preveri po zapisovanju",
+    "hint": "Prebere napravo nazaj in jo primerja s sliko. Traja dlje",
+    "on": "Preverjanje vklopljeno",
+    "off": "Preverjanje izklopljeno",
+    "saved": "Nastavitev preverjanja posodobljena",
+    "failed": "Posodobitev nastavitve preverjanja ni uspela"
+  },
+  "boardDetection": {
+    "label": "Samodejno zaznavanje plošče",
+    "hint": "Samodejno prepoznaj ploščo te naprave, ko deluje na Armbianu",
+    "unavailable": "Samo kadar ta računalnik deluje na Armbianu",
+    "options": {
+      "disabled": "Onemogočeno",
+      "interactive": "Interaktivno",
+      "silent": "Tiho"
+    },
+    "saved": "Zaznavanje plošče posodobljeno",
+    "failed": "Načina zaznavanja ni bilo mogoče posodobiti"
+  },
+  "danger": {
+    "title": "Nevarno območje"
+  },
+  "systemDrives": {
+    "label": "Dovoli sistemske pogone",
+    "hint": "Tvegano: lahko prepišete delujoči operacijski sistem.",
+    "saved": "Nastavitev sistemskih pogonov posodobljena",
+    "failed": "Posodobitev nastavitve sistemskih pogonov ni uspela"
+  },
+  "profiles": {
+    "title": "Profili prvega zagona",
+    "hint": "Nastavitve za prvi zagon, uporabljene le, ko izberete profil",
+    "count_one": "{{count}} profil",
+    "count_two": "{{count}} profila",
+    "count_few": "{{count}} profili",
+    "count_other": "{{count}} profilov"
+  },
+  "downloads": {
+    "title": "Prenosi in shramba",
+    "hint": "Predpomnilnik slik in omrežje"
+  },
+  "cache": {
+    "title": "Predpomnilnik slik",
+    "label": "Omogoči predpomnilnik slik",
+    "hint": "Ohrani prenesene slike za hitrejši ponovni poskus ob neuspelem zapisovanju",
+    "saved": "Nastavitev predpomnilnika posodobljena",
+    "failed": "Nastavitve predpomnilnika ni bilo mogoče posodobiti"
+  },
+  "cacheUsage": {
+    "label": "Uporaba predpomnilnika",
+    "text": "Uporabljeno {{used}} od {{limit}}",
+    "images": "Slike",
+    "data": "Podatki"
+  },
+  "cacheLimit": {
+    "label": "Največja velikost predpomnilnika",
+    "hint": "Samodejno odstrani najstarejše slike, ko je omejitev presežena",
+    "saved": "Omejitev velikosti predpomnilnika posodobljena",
+    "failed": "Velikosti predpomnilnika ni bilo mogoče posodobiti"
+  },
+  "clearCache": {
+    "label": "Počisti predpomnilnik",
+    "text": "Ali ste prepričani, da želite izbrisati vse predpomnjene podatke? Tega dejanja ni mogoče razveljaviti.",
+    "done": "Predpomnilnik izpraznjen",
+    "failed": "Predpomnilnika ni bilo mogoče izprazniti"
+  },
+  "cachedImages": {
+    "label": "Upravljanje predpomnjenih slik",
+    "hint": "Ogled, brisanje ali ponovna uporaba predpomnjenih slik",
+    "title": "Predpomnjene slike",
+    "empty": {
+      "label": "Prazno",
+      "title": "Ni predpomnjenih podatkov",
+      "hint": "Prenesene slike so shranjene tukaj, zato ponoven zapis katere od njih preskoči prenos."
+    },
+    "count_one": "{{count}} slika",
+    "count_two": "{{count}} sliki",
+    "count_few": "{{count}} slike",
+    "count_other": "{{count}} slik",
+    "boardCount_one": "{{count}} plošča",
+    "boardCount_two": "{{count}} plošči",
+    "boardCount_few": "{{count}} plošče",
+    "boardCount_other": "{{count}} plošč",
+    "size": "skupaj {{size}}",
+    "unknownBoard": "Neznana plošča",
+    "actions": {
+      "use": "Uporabi"
+    }
+  },
+  "deleteImage": {
+    "text": "Izbrisati to predpomnjeno sliko?",
+    "done": "Slika izbrisana",
+    "failed": "Slike ni bilo mogoče izbrisati"
+  },
+  "deleteImages": {
+    "label": "Izbriši vse",
+    "text_one": "Izbrisati {{count}} predpomnjeno sliko za to ploščo?",
+    "text_two": "Izbrisati {{count}} predpomnjeni sliki za to ploščo?",
+    "text_few": "Izbrisati vse {{count}} predpomnjene slike za to ploščo?",
+    "text_other": "Izbrisati vseh {{count}} predpomnjenih slik za to ploščo?"
+  },
+  "network": {
+    "title": "Omrežje"
+  },
+  "offline": {
+    "label": "Način brez povezave",
+    "hint": "Vedno deluj brez povezave: preskoči preverjanje povezljivosti in uporabi samo lokalne in predpomnjene slike.",
+    "saved": "Način brez povezave posodobljen",
+    "failed": "Načina brez povezave ni bilo mogoče posodobiti"
+  },
+  "about": {
+    "title": "O aplikaciji in podpora",
+    "version": "Različica {{version}}",
+    "text": "Armbian Imager je prosta programska oprema z licenco GPL-2.0-or-later, ki jo je ustvarila skupnost Armbian."
+  },
+  "links": {
+    "title": "Povezave",
+    "website": "Spletno mesto",
+    "documentation": "Dokumentacija",
+    "forum": "Forum skupnosti",
+    "repository": "Repozitorij GitHub",
+    "issues": "Prijavite težavo",
+    "issuesHint": "Težave na GitHubu",
+    "donate": "Podprite Armbian"
+  },
+  "log": {
+    "title": "Dnevniki",
+    "label": "Dnevnik seje",
+    "hint": "Dnevnik te seje, ki ga priložite poročilom o napakah",
+    "actions": {
+      "open": "Odpri",
+      "upload": "Naloži",
+      "uploading": "Nalaganje..."
+    }
+  },
+  "logViewer": {
+    "title": "Prikaži dnevnike",
+    "empty": "Ni dostopnih dnevnikov",
+    "copied": "Kopirano!",
+    "actions": {
+      "copy": "Kopiraj dnevnike"
+    }
+  },
+  "developer": {
+    "title": "Za razvijalce",
+    "label": "Razvojni način",
+    "hint": "Omogoči podrobno beleženje in informacije za razhroščevanje"
+  },
+  "licenses": {
+    "title": "Licence knjižnic",
+    "count_one": "{{count}} projekt",
+    "count_two": "{{count}} projekta",
+    "count_few": "{{count}} projekti",
+    "count_other": "{{count}} projektov",
+    "placeholder": "Išči knjižnice",
+    "empty": "Ni najdene knjižnice",
+    "failed": "Seznama licenc ni bilo mogoče odpreti.",
+    "group": {
+      "main": "Glavne",
+      "others": "Druge"
+    },
+    "name": "Licenca {{name}}",
+    "libraries": "Velja za {{libraries}}",
+    "actions": {
+      "openSource": "Izvorna koda"
+    }
+  },
+  "setting": {
+    "failed": "Nastavitve ni bilo mogoče shraniti",
+    "unreadable": "Shranjene nastavitve ni bilo mogoče prebrati, prikazana je privzeta vrednost"
+  }
+}

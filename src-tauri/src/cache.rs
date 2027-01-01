@@ -6,17 +6,18 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use std::time::SystemTime;
 
 use once_cell::sync::Lazy;
 
 use crate::config::cache::UFS_PRESET_PURGE_MARKER;
 use crate::config::images::{CACHED_ARCHIVE_EXT, CACHED_IMAGE_EXT, DOWNLOAD_SUFFIX};
+use crate::errors::{AppError, ErrorCode};
 use crate::qdl::boards::is_ufs_build_filename;
 use crate::utils::{
-    app_cache_dir, assets_dir, discard_if_empty, images_dir, older_than_stale_limit, owner_is_gone,
-    parse_armbian_filename, save_failed, sweep_dir, validate_file_name, validate_path_in_cache,
+    app_cache_dir, assets_dir, discard_if_empty, images_dir, not_saved, older_than_stale_limit,
+    owner_is_gone, parse_armbian_filename, sweep_dir, validate_file_name, validate_path_in_cache,
 };
 use crate::{log_debug, log_error, log_info, log_warn};
 
@@ -26,6 +27,16 @@ pub use crate::config::cache::DEFAULT_MAX_SIZE;
 
 /// Serializes cache operations, e.g. eviction racing a download
 static CACHE_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
+
+fn unreadable(what: &str, e: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::CacheUnreadable, e).context(what)
+}
+
+fn lock_cache() -> Result<MutexGuard<'static, ()>, AppError> {
+    CACHE_LOCK
+        .lock()
+        .map_err(|e| unreadable("Failed to acquire cache lock", e))
+}
 
 /// Cache entry with metadata for LRU eviction
 #[derive(Debug)]
@@ -41,10 +52,8 @@ pub fn get_images_cache_dir() -> PathBuf {
 }
 
 /// Total size of all cached images in bytes (0 if the directory is missing)
-pub fn calculate_cache_size() -> Result<u64, String> {
-    let _lock = CACHE_LOCK
-        .lock()
-        .map_err(|e| format!("Failed to acquire cache lock: {}", e))?;
+pub fn calculate_cache_size() -> Result<u64, AppError> {
+    let _lock = lock_cache()?;
 
     calculate_cache_size_internal(&images_dir(), &assets_dir())
 }
@@ -59,10 +68,8 @@ pub struct CacheBreakdown {
 }
 
 /// Cache size broken down into the flashable-image cache and the assets cache.
-pub fn calculate_cache_breakdown() -> Result<CacheBreakdown, String> {
-    let _lock = CACHE_LOCK
-        .lock()
-        .map_err(|e| format!("Failed to acquire cache lock: {}", e))?;
+pub fn calculate_cache_breakdown() -> Result<CacheBreakdown, AppError> {
+    let _lock = lock_cache()?;
 
     let images = recursive_dir_size(&images_dir());
     let assets = recursive_dir_size(&assets_dir());
@@ -106,7 +113,7 @@ fn recursive_dir_size(dir: &Path) -> u64 {
 }
 
 /// Sum of the OS image cache and the assets cache. Caller must hold the cache lock.
-fn calculate_cache_size_internal(images: &Path, assets: &Path) -> Result<u64, String> {
+fn calculate_cache_size_internal(images: &Path, assets: &Path) -> Result<u64, AppError> {
     let images_size = recursive_dir_size(images);
     let assets_size = recursive_dir_size(assets);
     let total_size = images_size + assets_size;
@@ -124,14 +131,14 @@ fn calculate_cache_size_internal(images: &Path, assets: &Path) -> Result<u64, St
 
 /// Cached files sorted oldest-first for LRU eviction.
 /// Caller must hold the cache lock; this function does not.
-fn get_cached_files_by_age_internal(cache_dir: &Path) -> Result<Vec<CacheEntry>, String> {
+fn get_cached_files_by_age_internal(cache_dir: &Path) -> Result<Vec<CacheEntry>, AppError> {
     if !cache_dir.exists() {
         return Ok(Vec::new());
     }
 
     let entries = fs::read_dir(cache_dir).map_err(|e| {
         log_error!(MODULE, "Failed to read cache directory: {}", e);
-        format!("Failed to read cache directory: {}", e)
+        unreadable("Failed to read cache directory", e)
     })?;
 
     let mut files: Vec<CacheEntry> = Vec::new();
@@ -156,16 +163,14 @@ fn get_cached_files_by_age_internal(cache_dir: &Path) -> Result<Vec<CacheEntry>,
 }
 
 /// Evict oldest files (by mtime) until the cache is under the given limit
-pub fn evict_to_size(max_size: u64) -> Result<(), String> {
-    let _lock = CACHE_LOCK
-        .lock()
-        .map_err(|e| format!("Failed to acquire cache lock: {}", e))?;
+pub fn evict_to_size(max_size: u64) -> Result<(), AppError> {
+    let _lock = lock_cache()?;
 
     evict_to_size_internal(&images_dir(), &assets_dir(), max_size)
 }
 
 /// Counts both dirs toward the limit but deletes only from `images`; caller holds the cache lock.
-fn evict_to_size_internal(images: &Path, assets: &Path, max_size: u64) -> Result<(), String> {
+fn evict_to_size_internal(images: &Path, assets: &Path, max_size: u64) -> Result<(), AppError> {
     let current_size = calculate_cache_size_internal(images, assets)?;
 
     if current_size <= max_size {
@@ -255,10 +260,8 @@ fn clear_dir_contents(dir: &Path) -> (u32, u32) {
 
 /// Remove all cached data (OS images and assets). Leaves logs, transient flash
 /// dirs, and the settings store untouched.
-pub fn clear_cache() -> Result<(), String> {
-    let _lock = CACHE_LOCK
-        .lock()
-        .map_err(|e| format!("Failed to acquire cache lock: {}", e))?;
+pub fn clear_cache() -> Result<(), AppError> {
+    let _lock = lock_cache()?;
 
     let result = clear_cache_internal(&images_dir(), &assets_dir());
 
@@ -273,7 +276,7 @@ pub fn clear_cache() -> Result<(), String> {
 }
 
 /// Caller must hold the cache lock.
-fn clear_cache_internal(images: &Path, assets: &Path) -> Result<(), String> {
+fn clear_cache_internal(images: &Path, assets: &Path) -> Result<(), AppError> {
     log_info!(
         MODULE,
         "Clearing cache: images={}, assets={}",
@@ -295,7 +298,10 @@ fn clear_cache_internal(images: &Path, assets: &Path) -> Result<(), String> {
     );
 
     if failed_count > 0 {
-        return Err(format!("Failed to remove {} cached files", failed_count));
+        return Err(AppError::new(
+            ErrorCode::Unknown,
+            format!("Failed to remove {} cached files", failed_count),
+        ));
     }
 
     Ok(())
@@ -377,13 +383,13 @@ fn usable_file(path: PathBuf) -> Option<PathBuf> {
 }
 
 /// Remove the cut image an older release left for this download: only its own archive tells it is not whole.
-pub fn remove_cut_image(images: &Path, filename: &str) -> Result<(), String> {
+pub fn remove_cut_image(images: &Path, filename: &str) -> Result<(), AppError> {
     let Some(name) = unpacked_name(filename).filter(|name| is_cut(images, name)) else {
         return Ok(());
     };
     match fs::remove_file(images.join(name)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(save_failed("Failed to remove unusable cached image", &e))
+            Err(not_saved("Failed to remove unusable cached image", &e))
         }
         _ => Ok(()),
     }
@@ -412,12 +418,11 @@ fn remove_damaged_archive_internal(images: &Path, path: &Path) {
 }
 
 /// Bump a file's mtime to now for LRU tracking. Windows needs the file open for writing.
-fn update_file_mtime(path: &PathBuf) -> Result<(), String> {
+fn update_file_mtime(path: &PathBuf) -> std::io::Result<()> {
     fs::File::options()
         .write(true)
         .open(path)
-        .and_then(|file| file.set_modified(SystemTime::now()))
-        .map_err(|e| format!("Failed to update file mtime: {}", e))?;
+        .and_then(|file| file.set_modified(SystemTime::now()))?;
 
     log_debug!(MODULE, "Updated mtime for: {}", path.display());
     Ok(())
@@ -452,15 +457,13 @@ fn slug_to_display_name(slug: &str) -> String {
 }
 
 /// List cached images with metadata, including the board parsed from each filename
-pub fn list_cached_images() -> Result<Vec<CachedImageInfo>, String> {
-    let _lock = CACHE_LOCK
-        .lock()
-        .map_err(|e| format!("Failed to acquire cache lock: {}", e))?;
+pub fn list_cached_images() -> Result<Vec<CachedImageInfo>, AppError> {
+    let _lock = lock_cache()?;
 
     list_cached_images_internal(&get_images_cache_dir())
 }
 
-fn list_cached_images_internal(cache_dir: &Path) -> Result<Vec<CachedImageInfo>, String> {
+fn list_cached_images_internal(cache_dir: &Path) -> Result<Vec<CachedImageInfo>, AppError> {
     if !cache_dir.exists() {
         log_debug!(
             MODULE,
@@ -471,7 +474,7 @@ fn list_cached_images_internal(cache_dir: &Path) -> Result<Vec<CachedImageInfo>,
 
     let entries = fs::read_dir(cache_dir).map_err(|e| {
         log_error!(MODULE, "Failed to read cache directory: {}", e);
-        format!("Failed to read cache directory: {}", e)
+        unreadable("Failed to read cache directory", e)
     })?;
 
     let mut images: Vec<CachedImageInfo> = Vec::new();
@@ -543,30 +546,32 @@ fn list_cached_images_internal(cache_dir: &Path) -> Result<Vec<CachedImageInfo>,
 
 /// Delete one cached image by filename (rejects path traversal), returning the
 /// new total cache size
-pub fn delete_cached_image(filename: &str) -> Result<u64, String> {
-    let _lock = CACHE_LOCK
-        .lock()
-        .map_err(|e| format!("Failed to acquire cache lock: {}", e))?;
+pub fn delete_cached_image(filename: &str) -> Result<u64, AppError> {
+    let _lock = lock_cache()?;
 
     let cache_dir = get_images_cache_dir();
     remove_cached_file(&cache_dir, filename)?;
     calculate_cache_size_internal(&cache_dir, &assets_dir())
 }
 
-fn remove_cached_file(cache_dir: &Path, filename: &str) -> Result<(), String> {
+fn not_deleted(why: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::Unknown, why)
+}
+
+fn remove_cached_file(cache_dir: &Path, filename: &str) -> Result<(), AppError> {
     if let Err(e) = validate_file_name(filename) {
         log_error!(MODULE, "Invalid filename (path traversal attempt): {}", e);
-        return Err("Invalid filename".to_string());
+        return Err(not_deleted("Invalid filename"));
     }
 
     let file_path = cache_dir.join(filename);
 
     if !file_path.exists() {
-        return Err(format!("File not found in cache: {}", filename));
+        return Err(not_deleted(filename).context("File not found in cache"));
     }
 
     if !file_path.is_file() {
-        return Err(format!("Not a file: {}", filename));
+        return Err(not_deleted(filename).context("Not a file"));
     }
 
     // Confirm the canonical path is still inside the cache directory.
@@ -582,7 +587,7 @@ fn remove_cached_file(cache_dir: &Path, filename: &str) -> Result<(), String> {
 
     fs::remove_file(&file_path).map_err(|e| {
         log_error!(MODULE, "Failed to delete cached image {}: {}", filename, e);
-        format!("Failed to delete image: {}", e)
+        not_deleted(e).context("Failed to delete image")
     })?;
 
     log_info!(MODULE, "Deleted cached image: {}", filename);

@@ -1,36 +1,32 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
-//! Machine tags on error strings; src/utils/errorUtils.ts maps them to translated messages.
+//! Which code a failure of the file system gets.
 
-use std::fmt::Display;
 use std::io::{Error, ErrorKind};
 
-pub const TAG_CANCELLED: &str = "[CANCELLED]";
-pub const TAG_FLASH_BUSY: &str = "[FLASH_BUSY]";
-pub const TAG_IMAGE_INVALID: &str = "[IMAGE_INVALID]";
-/// What the file holds is wrong or cut short. In the cache it costs the file, so nothing else may carry it.
-pub const TAG_IMAGE_DAMAGED: &str = "[IMAGE_DAMAGED]";
-pub const TAG_DISK_FULL: &str = "[NO_SPACE]";
-pub const TAG_IMAGE_NOT_SAVED: &str = "[IMAGE_NOT_SAVED]";
-
-/// Prefix `detail` with a machine tag, keeping the human text for the logs.
-pub fn tagged(tag: &str, detail: impl Display) -> String {
-    format!("{tag} {detail}")
-}
+use crate::errors::{AppError, ErrorCode};
 
 pub fn is_disk_full(e: &Error) -> bool {
     matches!(e.kind(), ErrorKind::StorageFull | ErrorKind::QuotaExceeded)
 }
 
 /// An image file on this computer that could not be created, written or renamed.
-pub fn save_failed(what: &str, e: &Error) -> String {
-    let tag = if is_disk_full(e) {
-        TAG_DISK_FULL
+pub fn not_saved(what: &str, e: &Error) -> AppError {
+    let code = if is_disk_full(e) {
+        ErrorCode::NoSpace
     } else {
-        TAG_IMAGE_NOT_SAVED
+        ErrorCode::ImageNotSaved
     };
-    tagged(tag, format!("{what}: {e}"))
+    AppError::new(code, e).context(what)
+}
+
+/// The code of an image that did not open: `other`, unless the file is not there any more.
+pub fn missing_or(other: ErrorCode, e: &Error) -> ErrorCode {
+    match e.kind() {
+        ErrorKind::NotFound => ErrorCode::ImageMissing,
+        _ => other,
+    }
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ import { getBoards } from '../../hooks/useTauri';
 import { getArmbianBoardDetection } from '../../hooks/useSettings';
 import { EVENTS, SETTINGS } from '../../config';
 import { boardDisplayName } from '../../utils';
+import { describeError } from '../../utils/appError';
 import { DEV_DETECTION_NOTES, DEV_SCENARIOS, devDefaultHostBoard, devHostBoardOptions } from '../../config/devScenarios';
 import type { DevScenarioApi } from '../../hooks/useDevScenario';
 import type { ArmbianDetectionOutcome, BoardInfo, DevScenariosStatus } from '../../types';
@@ -126,7 +127,7 @@ export function DevHost({ dev, status, onRunDetection }: DevHostProps) {
 
       {boards.error && (
         <div className="dev-row">
-          <p className="dev-note">Board list not loaded: {boards.error}</p>
+          <p className="dev-note">Board list not loaded: {describeError(boards.error)}</p>
           <button type="button" className="dev-btn dev-btn--quiet" onClick={boards.reload}>
             <RotateCcw size={ICON_SIZE.SM} aria-hidden="true" />
             Retry

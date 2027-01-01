@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "confirm": "Confirmer",
+    "cancel": "Annuler",
+    "back": "Retour",
+    "close": "Fermer",
+    "done": "Terminé",
+    "retry": "Réessayer",
+    "retrying": "Nouvelle tentative...",
+    "refresh": "Actualiser",
+    "delete": "Supprimer"
+  },
+  "step": {
+    "manufacturer": "Fabricant",
+    "board": "Carte",
+    "operatingSystem": "OS",
+    "image": "Image",
+    "storage": "Stockage",
+    "device": "Périphérique",
+    "actions": {
+      "change": "Modifier {{step}}",
+      "reset": "Recommencer"
+    }
+  },
+  "search": {
+    "empty": {
+      "title": "Aucun résultat",
+      "hint": "Essayez un autre nom ou effacez la recherche."
+    },
+    "actions": {
+      "clear": "Effacer la recherche"
+    }
+  },
+  "list": {
+    "empty": "La liste est vide. Actualisez pour réessayer."
+  },
+  "password": {
+    "label": "Mot de passe",
+    "actions": {
+      "show": "Afficher le mot de passe",
+      "hide": "Masquer le mot de passe"
+    }
+  },
+  "logs": {
+    "title": "Logs téléversés",
+    "label": "Logs Armbian",
+    "copied": "Copié",
+    "steps": {
+      "scan": "Scannez le code ou copiez le lien",
+      "report": "Ouvrez un ticket sur GitHub",
+      "paste": "Collez le lien et décrivez le problème"
+    },
+    "actions": {
+      "upload": "Téléverser les logs",
+      "uploadForSupport": "Téléverser les logs pour le support",
+      "uploading": "Téléversement des logs...",
+      "showLink": "Voir le lien des logs",
+      "copyLink": "Copier le lien",
+      "open": "Ouvrir dans le navigateur"
+    }
+  },
+  "help": {
+    "actions": {
+      "upload": "Téléversez les logs",
+      "showLink": "Voir le lien"
+    }
+  },
+  "timeAgo": {
+    "now": "à l'instant",
+    "minutes": "il y a {{count}} min",
+    "hours": "il y a {{count}} h",
+    "days_one": "il y a {{count}} j",
+    "days_other": "il y a {{count}} j"
+  },
+  "choice": {
+    "placeholder": "Sélectionner…"
+  },
+  "loading": "Chargement...",
+  "unknown": "Inconnu"
+}

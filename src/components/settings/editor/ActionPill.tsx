@@ -44,14 +44,14 @@ export function ActionPill({ isNew, dirty, blockedReason, saving, onSave, onDisc
   const [tone, status]: [StatusTone, string] = blockedReason
     ? ['warn', t(blockedReason)]
     : isNew
-      ? ['ok', t('settings.autoconfig.editor.readyToCreate')]
-      : ['attn', t('settings.autoconfig.editor.unsavedChanges')];
+      ? ['ok', t('profiles:editor.ready')]
+      : ['attn', t('profiles:editor.unsaved')];
 
   return (
     <div
       className={`pe-pill ${visible ? 'is-in' : 'is-out'}`}
       role="region"
-      aria-label={t('settings.autoconfig.editor.profileActions')}
+      aria-label={t('profiles:editor.toolbar')}
       inert={!visible || undefined}
       aria-hidden={!visible || undefined}
     >
@@ -61,10 +61,10 @@ export function ActionPill({ isNew, dirty, blockedReason, saving, onSave, onDisc
       </span>
       <span className="pe-pill__actions">
         <button type="button" className="pe-pill__btn is-ghost" disabled={saving} onClick={isNew ? onCancel : onDiscard}>
-          {t(isNew ? 'settings.autoconfig.cancel' : 'settings.autoconfig.editor.discard')}
+          {t(isNew ? 'common:actions.cancel' : 'profiles:editor.actions.discard')}
         </button>
         <button type="button" className="pe-pill__btn is-primary" aria-disabled={!!blockedReason || saving} onClick={onSave}>
-          {saving ? t('settings.autoconfig.saving') : t(isNew ? 'settings.autoconfig.wizard.create' : 'settings.autoconfig.save')}
+          {saving ? t('profiles:editor.actions.saving') : t(isNew ? 'profiles:editor.actions.create' : 'profiles:editor.actions.save')}
         </button>
       </span>
     </div>

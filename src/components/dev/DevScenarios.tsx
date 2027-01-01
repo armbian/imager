@@ -12,7 +12,7 @@ import { useRestoreSavedAppearance } from '../../hooks/useRestoreSavedAppearance
 import { useWindowFullscreen } from '../../hooks/useWindowFullscreen';
 import { logWarn } from '../../hooks/useTauri';
 import { DEV_SCENARIOS, devRootPlatformClass, devShortcutLabel } from '../../config/devScenarios';
-import { getErrorMessage } from '../../utils';
+import { describeError } from '../../utils/appError';
 import type { ArmbianDetectionOutcome, CustomImageInfo } from '../../types';
 import '../../styles/dev.css';
 
@@ -62,7 +62,7 @@ export default function DevScenarios({
     void dev.resetSilently();
     if (simulated) void clearSimulatedUpdate();
     restoreSavedAppearance().catch((err) =>
-      logWarn('dev', `Saved appearance not restored: ${getErrorMessage(err, 'unknown error')}`)
+      logWarn('dev', `Saved appearance not restored: ${describeError(err)}`)
     );
   });
 

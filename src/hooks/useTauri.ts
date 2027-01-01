@@ -192,7 +192,7 @@ export async function checkConnectivity(): Promise<boolean> {
 // SSH keys
 // ============================================================================
 
-/** Fetch the public keys behind a profile's key source; rejects with an [SSH_KEYS_*] code */
+/** Fetch the public keys behind a profile's key source; rejects with an SSH_KEYS_* code */
 export async function lookupSshKeys(source: SshKeySource, value: string): Promise<SshKeyLookup> {
   return invoke('lookup_ssh_keys', { source, value });
 }

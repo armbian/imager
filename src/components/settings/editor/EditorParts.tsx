@@ -8,7 +8,6 @@ import { AUTOCONFIG } from '../../../config/constants';
 import { isWifiRawPsk } from '../../../config/autoconfig';
 import { loadCountryFlag } from '../../../config/countryFlags';
 import {
-  USER_NAME_ISSUE_KEY,
   firstLoginUserName,
   userNameIssue,
   type EditorGroup,
@@ -50,7 +49,7 @@ export function DefaultsAction({ onClick }: { onClick: (byPointer: boolean) => v
   return (
     <button type="button" className="pe-group__reset" onClick={(event) => onClick(event.detail > 0)}>
       <RotateCcw size={12} aria-hidden="true" />
-      {t('settings.autoconfig.editor.useDefaults')}
+      {t('profiles:defaults.actions.use')}
     </button>
   );
 }
@@ -72,15 +71,15 @@ export function UserNameHint({ name }: { name: string }) {
   const issue = userNameIssue(name);
   if (issue) {
     return (
-      <FieldHint tone="warn">{t(USER_NAME_ISSUE_KEY[issue], { max: AUTOCONFIG.USER_NAME_MAX, name: name.trim() })}</FieldHint>
+      <FieldHint tone="warn">{t(`profiles:username.${issue}`, { max: AUTOCONFIG.USER_NAME_MAX, name: name.trim() })}</FieldHint>
     );
   }
   const account = firstLoginUserName(name);
   return (
     <FieldHint tone="ok">
       {account === name.trim()
-        ? t('settings.autoconfig.editor.userValid')
-        : t('settings.autoconfig.editor.userCreatedAs', { name: account })}
+        ? t('profiles:username.valid')
+        : t('profiles:username.changed', { name: account })}
     </FieldHint>
   );
 }
@@ -88,10 +87,10 @@ export function UserNameHint({ name }: { name: string }) {
 export function WifiKeyHint({ id, wifiKey, issue }: { id: string; wifiKey: string; issue?: string }) {
   const { t } = useTranslation();
   if (issue) return <FieldHint id={id} tone="warn">{t(issue)}</FieldHint>;
-  if (!wifiKey) return <FieldHint id={id}>{t('settings.autoconfig.editor.wifiKeyEmpty')}</FieldHint>;
+  if (!wifiKey) return <FieldHint id={id}>{t('profiles:wifiPassword.hint')}</FieldHint>;
   return (
     <FieldHint id={id} tone="ok">
-      {t(isWifiRawPsk(wifiKey) ? 'settings.autoconfig.editor.wifiKeyRawPsk' : 'settings.autoconfig.editor.wifiKeyValid')}
+      {t(isWifiRawPsk(wifiKey) ? 'profiles:wifiPassword.validKey' : 'profiles:wifiPassword.valid')}
     </FieldHint>
   );
 }

@@ -3,9 +3,7 @@
 
 import type { TOptionsBase } from 'i18next';
 
-type TranslationValues = TOptionsBase & Record<string, string | number> & { defaultValue?: never };
-
-export type TranslateKey = (key: string) => string;
+type TranslationValues = TOptionsBase & Record<string, string | number | boolean> & { defaultValue?: never };
 
 export interface Translate {
   (key: string): string;

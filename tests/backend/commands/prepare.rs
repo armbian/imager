@@ -66,8 +66,8 @@ impl Fixture {
     async fn write(
         &self,
         image: &Path,
-        scans: &[Result<BlockDevice, String>],
-    ) -> (Result<(), String>, Option<Vec<u8>>) {
+        scans: &[Result<BlockDevice, AppError>],
+    ) -> (Result<(), AppError>, Option<Vec<u8>>) {
         let written = RefCell::new(None);
         let scan = Cell::new(0);
         let result = prepare_and_write(
@@ -141,7 +141,7 @@ async fn a_profile_that_is_wrong_by_itself_is_refused_before_the_unpack() {
         .unwrap_err();
 
     assert!(
-        matches!(&error, PrepError::Failed(e) if e.starts_with("[AUTOCONFIG_USER_NAME_INVALID]")),
+        matches!(&error, PrepError::Failed(e) if e.code() == ErrorCode::AutoconfigUserNameInvalid),
         "{error:?}"
     );
 }
@@ -170,23 +170,27 @@ async fn a_disk_swapped_during_the_unpack_is_never_written() {
         change(&mut device);
         Ok(device)
     };
-    for (what, second, tag) in [
+    for (what, second, code) in [
         (
             "path",
             with(|d| d.path = "/dev/sdy".into()),
-            "[DEVICE_CHANGED]",
+            ErrorCode::DeviceChanged,
         ),
-        ("size", with(|d| d.size *= 2), "[DEVICE_CHANGED]"),
+        ("size", with(|d| d.size *= 2), ErrorCode::DeviceChanged),
         (
             "model",
             with(|d| d.model = "Another".into()),
-            "[DEVICE_CHANGED]",
+            ErrorCode::DeviceChanged,
         ),
-        ("system", with(|d| d.is_system = true), "[DEVICE_CHANGED]"),
+        (
+            "system",
+            with(|d| d.is_system = true),
+            ErrorCode::DeviceChanged,
+        ),
         (
             "gone",
-            Err("[DEVICE_NOT_FOUND] x".into()),
-            "[DEVICE_NOT_FOUND]",
+            Err(AppError::new(ErrorCode::DeviceNotFound, "x")),
+            ErrorCode::DeviceNotFound,
         ),
     ] {
         for name in ["a.img.xz", "a.img"] {
@@ -201,7 +205,7 @@ async fn a_disk_swapped_during_the_unpack_is_never_written() {
             let (result, written) = f.write(&image, &[Ok(block_device()), second.clone()]).await;
 
             let error = result.unwrap_err();
-            assert!(error.starts_with(tag), "{what}, {name}: {error}");
+            assert_eq!(error.code(), code, "{what}, {name}: {error}");
             assert_eq!(written, None, "{what}, {name}");
             assert_eq!(f.copies_left(), 0, "{what}, {name}");
         }
@@ -221,7 +225,7 @@ async fn a_disk_smaller_than_the_image_is_refused() {
     ] {
         let f = fixture();
         let (result, written) = f.write(&f.image(name, &content), &[small(), small()]).await;
-        let error = result.unwrap_err();
+        let error = result.unwrap_err().to_string();
         assert!(
             error.starts_with("[DEVICE_TOO_SMALL:4096:4095]"),
             "{name}: {error}"
@@ -242,7 +246,7 @@ async fn an_image_too_large_is_refused_before_it_is_copied() {
             .await
             .unwrap_err();
         assert!(
-            matches!(&error, PrepError::Image(e) if e.starts_with("[DEVICE_TOO_SMALL:4096:4095]")),
+            matches!(&error, PrepError::Image(e) if e.to_string().starts_with("[DEVICE_TOO_SMALL:4096:4095]")),
             "{name}: {error:?}"
         );
         assert!(!f.root.path().join("copies").exists(), "{name}");
@@ -272,7 +276,7 @@ async fn an_image_that_grew_after_the_first_check_is_not_written() {
     )
     .await;
 
-    let error = result.unwrap_err();
+    let error = result.unwrap_err().to_string();
     assert!(error.starts_with("[DEVICE_TOO_SMALL:8192:4096]"), "{error}");
 }
 
@@ -286,7 +290,7 @@ async fn a_damaged_file_of_the_user_is_refused_and_stays() {
         .await;
 
     let error = result.unwrap_err();
-    assert!(error.starts_with("[IMAGE_DAMAGED] "), "{error}");
+    assert_eq!(error.code(), ErrorCode::ImageDamaged, "{error}");
     assert_eq!(written, None);
     assert!(image.exists());
 }
@@ -315,18 +319,82 @@ async fn a_cancel_after_the_unpack_stops_before_the_write() {
     assert_eq!(f.copies_left(), 0);
 }
 
+#[tokio::test]
+async fn an_image_that_is_gone_asks_for_another_one() {
+    let f = fixture();
+    for name in ["a.img", "a.img.xz"] {
+        let (result, written) = f
+            .write(&f.root.path().join(name), &[Ok(block_device())])
+            .await;
+        let error = result.unwrap_err();
+        assert_eq!(error.code(), ErrorCode::ImageMissing, "{name}: {error}");
+        assert_eq!(written, None);
+    }
+}
+
 #[test]
-fn only_a_damaged_archive_costs_the_file() {
-    assert!(costs_the_file("[IMAGE_DAMAGED] corrupt xz stream"));
-    for error in [
-        "[DECOMPRESS_FAILED] memory refused",
-        "[NO_SPACE] no space left",
-        "[IMAGE_NOT_SAVED] input/output error",
-        "[IMAGE_INVALID] empty",
-        "[DEVICE_TOO_SMALL:2:1] x",
-        "[CANCELLED] stopped",
-        "a path that names [IMAGE_DAMAGED]",
+fn of_the_archives_that_do_not_unpack_only_the_damaged_one_is_deleted() {
+    let f = fixture();
+    let copies = f.root.path().join("copies");
+    let good = compressed(&[7; 4096], "xz");
+    let damaged = f.image("damaged.img.xz", &good[..good.len() / 2]);
+    let too_large = f.image("large.img.xz", &good);
+    let missing = f.root.path().join("missing.img.xz");
+    // The system reads no bytes from a folder, as from a disk that fails.
+    let unreadable = f.root.path().join("unreadable.img.xz");
+    std::fs::create_dir(&unreadable).unwrap();
+
+    for (archive, code, deleted) in [
+        (&damaged, ErrorCode::ImageDamaged, true),
+        (&missing, ErrorCode::ImageMissing, false),
+        (&unreadable, ErrorCode::DecompressFailed, false),
+        (
+            &too_large,
+            ErrorCode::DeviceTooSmall {
+                needed: 4096,
+                available: 4095,
+            },
+            false,
+        ),
     ] {
-        assert!(!costs_the_file(error), "{error}");
+        let removed = Cell::new(false);
+        let error = unpack_or_discard(archive, &copies, Some(4095), &f.state, |path| {
+            assert_eq!(path, archive);
+            removed.set(true);
+        })
+        .unwrap_err()
+        .into_flash_error();
+        assert_eq!(error.code(), code, "{error}");
+        assert_eq!(removed.get(), deleted, "{error}");
+    }
+
+    f.state.cancel();
+    let cancelled = unpack_or_discard(&damaged, &copies, None, &f.state, |_| {
+        panic!("a cancel says nothing about the archive")
+    });
+    assert_eq!(cancelled.unwrap_err(), PrepError::Cancelled);
+}
+
+#[test]
+fn the_code_alone_costs_the_file_never_its_words() {
+    let costs = |code| costs_the_file(&AppError::new(code, "[IMAGE_DAMAGED] x: [IMAGE_DAMAGED] y"));
+    assert!(costs(ErrorCode::ImageDamaged));
+    for code in [
+        ErrorCode::Unknown,
+        ErrorCode::DecompressFailed,
+        ErrorCode::ImageMissing,
+        ErrorCode::ImageReadFailed,
+        ErrorCode::ImageInvalid,
+        ErrorCode::ImageNotSaved,
+        ErrorCode::NoSpace,
+        ErrorCode::Cancelled,
+        ErrorCode::QdlCancelled,
+        ErrorCode::QdlError,
+        ErrorCode::DeviceTooSmall {
+            needed: 2,
+            available: 1,
+        },
+    ] {
+        assert!(!costs(code), "{code:?}");
     }
 }

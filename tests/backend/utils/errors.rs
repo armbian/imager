@@ -4,13 +4,6 @@
 use super::*;
 
 #[test]
-fn tag_leads_and_detail_is_kept() {
-    let msg = tagged(TAG_CANCELLED, "Decompression cancelled");
-    assert_eq!(msg, "[CANCELLED] Decompression cancelled");
-    assert!(msg.starts_with(TAG_CANCELLED));
-}
-
-#[test]
 fn a_full_disk_is_named_and_any_other_failure_to_save_is_not() {
     for (kind, tag) in [
         (ErrorKind::StorageFull, "[NO_SPACE]"),
@@ -18,7 +11,30 @@ fn a_full_disk_is_named_and_any_other_failure_to_save_is_not() {
         (ErrorKind::PermissionDenied, "[IMAGE_NOT_SAVED]"),
         (ErrorKind::Other, "[IMAGE_NOT_SAVED]"),
     ] {
-        let text = save_failed("Failed to move file", &Error::new(kind, "why"));
-        assert_eq!(text, format!("{tag} Failed to move file: why"));
+        let error = Error::new(kind, "why");
+        let text = format!("{tag} Failed to move file: why");
+        assert_eq!(not_saved("Failed to move file", &error).to_string(), text);
     }
+}
+
+#[test]
+fn only_a_file_that_is_gone_is_missing() {
+    for (kind, code) in [
+        (ErrorKind::NotFound, ErrorCode::ImageMissing),
+        (ErrorKind::PermissionDenied, ErrorCode::DecompressFailed),
+        (ErrorKind::InvalidData, ErrorCode::DecompressFailed),
+    ] {
+        let error = Error::from(kind);
+        assert_eq!(
+            missing_or(ErrorCode::DecompressFailed, &error),
+            code,
+            "{kind:?}"
+        );
+    }
+    // ENOENT, and ERROR_FILE_NOT_FOUND on Windows.
+    let gone = Error::from_raw_os_error(2);
+    assert_eq!(
+        missing_or(ErrorCode::Unknown, &gone),
+        ErrorCode::ImageMissing
+    );
 }

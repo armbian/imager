@@ -1,0 +1,140 @@
+{
+  "welcome": {
+    "title": "Witamy w Armbian Imager",
+    "text": "Wybierz płytkę i obraz. My go pobierzemy, zapiszemy na karcie SD lub dysku USB i zweryfikujemy za Ciebie.",
+    "actions": {
+      "start": "Rozpocznij teraz"
+    }
+  },
+  "detectedBoard": {
+    "text": "To urządzenie działa pod kontrolą Armbian. Wybrać tę płytkę wstępnie i pominąć ręczne kroki?",
+    "hint": "Jeśli anulujesz, automatyczne wykrywanie płytki zostanie wyłączone.",
+    "disabled": "Automatyczne wykrywanie płytki wyłączone. Włącz je ponownie w Ustawieniach."
+  },
+  "offline": {
+    "title": "Jesteś offline!",
+    "hint": "Zapisz z pliku lokalnego lub obrazu pobranego wcześniej.",
+    "restored": "Połączenie przywrócone",
+    "actions": {
+      "openCache": "Obrazy w pamięci podręcznej"
+    }
+  },
+  "manufacturer": {
+    "label": "Producent",
+    "placeholder": "Szukaj producenta...",
+    "empty": "Nie znaleziono producentów",
+    "actions": {
+      "choose": "Wybierz producenta"
+    }
+  },
+  "board": {
+    "label": "Płytka",
+    "placeholder": "Szukaj płytek...",
+    "empty": "Nie znaleziono płytek",
+    "count_one": "{{count}} płytka",
+    "count_few": "{{count}} płytki",
+    "count_many": "{{count}} płytek",
+    "count_other": "{{count}} płytki",
+    "unsupported": {
+      "label": "Wymagana aktualizacja",
+      "hint": "Ta płytka nie jest obsługiwana przez tę wersję Armbian Imager. Zaktualizuj aplikację."
+    },
+    "actions": {
+      "choose": "Wybierz płytkę"
+    }
+  },
+  "image": {
+    "label": "System operacyjny",
+    "kind": {
+      "all": "Wszystkie obrazy",
+      "recommended": "Polecane",
+      "stable": "Stabilna",
+      "rolling": "Wydanie kroczące",
+      "apps": "Aplikacje",
+      "barebone": "Minimalna"
+    },
+    "group": {
+      "desktop": "Pulpit",
+      "minimal": "Minimal / IoT",
+      "apps": "Dedykowana aplikacja",
+      "rolling": "Wydanie kroczące"
+    },
+    "empty": {
+      "title": "Nie znaleziono obrazów",
+      "hint": "Dla tej płytki nie opublikowano obecnie żadnych obrazów."
+    },
+    "warning": {
+      "title": "Zanim przejdziesz dalej",
+      "rolling": "Obrazy wydań kroczących są budowane automatycznie z najnowszego kodu. Mogą zawierać nieprzetestowane zmiany i błędy, więc mogą się nie uruchomić lub działać niepoprawnie.",
+      "community": "Ta płytka jest utrzymywana przez społeczność, więc jej obrazy mogą się nie uruchomić lub działać niepoprawnie, a wsparcie jest ograniczone. Gdy to możliwe, korzystaj z oficjalnych kompilacji."
+    },
+    "actions": {
+      "choose": "Wybierz OS"
+    },
+    "cached": "Obraz dostępny w pamięci podręcznej"
+  },
+  "customImage": {
+    "label": "Własny obraz",
+    "failed": "Nie udało się otworzyć wybranego obrazu",
+    "actions": {
+      "choose": "Użyj własnego obrazu",
+      "change": "Zmień własny obraz",
+      "changeCached": "Zmień obraz z pamięci podręcznej"
+    }
+  },
+  "storage": {
+    "label": "Pamięć",
+    "warning": "Wszystkie dane na wybranym urządzeniu zostaną usunięte",
+    "kind": {
+      "system": "System",
+      "sd": "Karta SD",
+      "usb": "USB",
+      "sata": "SATA",
+      "sas": "SAS",
+      "nvme": "NVMe"
+    },
+    "empty": {
+      "title": "Nie znaleziono urządzeń",
+      "hint": "Włóż kartę SD lub dysk USB"
+    },
+    "actions": {
+      "choose": "Wybierz pamięć",
+      "showSystem": "Pokaż dyski systemowe",
+      "hideSystem": "Ukryj dyski systemowe"
+    },
+    "locked": "Zablokowane"
+  },
+  "edlDevice": {
+    "label": "Urządzenie",
+    "empty": "Nie znaleziono urządzenia EDL. Przełącz płytkę w tryb EDL i podłącz przez USB.",
+    "hint": {
+      "jumper": "Umieść zworkę na pinach JCTL, a następnie podłącz kabel USB-C.",
+      "button": "Przytrzymaj przycisk EDL podczas włączania, a następnie podłącz kabel USB."
+    },
+    "actions": {
+      "choose": "Wybierz urządzenie"
+    }
+  },
+  "edlDriver": {
+    "title": "Windows wymaga sterownika Qualcomm dla tej płytki",
+    "hint": "Zainstaluj sterownik USB firmy Qualcomm. Jeśli potem nadal widzisz ten komunikat, uruchom instalator ponownie.",
+    "actions": {
+      "download": "Pobierz sterownik"
+    }
+  },
+  "edlPermission": {
+    "title": "Linux potrzebuje Twojej zgody na użycie tej płytki",
+    "hint": "Hasło podasz tylko raz. Potem płytka będzie działać bez niego.",
+    "actions": {
+      "allow": "Zezwól na dostęp",
+      "allowing": "Oczekiwanie na hasło..."
+    }
+  },
+  "edlStuck": {
+    "title": "Linux nadal blokuje tę płytkę",
+    "hint": "Odłącz ją i podłącz ponownie. Jeśli to nie pomoże, skonfiguruj dostęp ręcznie.",
+    "actions": {
+      "showSteps": "Pokaż kroki"
+    }
+  }
+}

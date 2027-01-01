@@ -4,6 +4,7 @@
 //! Backend validation of the device the frontend asks to write to.
 
 use super::BlockDevice;
+use crate::errors::{AppError, ErrorCode};
 
 /// What tells one disk from another between two scans.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,12 +30,13 @@ impl DiskIdentity {
     }
 
     /// Refuses another disk under the same path, and one the system has started to use meanwhile.
-    pub fn check_unchanged(&self, now: &Self) -> Result<(), String> {
+    pub fn check_unchanged(&self, now: &Self) -> Result<(), AppError> {
         if self == now {
             return Ok(());
         }
-        Err(format!(
-            "{TAG_CHANGED} the disk was {self:?} when it was confirmed and is now {now:?}"
+        Err(AppError::new(
+            ErrorCode::DeviceChanged,
+            format!("the disk was {self:?} when it was confirmed and is now {now:?}"),
         ))
     }
 }
@@ -59,42 +61,54 @@ impl AsRef<DiskIdentity> for FlashTarget {
     }
 }
 
-pub(crate) const TAG_INVALID_PATH: &str = "[DEVICE_INVALID_PATH]";
-pub(crate) const TAG_NOT_FOUND: &str = "[DEVICE_NOT_FOUND]";
-pub(crate) const TAG_CHANGED: &str = "[DEVICE_CHANGED]";
-pub(crate) const TAG_READ_ONLY: &str = "[DEVICE_READ_ONLY]";
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(crate) const TAG_IN_USE: &str = "[DEVICE_IN_USE]";
-pub(crate) const TAG_SYSTEM_BLOCKED: &str = "[DEVICE_SYSTEM_BLOCKED]";
-
-/// Why a requested target was refused, as the tagged string the frontend maps.
+/// Why a requested target was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TargetRefusal {
     /// The only refusal worth a rescan.
-    NotFound(String),
-    Refused(String),
+    NotFound(AppError),
+    Refused(AppError),
 }
 
 impl TargetRefusal {
-    pub fn into_message(self) -> String {
+    pub fn into_error(self) -> AppError {
         match self {
-            Self::NotFound(msg) | Self::Refused(msg) => msg,
+            Self::NotFound(e) | Self::Refused(e) => e,
         }
     }
 }
 
-pub(crate) fn device_not_found_error(path: &str) -> String {
-    format!("{TAG_NOT_FOUND} {path:?} is not a detected device")
+pub(crate) fn device_not_found_error(path: &str) -> AppError {
+    AppError::new(
+        ErrorCode::DeviceNotFound,
+        format!("{path:?} is not a detected device"),
+    )
 }
 
 /// Shared by the scan check and the writers' post-open size checks.
-pub(crate) fn device_changed_error(path: &str, expected: u64, actual: u64) -> String {
-    format!("{TAG_CHANGED} {path:?} is now {actual} bytes, {expected} bytes were selected")
+pub(crate) fn device_changed_error(path: &str, expected: u64, actual: u64) -> AppError {
+    AppError::new(
+        ErrorCode::DeviceChanged,
+        format!("{path:?} is now {actual} bytes, {expected} bytes were selected"),
+    )
+}
+
+pub(crate) fn device_read_only_error(path: &str) -> AppError {
+    AppError::new(
+        ErrorCode::DeviceReadOnly,
+        format!("{path:?} is write-protected"),
+    )
+}
+
+pub(crate) fn invalid_path_error(detail: String) -> AppError {
+    AppError::new(ErrorCode::DeviceInvalidPath, detail)
 }
 
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(crate) fn device_in_use_error(disk_number: u32, detail: &str) -> String {
-    format!("{TAG_IN_USE} disk {disk_number}: {detail}")
+pub(crate) fn device_in_use_error(disk_number: u32, detail: &str) -> AppError {
+    AppError::new(
+        ErrorCode::DeviceInUse,
+        format!("disk {disk_number}: {detail}"),
+    )
 }
 
 /// Write guards for a device already matched by path: size, write protection, system disk.
@@ -102,22 +116,23 @@ pub(crate) fn check_target(
     dev: &BlockDevice,
     expected_size: u64,
     allow_system: bool,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let path = &dev.path;
     if expected_size == 0 {
-        return Err(format!(
-            "{TAG_INVALID_PATH} {path:?}: no device size was selected"
-        ));
+        return Err(invalid_path_error(format!(
+            "{path:?}: no device size was selected"
+        )));
     }
     if dev.size != expected_size {
         return Err(device_changed_error(path, expected_size, dev.size));
     }
     if dev.is_read_only {
-        return Err(format!("{TAG_READ_ONLY} {path:?} is write-protected"));
+        return Err(device_read_only_error(path));
     }
     if dev.is_system && !allow_system {
-        return Err(format!(
-            "{TAG_SYSTEM_BLOCKED} {path:?} is a system disk and system devices are not allowed"
+        return Err(AppError::new(
+            ErrorCode::DeviceSystemBlocked,
+            format!("{path:?} is a system disk and system devices are not allowed"),
         ));
     }
     Ok(())
@@ -167,9 +182,9 @@ pub fn select_flash_target(
     allow_system: bool,
 ) -> Result<FlashTarget, TargetRefusal> {
     if !is_device_path_form(path) {
-        return Err(TargetRefusal::Refused(format!(
-            "{TAG_INVALID_PATH} {path:?}: not a whole-disk device path"
-        )));
+        return Err(TargetRefusal::Refused(invalid_path_error(format!(
+            "{path:?}: not a whole-disk device path"
+        ))));
     }
 
     let matches: Vec<&BlockDevice> = devices.iter().filter(|d| d.path == path).collect();
@@ -177,10 +192,10 @@ pub fn select_flash_target(
         [] => return Err(TargetRefusal::NotFound(device_not_found_error(path))),
         [device] => *device,
         many => {
-            return Err(TargetRefusal::Refused(format!(
-                "{TAG_INVALID_PATH} {path:?} matches {} detected devices",
+            return Err(TargetRefusal::Refused(invalid_path_error(format!(
+                "{path:?} matches {} detected devices",
                 many.len()
-            )))
+            ))))
         }
     };
 

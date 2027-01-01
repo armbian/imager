@@ -3,30 +3,37 @@
 
 //! Path manipulation helpers used across the application.
 
+use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
-use super::{app_cache_dir, tagged, TAG_IMAGE_INVALID};
+use super::app_cache_dir;
+use crate::errors::{AppError, ErrorCode};
 use crate::{log_error, log_info, log_warn};
 
 const MODULE: &str = "utils::path";
 
-pub const TAG_INVALID_FILE_NAME: &str = "[INVALID_FILE_NAME]";
-
 /// Validate that a path resolves to within the cache directory, returning its
 /// canonical form. Canonicalizes both paths to defeat symlink/traversal tricks.
-pub fn validate_cache_path(path: &Path) -> Result<PathBuf, String> {
+pub fn validate_cache_path(path: &Path) -> Result<PathBuf, AppError> {
     validate_path_in_cache(path, &app_cache_dir())
 }
 
-pub fn validate_path_in_cache(path: &Path, cache_dir: &Path) -> Result<PathBuf, String> {
+fn unresolved(what: &str, e: std::io::Error) -> AppError {
+    AppError::new(ErrorCode::Unknown, e).context(what)
+}
+
+pub fn validate_path_in_cache(path: &Path, cache_dir: &Path) -> Result<PathBuf, AppError> {
     let cache_dir = cache_dir
         .canonicalize()
-        .map_err(|e| format!("Failed to resolve cache directory: {}", e))?;
+        .map_err(|e| unresolved("Failed to resolve cache directory", e))?;
     let canonical_path = path
         .canonicalize()
-        .map_err(|e| format!("Failed to resolve path: {}", e))?;
+        .map_err(|e| unresolved("Failed to resolve path", e))?;
     if !canonical_path.starts_with(&cache_dir) {
-        return Err("Cannot operate on files outside cache directory".to_string());
+        return Err(AppError::new(
+            ErrorCode::Unknown,
+            "Cannot operate on files outside cache directory",
+        ));
     }
     Ok(canonical_path)
 }
@@ -40,7 +47,7 @@ fn is_reserved_device_name(name: &str) -> bool {
 }
 
 /// Accept `name` only as one plain file name that stays inside the directory it is joined to, on every OS.
-pub fn validate_file_name(name: &str) -> Result<&str, String> {
+pub fn validate_file_name(name: &str) -> Result<&str, AppError> {
     // `\` and `:` are separators or drive prefixes on Windows only, so refuse them everywhere.
     let plain = !name.is_empty()
         && name.len() <= crate::config::images::MAX_FILE_NAME_LEN
@@ -55,8 +62,9 @@ pub fn validate_file_name(name: &str) -> Result<&str, String> {
     if plain && single {
         Ok(name)
     } else {
-        Err(format!(
-            "{TAG_INVALID_FILE_NAME} Refused file name: {name:?}"
+        Err(AppError::new(
+            ErrorCode::InvalidFileName,
+            format!("Refused file name: {name:?}"),
         ))
     }
 }
@@ -106,45 +114,46 @@ fn classify_image_metadata(meta: &std::fs::Metadata) -> Result<u64, ImageFilePro
     Ok(meta.len())
 }
 
-fn refuse_image(path: &Path, problem: &ImageFileProblem) -> String {
-    let e = image_problem_err(path, problem);
+fn refuse_image(path: &Path, problem: &ImageFileProblem) -> AppError {
+    let e = image_problem_err(path, problem, ErrorCode::ImageMissing);
     log_error!(MODULE, "Refusing image: {}", e);
     e
 }
 
-fn image_problem_err(path: &Path, problem: &ImageFileProblem) -> String {
+fn image_problem_err(path: &Path, problem: &ImageFileProblem, gone: ErrorCode) -> AppError {
     match problem {
-        ImageFileProblem::Unreadable(e) => {
-            format!("Failed to read image file info for {path:?}: {e}")
-        }
-        ImageFileProblem::NotRegular(kind) => tagged(
-            TAG_IMAGE_INVALID,
+        ImageFileProblem::Unreadable(e) => AppError::new(
+            match e.kind() {
+                ErrorKind::NotFound => gone,
+                _ => ErrorCode::Unknown,
+            },
+            format!("Failed to read image file info for {path:?}: {e}"),
+        ),
+        ImageFileProblem::NotRegular(kind) => AppError::new(
+            ErrorCode::ImageInvalid,
             format!("image {path:?} is a {kind}, not a regular file"),
         ),
-        ImageFileProblem::Empty => tagged(
-            TAG_IMAGE_INVALID,
+        ImageFileProblem::Empty => AppError::new(
+            ErrorCode::ImageInvalid,
             format!("image {path:?} is empty (0 bytes)"),
         ),
     }
 }
 
 /// Length of `path` when it is a non-empty regular file (symlinks followed), checked without opening it.
-pub fn ensure_regular_nonempty(path: &Path) -> Result<u64, String> {
+pub fn check_image(path: &Path) -> Result<u64, AppError> {
     inspect_image_file(path).map_err(|problem| refuse_image(path, &problem))
 }
 
 /// The same check over metadata already in hand, such as an open handle's.
-pub fn ensure_regular_nonempty_metadata(
-    path: &Path,
-    meta: &std::fs::Metadata,
-) -> Result<u64, String> {
+pub fn check_image_metadata(path: &Path, meta: &std::fs::Metadata) -> Result<u64, AppError> {
     classify_image_metadata(meta).map_err(|problem| refuse_image(path, &problem))
 }
 
-/// Like `ensure_regular_nonempty`, but also deletes `path` when it is an empty regular file.
-pub fn discard_if_empty(path: &Path) -> Result<u64, String> {
+/// Like `check_image`, but also deletes `path` when it is an empty regular file.
+pub fn discard_if_empty(path: &Path) -> Result<u64, AppError> {
     inspect_image_file(path).map_err(|problem| {
-        let e = image_problem_err(path, &problem);
+        let e = image_problem_err(path, &problem, ErrorCode::Unknown);
         if matches!(problem, ImageFileProblem::Empty) {
             match std::fs::remove_file(path) {
                 Ok(()) => log_error!(MODULE, "Removed empty output: {}", e),
@@ -172,16 +181,16 @@ pub fn needs_decompression(path: &Path) -> bool {
 }
 
 /// Length of an image a writer may send as it is: an archive would replace what the disk holds with itself.
-pub fn ensure_raw_image(path: &Path) -> Result<u64, String> {
+pub fn check_raw_image(path: &Path) -> Result<u64, AppError> {
     if needs_decompression(path) {
-        let e = tagged(
-            TAG_IMAGE_INVALID,
+        let e = AppError::new(
+            ErrorCode::ImageInvalid,
             format!("image {path:?} is still compressed"),
         );
         log_error!(MODULE, "Refusing image: {}", e);
         return Err(e);
     }
-    ensure_regular_nonempty(path)
+    check_image(path)
 }
 
 /// `<pid>.<nanos>`, so concurrent and repeated runs never pick the same temp name.

@@ -26,17 +26,17 @@ export function WizardUserStep({ wizard, uid }: { wizard: ProfileWizardState; ui
     <>
       <SegmentedControl<UserMode>
         value={user.mode}
-        ariaLabel={t('settings.autoconfig.wizard.user.title')}
+        ariaLabel={t('profiles:step.user.title')}
         options={[
-          { value: 'now', label: t('settings.autoconfig.wizard.user.now'), icon: <User aria-hidden="true" /> },
-          { value: 'later', label: t('settings.autoconfig.wizard.user.later'), icon: <Monitor aria-hidden="true" /> },
+          { value: 'now', label: t('profiles:account.options.now'), icon: <User aria-hidden="true" /> },
+          { value: 'later', label: t('profiles:account.options.later'), icon: <Monitor aria-hidden="true" /> },
         ]}
         onChange={(mode) => patch('user', { mode })}
       />
       {user.mode === 'now' ? (
         <>
           <div className="pw-two">
-            <WizardField label={t('settings.autoconfig.userName')} htmlFor={`${uid}-user`} hint={named || attempted ? <UserNameHint name={user.name} /> : undefined}>
+            <WizardField label={t('profiles:username.label')} htmlFor={`${uid}-user`} hint={named || attempted ? <UserNameHint name={user.name} /> : undefined}>
               <WizardTextField
                 id={`${uid}-user`}
                 mono
@@ -48,9 +48,9 @@ export function WizardUserStep({ wizard, uid }: { wizard: ProfileWizardState; ui
               />
             </WizardField>
             <WizardField
-              label={t('settings.autoconfig.wizard.password')}
+              label={t('common:password.label')}
               htmlFor={`${uid}-upw`}
-              hint={passwordMissing ? <FieldHint tone="warn">{t('settings.autoconfig.editor.passwordRequired')}</FieldHint> : undefined}
+              hint={passwordMissing ? <FieldHint tone="warn">{t('profiles:password.required')}</FieldHint> : undefined}
             >
               <PasswordInput
                 id={`${uid}-upw`}
@@ -60,11 +60,11 @@ export function WizardUserStep({ wizard, uid }: { wizard: ProfileWizardState; ui
               />
             </WizardField>
           </div>
-          <WizardMore label={t('settings.autoconfig.wizard.user.more')} open={!!more.user} onToggle={() => toggleMore('user')} />
+          <WizardMore label={t('profiles:more.user')} open={!!more.user} onToggle={() => toggleMore('user')} />
           {more.user && (
             <div className="pw-two">
               <WizardField
-                label={t('settings.autoconfig.userRealName')}
+                label={t('profiles:fullName.label')}
                 htmlFor={`${uid}-real`}
                 hint={realNameError ? <FieldHint tone="warn">{t(realNameError)}</FieldHint> : undefined}
               >
@@ -77,22 +77,22 @@ export function WizardUserStep({ wizard, uid }: { wizard: ProfileWizardState; ui
                   onChange={(realName) => patch('user', { realName })}
                 />
               </WizardField>
-              <WizardField label={t('settings.autoconfig.userShell')} hint={shellHint ? <FieldHint>{t(shellHint)}</FieldHint> : undefined}>
+              <WizardField label={t('profiles:shell.label')} hint={shellHint ? <FieldHint>{t(shellHint)}</FieldHint> : undefined}>
                 <SelectMenu<UserShell | ''>
                   value={user.shell}
                   options={[
-                    { value: '', label: t('settings.autoconfig.wizard.user.shellDefault'), icon: <Terminal aria-hidden="true" /> },
+                    { value: '', label: t('profiles:shell.options.default'), icon: <Terminal aria-hidden="true" /> },
                     ...USER_SHELLS.map((s) => ({ value: s, label: s, icon: <Terminal aria-hidden="true" /> })),
                   ]}
                   onChange={(shell) => patch('user', { shell })}
-                  ariaLabel={t('settings.autoconfig.userShell')}
+                  ariaLabel={t('profiles:shell.label')}
                 />
               </WizardField>
             </div>
           )}
         </>
       ) : (
-        <p className="pw-line">{t('settings.autoconfig.wizard.user.laterStops')}</p>
+        <p className="pw-line">{t('profiles:account.hint')}</p>
       )}
     </>
   );

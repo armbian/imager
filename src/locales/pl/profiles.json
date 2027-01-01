@@ -1,0 +1,518 @@
+{
+  "picker": {
+    "label": "Profil autokonfiguracji",
+    "none": "Brak",
+    "empty": "Bez zmian",
+    "failed": "Nie udało się wczytać zapisanych profili.",
+    "missing": {
+      "label": "Profil niedostępny",
+      "hint": "Wybierz inny profil."
+    },
+    "actions": {
+      "edit": "Edytuj profil"
+    }
+  },
+  "warning": {
+    "notReady": "Jeszcze niegotowy, najpierw go edytuj",
+    "passwordsStay": "Hasła na tym dysku pozostaną czytelne",
+    "noZsh": "Ten obraz nie ma zsh, płytka użyje bash"
+  },
+  "list": {
+    "empty": {
+      "hint": "Utwórz profil, aby wstępnie ustawić sieć, ustawienia regionalne i konta przy pierwszym uruchomieniu.",
+      "text": "Profile są stosowane tylko wtedy, gdy wybierzesz jeden przed zapisem."
+    },
+    "pages": "Strony profili"
+  },
+  "new": {
+    "title": "Nowy profil",
+    "hint": "Sieć, konto i język przy pierwszym uruchomieniu",
+    "form": {
+      "label": "Wypełnij formularz",
+      "hint": "Wszystkie opcje na jednej stronie"
+    },
+    "guided": {
+      "label": "Konfiguracja z przewodnikiem",
+      "hint": "Jedno pytanie naraz"
+    }
+  },
+  "wizard": {
+    "progress": "Krok <b>{{current}}</b> z {{total}}",
+    "unnamed": "Jeszcze bez nazwy",
+    "actions": {
+      "skip": "Pomiń ten krok",
+      "next": "Dalej"
+    }
+  },
+  "step": {
+    "name": {
+      "label": "Nazwa",
+      "title": "Jak to nazwać?",
+      "hint": "W podsumowaniu wybierzesz go po nazwie."
+    },
+    "network": {
+      "label": "Sieć",
+      "title": "Jak się łączy?",
+      "hint": "Możesz to zmienić później w Ustawieniach."
+    },
+    "user": {
+      "label": "Użytkownik",
+      "title": "Kto się loguje?",
+      "hint": "Konto, którego używasz na płytce, do logowania i do sudo."
+    },
+    "locale": {
+      "label": "Język i czas",
+      "title": "Język i czas",
+      "hint": "Ustawiane przy pierwszym logowaniu, niezależnie od tego, czy użytkownik jest tworzony teraz."
+    },
+    "access": {
+      "label": "Dostęp",
+      "title": "Jak się zalogujesz?",
+      "hint": "Klucze SSH pozwalają logować się bez wpisywania hasła."
+    },
+    "review": {
+      "label": "Przegląd",
+      "title": "Gotowe do utworzenia: {{name}}",
+      "hint": "Sprawdź to raz. Potem zostanie wybrany w podsumowaniu."
+    }
+  },
+  "review": {
+    "empty": {
+      "title": "W profilu {{name}} nic jeszcze nie ustawiono",
+      "hint": "Każdy obszar zachowuje domyślne ustawienia Armbiana, więc nie ma czego zapisywać. Edytuj któryś, aby utworzyć profil."
+    },
+    "actions": {
+      "edit": "Edytuj"
+    },
+    "hint": "Sprawdź to raz. Potem pojawi się na liście profili."
+  },
+  "editor": {
+    "progress": "Ustawiono {{done}} z {{total}}",
+    "progressLabel": "Ustawiono {{done}} z {{total}} sekcji",
+    "unnamed": "Bez nazwy",
+    "toolbar": "Działania profilu",
+    "ready": "Gotowe do utworzenia",
+    "unsaved": "Niezapisane zmiany",
+    "created": "Utworzono profil",
+    "saved": "Zaktualizowano profil",
+    "failed": "Nie udało się zapisać profilu",
+    "actions": {
+      "create": "Utwórz profil",
+      "save": "Zapisz",
+      "saving": "Zapisywanie...",
+      "discard": "Odrzuć"
+    }
+  },
+  "blocked": {
+    "create": {
+      "name": "Nadaj profilowi nazwę, aby go utworzyć",
+      "board": "Wybierz co najmniej jedną płytkę, aby go utworzyć",
+      "empty": "Ustaw przynajmniej jedną rzecz, aby go utworzyć",
+      "fix": "Popraw zaznaczone pola, aby go utworzyć"
+    },
+    "save": {
+      "name": "Nadaj profilowi nazwę, aby go zapisać",
+      "board": "Wybierz co najmniej jedną płytkę, aby go zapisać",
+      "empty": "Ustaw przynajmniej jedną rzecz, aby go zapisać",
+      "fix": "Popraw zaznaczone pola, aby go zapisać"
+    }
+  },
+  "section": {
+    "name": {
+      "title": "Nazwa i zakres",
+      "hint": "Nazwa profilu i płytki, dla których jest oferowany."
+    },
+    "network": {
+      "title": "Sieć",
+      "hint": "Jak płytka łączy się z siecią przy pierwszym uruchomieniu."
+    },
+    "advanced": {
+      "title": "Zaawansowane",
+      "hint": "Opcjonalne ustawienia dla zaawansowanych użytkowników."
+    }
+  },
+  "summary": {
+    "title": "Przy pierwszym uruchomieniu",
+    "automaticAddress": "DHCP",
+    "cableAndWifi": "Kabel + Wi-Fi",
+    "fixedWifi": "Wi-Fi {{address}}, kabel automatycznie",
+    "user": "Użytkownik {{name}}",
+    "keys_one": "{{count}} klucz SSH · {{source}}",
+    "keys_few": "{{count}} klucze SSH · {{source}}",
+    "keys_many": "{{count}} kluczy SSH · {{source}}",
+    "keys_other": "{{count}} klucza SSH · {{source}}",
+    "keysFromAccount": "Klucze SSH z {{forge}}",
+    "keysFromLink": "Klucze SSH z linku",
+    "keysMissing": "Nie znaleziono kluczy SSH"
+  },
+  "name": {
+    "label": "Nazwa profilu",
+    "placeholder": "Mój profil",
+    "hint": "Wszystkie kolejne kroki są opcjonalne. Pomiń to, czego nie potrzebujesz.",
+    "required": "Wpisz nazwę profilu"
+  },
+  "boards": {
+    "label": "Oferowany dla",
+    "options": {
+      "all": "Wszystkie płytki",
+      "some": "Wybrane płytki"
+    },
+    "all": {
+      "title": "Każda płytka",
+      "text": "Oferowany dla każdej płytki, na którą zapisujesz, niezależnie od marki."
+    },
+    "empty": {
+      "label": "Zakres płytek",
+      "title": "Brak płytek",
+      "text": "Ten profil jest oferowany tylko dla płytek wybranych tutaj.",
+      "hint": "Szukaj po nazwie lub filtruj według producenta"
+    },
+    "actions": {
+      "add": "Dodaj płytkę",
+      "remove": "Usuń {{name}}"
+    },
+    "count_one": "{{count}} płytka",
+    "count_few": "{{count}} płytki",
+    "count_many": "{{count}} płytek",
+    "count_other": "{{count}} płytki",
+    "selected": "Wybrano: {{count}}",
+    "none": "Nie wybrano płytki",
+    "required": "Wybierz co najmniej jedną płytkę",
+    "pages": "Strony płytek"
+  },
+  "defaults": {
+    "label": "Ustawienia domyślne Armbiana",
+    "actions": {
+      "use": "Użyj ustawień domyślnych Armbiana"
+    }
+  },
+  "more": {
+    "label": "Więcej opcji",
+    "wifi": "Kraj i adres IP",
+    "cable": "Adres IP",
+    "user": "Imię i nazwisko oraz powłoka logowania"
+  },
+  "connection": {
+    "label": "Połączenie",
+    "options": {
+      "cable": "Kabel",
+      "wifi": "Wi-Fi",
+      "both": "Oba"
+    },
+    "unset": "Zachowuje ustawienia domyślne Armbiana",
+    "cable": {
+      "text": "Podłącz kabel przed pierwszym uruchomieniem. Płytka dostaje adres od Twojego routera.",
+      "hint": "Podłącz kabel przed pierwszym uruchomieniem"
+    },
+    "wifi": {
+      "hint": "Jeśli płytka nie ma Wi-Fi, pierwsze uruchomienie się zatrzyma. Wybierz Kabel."
+    }
+  },
+  "wifiName": {
+    "label": "Nazwa sieci",
+    "required": "Wpisz nazwę sieci albo wybierz Kabel.",
+    "invalid": "Imager nie obsługuje nazwy sieci ze znakiem \" lub \\",
+    "tooLong": "Maksymalnie 32 znaki (polskie litery liczą się podwójnie)"
+  },
+  "wifiPassword": {
+    "hint": "Zostaw puste dla sieci otwartej",
+    "valid": "Prawidłowe hasło Wi-Fi",
+    "validKey": "64-znakowy klucz Wi-Fi",
+    "leadingSpace": "Hasło nie może zaczynać się od spacji",
+    "invalid": "Imager nie obsługuje hasła ze znakiem \\",
+    "wrongLength": "Od 8 do 63 znaków (polskie litery liczą się podwójnie) albo 64-znakowy klucz z 0-9 i a-f"
+  },
+  "country": {
+    "label": "Kraj",
+    "hint": "Określa dozwolone kanały Wi-Fi",
+    "placeholder": "Szukaj krajów"
+  },
+  "addressMode": {
+    "label": "Adres IP",
+    "wifiLabel": "Adres IP (Wi-Fi)",
+    "options": {
+      "auto": "Automatyczny",
+      "fixed": "Stały"
+    },
+    "hint": {
+      "auto": "Adres przydziela Twój router",
+      "fixed": "Wybierz wolny adres w swojej sieci",
+      "both": "Kabel zawsze dostaje adres automatyczny"
+    },
+    "summary": {
+      "auto": "Adres automatyczny",
+      "fixed": "Stały, {{ip}}"
+    }
+  },
+  "address": {
+    "label": "Adres",
+    "required": "Wpisz adres albo wybierz Automatyczny.",
+    "valid": "Prawidłowy adres",
+    "invalid": "Wpisz prawidłowy adres IPv4 (np. 192.168.1.50)",
+    "reserved": "To adres sieci lub adres rozgłoszeniowy podsieci, a nie adres, którego może używać urządzenie. Wybierz taki jak 192.168.1.50"
+  },
+  "netmask": {
+    "label": "Maska sieci",
+    "required": "Wpisz maskę sieci (np. 255.255.255.0)",
+    "invalid": "Wpisz prawidłową maskę sieci (np. 255.255.255.0)"
+  },
+  "gateway": {
+    "label": "Brama",
+    "invalid": "Wpisz prawidłowy adres IPv4 bramy (np. 192.168.1.1)",
+    "unreachable": "Brama musi znajdować się w tej samej podsieci co adres IP",
+    "sameAsAddress": "Brama nie może być adresem samego urządzenia"
+  },
+  "dns": {
+    "label": "DNS",
+    "invalid": "Wpisz adresy IPv4 oddzielone spacjami lub przecinkami (np. 8.8.8.8 1.1.1.1)"
+  },
+  "account": {
+    "label": "Kto się loguje",
+    "options": {
+      "now": "Utwórz teraz",
+      "later": "Przy pierwszym logowaniu"
+    },
+    "hint": "Przy pierwszym uruchomieniu płytka czeka, aż utworzysz konto, przez SSH albo z klawiaturą i monitorem."
+  },
+  "username": {
+    "label": "Nazwa użytkownika",
+    "valid": "Prawidłowa nazwa użytkownika",
+    "changed": "Zostanie utworzony jako {{name}}",
+    "required": "Wpisz nazwę użytkownika albo wybierz Przy pierwszym logowaniu.",
+    "pattern": "Zacznij od litery, potem tylko litery, cyfry, - i _",
+    "tooLong": "Użyj najwyżej {{max}} znaków",
+    "reserved": "{{name}} to konto systemowe. Wybierz inną nazwę."
+  },
+  "password": {
+    "required": "Potrzebne do logowania"
+  },
+  "fullName": {
+    "label": "Imię i nazwisko",
+    "hint": "Jeśli puste, płytka użyje {{name}}",
+    "empty": "Imię i nazwisko nieustawione",
+    "invalid": "Usuń dwukropek (:)"
+  },
+  "shell": {
+    "label": "Powłoka logowania",
+    "options": {
+      "default": "Domyślna Armbiana"
+    },
+    "hint": "Obrazy bez zsh, np. minimalne, używają bash."
+  },
+  "region": {
+    "options": {
+      "location": "Jak ten komputer",
+      "choose": "Wybieram sam"
+    },
+    "hint": "Odczytywane z tego komputera podczas zapisu",
+    "text": "Płytka dostanie język i strefę czasową tego komputera, odczytane podczas zapisu.",
+    "unset": "Domyślne w Armbianie: angielski (USA) i strefa czasowa ustalona przez płytkę na podstawie połączenia z internetem"
+  },
+  "language": {
+    "label": "Język",
+    "hint": "Jeśli puste, płytka użyje angielskiego (USA)",
+    "invalid": "Wybierz język z listy"
+  },
+  "timezone": {
+    "label": "Strefa czasowa",
+    "hint": "Jeśli puste, płytka ustali ją na podstawie połączenia z internetem",
+    "placeholder": "Szukaj stref czasowych"
+  },
+  "login": {
+    "label": "Jak się logujesz",
+    "options": {
+      "keys": "Klucze SSH",
+      "password": "Tylko hasło"
+    },
+    "keys": {
+      "hint": "Imager dodaje klucze do obrazu podczas zapisu. Wtedy potrzebny będzie internet."
+    },
+    "password": {
+      "hint": "Zaloguj się hasłem",
+      "text": "Logujesz się hasłem, przez SSH albo z klawiaturą i monitorem."
+    }
+  },
+  "keySource": {
+    "label": "Klucze z",
+    "options": {
+      "link": "Link"
+    }
+  },
+  "keyAccount": {
+    "label": "Nazwa użytkownika {{forge}}",
+    "required": "Wpisz nazwę użytkownika",
+    "invalid": "To nie jest prawidłowa nazwa użytkownika."
+  },
+  "keyLink": {
+    "label": "Link do kluczy publicznych",
+    "hint": "Dowolny adres https udostępniający klucze publiczne, po jednym w wierszu.",
+    "required": "Wklej link do kluczy publicznych",
+    "invalid": "Wpisz link HTTPS do publicznych kluczy SSH. Nie umieszczaj w nim nazwy użytkownika ani hasła."
+  },
+  "keyCheck": {
+    "loading": "Sprawdzanie kluczy...",
+    "count_one": "Znaleziono {{count}} klucz. Imager doda go do obrazu podczas zapisu.",
+    "count_few": "Znaleziono {{count}} klucze. Imager doda je do obrazu podczas zapisu.",
+    "count_many": "Znaleziono {{count}} kluczy. Imager doda je do obrazu podczas zapisu.",
+    "count_other": "Znaleziono {{count}} klucza. Imager doda je do obrazu podczas zapisu.",
+    "failed": "Nie można teraz sprawdzić kluczy. Imager pobierze je podczas zapisu, więc wtedy potrzebny będzie internet.",
+    "notFound": {
+      "account": "Nie ma konta {{forge}} o tej nazwie użytkownika.",
+      "link": "Pod tym linkiem nic nie znaleziono."
+    },
+    "empty": {
+      "account": "To konto {{forge}} nie ma jeszcze publicznych kluczy SSH.",
+      "link": "Ten link nie udostępnia publicznych kluczy SSH."
+    },
+    "tooLarge": "Ten adres udostępnia zbyt dużo danych jak na listę kluczy publicznych.",
+    "wrongAccount": "To nie jest prawidłowa nazwa użytkownika {{forge}}.",
+    "wrongContent": "Ten adres zwraca wiersze, które nie są publicznymi kluczami SSH"
+  },
+  "rootKey": {
+    "label": "Link do kluczy SSH dla roota (opcjonalnie)",
+    "conflict": "Aby użyć obu zestawów kluczy SSH, skonfiguruj użytkownika w tym profilu albo usuń jeden."
+  },
+  "rootPassword": {
+    "label": "Hasło root",
+    "hint": {
+      "withUser": "Jeśli puste, root dostanie to samo hasło co użytkownik",
+      "withoutUser": "Jeśli puste, Armbian zapyta o nie przy pierwszym logowaniu"
+    },
+    "placeholder": {
+      "withUser": "Takie jak użytkownika",
+      "withoutUser": "Nie ustawiono"
+    },
+    "summary": {
+      "set": "Hasło root ustawione",
+      "withUser": "Hasło root takie jak użytkownika",
+      "withoutUser": "Hasło root nieustawione"
+    }
+  },
+  "remoteConfig": {
+    "label": "URL zdalnej konfiguracji",
+    "hint": "Stosowane przy pierwszym uruchomieniu",
+    "invalid": "Podaj prawidłowy adres URL (http lub https)",
+    "needsCable": "Płytka pobiera zdalną konfigurację, zanim ruszy Wi-Fi. Wybierz „Oba” w sekcji Sieć albo usuń link.",
+    "overrides": "Jeśli zdalna konfiguracja ustawia te same opcje kont, obowiązują jej wartości."
+  },
+  "delete": {
+    "label": "Usuń profil",
+    "hint": "Zostanie usunięty z Imagera. Już zapisane karty zachowają swoje ustawienia.",
+    "title": "Usunąć profil?",
+    "text": "Profil {{name}} zostanie trwale usunięty.",
+    "done": "Usunięto profil"
+  },
+  "discard": {
+    "title": "Odrzucić zmiany?",
+    "text": "Niezapisane zmiany w tym profilu zostaną utracone."
+  },
+  "boardPicker": {
+    "title": "Wybierz płytki",
+    "placeholder": "Szukaj płytek lub producentów",
+    "count_one": "<b>{{count}}</b> płytka · producentów: {{brands}}",
+    "count_few": "<b>{{count}}</b> płytki · producentów: {{brands}}",
+    "count_many": "<b>{{count}}</b> płytek · producentów: {{brands}}",
+    "count_other": "<b>{{count}}</b> płytki · producentów: {{brands}}",
+    "found_one": "<b>{{count}}</b> płytka",
+    "found_few": "<b>{{count}}</b> płytki",
+    "found_many": "<b>{{count}}</b> płytek",
+    "found_other": "<b>{{count}}</b> płytki",
+    "inBrand_one": "<b>{{count}}</b> płytka · wybrano: {{selected}}",
+    "inBrand_few": "<b>{{count}}</b> płytki · wybrano: {{selected}}",
+    "inBrand_many": "<b>{{count}}</b> płytek · wybrano: {{selected}}",
+    "inBrand_other": "<b>{{count}}</b> płytki · wybrano: {{selected}}",
+    "empty": {
+      "title": "Nic nie pasuje do „{{query}}”",
+      "hint": "Żadna nazwa płytki ani producenta tego nie zawiera. Spróbuj krótszego słowa.",
+      "hintInBrand": "Żadna płytka producenta {{brand}} tego nie zawiera."
+    },
+    "actions": {
+      "selectAll": "Zaznacz wszystkie ({{count}})",
+      "deselectAll": "Odznacz wszystkie",
+      "undo": "Cofnij",
+      "done": "Gotowe"
+    }
+  },
+  "foundBrands": {
+    "label": "Producenci",
+    "empty": "Brak pasujących producentów",
+    "more": "+{{count}} więcej",
+    "actions": {
+      "clear": "Pokaż wszystkich producentów"
+    }
+  },
+  "brandMenu": {
+    "title": "Wybierz producenta",
+    "label": "Filtruj producentów",
+    "placeholder": "Szukaj wśród producentów: {{count}}",
+    "count": "Producentów: {{brands}} · partnerów: {{partners}}",
+    "found": "{{count}} z {{total}}",
+    "current": "Wyświetlane teraz",
+    "bestMatch": "Najlepsze dopasowanie",
+    "matches": "Dopasowania",
+    "all": {
+      "title": "Wszyscy producenci",
+      "hint": "Wyczyść filtr producenta"
+    },
+    "recent": {
+      "title": "Ostatnie",
+      "hint": "Z Twoich innych profili"
+    },
+    "partners": {
+      "title": "Partnerzy",
+      "hint": "Platynowi, złoci i srebrni"
+    },
+    "empty": {
+      "title": "Żaden producent nie pasuje do „{{query}}”",
+      "hint": "To może być część nazwy płytki."
+    },
+    "actions": {
+      "searchBoards": "Szukaj „{{query}}” wśród płytek"
+    },
+    "keys": {
+      "move": "przesuń",
+      "open": "otwórz producenta",
+      "close": "esc"
+    }
+  },
+  "selection": {
+    "count_one": "Wybrano {{count}} płytkę",
+    "count_few": "Wybrano {{count}} płytki",
+    "count_many": "Wybrano {{count}} płytek",
+    "count_other": "Wybrano {{count}} płytki",
+    "empty": "Nie wybrano żadnych płytek",
+    "actions": {
+      "review": "Pokaż tylko zaznaczone",
+      "back": "Wróć do wszystkich płytek"
+    }
+  },
+  "boardReview": {
+    "title": "Przegląd wyboru",
+    "hint": "Usuń płytki, które ten profil ma pomijać",
+    "count_one": "płytka z tym profilem",
+    "count_few": "płytki z tym profilem",
+    "count_many": "płytek z tym profilem",
+    "count_other": "płytki z tym profilem",
+    "tiers": "Według poziomu wsparcia",
+    "brands": "Według producenta",
+    "moreBrands_one": "jeszcze {{count}} producent",
+    "moreBrands_few": "jeszcze {{count}} producentów",
+    "moreBrands_many": "jeszcze {{count}} producentów",
+    "moreBrands_other": "jeszcze {{count}} producenta",
+    "removed": "Usunięto: {{name}}",
+    "cleared_one": "Usunięto {{count}} płytkę",
+    "cleared_few": "Usunięto {{count}} płytki",
+    "cleared_many": "Usunięto {{count}} płytek",
+    "cleared_other": "Usunięto {{count}} płytki",
+    "pages": "Strony wyboru",
+    "empty": {
+      "title": "Brak płytek w tym profilu",
+      "hint": "Wróć i wybierz płytki, dla których ma się pojawiać."
+    },
+    "actions": {
+      "clear": "Wyczyść wszystko",
+      "showAll": "Pokaż wszystko",
+      "browse": "Przeglądaj płytki"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "confirm": {
+    "title": "Potrdi izbiro",
+    "text": "Pred zapisovanjem še enkrat poglejte.",
+    "systemWarning": "Zapisovanje na to napravo lahko uniči delujoči operacijski sistem.",
+    "warning": "VSI PODATKI BODO IZBRISANI",
+    "actions": {
+      "start": "Izbriši in zapiši"
+    }
+  },
+  "noChecksum": {
+    "title": "Kontrolna vsota ni na voljo",
+    "text": "Ta slika nima kontrolne vsote SHA, zato zapisanih podatkov ni mogoče preveriti. Zapisovanje se bo vseeno nadaljevalo."
+  },
+  "stage": {
+    "authorizing": "Zahtevanje dovoljenja...",
+    "downloading": "Prenašanje slike...",
+    "verifying_sha": "Preverjanje celovitosti prenosa...",
+    "decompressing": "Razširjanje slike...",
+    "preparing": "Priprava slike...",
+    "extracting": "Razpakiranje arhiva...",
+    "fetching_keys": "Pridobivanje ključev SSH...",
+    "applying_profile": "Uveljavljanje profila...",
+    "qdl_sahara": "Nalaganje zaganjalnika strojne programske opreme...",
+    "qdl_firehose": "Zapisovanje particij...",
+    "flashing": "Zapisovanje slike na napravo...",
+    "verifying": "Preverjanje zapisanih podatkov...",
+    "complete": "Zapisovanje končano!",
+    "cancelled": "Zapisovanje preklicano",
+    "error": "Prišlo je do napake"
+  },
+  "success": {
+    "device": "Zapisovanje je končano. Napravo lahko varno odstranite in jo vstavite v ploščo {{boardName}}.",
+    "customImage": "Zapisovanje je končano. Napravo lahko varno odstranite.",
+    "edl": "Naprava je pripravljena za zagon.",
+    "unverified": "Preverjanje prekinjeno: zapis ni bil preverjen.",
+    "actions": {
+      "repeat": "Zapiši drugo"
+    }
+  },
+  "cancelled": {
+    "beforeWrite": "Na ploščo ni bilo nič zapisano.",
+    "duringWrite": "Plošča je bila zapisana le delno. Znova jo izberite, da začnete od začetka. Če je ni na seznamu, jo znova preklopite v način EDL."
+  }
+}

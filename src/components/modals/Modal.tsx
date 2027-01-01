@@ -71,13 +71,13 @@ function ModalFrame({
         <div className="modal-header">
           <div className="modal-header-left">
             {showBack && onBack && (
-              <button type="button" className="modal-back" onClick={onBack} aria-label={t('common.back')}>
+              <button type="button" className="modal-back" onClick={onBack} aria-label={t('common:actions.back')}>
                 <ChevronLeft size={20} />
               </button>
             )}
             <h2 id={titleId} className="modal-title">{title}</h2>
           </div>
-          <button type="button" className="modal-close" onClick={onDismiss} aria-label={t('common.close')}>
+          <button type="button" className="modal-close" onClick={onDismiss} aria-label={t('common:actions.close')}>
             <X size={20} />
           </button>
         </div>

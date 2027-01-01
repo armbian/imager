@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 
 use crate::config;
+use crate::errors::{AppError, ErrorCode};
 use crate::log_info;
 use crate::qdl::extract::FIREHOSE_ELF;
 use crate::qdl::registry::ResolvedQdl;
@@ -39,7 +40,7 @@ pub fn family_for_soc(soc: &str) -> Option<&'static str> {
 
 /// Ensure the board's firehose loader is cached locally, downloading it from the
 /// API blob proxy on a miss and verifying the API-supplied SHA-256.
-pub async fn ensure_loader(resolved: &ResolvedQdl) -> Result<PathBuf, String> {
+pub async fn ensure_loader(resolved: &ResolvedQdl) -> Result<PathBuf, AppError> {
     let loader_name = resolved.loader_rel.as_deref().unwrap_or(FIREHOSE_ELF);
     let path = loaders_dir().join(&resolved.family).join(loader_name);
     let expected = resolved.loader_sha256.clone();
@@ -67,7 +68,8 @@ pub async fn ensure_loader(resolved: &ResolvedQdl) -> Result<PathBuf, String> {
     fetch_to_file(&url, &path, move |bytes| {
         validate_loader_bytes(bytes, expected.as_deref())
     })
-    .await?;
+    .await
+    .map_err(|e| AppError::new(ErrorCode::QdlLoaderUnavailable, e))?;
     log_info!(
         "qdl::loader",
         "Cached firehose loader at {}",

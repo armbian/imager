@@ -44,7 +44,7 @@ impl Fixture {
         let left = std::fs::read_dir(self.copies()).map_or(0, |entries| entries.count());
         assert_eq!(left, 0, "a cut image was left: {error:?}");
         assert_eq!(self.state.prep_stage(), None);
-        error.into_flash_error()
+        error.into_flash_error().to_string()
     }
 }
 
@@ -147,7 +147,7 @@ fn the_other_kinds_cut_or_changed_are_refused_too() {
 fn an_image_of_nothing_is_refused_and_removed() {
     let f = fixture();
     let error = f.refusal(&f.archive("a.img.gz", &compressed(b"", "gz")), None);
-    assert!(error.starts_with(TAG_IMAGE_INVALID), "{error}");
+    assert!(error.starts_with("[IMAGE_INVALID] "), "{error}");
 }
 
 #[test]
@@ -170,10 +170,12 @@ fn only_what_the_file_holds_can_call_it_damaged() {
         (Error::from_raw_os_error(1006), "[DECOMPRESS_FAILED] "),
         (Error::from(ErrorKind::NotFound), "[DECOMPRESS_FAILED] "),
     ] {
-        let told = read_failed(&error).into_flash_error();
+        let told = read_failed(&error).into_flash_error().to_string();
         assert!(told.starts_with(tag), "{error:?}: {told}");
     }
-    let full = write_failed(&Error::from(ErrorKind::StorageFull)).into_flash_error();
+    let full = write_failed(&Error::from(ErrorKind::StorageFull))
+        .into_flash_error()
+        .to_string();
     assert!(full.starts_with("[NO_SPACE] "), "{full}");
 }
 
@@ -183,7 +185,7 @@ fn a_folder_that_cannot_hold_the_copy_does_not_blame_the_archive() {
     let input = f.archive("a.img.xz", &compressed(&[5; 4096], "xz"));
     std::fs::write(f.copies(), b"a file, not a folder").unwrap();
 
-    let error = f.unpack(&input, None).unwrap_err().into_flash_error();
+    let error = f.refusal(&input, None);
 
     assert!(error.starts_with("[IMAGE_NOT_SAVED] "), "{error}");
 }

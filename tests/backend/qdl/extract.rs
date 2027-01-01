@@ -166,12 +166,12 @@ fn a_damaged_board_archive_is_refused_and_a_padded_one_is_not() {
 
         let refused = unpacked.expect_err("a damaged archive was accepted");
         // Only an xz is ever kept in the cache, so only there the difference counts.
-        let tag = if ext == "xz" {
-            TAG_IMAGE_DAMAGED
+        let code = if ext == "xz" {
+            ErrorCode::ImageDamaged
         } else {
-            TAG_IMAGE_INVALID
+            ErrorCode::ImageInvalid
         };
-        assert!(refused.starts_with(tag), "{ext}: {refused}");
+        assert_eq!(refused.code(), code, "{ext}: {refused}");
         fs::remove_dir_all(&dir).unwrap();
     }
 }
@@ -196,7 +196,7 @@ fn a_cut_archive_is_damaged_and_a_wrong_or_cancelled_one_is_not() {
         let extracted = extraction_dir(&dir).join("flash/rawprogram0.xml").exists();
         assert!(!(cancelled && extracted), "{what}: it went on");
         assert_eq!(
-            error.starts_with(TAG_IMAGE_DAMAGED),
+            error.code() == ErrorCode::ImageDamaged,
             damaged,
             "{what}: {error}"
         );
