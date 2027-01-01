@@ -14,6 +14,8 @@ import {
   flashScreen,
   needsPreparation,
   needsWarning,
+  nextAttempt,
+  numbersAfter,
   watchWrite,
   writeStarted,
   writtenState,
@@ -43,6 +45,7 @@ test('a board archive is always prepared, whatever its name', () => {
 });
 
 const idle: FlashProgress = {
+  session: 2,
   total_bytes: 0,
   written_bytes: 0,
   verified_bytes: 0,
@@ -53,14 +56,12 @@ const idle: FlashProgress = {
   partitions_total: 0,
   partitions_written: 0,
   prep_stage: null,
-  is_waiting: false,
 };
 
 test('a failure counts against the image only once something was written', () => {
   ok(!writeStarted(idle));
   ok(!writeStarted({ ...idle, prep_stage: 'decompressing' }));
   ok(!writeStarted({ ...idle, is_qdl_mode: true, qdl_stage: 'sahara' }));
-  ok(!writeStarted({ ...idle, written_bytes: 1, is_waiting: true }), 'those numbers are of the flash before');
   ok(writeStarted({ ...idle, written_bytes: 1 }));
   ok(writeStarted({ ...idle, is_verifying: true }));
   ok(writeStarted({ ...idle, is_qdl_mode: true, qdl_stage: 'firehose' }));
@@ -69,10 +70,16 @@ test('a failure counts against the image only once something was written', () =>
 const writing: FlashProgress = { ...idle, total_bytes: 100 };
 const board: FlashProgress = { ...idle, is_qdl_mode: true };
 
+interface Attempt {
+  seen?: FlashProgress[];
+  end: FlashProgress | null;
+  code: ErrorCode;
+}
+
 /** What the screen says after these attempts, each with what the polls saw, what was left at the end and its error */
-function after(...attempts: { seen?: FlashProgress[]; end: FlashProgress | null; code: ErrorCode }[]) {
+function after(...attempts: Attempt[]) {
   const writes = attempts.reduce(
-    (known, { seen = [], end, code }) => endWrite(seen.reduce(watchWrite, beginWrite(known)), code, end),
+    (known, { seen = [], end, code }) => endWrite(seen.reduce(watchWrite, beginWrite(nextAttempt(known))), code, end),
     NO_WRITES
   );
   return writtenState(writes, attempts[attempts.length - 1].code);
@@ -101,21 +108,46 @@ test('a copy that stopped half way is incomplete', () => {
 test('nothing is said once every byte was sent, or when it would mislead', () => {
   const sent = { ...writing, written_bytes: 100 };
   strictEqual(after({ seen: [sent], end: sent, code: 'DEVICE_OPEN_FAILED' }), null);
-  strictEqual(after({ seen: [{ ...sent, is_verifying: true }], end: null, code: 'DEVICE_DISCONNECTED' }), null);
   for (const code of ['DEVICE_NOT_WRITABLE', 'VERIFY_MISMATCH', 'VERIFY_READ_FAILED'] as const) strictEqual(after({ end: idle, code }), null);
 });
 
+const checking = { ...writing, written_bytes: 100, is_verifying: true };
+
+test('a card pulled out during the check holds the whole copy: no warning may call it cut short', () => {
+  strictEqual(after({ seen: [checking], end: null, code: 'DEVICE_DISCONNECTED' }), 'whole');
+  ok(!needsWarning('DEVICE_DISCONNECTED', 'whole'));
+  strictEqual(after({ seen: [{ ...writing, written_bytes: 100 }], end: null, code: 'DEVICE_DISCONNECTED' }), null, 'no word yet that the bytes were kept');
+  strictEqual(after({ seen: [checking], end: null, code: 'UNKNOWN' }), null);
+});
+
+test('a whole copy counts only for the attempt that made it', () => {
+  const pulled: Attempt = { seen: [checking], end: null, code: 'DEVICE_DISCONNECTED' };
+  strictEqual(after(pulled, { seen: [{ ...writing, written_bytes: 40 }], end: null, code: 'DEVICE_DISCONNECTED' }), 'partly');
+  const first = endWrite(watchWrite(beginWrite(nextAttempt(NO_WRITES)), checking), 'DEVICE_DISCONNECTED', null);
+  strictEqual(writtenState(nextAttempt(first), 'DEVICE_DISCONNECTED'), null, 'unplugged again before it writes');
+});
+
 test('a device once written never becomes unchanged again', () => {
-  const partly = { end: { ...writing, written_bytes: 40 }, code: 'WRITE_FAILED' } as const;
+  const partly: Attempt = { end: { ...writing, written_bytes: 40 }, code: 'WRITE_FAILED' };
   strictEqual(after(partly, { end: null, code: 'DEVICE_IN_USE' }), 'partly');
   strictEqual(after(partly, { end: null, code: 'UNKNOWN' }), 'partly');
+  const first = endWrite(beginWrite(NO_WRITES), partly.code, partly.end);
+  strictEqual(writtenState(nextAttempt(first), 'DOWNLOAD_FAILED'), 'partly');
   strictEqual(after({ end: null, code: 'UNKNOWN' }, { end: null, code: 'DEVICE_IN_USE' }), null);
 });
 
-test('the numbers of the flash before are not taken for this one', () => {
-  const before = { ...writing, written_bytes: 40 };
-  strictEqual(after({ seen: [{ ...before, is_waiting: true }], end: before, code: 'FLASH_BUSY' }), null, 'the flash before may still be writing');
-  strictEqual(after({ seen: [{ ...before, is_waiting: true }], end: before, code: 'CANCELLED' }), null);
+test('until this flash has its turn the numbers of the one before count as zeros', () => {
+  const BEFORE = idle.session - 1;
+  const half = { ...writing, written_bytes: 40 };
+  const numbers = [checking, half, { ...board, qdl_stage: 'complete', written_bytes: 100 }].map((prog) => numbersAfter(BEFORE, { ...prog, session: BEFORE }));
+  for (const stale of numbers) {
+    ok(!writeStarted(stale));
+    strictEqual(after({ seen: [stale], end: stale, code: 'CANCELLED' }), 'untouched', 'it never had its turn');
+    strictEqual(after({ seen: [stale, half], end: null, code: 'DEVICE_DISCONNECTED' }), 'partly');
+    strictEqual(after({ seen: [stale], end: stale, code: 'FLASH_BUSY' }), null, 'the one before may still be writing');
+  }
+  strictEqual(numbersAfter(BEFORE, half), half);
+  strictEqual(numbersAfter(null, half), half);
 });
 
 test('beside a device that was not changed only the warning about a choice stays', () => {

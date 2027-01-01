@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Cihaz bağlantısı kesildi",
     "text": "Cihaz bilgisayardan ayrıldı.",
-    "cause": "Cihaz çekilip çıkarıldı ya da okuyucu, kablo veya bağlantı noktası teması kaybetti.",
+    "cause": "Cihaz çekilip çıkarıldı, okuyucu, kablo veya bağlantı noktası teması kaybetti ya da kart veya sürücü arızalanıyor.",
     "steps": [
       "Cihazı yeniden takın.",
       "“Yeniden dene” düğmesine basın ve işlem bitene kadar çıkarmayın.",
-      "Yine kesilirse bağlantı noktasını veya okuyucuyu değiştirin."
+      "Yine kesilirse başka bir okuyucu, SD kart veya sürücü deneyin."
     ],
     "avoid": {
       "order": "Cihazı henüz kullanmayın",
@@ -219,7 +219,11 @@
       "Cihazı yeniden takın.",
       "“Yeniden dene” düğmesine basın.",
       "Yine olursa başka bir okuyucu veya SD kart deneyin."
-    ]
+    ],
+    "avoid": {
+      "order": "Cihazı henüz kullanmayın",
+      "reason": "Üzerindeki kopya kontrol edilmedi."
+    }
   },
   "CANCELLED": {
     "title": "İşlem iptal edildi",

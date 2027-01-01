@@ -155,9 +155,22 @@ export function blamesCachedImage({ code }: AppError, run: FailedRun): boolean {
   return CATALOG[code].blamesImage && !run.isLocalImage && run.method !== FLASH_METHOD.QDL;
 }
 
-const LESS_THAN_UNPLUGGED: ErrorCode[] = ['CANCELLED', 'QDL_CANCELLED', 'AUTH_CANCELLED', 'QDL_ERROR', 'UNKNOWN'];
+/** What the system says of a card pulled out during the write, and of a failing one. VERIFY_MISMATCH is not here: bytes that were read and differ prove the second */
+const MAYBE_UNPLUGGED: ErrorCode[] = ['WRITE_FAILED', 'DEVICE_NOT_WRITABLE', 'VERIFY_READ_FAILED', 'DEVICE_OPEN_FAILED'];
 
-/** An unplug cancels what runs. The error of that cancel must not cover the message of the lost device. */
+/** True when only the list of the devices tells whether the card failed or was pulled out */
+export function maybeUnplugged({ code }: AppError): boolean {
+  return MAYBE_UNPLUGGED.includes(code);
+}
+
+/** The same failure under its real cause. What the system said stays in the log, with the same reference */
+export function asUnplugged(error: AppError, goneAfterMs: number): AppError {
+  return { ...appError('DEVICE_DISCONNECTED'), reference: error.reference, detail: `${describeError(error)}, gone after ${goneAfterMs} ms` };
+}
+
+const LESS_THAN_UNPLUGGED: ErrorCode[] = ['CANCELLED', 'QDL_CANCELLED', 'AUTH_CANCELLED', 'QDL_ERROR', 'UNKNOWN', ...MAYBE_UNPLUGGED];
+
+/** An unplug cancels what runs or makes it fail. That error must not cover the message of the lost device. */
 export function saysLessThanUnplugged({ code }: AppError): boolean {
   return LESS_THAN_UNPLUGGED.includes(code);
 }

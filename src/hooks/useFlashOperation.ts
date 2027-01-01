@@ -19,24 +19,27 @@ import {
   forceDeleteCachedImage,
   requestWriteAuthorization,
   getTargetDevices,
-  isTargetConnected,
   logWarn,
   continueDownloadWithoutSha,
   cleanupFailedDownload,
   listCachedImages,
 } from './useTauri';
+import { useDeviceWatch } from './useDeviceWatch';
 import { getAllowSystemDevices, getSkipVerify } from './useSettings';
 import { POLLING, CACHE, STORAGE_KEYS, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
 import {
   appError,
+  asUnplugged,
   blamesCachedImage,
   canRetryFlash,
   describeError,
   isLocalImageLost,
+  maybeUnplugged,
   saysLessThanUnplugged,
   toAppError,
   type AppError,
 } from '../utils/appError';
+import { goneAfter } from '../utils/deviceLook';
 import { getDeviceSelectionError } from '../utils/deviceUtils';
 import {
   NO_WRITES,
@@ -45,6 +48,8 @@ import {
   endWrite,
   flashPhases,
   needsPreparation,
+  nextAttempt,
+  numbersAfter,
   watchWrite,
   writeStarted,
   writtenState,
@@ -93,6 +98,13 @@ async function cleanupImageSafely(path: string | null, isCustom?: boolean): Prom
   }
 }
 
+// QDL flash stages are excluded: the USB device is busy/resets during Sahara/Firehose (expected).
+const NEEDS_BOARD: FlashStage[] = ['downloading', 'verifying_sha'];
+const NEEDS_CARD: FlashStage[] = [
+  'downloading', 'verifying_sha', 'preparing', FLASH_PREP_STAGE.DECOMPRESSING, FLASH_PREP_STAGE.FETCHING_KEYS, FLASH_PREP_STAGE.APPLYING_PROFILE,
+  'flashing', 'verifying',
+];
+
 // 'pending' until a poll shows an idle or live prep state that belongs to this run.
 type PrepTracking = 'none' | 'pending' | 'idle' | 'active';
 
@@ -123,12 +135,12 @@ export function useFlashOperation({
 
   // Refs for lifecycle management
   const intervalRef = useRef<number | null>(null);
-  const deviceMonitorRef = useRef<number | null>(null);
   const maxProgressRef = useRef<number>(0);
   // True once this flash's write phase is observed; guards against a stale is_verifying from a
   // previous run latching the UI onto "verifying" with a full bar before this run writes.
   const flashWriteSeenRef = useRef<boolean>(false);
-  const flashSentRef = useRef<boolean>(false);
+  /** The flash the backend spoke of when this attempt began */
+  const sessionBeforeRef = useRef<number | null>(null);
   const flashSucceededRef = useRef<boolean>(false);
   // Never cleared: a Retry does not undo what an earlier attempt wrote.
   const boardTouchedRef = useRef<boolean>(false);
@@ -171,41 +183,28 @@ export function useFlashOperation({
     }
   };
 
-  /** Clear all active polling intervals */
-  const clearIntervals = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    if (deviceMonitorRef.current) {
-      clearInterval(deviceMonitorRef.current);
-      deviceMonitorRef.current = null;
-    }
-  }, []);
+  const scanTargets = useCallback(() => getTargetDevices(isEdlFlash), [isEdlFlash]);
 
   /** Single exit into the error screen: honors the precedence latch, never covers a cancel. */
-  const failFlash = useCallback(
-    (failure: AppError, specific = true) => {
-      if (userCancelledRef.current) return;
-      if (shownErrorRef.current === 'specific') return;
-      if (shownErrorRef.current === 'generic' && !specific) return;
-      shownErrorRef.current = specific ? 'specific' : 'generic';
-      logWarn('flash', `Flash stopped: ${describeError(failure)}`);
-      setError(failure);
-      setStage('error');
-    },
-    []
-  );
+  const failFlash = (failure: AppError, specific = true) => {
+    if (userCancelledRef.current) return;
+    if (shownErrorRef.current === 'specific') return;
+    if (shownErrorRef.current === 'generic' && !specific) return;
+    shownErrorRef.current = specific ? 'specific' : 'generic';
+    logWarn('flash', `Flash stopped: ${describeError(failure)}`);
+    setError(failure);
+    setStage('error');
+  };
 
-  // Cancel or unmount during an await must not start the next step, above all the write.
-  const isAborted = () => userCancelledRef.current || !mountedRef.current;
+  // A cancel, an unplug or a closed page during an await must not start the next step, above all the write.
+  const isAborted = () => userCancelledRef.current || deviceDisconnectedRef.current || !mountedRef.current;
 
   /** Handle device disconnection during operations */
-  const handleDeviceDisconnectedInternal = useCallback(async () => {
+  const handleDeviceGone = () => {
     if (deviceDisconnectedRef.current) return;
     deviceDisconnectedRef.current = true;
     setShowShaWarning(false);
-    clearIntervals();
+    if (intervalRef.current) stopProgressPolling(intervalRef.current);
     // Error state first, synchronously: the UI must never wait on backend cleanup.
     // For a Qualcomm board nothing may cover it: its address can belong to another board, and a later error could offer Retry.
     failFlash(appError(isEdlFlash ? 'QDL_DEVICE_NOT_FOUND' : 'DEVICE_DISCONNECTED'), isEdlFlash);
@@ -221,48 +220,14 @@ export function useFlashOperation({
         // Ignore cleanup errors
       }
     })();
-    await pendingCleanupRef.current;
-  }, [isEdlFlash, clearIntervals, failFlash]);
+  };
 
-  /** Check the device is connected; trigger the disconnect handler and return false if not */
-  const checkDeviceOrDisconnect = useCallback(async (): Promise<boolean> => {
-    try {
-      if (!(await isTargetConnected(device, isEdlFlash))) {
-        await handleDeviceDisconnectedInternal();
-        return false;
-      }
-    } catch {
-      // If we can't check, assume still connected
-    }
-    return true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [device.path, isEdlFlash]);
-
-  // Monitor device connection during active operations.
-  // QDL flash stages are excluded: the USB device is busy/resets during Sahara/Firehose (expected).
-  useEffect(() => {
-    const activeStages: FlashStage[] = isEdlFlash
-      ? ['downloading', 'verifying_sha']
-      : ['downloading', 'verifying_sha', 'preparing', FLASH_PREP_STAGE.DECOMPRESSING,
-         FLASH_PREP_STAGE.FETCHING_KEYS, FLASH_PREP_STAGE.APPLYING_PROFILE, 'flashing', 'verifying'];
-    if (!activeStages.includes(stage)) {
-      if (deviceMonitorRef.current) {
-        clearInterval(deviceMonitorRef.current);
-        deviceMonitorRef.current = null;
-      }
-      return;
-    }
-
-    checkDeviceOrDisconnect();
-    deviceMonitorRef.current = window.setInterval(checkDeviceOrDisconnect, POLLING.DEVICE_CHECK);
-
-    return () => {
-      if (deviceMonitorRef.current) {
-        clearInterval(deviceMonitorRef.current);
-        deviceMonitorRef.current = null;
-      }
-    };
-  }, [stage, device.path, isEdlFlash, handleDeviceDisconnectedInternal, checkDeviceOrDisconnect]);
+  const deviceWatch = useDeviceWatch({
+    path: device.path,
+    scan: scanTargets,
+    stage: (isEdlFlash ? NEEDS_BOARD : NEEDS_CARD).includes(stage) ? stage : null,
+    onGone: handleDeviceGone,
+  });
 
   function stopProgressPolling(timer: number) {
     clearInterval(timer);
@@ -307,7 +272,6 @@ export function useFlashOperation({
       // Use direct_url: it carries the full filename, unlike the extensionless mirror-selector file_url.
       const path = await downloadImage(image.direct_url, image.sha_url);
       stopProgressPolling(polling);
-      if (isAborted()) return;
       imagePathRef.current = path;
       await startFlash(path);
     } catch (err) {
@@ -328,9 +292,7 @@ export function useFlashOperation({
 
   /** Start flash with progress polling */
   async function startFlash(path: string) {
-    if (isAborted() || (await refuseSwappedDevice())) return;
-    // The device monitor runs during that scan, and its cancel only stops a flash already sent.
-    if (isAborted() || deviceDisconnectedRef.current) return;
+    if (isAborted() || (await refuseSwappedDevice()) || isAborted()) return;
     const awaitPrep = needsPreparation({ file: path, hasProfile, isBoardArchive: isQdlMode });
     let prepTracking: PrepTracking = awaitPrep ? 'pending' : 'none';
     setStage(awaitPrep || isEdlFlash ? 'preparing' : 'flashing');
@@ -344,8 +306,8 @@ export function useFlashOperation({
       if (pollingInFlight) return;
       pollingInFlight = true;
       try {
-        const prog = await getFlashProgress();
-        if (intervalRef.current !== polling || prog.is_waiting || isAborted()) return;
+        const prog = await readProgress();
+        if (!prog || intervalRef.current !== polling || isAborted()) return;
         setWrites((known) => watchWrite(known, prog));
 
         if (prepTracking !== 'none') {
@@ -415,7 +377,6 @@ export function useFlashOperation({
     intervalRef.current = polling;
 
     try {
-      flashSentRef.current = true;
       setWrites(beginWrite);
       if (isUfsMode) {
         await flashQdlUfsImage(path, soc ?? '', boardSlug ?? '', device.path, autoconfig ?? undefined);
@@ -425,6 +386,7 @@ export function useFlashOperation({
         await flashImage(path, device.path, device.size, !skipVerifyRef.current, autoconfig ?? undefined);
       }
       stopProgressPolling(polling);
+      deviceWatch.stop();
       flashSucceededRef.current = true;
       // A board can take the last data before the cancel reaches it: then it is written, not cancelled.
       if (isEdlFlash ? mountedRef.current : !isAborted()) {
@@ -435,48 +397,60 @@ export function useFlashOperation({
       await cleanupImageSafely(path, isLocalImage);
     } catch (err) {
       stopProgressPolling(polling);
+      deviceWatch.stop();
 
-      const failure = toAppError(err);
+      const refusal = toAppError(err);
       // User-initiated cancel: handleCancel owns navigation/messaging.
       if (userCancelledRef.current) return;
-      const causedByDisconnectCancel = deviceDisconnectedRef.current && saysLessThanUnplugged(failure);
-      if (!causedByDisconnectCancel) {
-        failFlash(failure);
-        imageLostRef.current = isLocalImageLost(failure, run);
-      }
-      const finalProgress = lastProgress();
-      void finalProgress.then((prog) => setWrites((known) => endWrite(known, failure.code, prog)));
-
-      // A disconnect says nothing about the cached image.
-      if (blamesCachedImage(failure, run) && !deviceDisconnectedRef.current && hasWriteStarted(await finalProgress)) {
-        const currentCount = getFlashFailureCount() + 1;
-        setFlashFailureCount(currentCount);
-
-        // Drop cached image after too many failures (possibly corrupted)
-        if (currentCount >= CACHE.MAX_FLASH_FAILURES) {
-          try {
-            await forceDeleteCachedImage(path);
-            setFlashFailureCount(0);
-          } catch {
-            // Ignore deletion errors
-          }
-        }
-      }
-
-      if (!deviceDisconnectedRef.current) await cleanupImageSafely(path, isLocalImage);
+      const prog = await readProgress();
+      setWrites((known) => endWrite(known, refusal.code, prog));
+      const failure = await findCause(refusal);
+      if (!failure || isAborted()) return;
+      failFlash(failure);
+      imageLostRef.current = isLocalImageLost(failure, run);
+      // A disconnect says nothing about the cached image, and keeps it for Retry.
+      if (deviceDisconnectedRef.current) return;
+      if (blamesCachedImage(failure, run) && prog && writeStarted(prog)) await countFailure(path);
+      await cleanupImageSafely(path, isLocalImage);
     }
   }
 
-  /** The backend keeps the last numbers of a failed run until the next one starts */
-  async function lastProgress(): Promise<FlashProgress | null> {
+  /** A card pulled out ends the write like a failing one, so it is looked for. Null when the page already says it is unplugged */
+  async function findCause(refusal: AppError): Promise<AppError | null> {
+    if (deviceDisconnectedRef.current) {
+      if (!saysLessThanUnplugged(refusal)) return refusal;
+      logWarn('flash', `After the unplug: ${describeError(refusal)}`);
+      return null;
+    }
+    if (isEdlFlash || !maybeUnplugged(refusal)) return refusal;
+    const goneAfterMs = await goneAfter(device.path, scanTargets);
+    if (goneAfterMs === null) return refusal;
+    deviceDisconnectedRef.current = true;
+    return asUnplugged(refusal, goneAfterMs);
+  }
+
+  async function countFailure(path: string) {
+    const currentCount = getFlashFailureCount() + 1;
+    setFlashFailureCount(currentCount);
+
+    // Drop cached image after too many failures (possibly corrupted)
+    if (currentCount < CACHE.MAX_FLASH_FAILURES) return;
     try {
-      return await getFlashProgress();
+      await forceDeleteCachedImage(path);
+      setFlashFailureCount(0);
+    } catch {
+      // Ignore deletion errors
+    }
+  }
+
+  /** The numbers of this attempt: the backend keeps them also after it failed. Null when it does not answer */
+  async function readProgress(): Promise<FlashProgress | null> {
+    try {
+      return numbersAfter(sessionBeforeRef.current, await getFlashProgress());
     } catch {
       return null;
     }
   }
-
-  const hasWriteStarted = (prog: FlashProgress | null) => prog !== null && writeStarted(prog);
 
   async function findCachedFile(): Promise<string | undefined> {
     try {
@@ -511,10 +485,12 @@ export function useFlashOperation({
     setStage(isEdlFlash ? 'preparing' : 'authorizing');
     setProgress(0);
     setError(null);
+    setWrites(nextAttempt);
     shownErrorRef.current = null;
     userCancelledRef.current = false;
 
     try {
+      sessionBeforeRef.current = (await readProgress())?.session ?? null;
       try {
         skipVerifyRef.current = await getSkipVerify();
       } catch {
@@ -550,6 +526,7 @@ export function useFlashOperation({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      if (intervalRef.current) stopProgressPolling(intervalRef.current);
     };
   }, []);
 
@@ -559,27 +536,10 @@ export function useFlashOperation({
     hasStartedRef.current = true;
 
     runRef.current = handleAuthorization();
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // === Public action handlers ===
-
-  // The last poll can predate the current step, so ask once more. Null while the backend still describes the run before.
-  const boardProgress = async (): Promise<FlashProgress | null> => {
-    if (!flashSentRef.current) return null;
-    try {
-      const prog = await getFlashProgress();
-      return prog.is_qdl_mode && !prog.is_waiting ? prog : null;
-    } catch {
-      return null;
-    }
-  };
 
   const handleCancel = async () => {
     userCancelledRef.current = true;
@@ -598,13 +558,12 @@ export function useFlashOperation({
       }
       // EDL: stay put so the blocking flash command can detect cancel and clean up
       if (isEdlFlash) {
-        const prog = await boardProgress();
+        // The last poll can predate the current step, so ask once more.
+        const qdlStage = (await readProgress())?.qdl_stage ?? null;
         // The board finishes what it is writing and restarts, and only its answer says whether it was already whole.
-        if (prog && isQdlWriteStage(prog.qdl_stage)) {
-          await runRef.current;
-        }
+        if (isQdlWriteStage(qdlStage)) await runRef.current;
         if (flashSucceededRef.current || !mountedRef.current) return;
-        setCancelledAfterWrite(boardTouchedRef.current || isQdlWriteStage(prog?.qdl_stage ?? null));
+        setCancelledAfterWrite(boardTouchedRef.current || isQdlWriteStage(qdlStage));
         setProgress(0);
         setStage('cancelled');
       } else {
@@ -662,7 +621,7 @@ export function useFlashOperation({
   const handleShaWarningConfirm = async () => {
     setShowShaWarning(false);
 
-    if (!(await checkDeviceOrDisconnect()) || isAborted()) return;
+    if (!(await deviceWatch.look()) || isAborted()) return;
 
     setStage('preparing');
     setProgress(0);

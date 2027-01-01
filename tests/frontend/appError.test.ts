@@ -9,11 +9,13 @@ import { FLASH_METHOD } from '../../src/types';
 import type { Translate } from '../../src/types/i18n';
 import {
   appError,
+  asUnplugged,
   blamesCachedImage,
   canRetryFlash,
   describeError,
   errorText,
   explainsBoard,
+  maybeUnplugged,
   saysLessThanUnplugged,
   isImageError,
   isLocalImageLost,
@@ -252,6 +254,32 @@ test('after an unplug only some codes say less, never a word in the text', () =>
   ok(!saysLessThanUnplugged(toAppError(wire('AUTH_FAILED'))));
   ok(saysLessThanUnplugged(toAppError('Failed to read device size')));
   ok(!saysLessThanUnplugged(toAppError(wire('IMAGE_READ_FAILED'))));
+});
+
+const CARD_FAILED = ['WRITE_FAILED', 'DEVICE_NOT_WRITABLE', 'VERIFY_READ_FAILED', 'DEVICE_OPEN_FAILED'];
+
+test('only the errors of a card that stopped answering can hide an unplug', () => {
+  for (const code of CARD_FAILED) {
+    const error = toAppError(wire(code));
+    ok(maybeUnplugged(error), code);
+    ok(saysLessThanUnplugged(error), `${code} covers the unplug`);
+  }
+  for (const code of ['VERIFY_MISMATCH', 'IMAGE_DAMAGED', 'CANCELLED', 'DEVICE_IN_USE']) ok(!maybeUnplugged(toAppError(wire(code))), code);
+  ok(!saysLessThanUnplugged(toAppError(wire('VERIFY_MISMATCH'))), 'bytes that were read and differ prove a failing card');
+});
+
+test('a write that failed because the card was pulled out keeps its words for the log, and does not count against the image', () => {
+  const failed = toAppError(wire('WRITE_FAILED', { offset: 4096 }));
+  const unplugged = asUnplugged(failed, 300);
+  strictEqual(unplugged.code, 'DEVICE_DISCONNECTED');
+  strictEqual(unplugged.reference, failed.reference);
+  strictEqual(
+    describeError(unplugged),
+    `[DEVICE_DISCONNECTED] ref ${failed.reference}: [WRITE_FAILED:4096] ref ${failed.reference}: details for the log, gone after 300 ms`
+  );
+  ok(blamesCachedImage(failed, FAILED_RUNS.card));
+  ok(!blamesCachedImage(unplugged, FAILED_RUNS.card));
+  ok(canRetryFlash(unplugged, FAILED_RUNS.card));
 });
 
 test('a picked file says what is wrong with the image, and anything else gets the text of the picker', () => {

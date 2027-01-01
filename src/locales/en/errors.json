@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Device disconnected",
     "text": "The device was unplugged.",
-    "cause": "It was pulled out, or the reader, cable or port lost contact.",
+    "cause": "It was pulled out, the reader, cable or port lost contact, or the card or drive is failing.",
     "steps": [
       "Plug the device back in.",
       "Press Retry and leave it in place until the end.",
-      "If it disconnects again, change port or reader."
+      "If it disconnects again, try another reader, card or drive."
     ],
     "avoid": {
       "order": "Don't use the device yet",
@@ -219,7 +219,11 @@
       "Plug the device in again.",
       "Press Retry.",
       "If it happens again, try another reader or card."
-    ]
+    ],
+    "avoid": {
+      "order": "Don't use the device yet",
+      "reason": "The copy on it wasn't checked."
+    }
   },
   "CANCELLED": {
     "title": "Operation cancelled",

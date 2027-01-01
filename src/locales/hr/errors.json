@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Uređaj je odspojen",
     "text": "Uređaj je isključen iz računala.",
-    "cause": "Izvučen je ili su čitač, kabel ili priključak izgubili kontakt.",
+    "cause": "Izvučen je, čitač, kabel ili priključak izgubili su kontakt ili su kartica ili disk neispravni.",
     "steps": [
       "Ponovno spojite uređaj.",
       "Pritisnite „Pokušaj ponovno“ i ne dirajte ga do kraja.",
-      "Ako se opet odspoji, promijenite priključak ili čitač."
+      "Ako se opet odspoji, probajte drugi čitač, karticu ili disk."
     ],
     "avoid": {
       "order": "Još ne koristite uređaj",
@@ -219,7 +219,11 @@
       "Ponovno spojite uređaj.",
       "Pritisnite „Pokušaj ponovno“.",
       "Ako se ponovi, probajte drugi čitač ili karticu."
-    ]
+    ],
+    "avoid": {
+      "order": "Još ne koristite uređaj",
+      "reason": "Kopija na njemu nije provjerena."
+    }
   },
   "CANCELLED": {
     "title": "Radnja je otkazana",

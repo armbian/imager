@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Gerät getrennt",
     "text": "Das Gerät wurde abgezogen.",
-    "cause": "Es wurde herausgezogen, oder Leser, Kabel oder Anschluss haben den Kontakt verloren.",
+    "cause": "Es wurde herausgezogen, Leser, Kabel oder Anschluss haben den Kontakt verloren, oder Karte oder Laufwerk sind defekt.",
     "steps": [
       "Stecke das Gerät wieder ein.",
       "Klicke auf „Erneut versuchen“ und lass es bis zum Ende stecken.",
-      "Trennt es sich wieder, nimm einen anderen Anschluss oder Leser."
+      "Trennt es sich wieder, nimm einen anderen Leser, eine andere Karte oder ein anderes Laufwerk."
     ],
     "avoid": {
       "order": "Gerät noch nicht verwenden",
@@ -219,7 +219,11 @@
       "Stecke das Gerät neu ein.",
       "Klicke auf „Erneut versuchen“.",
       "Passiert es wieder, nimm einen anderen Leser oder eine andere Karte."
-    ]
+    ],
+    "avoid": {
+      "order": "Gerät noch nicht verwenden",
+      "reason": "Die Kopie darauf wurde nicht überprüft."
+    }
   },
   "CANCELLED": {
     "title": "Vorgang abgebrochen",

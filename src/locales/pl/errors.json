@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Urządzenie odłączone",
     "text": "Urządzenie zostało odłączone.",
-    "cause": "Zostało wyjęte albo czytnik, kabel lub port straciły kontakt.",
+    "cause": "Zostało wyjęte, czytnik, kabel lub port straciły kontakt albo karta lub dysk są uszkodzone.",
     "steps": [
       "Podłącz urządzenie ponownie.",
       "Naciśnij „Ponów” i nie ruszaj urządzenia do końca.",
-      "Jeśli znów się rozłączy, zmień port lub czytnik."
+      "Jeśli znów się rozłączy, spróbuj innego czytnika, karty lub dysku."
     ],
     "avoid": {
       "order": "Nie używaj jeszcze urządzenia",
@@ -219,7 +219,11 @@
       "Podłącz urządzenie ponownie.",
       "Naciśnij „Ponów”.",
       "Jeśli to się powtórzy, spróbuj innego czytnika lub karty."
-    ]
+    ],
+    "avoid": {
+      "order": "Nie używaj jeszcze urządzenia",
+      "reason": "Kopia na urządzeniu nie została sprawdzona."
+    }
   },
   "CANCELLED": {
     "title": "Operacja anulowana",

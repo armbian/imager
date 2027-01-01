@@ -53,7 +53,7 @@ export const ERROR_GUIDE: Record<ErrorCode, ErrorGuideEntry> = {
   DEVICE_TOO_SMALL: { picture: 'full', steps: [OTHER_DRIVE, OTHER_IMAGE] },
   DEVICE_OPEN_FAILED: { picture: 'busy', steps: [CLOSE_PROGRAMS, RECONNECT, OTHER_PORT] },
   DEVICE_NOT_WRITABLE: { picture: 'lock', steps: [RECONNECT, OTHER_PORT, OTHER_DRIVE] },
-  DEVICE_DISCONNECTED: { picture: 'plug', steps: [RECONNECT, RETRY, OTHER_PORT] },
+  DEVICE_DISCONNECTED: { picture: 'plug', steps: [RECONNECT, RETRY, OTHER_DRIVE] },
   FLASH_BUSY: { picture: 'busy', steps: [WAIT, RETRY] },
   AUTH_CANCELLED: { picture: 'lock', steps: [RETRY, PERMISSION] },
   AUTH_FAILED: { picture: 'lock', steps: [RETRY, PERMISSION] },

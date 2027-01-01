@@ -100,14 +100,6 @@ pub struct FlashSession {
     _slot: OwnedMutexGuard<()>,
 }
 
-struct WaitingGuard<'a>(&'a AtomicU64);
-
-impl Drop for WaitingGuard<'_> {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::SeqCst);
-    }
-}
-
 impl FlashSession {
     pub fn generation(&self) -> u64 {
         self.generation
@@ -126,7 +118,6 @@ pub struct FlashState {
     slot: Arc<Mutex<()>>,
     session_generation: AtomicU64,
     cancelled_generation: AtomicU64,
-    waiting: AtomicU64,
 }
 
 impl FlashState {
@@ -142,7 +133,6 @@ impl FlashState {
             slot: Arc::new(Mutex::new(())),
             session_generation: AtomicU64::new(0),
             cancelled_generation: AtomicU64::new(0),
-            waiting: AtomicU64::new(0),
         }
     }
 
@@ -162,9 +152,6 @@ impl FlashState {
 
     async fn begin_session_within(&self, wait: Duration) -> Result<FlashSession, SessionRefusal> {
         let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-        self.waiting.fetch_add(1, Ordering::SeqCst);
-        // Released after the progress reset, so a poll that sees no waiter never reads the previous flash.
-        let _waiting = WaitingGuard(&self.waiting);
         let deadline = Instant::now() + wait;
         let mut waited = false;
         loop {
@@ -172,8 +159,9 @@ impl FlashState {
                 return Err(SessionRefusal::Cancelled(generation));
             }
             if let Ok(slot) = self.slot.clone().try_lock_owned() {
-                self.session_generation.store(generation, Ordering::SeqCst);
                 self.reset_progress();
+                // After the reset: who reads the new session never gets the numbers of the one before.
+                self.session_generation.store(generation, Ordering::SeqCst);
                 // Clear first, then re-check, so a cancel landing in between is never lost.
                 self.is_cancelled.store(false, Ordering::SeqCst);
                 if self.cancelled_generation.load(Ordering::SeqCst) >= generation {
@@ -195,12 +183,7 @@ impl FlashState {
         }
     }
 
-    /// True while a flash waits for its turn; progress still describes the previous flash then.
-    pub fn is_waiting(&self) -> bool {
-        self.waiting.load(Ordering::SeqCst) > 0
-    }
-
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    /// The flash the progress is about: the one before, until the next has its turn
     pub fn session_generation(&self) -> u64 {
         self.session_generation.load(Ordering::SeqCst)
     }

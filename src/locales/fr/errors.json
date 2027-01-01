@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Périphérique déconnecté",
     "text": "Le périphérique a été débranché.",
-    "cause": "Il a été retiré, ou le lecteur, le câble ou le port a perdu le contact.",
+    "cause": "Il a été retiré, le lecteur, le câble ou le port a perdu le contact, ou la carte SD ou le disque est défaillant.",
     "steps": [
       "Rebranchez le périphérique.",
       "Cliquez sur « Réessayer » et laissez-le en place jusqu'à la fin.",
-      "S'il se déconnecte encore, changez de port ou de lecteur."
+      "S'il se déconnecte encore, essayez un autre lecteur, une autre carte SD ou un autre disque."
     ],
     "avoid": {
       "order": "N'utilisez pas encore le périphérique",
@@ -219,7 +219,11 @@
       "Rebranchez le périphérique.",
       "Cliquez sur « Réessayer ».",
       "Si cela se reproduit, essayez un autre lecteur ou une autre carte SD."
-    ]
+    ],
+    "avoid": {
+      "order": "N'utilisez pas encore le périphérique",
+      "reason": "La copie qu'il contient n'a pas été contrôlée."
+    }
   },
   "CANCELLED": {
     "title": "Opération annulée",

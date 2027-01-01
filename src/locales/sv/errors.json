@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Enheten kopplades från",
     "text": "Enheten drogs ur.",
-    "cause": "Den drogs ut, eller så tappade läsaren, kabeln eller porten kontakten.",
+    "cause": "Den drogs ut, läsaren, kabeln eller porten tappade kontakten, eller så håller minneskortet eller disken på att gå sönder.",
     "steps": [
       "Anslut enheten igen.",
       "Klicka på ”Försök igen” och låt den sitta kvar tills allt är klart.",
-      "Kopplas den från igen, byt port eller läsare."
+      "Kopplas den från igen, prova en annan läsare, ett annat minneskort eller en annan disk."
     ],
     "avoid": {
       "order": "Använd inte enheten än",
@@ -219,7 +219,11 @@
       "Anslut enheten igen.",
       "Klicka på ”Försök igen”.",
       "Händer det igen, prova en annan läsare eller ett annat minneskort."
-    ]
+    ],
+    "avoid": {
+      "order": "Använd inte enheten än",
+      "reason": "Kopian på den har inte kontrollerats."
+    }
   },
   "CANCELLED": {
     "title": "Åtgärden avbröts",

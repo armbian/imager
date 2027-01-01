@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Naprava je odklopljena",
     "text": "Naprava je bila izključena iz računalnika.",
-    "cause": "Izvlečena je bila ali pa so bralnik, kabel ali vrata izgubili stik.",
+    "cause": "Izvlečena je bila, bralnik, kabel ali vrata so izgubili stik ali pa je kartica ali pogon v okvari.",
     "steps": [
       "Znova priključite napravo.",
       "Pritisnite »Poskusi znova« in je do konca ne odstranjujte.",
-      "Če se spet odklopi, zamenjajte vrata ali bralnik."
+      "Če se spet odklopi, poskusite drug bralnik, kartico ali pogon."
     ],
     "avoid": {
       "order": "Naprave še ne uporabljajte",
@@ -219,7 +219,11 @@
       "Znova priključite napravo.",
       "Pritisnite »Poskusi znova«.",
       "Če se ponovi, poskusite drug bralnik ali kartico."
-    ]
+    ],
+    "avoid": {
+      "order": "Naprave še ne uporabljajte",
+      "reason": "Kopija na njej ni bila preverjena."
+    }
   },
   "CANCELLED": {
     "title": "Postopek je preklican",

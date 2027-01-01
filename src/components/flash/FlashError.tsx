@@ -20,7 +20,7 @@ interface FlashErrorProps {
   onRetry?: () => void;
 }
 
-const STATE_KEYS: Record<NonNullable<Written>, string> = { untouched: 'errors:screen.untouched', partly: 'errors:screen.incomplete' };
+const STATE_KEYS: Partial<Record<NonNullable<Written>, string>> = { untouched: 'errors:screen.untouched', partly: 'errors:screen.incomplete' };
 
 export function FlashError({ error, written, boardImageUrl, onBack, onRetry }: FlashErrorProps) {
   const { t } = useTranslation();
@@ -31,6 +31,7 @@ export function FlashError({ error, written, boardImageUrl, onBack, onRetry }: F
   // One press decides. Back wins over a Retry that still waits for its picture.
   const chosenRef = useRef<'back' | 'retry' | null>(null);
   const { title, text, guide } = errorWords(error, t);
+  const stateKey = written && STATE_KEYS[written];
 
   // Before the picture is taken from its player: that ends a solve, and a Retry must not follow the screen away.
   useLayoutEffect(() => {
@@ -72,7 +73,7 @@ export function FlashError({ error, written, boardImageUrl, onBack, onRetry }: F
         onTry={tryAgain}
       >
         {text}
-        {written && ` ${t(STATE_KEYS[written])}`}{' '}
+        {stateKey && ` ${t(stateKey)}`}{' '}
         <button type="button" ref={moreRef} className="error-screen__more" onClick={handleMore} aria-haspopup="dialog">
           {t('errors:page.learnMore')}
         </button>

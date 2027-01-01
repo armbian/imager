@@ -4,7 +4,7 @@
 import { strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BlockDevice } from '../../src/types';
-import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, isDeviceConnected, qdlToBlockDevice } from '../../src/utils/deviceUtils';
+import { consumeDeviceSelection, devicesChanged, getDeviceSelectionError, qdlToBlockDevice } from '../../src/utils/deviceUtils';
 
 const card: BlockDevice = {
   path: 'test://sd-slot',
@@ -28,11 +28,6 @@ test('detects locking the same SD card in the same slot', () => {
 
 test('detects unlocking the same SD card in the same slot', () => {
   strictEqual(devicesChanged([locked], [card]), true);
-});
-
-test('an SD lock does not change physical connectivity', () => {
-  strictEqual(isDeviceConnected(card.path, [locked]), true);
-  strictEqual(isDeviceConnected(card.path, []), false);
 });
 
 test('detects an insertion, removal, or same-slot size change', () => {

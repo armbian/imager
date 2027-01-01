@@ -43,9 +43,9 @@ fn data_mismatch_has_its_code() {
 }
 
 #[test]
-fn short_device_is_a_mismatch() {
+fn a_device_that_gives_less_was_not_compared() {
     let err = run(&[7u8; 1024], &mut Cursor::new(vec![7u8; 10]), false).unwrap_err();
-    assert_eq!(err.code(), ErrorCode::VerifyMismatch, "{err}");
+    assert_eq!(err.code(), ErrorCode::VerifyReadFailed, "{err}");
     assert!(err
         .to_string()
         .contains("size mismatch at byte 0 (expected 1024, got 10)"));

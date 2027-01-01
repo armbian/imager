@@ -141,11 +141,11 @@
   "DEVICE_DISCONNECTED": {
     "title": "Dispositivo desconectado",
     "text": "O dispositivo foi desconectado.",
-    "cause": "Ele foi retirado, ou o leitor, o cabo ou a porta perderam o contato.",
+    "cause": "Ele foi retirado, o leitor, o cabo ou a porta perderam o contato, ou o cartão ou a unidade estão com defeito.",
     "steps": [
       "Conecte o dispositivo novamente.",
       "Clique em “Tentar novamente” e não o retire até o fim.",
-      "Se desconectar outra vez, troque de porta ou de leitor."
+      "Se desconectar outra vez, tente outro leitor, cartão ou unidade."
     ],
     "avoid": {
       "order": "Não use o dispositivo ainda",
@@ -219,7 +219,11 @@
       "Conecte o dispositivo novamente.",
       "Clique em “Tentar novamente”.",
       "Se acontecer outra vez, tente outro leitor ou cartão."
-    ]
+    ],
+    "avoid": {
+      "order": "Não use o dispositivo ainda",
+      "reason": "A cópia nele não foi conferida."
+    }
   },
   "CANCELLED": {
     "title": "Operação cancelada",

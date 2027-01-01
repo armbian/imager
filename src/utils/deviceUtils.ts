@@ -67,11 +67,6 @@ export function qdlToBlockDevice(qdl: QdlDevice): BlockDevice {
   };
 }
 
-/** Check if a device is still in the connected list */
-export function isDeviceConnected(devicePath: string, devices: BlockDevice[]): boolean {
-  return devices.some(d => d.path === devicePath);
-}
-
 /** Detect the device type from a BlockDevice's properties */
 export function getDeviceType(device: BlockDevice): DeviceType {
   if (device.is_system) {

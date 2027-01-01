@@ -109,10 +109,10 @@ pub mod flash {
     /// Path prefix reserved for simulated devices; never a valid write target
     pub const SIMULATED_DEVICE_PREFIX: &str = "devsim://";
 
-    /// Extra device scans when the selected target is missing (detection can miss a disk briefly)
+    /// Extra scans when the chosen device is missing: one can miss a disk for a moment. Twin in TARGET_RESCAN, src/config/constants.ts
     pub const TARGET_RESCAN_RETRIES: u32 = 3;
 
-    /// Delay between those rescans (milliseconds)
+    /// Milliseconds between them. Twin in the same place
     pub const TARGET_RESCAN_INTERVAL_MS: u64 = 100;
 
     /// A TAR archive is extracted into `<pid>.` and this, in the QDL temp dir

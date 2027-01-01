@@ -93,30 +93,29 @@ async fn a_cancel_while_waiting_stops_the_waiting_flash() {
 }
 
 #[tokio::test]
-async fn a_waiting_flash_hides_the_previous_progress() {
+async fn the_numbers_change_owner_only_when_the_next_flash_has_its_turn() {
     let state = Arc::new(FlashState::new());
     let old = state.begin_session().await.unwrap();
     state.written_bytes.store(42, Ordering::SeqCst);
-    assert!(!state.is_waiting());
     let new = spawn_session(&state, Duration::from_secs(5));
     tokio::time::sleep(Duration::from_millis(200)).await;
 
-    assert!(state.is_waiting());
+    assert_eq!(state.session_generation(), old.generation());
     drop(old);
-    let _new = new.await.unwrap().unwrap();
-    assert!(!state.is_waiting());
+    let new = new.await.unwrap().unwrap();
+    assert_eq!(state.session_generation(), new.generation());
     assert_eq!(state.written_bytes.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]
-async fn a_refused_flash_stops_waiting() {
+async fn a_refused_flash_never_owns_the_numbers() {
     let state = Arc::new(FlashState::new());
-    let _old = state.begin_session().await.unwrap();
+    let old = state.begin_session().await.unwrap();
     let refusal = spawn_session(&state, Duration::from_millis(200))
         .await
         .unwrap();
     assert!(matches!(refusal.err(), Some(SessionRefusal::Busy(_))));
-    assert!(!state.is_waiting());
+    assert_eq!(state.session_generation(), old.generation());
 }
 
 #[tokio::test]
