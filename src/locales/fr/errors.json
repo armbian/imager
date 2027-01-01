@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Logs non téléversés",
-    "text": "Les logs n'ont pas pu être envoyés.",
+    "text": "Vérifiez votre connexion Internet et réessayez.",
     "cause": "En général, pas de connexion, ou le service n'a pas accepté l'envoi.",
     "steps": [
       "Vérifiez la connexion Internet.",

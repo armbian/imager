@@ -2,17 +2,19 @@
 // Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
-import { RotateCcw, Loader2, QrCode, Upload } from 'lucide-react';
+import { RotateCcw, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { UI } from '../../config';
 import { HERO_ART, PANEL_ERROR_HERO } from '../../config/heroArt';
 import { useEntrancePlayback } from '../../hooks/useEntrancePlayback';
+import { useRetriedPicture } from '../../hooks/useErrorPicture';
+import { useGuideFlight } from '../../hooks/useGuideFlight';
 import { logWarn } from '../../hooks/useTauri';
-import { useLogShare } from '../../hooks/useLogShare';
-import { useToasts } from '../../hooks/useToasts';
-import { errorText, explainsBoard, loadErrorKind, type AppError } from '../../utils/appError';
-import { HeroArt } from '../settings/HeroArt';
-import { LogShareModal } from './LogShareModal';
+import { errorText, errorWords, explainsBoard, loadErrorKind, type AppError } from '../../utils/appError';
+import { ErrorGuide } from './ErrorGuide';
+import { ErrorPicture } from './ErrorPicture';
+import { HeroArt } from './HeroArt';
+import { UploadLogsButton } from './UploadLogsButton';
 
 type PanelErrorSource = 'catalog' | 'devices' | 'edl';
 
@@ -23,28 +25,33 @@ interface PanelErrorProps {
   source?: PanelErrorSource;
 }
 
-/** Load failure of a selection panel; the scene lights up while a retry runs. */
+/** The scene of a failure without a guide of its own */
+function PanelScene({ source, retrying }: { source: PanelErrorSource; retrying: boolean }) {
+  const { ref, playing } = useEntrancePlayback(UI.SETTINGS_HERO.PLAY_THRESHOLD);
+  const { id, failed, trying } = PANEL_ERROR_HERO[source === 'catalog' ? 'catalog' : 'devices'];
+  const { w, h } = HERO_ART[id].canvas;
+  return (
+    <div ref={ref} className="panel-fail__art" style={{ '--hero-ratio': w / h } as CSSProperties}>
+      <HeroArt hero={id} playing={playing} state={retrying ? trying : failed} />
+    </div>
+  );
+}
+
+/** Load failure of a selection panel; the picture is solved while a retry runs */
 export function PanelError({ error, onRetry, retrying, source = 'catalog' }: PanelErrorProps) {
   const { t } = useTranslation();
-  const { showError } = useToasts();
-  const { share, uploading, uploaded, error: uploadError, triggerRef, modalProps } = useLogShare();
-  const { ref: artRef, playing } = useEntrancePlayback(UI.SETTINGS_HERO.PLAY_THRESHOLD);
+  const { view, tryAgain } = useRetriedPicture(error.code, retrying);
+  const pictureRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const flight = useGuideFlight(pictureRef);
   const loggedRef = useRef(false);
   const pointerRef = useRef(false);
   const titleId = useId();
 
   const kind = source === 'catalog' ? loadErrorKind(error) : source;
-  const hero = PANEL_ERROR_HERO[source === 'catalog' ? 'catalog' : 'devices'];
+  const { title, guide } = errorWords(error, t);
+  const ownGuide = kind === 'server' || kind === 'network' ? guide : null;
   const hint = source === 'edl' && explainsBoard(error) ? errorText(error, t) : t(`errors:panel.${kind}.hint`);
-  const shareLabel = uploading
-    ? t('common:logs.actions.uploading')
-    : uploaded
-      ? t('common:logs.actions.showLink')
-      : t('common:logs.actions.uploadForSupport');
-
-  useEffect(() => {
-    if (uploadError) showError(uploadError);
-  }, [uploadError, showError]);
 
   useEffect(() => {
     if (retrying) {
@@ -64,18 +71,30 @@ export function PanelError({ error, onRetry, retrying, source = 'catalog' }: Pan
       onKeyDownCapture={() => (pointerRef.current = false)}
     >
       <div className="panel-fail__column">
-        <div
-          ref={artRef}
-          className="panel-fail__art"
-          style={{ '--hero-ratio': HERO_ART[hero.id].canvas.w / HERO_ART[hero.id].canvas.h } as CSSProperties}
-        >
-          <HeroArt hero={hero.id} playing={playing} state={retrying ? hero.trying : hero.failed} />
-        </div>
+        {ownGuide ? (
+          <div className={`panel-fail__figure${flight.isLent ? ' is-lent' : ''}`} onPointerEnter={tryAgain}>
+            <div ref={pictureRef}>
+              <ErrorPicture view={view} />
+            </div>
+          </div>
+        ) : (
+          <PanelScene source={source} retrying={retrying} />
+        )}
         <div className="panel-fail__message" role="alert">
           <h2 id={titleId} className="panel-fail__title">
             {t(`errors:panel.${kind}.title`)}
           </h2>
-          <p className="panel-fail__hint">{hint}</p>
+          <p className="panel-fail__hint">
+            {hint}
+            {ownGuide && (
+              <>
+                {' '}
+                <button type="button" ref={moreRef} className="error-screen__more" onClick={flight.open} disabled={retrying} aria-haspopup="dialog">
+                  {t('errors:page.learnMore')}
+                </button>
+              </>
+            )}
+          </p>
         </div>
         <div className="panel-fail__actions">
           <button
@@ -92,27 +111,13 @@ export function PanelError({ error, onRetry, retrying, source = 'catalog' }: Pan
             )}
             {retrying ? t('common:actions.retrying') : t('common:actions.retry')}
           </button>
-          <button
-            type="button"
-            ref={triggerRef}
-            className="btn btn-secondary btn-pill"
-            onClick={share}
-            disabled={uploading}
-            aria-busy={uploading}
-          >
-            {uploading ? (
-              <Loader2 size={UI.ICON_SIZE.BUTTON} className="spinning" />
-            ) : uploaded ? (
-              <QrCode size={UI.ICON_SIZE.BUTTON} />
-            ) : (
-              <Upload size={UI.ICON_SIZE.BUTTON} />
-            )}
-            {shareLabel}
-          </button>
+          <UploadLogsButton />
         </div>
       </div>
 
-      <LogShareModal {...modalProps} />
+      {ownGuide && flight.isMounted && (
+        <ErrorGuide error={error} title={title} guide={ownGuide} written={null} picture={view} flight={flight} returnFocusRef={moreRef} onTry={tryAgain} />
+      )}
     </section>
   );
 }

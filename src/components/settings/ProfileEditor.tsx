@@ -26,7 +26,7 @@ import { logWarn } from '../../hooks/useTauri';
 import { useToasts } from '../../hooks/useToasts';
 import type { AutoconfigProfile, LeaveGuard } from '../../types';
 import { firstInvalidField, focusAfterInput } from '../../utils';
-import { isSshKeysSourceError } from '../../utils/appError';
+import { describeError, isSshKeysSourceError } from '../../utils/appError';
 import { ConfirmationDialog } from '../shared/ConfirmationDialog';
 import { AccessGroup } from './editor/AccessGroup';
 import { SettingsGroup, SettingsRow } from './controls';
@@ -161,7 +161,7 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
       dirtyRef.current = false;
       onSaved(next);
     } catch (error) {
-      logWarn('autoconfig', `Failed to save profile: ${error}`);
+      logWarn('autoconfig', `Failed to save profile: ${describeError(error)}`);
       showError(t('profiles:editor.failed'));
     } finally {
       setSaving(false);
@@ -178,7 +178,7 @@ export function ProfileEditor({ profile, onSaved, onDeleted, onCancel, registerL
       dirtyRef.current = false;
       onDeleted?.(profile.id);
     } catch (error) {
-      logWarn('autoconfig', `Failed to delete profile: ${error}`);
+      logWarn('autoconfig', `Failed to delete profile: ${describeError(error)}`);
       showError(t('profiles:editor.failed'));
       setSaving(false);
     }

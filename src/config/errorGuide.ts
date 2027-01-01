@@ -103,9 +103,9 @@ export const ERROR_GUIDE: Record<ErrorCode, ErrorGuideEntry> = {
   QDL_LOADER_UNAVAILABLE: { picture: 'network', steps: [CHECK_NETWORK, RETRY] },
   QDL_CANCELLED: { picture: 'board', steps: [RETRY, RECONNECT] },
   CATALOG_UNAVAILABLE: { picture: 'network', steps: [CHECK_NETWORK, RETRY] },
-  CATALOG_SERVER_ERROR: { picture: 'network', steps: [WAIT, RETRY] },
+  CATALOG_SERVER_ERROR: { picture: 'server', steps: [WAIT, RETRY] },
   LOGS_UPLOAD_FAILED: { picture: 'copy', steps: [CHECK_NETWORK, UPLOAD] },
-  LOGS_UNREADABLE: { picture: 'copy', steps: [RETRY, RESTART] },
-  CACHE_UNREADABLE: { picture: 'busy', steps: [RETRY, RESTART] },
-  RELEASE_NOTES_UNAVAILABLE: { picture: 'network', steps: [CHECK_NETWORK, RETRY] },
+  LOGS_UNREADABLE: { picture: 'damaged', steps: [RETRY, RESTART] },
+  CACHE_UNREADABLE: { picture: 'cache', steps: [RETRY, RESTART] },
+  RELEASE_NOTES_UNAVAILABLE: { picture: 'megaphone', steps: [CHECK_NETWORK, RETRY] },
 };

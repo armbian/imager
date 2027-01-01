@@ -21,7 +21,6 @@ export {
   VARIANT_BADGES,
   KERNEL_BADGES,
   STORAGE_BADGES,
-  CLI_BADGE,
   DESKTOP_ENVIRONMENTS,
   getDesktopEnv,
   getVariantBadge,

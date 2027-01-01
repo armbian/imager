@@ -51,9 +51,6 @@
       "paste": "Link einfügen und Problem beschreiben"
     },
     "actions": {
-      "upload": "Logs hochladen",
-      "uploadForSupport": "Logs für Support hochladen",
-      "uploading": "Logs werden hochgeladen...",
       "showLink": "Log-Link anzeigen",
       "copyLink": "Link kopieren",
       "open": "Im Browser öffnen"

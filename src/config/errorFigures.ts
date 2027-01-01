@@ -39,6 +39,18 @@ import profileMarkShadow from '../assets/errors/profile/mark-shadow.webp';
 import verifyCross from '../assets/errors/verify/cross.webp';
 import verifyCrossShadow from '../assets/errors/verify/cross-shadow.webp';
 import verifyLens from '../assets/errors/verify/lens.webp';
+import cacheBody from '../assets/errors/cache/body.webp';
+import cacheFolder from '../assets/errors/cache/folder.webp';
+import cacheMaskShackle from '../assets/errors/cache/mask-shackle.webp';
+import cacheShackle from '../assets/errors/cache/shackle.webp';
+import megaphoneBar from '../assets/errors/megaphone/bar.webp';
+import megaphoneBarShadow from '../assets/errors/megaphone/bar-shadow.webp';
+import megaphoneHorn from '../assets/errors/megaphone/horn.webp';
+import megaphoneWaveFar from '../assets/errors/megaphone/wave-far.webp';
+import megaphoneWaveNear from '../assets/errors/megaphone/wave-near.webp';
+import serverBack from '../assets/errors/server/back.webp';
+import serverDrawer from '../assets/errors/server/drawer.webp';
+import serverFront from '../assets/errors/server/front.webp';
 
 /** A picture, or a group of them. All of them fill the same square */
 export interface FigurePiece<Move extends string = string> {
@@ -55,6 +67,8 @@ const COPY_CROSS_ORIGIN = '84.92% 84.58%';
 const SHEET_ORIGIN = '55.9% 50%';
 const VERIFY_CROSS_ORIGIN = '43.4% 41.67%';
 const MARK_ORIGIN = '75.7% 70.1%';
+const CACHE_LOCK_ORIGIN = '69.7% 69%';
+const WAVE_ORIGIN = '54% 41%';
 
 export const ERROR_FIGURES: { [Name in FigureName]: readonly FigurePiece<FigureMove<Name>>[] } = {
   lock: [{ move: 'body', pieces: [{ src: lockBody }, { mask: lockMaskShackle, pieces: [{ src: lockShackle, move: 'shackle' }] }] }],
@@ -119,6 +133,24 @@ export const ERROR_FIGURES: { [Name in FigureName]: readonly FigurePiece<FigureM
         { src: profileMark, move: 'mark', origin: MARK_ORIGIN },
       ],
     },
+  ],
+  server: [{ src: serverBack }, { src: serverDrawer, move: 'drawer' }, { src: serverFront }],
+  cache: [
+    { src: cacheFolder },
+    {
+      move: 'body',
+      origin: CACHE_LOCK_ORIGIN,
+      pieces: [{ src: cacheBody }, { mask: cacheMaskShackle, pieces: [{ src: cacheShackle, move: 'shackle' }] }],
+    },
+  ],
+  megaphone: [
+    { src: megaphoneWaveNear, move: 'near', origin: WAVE_ORIGIN },
+    { src: megaphoneWaveFar, move: 'far', origin: WAVE_ORIGIN },
+    {
+      move: 'horn',
+      pieces: [{ src: megaphoneHorn }, { mask: megaphoneHorn, pieces: [{ src: megaphoneBarShadow, move: 'bar' }] }],
+    },
+    { src: megaphoneBar, move: 'bar' },
   ],
 };
 

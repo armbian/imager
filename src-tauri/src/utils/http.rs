@@ -23,6 +23,32 @@ pub fn client_builder(timeout: std::time::Duration) -> reqwest::ClientBuilder {
         .timeout(timeout)
 }
 
+/// The body of `url`, refused as soon as it grows past `max_bytes`
+pub async fn fetch_capped(
+    client: &reqwest::Client,
+    url: &str,
+    max_bytes: usize,
+) -> Result<Vec<u8>, String> {
+    let mut response = client
+        .get(url)
+        .send()
+        .await
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|e| format!("Failed to fetch {url}: {e}"))?;
+    let mut body = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|e| format!("Failed to read body from {url}: {e}"))?
+    {
+        if body.len() + chunk.len() > max_bytes {
+            return Err(format!("{url} is larger than {max_bytes} bytes"));
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
+}
+
 /// Fetch `url` and install the body at `dest` atomically (temp + rename), after `validate`
 /// accepts the bytes. Creates parent dirs. Backs the QDL loader/provision caches.
 pub async fn fetch_to_file(

@@ -43,7 +43,12 @@
     "title": "更新内容",
     "loading": "正在加载更新日志……",
     "empty": "暂无更新日志",
-    "failed": "请确认你已联网，且该版本在 GitHub 上存在。",
+    "pages": {
+      "highlights": "重点内容",
+      "update": "更新后的变化",
+      "fixes": "问题修复"
+    },
+    "changes": "所有更改",
     "contributors": "贡献者",
     "actions": {
       "open": "在 GitHub 上查看"

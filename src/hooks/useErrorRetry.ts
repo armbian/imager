@@ -6,12 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { EVENTS, TIMING, UI } from '../config';
 import { focusAfterInput, sleep } from '../utils';
 import { loadErrorKind, type AppError } from '../utils/appError';
-import { useToasts } from './useToasts';
+import { useOwnToast } from './useToasts';
 
 const PANEL_FOCUS_TARGET = 'input, button:not(:disabled)';
 
 interface ErrorRetry {
   error: AppError | null;
+  /** It has failed since it is on screen, also when all is well now */
+  hasFailed: boolean;
   retrying: boolean;
   /** `byPointer` suppresses the keyboard ring on restored focus. */
   retry: (byPointer: boolean) => Promise<void>;
@@ -30,9 +32,11 @@ export function useErrorRetry(
   reload: () => Promise<unknown>
 ): ErrorRetry {
   const { t } = useTranslation();
-  const { showError } = useToasts();
+  const { showError } = useOwnToast();
   const [retrying, setRetrying] = useState(false);
   const [heldError, setHeldError] = useState<AppError | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+  if (error && !hasFailed) setHasFailed(true);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
   const attemptRef = useRef<RetryAttempt | null>(null);
@@ -89,6 +93,7 @@ export function useErrorRetry(
 
   return {
     error: error ?? (retrying ? heldError : null),
+    hasFailed,
     retrying,
     retry,
     panelRef,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2026 Daniele Briguglio, superkali@armbian.com
 
 import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
@@ -39,10 +40,9 @@ test('a pressed Retry never waits longer than its limit', () => {
 
 const speak = (entry: unknown): Translate => (key: string, values: object = {}) => ('returnObjects' in values ? (entry as string) : key);
 
-test('an error with only its text has the general title and no guide', () => {
-  const words = errorWords(appError('UNKNOWN'), speak({ text: 'Something' }));
-  deepStrictEqual(words, { title: 'flash:stage.error', text: 'errors:UNKNOWN.text', guide: null });
-  strictEqual(errorWords(appError('UNKNOWN'), speak('errors:UNKNOWN')).guide, null, 'a code without any text');
+test('a code without its words still says that something failed', () => {
+  const nothing = { title: 'flash:stage.error', text: 'errors:UNKNOWN.text', guide: { cause: '', steps: [], avoid: undefined } };
+  deepStrictEqual(errorWords(appError('UNKNOWN'), speak('errors:UNKNOWN')), nothing);
 });
 
 test('an error with all its words has a guide', () => {

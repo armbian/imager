@@ -41,6 +41,44 @@
   margin-bottom: var(--space-sm);
 }
 
+/* A figure leaves room around itself inside its square, which the margins take back */
+.panel-fail__figure {
+  position: relative;
+  flex: none;
+  width: calc(var(--panel-fail-art-h) * 1.3);
+  height: calc(var(--panel-fail-art-h) * 1.3);
+  margin: calc(var(--panel-fail-art-h) * -0.12) 0 calc(var(--panel-fail-art-h) * -0.04);
+}
+
+.panel-fail__figure > div {
+  position: relative;
+  height: 100%;
+}
+
+.panel-fail__figure::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.16), transparent);
+  pointer-events: none;
+}
+
+.panel-fail__figure::after {
+  content: '';
+  position: absolute;
+  bottom: 4%;
+  left: 20%;
+  width: 60%;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hero-floor), transparent);
+}
+
+.panel-fail__figure.is-lent > div {
+  visibility: hidden;
+}
+
 .panel-fail__title {
   margin: 0;
   color: var(--text-primary);

@@ -208,8 +208,6 @@ export function FlashProgress({
               stage={stage}
               onComplete={onComplete}
               onAnother={handleAnother}
-              onBack={handleBack}
-              onRetry={handleRetry}
               onCancel={handleCancel}
             />
           </div>
@@ -236,8 +234,6 @@ export function FlashProgress({
             stage={stage}
             onComplete={onComplete}
             onAnother={handleAnother}
-            onBack={handleBack}
-            onRetry={handleRetry}
             onCancel={handleCancel}
           />
         </div>

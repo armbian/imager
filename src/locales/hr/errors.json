@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Zapisi nisu poslani",
-    "text": "Zapise nije bilo moguće poslati.",
+    "text": "Provjerite internetsku vezu i pokušajte ponovno.",
     "cause": "Obično nema veze ili usluga nije prihvatila slanje.",
     "steps": [
       "Provjerite internetsku vezu.",

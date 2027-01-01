@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Dnevniki niso bili naloženi",
-    "text": "Dnevnikov ni bilo mogoče poslati.",
+    "text": "Preverite internetno povezavo in poskusite znova.",
     "cause": "Običajno ni povezave ali pa storitev nalaganja ni sprejela.",
     "steps": [
       "Preverite internetno povezavo.",

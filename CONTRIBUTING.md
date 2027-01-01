@@ -12,7 +12,7 @@ Thanks for wanting to help. You don't need to write code: a clear bug report or 
 
 ## Reporting a bug
 
-Tell us what you did, what you expected, and what happened, along with your system, the app version, and the board. If a flash failed, upload the log from the error screen or from Settings > About and support, and paste the link in the issue. It often holds the answer.
+Tell us what you did, what you expected, and what happened, along with your system, the app version, and the board. If a flash failed, press **Learn more** on the error screen, upload the logs, and paste the link in the issue with the code and the reference shown there. You can also upload the log from Settings > About and support. It often holds the answer.
 
 ## Your first pull request
 
@@ -45,7 +45,7 @@ npm run lint
 npx tsc --noEmit -p tsconfig.app.json
 npm test
 node scripts/check/check-locales.mjs   # if you changed the texts
-node scripts/check/check-errors.mjs    # if you changed catalog/errors.json or the error texts
+node scripts/check/check-errors.mjs    # if you changed catalog/errors.json or the error texts. The catalog needs the backend tests too
 ```
 
 After changing the backend:
@@ -58,6 +58,15 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test
 cargo test --manifest-path ../crates/armbian-write-conf/Cargo.toml   # if you changed the profiles
 ```
+
+### Adding an error
+
+Every error has one code, and the checks fail until all its parts are there:
+
+1. The code in `src-tauri/src/errors.rs`, with a sample in `tests/backend/errors.rs`. An error that only the interface raises has `"raisedBy": "interface"` in the catalog and no Rust code.
+2. Its entry in `catalog/errors.json`: what the person can do next, and whether the image is to blame.
+3. Its picture and one icon for each step in `src/config/errorGuide.ts`.
+4. Its words in `errors.json` of every language: `title`, `text`, `cause`, and `steps`.
 
 ### Tests
 

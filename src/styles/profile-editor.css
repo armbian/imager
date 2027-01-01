@@ -1940,10 +1940,14 @@
   min-height: 0;
 }
 
-.bps-stage > .device-empty,
-.bps-stage > .error-display-compact {
+.bps-stage > .device-empty {
   margin: auto;
   padding-bottom: calc(var(--pager-h) + var(--pager-bottom));
+}
+
+.bps-stage > .error-row {
+  width: min(560px, 100% - 2 * var(--space-2xl));
+  margin: auto;
 }
 
 .bps__grid {

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ExternalLink, Loader2, SearchX, X } from 'lucide-react';
 import { openExternal } from '../../hooks/useTauri';
 import { useAsyncData } from '../../hooks/useAsyncData';
+import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useModalExitAnimation } from '../../hooks/useModalExitAnimation';
 import { EmptyState, ErrorDisplay, SearchBox } from '../shared';
@@ -48,7 +49,7 @@ function ProjectList({ projects, selected, onSelect }: ProjectListProps) {
   };
 
   return (
-    <div ref={listRef} className="cache-modal__boards" role="listbox" aria-label={t('settings:licenses.title')} onKeyDown={handleKeyDown}>
+    <div ref={listRef} className="licenses-modal__boards" role="listbox" aria-label={t('settings:licenses.title')} onKeyDown={handleKeyDown}>
       {groups.map(({ key, items }) => (
         <div key={key} role="group" aria-labelledby={`${uid}-${key}`} className="licenses-modal__group">
           <h3 id={`${uid}-${key}`} className="set-group__eyebrow">
@@ -64,11 +65,11 @@ function ProjectList({ projects, selected, onSelect }: ProjectListProps) {
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 data-project={project.name}
-                className={`cache-modal__board${active ? ' is-active' : ''}`}
+                className={`licenses-modal__board${active ? ' is-active' : ''}`}
                 onClick={() => onSelect(project)}
               >
-                <span className="cache-modal__board-text">
-                  <span className="cache-modal__board-name">{project.name}</span>
+                <span className="licenses-modal__board-text">
+                  <span className="licenses-modal__board-name">{project.name}</span>
                   <small>{project.author}</small>
                 </span>
               </button>
@@ -83,9 +84,9 @@ function ProjectList({ projects, selected, onSelect }: ProjectListProps) {
 function ProjectDetail({ project, texts }: { project: LicensedProject; texts: string[] }) {
   const { t } = useTranslation();
   return (
-    <div className="cache-modal__detail licenses-modal__detail">
-      <div className="cache-modal__head">
-        <div className="cache-modal__head-text">
+    <div className="licenses-modal__detail">
+      <div className="licenses-modal__head">
+        <div className="licenses-modal__head-text">
           <h3 className="licenses-modal__name">{project.name}</h3>
           <span className="licenses-modal__author">{project.author}</span>
         </div>
@@ -116,7 +117,8 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
   const titleId = useId();
   const { isExiting, handleClose } = useModalExitAnimation({ onClose });
   const dialogRef = useDialogFocus<HTMLDivElement>({ onEscape: handleClose, returnFocusRef });
-  const { data, loading, error, reload } = useAsyncData<LicenseList>(getLicenses);
+  const { data, loading, error: loadError, reload } = useAsyncData<LicenseList>(getLicenses);
+  const { error, retrying, retry } = useErrorRetry(loadError, loading, reload);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<LicensedProject | null>(null);
   const motion = isExiting ? 'modal-exiting' : 'modal-entering';
@@ -138,27 +140,27 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
   }, [data, focusSearch]);
 
   useEffect(() => {
-    dialogRef.current?.querySelector('.cache-modal__board.is-active')?.scrollIntoView({ block: 'nearest' });
+    dialogRef.current?.querySelector('.licenses-modal__board.is-active')?.scrollIntoView({ block: 'nearest' });
   }, [query, dialogRef]);
 
   const renderBody = () => {
     if (error) {
       return (
-        <div className="cache-modal__state">
-          <ErrorDisplay error={t('settings:licenses.failed')} onRetry={reload} />
+        <div className="licenses-modal__state">
+          <ErrorDisplay error={error} title={t('settings:licenses.failed')} retrying={retrying} onRetry={retry} />
         </div>
       );
     }
     if (loading || !data) {
       return (
-        <div className="cache-modal__state" role="status">
+        <div className="licenses-modal__state" role="status">
           <Loader2 size={UI.ICON_SIZE.MODAL} className="spinning" aria-hidden="true" />
           {t('common:loading')}
         </div>
       );
     }
     return (
-      <div className="cache-modal__split">
+      <div className="licenses-modal__split">
         <div className="licenses-modal__side">
           <SearchBox value={query} onChange={search} placeholder={t('settings:licenses.placeholder')} clearLabel={t('common:search.actions.clear')} />
           {selected && <ProjectList projects={found} selected={selected} onSelect={setChosen} />}
@@ -166,7 +168,7 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
         {selected ? (
           <ProjectDetail key={selected.name} project={selected} texts={data.texts} />
         ) : (
-          <div className="cache-modal__state">
+          <div className="licenses-modal__state">
             <EmptyState
               icon={SearchX}
               title={t('settings:licenses.empty')}
@@ -184,21 +186,21 @@ function LicensesDialog({ onClose, returnFocusRef }: Omit<LicensesModalProps, 'i
     <div className={`modal-overlay is-blurred ${motion}`} onClick={handleClose}>
       <div
         ref={dialogRef}
-        className={`modal cache-modal licenses-modal ${motion}`}
+        className={`modal licenses-modal ${motion}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="cache-modal__header">
+        <header className="licenses-modal__header">
           <h2 id={titleId}>{t('settings:licenses.title')}</h2>
-          {data && <span className="cache-modal__summary">{t('settings:licenses.count', { count: found.length })}</span>}
-          <button type="button" className="modal-close cache-modal__close" onClick={handleClose} aria-label={t('common:actions.close')}>
+          {data && <span className="licenses-modal__summary">{t('settings:licenses.count', { count: found.length })}</span>}
+          <button type="button" className="modal-close licenses-modal__close" onClick={handleClose} aria-label={t('common:actions.close')}>
             <X size={UI.ICON_SIZE.MODAL} aria-hidden="true" />
           </button>
         </header>
-        <div className="cache-modal__body">{renderBody()}</div>
+        <div className="licenses-modal__body">{renderBody()}</div>
       </div>
     </div>,
     document.body,

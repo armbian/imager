@@ -164,18 +164,19 @@
     "size": "{{size}} total",
     "unknownBoard": "Unknown board",
     "actions": {
-      "use": "Use"
+      "flash": "Flash",
+      "delete": "Delete images",
+      "selectAll": "Select all"
     }
-  },
-  "deleteImage": {
-    "text": "Delete this cached image?",
-    "done": "Image deleted",
-    "failed": "Couldn't delete the image"
   },
   "deleteImages": {
     "label": "Delete all",
     "text_one": "Delete {{count}} cached image for this board?",
-    "text_other": "Delete all {{count}} cached images for this board?"
+    "text_other": "Delete {{count}} cached images for this board?",
+    "done_one": "{{count}} image deleted",
+    "done_other": "{{count}} images deleted",
+    "failed_one": "Couldn't delete {{count}} image",
+    "failed_other": "Couldn't delete {{count}} images"
   },
   "network": {
     "title": "Network"

@@ -5,7 +5,6 @@
 
 export { BoardBadges } from './BoardBadges';
 export { BoardImage } from './BoardImage';
-export { ChangelogModal } from './ChangelogModal';
 export { ConfirmationDialog } from './ConfirmationDialog';
 export { DeviceIcon, getDeviceBadge } from './DeviceIcon';
 export { EmptyState } from './EmptyState';
@@ -18,6 +17,7 @@ export { MotdTip } from './MotdTip';
 export { PageSwap } from './PageSwap';
 export { PanelError } from './PanelError';
 export { PasswordInput } from './PasswordInput';
+export { ReleaseNotesModal } from './ReleaseNotesModal';
 export { SearchBox } from './SearchBox';
 export { UpdateEntry } from './UpdateEntry';
 export { UpdateProgressBar } from './UpdateProgressBar';

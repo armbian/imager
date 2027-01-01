@@ -164,18 +164,19 @@
     "size": "{{size}} in totale",
     "unknownBoard": "Scheda sconosciuta",
     "actions": {
-      "use": "Usa"
+      "flash": "Scrivi",
+      "delete": "Elimina immagini",
+      "selectAll": "Seleziona tutte"
     }
-  },
-  "deleteImage": {
-    "text": "Eliminare questa immagine dalla cache?",
-    "done": "Immagine eliminata",
-    "failed": "Impossibile eliminare l'immagine"
   },
   "deleteImages": {
     "label": "Elimina tutto",
     "text_one": "Eliminare {{count}} immagine in cache di questa scheda?",
-    "text_other": "Eliminare tutte le {{count}} immagini in cache di questa scheda?"
+    "text_other": "Eliminare {{count}} immagini in cache di questa scheda?",
+    "done_one": "{{count}} immagine eliminata",
+    "done_other": "{{count}} immagini eliminate",
+    "failed_one": "Impossibile eliminare {{count}} immagine",
+    "failed_other": "Impossibile eliminare {{count}} immagini"
   },
   "network": {
     "title": "Rete"

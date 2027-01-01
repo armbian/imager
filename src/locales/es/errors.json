@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Logs no subidos",
-    "text": "No se pudieron enviar los logs.",
+    "text": "Revisa tu conexión a internet e inténtalo de nuevo.",
     "cause": "Normalmente no hay conexión o el servicio no aceptó la subida.",
     "steps": [
       "Comprueba la conexión a internet.",

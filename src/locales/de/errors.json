@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Logs nicht hochgeladen",
-    "text": "Die Logs ließen sich nicht senden.",
+    "text": "Prüfe deine Internetverbindung und versuche es erneut.",
     "cause": "Meist fehlt die Verbindung, oder der Dienst hat den Upload nicht angenommen.",
     "steps": [
       "Prüfe die Internetverbindung.",

@@ -22,6 +22,11 @@ export function distroBlock(osName: string): string {
   return 'linear-gradient(135deg, #ef7836 0%, #d8541b 100%)';
 }
 
+/** The same block in the colour of an app */
+export function appBlock(hex: string): string {
+  return `linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.24) 100%), ${hex}`;
+}
+
 /** Solid brand accent for a distro, used to tint the compact cards. */
 export function distroAccent(osName: string): string {
   const n = osName.toLowerCase();

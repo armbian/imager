@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Daniele Briguglio, superkali@armbian.com
 
 import { COLORS, UI, SLUGS, SUPPORT_TIER, SUPPORT_TIER_ORDER, IMAGE_VARIANT, LOCAL_SOURCE_LABEL, PLATFORM, PLATFORM_UA, BYTES_PER_KB, ZERO_BYTES_LABEL } from '../config';
-import { getImageVariantLabel, getOsInfo } from '../config/os-info';
+import { getAppInfo, getImageVariantLabel, getOsInfo } from '../config/os-info';
 import { getVariantBadge, getKernelType, KERNEL_BADGES } from '../config/badges';
 import { MINIMAL_VARIANT, keepsProfileOnDrive } from '../config/imageFilters';
 import { IMAGE_STABILITY, type ImageInfo, type ImageTraits, type BoardInfo, type Manufacturer } from '../types';
@@ -157,15 +157,6 @@ export function parseArmbianFilename(filename: string): ArmbianFilenameInfo | nu
     kernel: parts[5 + offset] || null,
     desktop: parts.length > 6 + offset ? parts.slice(6 + offset).join('_') : null,
   };
-}
-
-/** Kernel-field suffix marking a UFS build in a parsed Armbian filename */
-export const UFS_KERNEL_SUFFIX = '-ufs';
-
-/** Split a parsed kernel version into its version and whether it carries the UFS suffix. */
-export function splitUfsKernel(kernel: string | null): { kernel: string | null; isUfs: boolean } {
-  if (!kernel || !kernel.toLowerCase().endsWith(UFS_KERNEL_SUFFIX)) return { kernel, isUfs: false };
-  return { kernel: kernel.slice(0, -UFS_KERNEL_SUFFIX.length), isUfs: true };
 }
 
 /** Stable identity key for an Armbian image filename (board+version+distro+branch+kernel+desktop),
@@ -372,6 +363,12 @@ export function vendorInitials(name: string): string {
   return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
 }
 
+/** What a file name says is on top of the system: the app first, else the desktop */
+export function localImageLabel({ kernel, desktop }: ArmbianFilenameInfo, t: (key: string) => string): string {
+  const app = getAppInfo(`${kernel}_${desktop}`);
+  return app?.badge ?? app?.name ?? getVariantBadge(desktop)?.label ?? t('select:image.kind.barebone');
+}
+
 /** Branded OS identity (title + meta) for home OS row and flash header. API images use structured fields;
  * custom/cached parse distro_release filename — Armbian builds (incl. trunk/unofficial) yield version+variant (GNOME/Minimal/…), else raw filename with no meta. */
 export function formatImageIdentity(
@@ -382,10 +379,9 @@ export function formatImageIdentity(
     const parsed = parseArmbianFilename(image.distro_release || '');
     if (parsed?.version) {
       const version = splitArmbianVersion(parsed.version).base;
-      const variant = getVariantBadge(parsed.desktop)?.label ?? t('select:image.kind.barebone');
       const os = parsed.distro ? getOsInfo(parsed.distro)?.name ?? null : null;
       return {
-        title: `Armbian ${version} ${variant}`.replace(/\s+/g, ' ').trim(),
+        title: `Armbian ${version} ${localImageLabel(parsed, t)}`,
         meta: os && parsed.branch ? `${os} · ${parsed.branch}` : os || parsed.branch || null,
       };
     }

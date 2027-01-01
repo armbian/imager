@@ -133,11 +133,18 @@ export interface GitHubRelease {
   body: string | null;
   html_url: string;
   published_at: string;
+  /** `getReleaseCover` has a picture for it */
+  has_cover: boolean;
 }
 
 /** Fetch GitHub release info for a version tag (e.g. "1.0.0" or "v1.0.0") */
 export async function getGithubRelease(version: string): Promise<GitHubRelease> {
   return invoke('get_github_release', { version });
+}
+
+/** The picture at the top of a release's notes, as a data URI */
+export async function getReleaseCover(version: string): Promise<string> {
+  return invoke('get_release_cover', { version });
 }
 
 /** Whether the app runs from /Applications (always true off macOS); gates an update warning */

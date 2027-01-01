@@ -6,7 +6,7 @@ import { UI } from '../../config';
 import { HERO_ART } from '../../config/heroArt';
 import { useEntrancePlayback } from '../../hooks/useEntrancePlayback';
 import type { HeroId } from '../../types';
-import { HeroArt } from './HeroArt';
+import { HeroArt } from '../shared/HeroArt';
 
 interface SettingsHeroProps {
   hero: HeroId;

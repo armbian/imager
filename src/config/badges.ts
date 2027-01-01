@@ -54,8 +54,8 @@ export const STORAGE_BADGES: Record<string, BadgeConfig> = {
   'ufs': { label: 'UFS', color: PALETTE.AMBER },
 };
 
-/** Fallback badge for an image without a desktop environment */
-export const CLI_BADGE: BadgeConfig = { label: 'CLI', color: PALETTE.SLATE };
+/** Where an image goes when it is not for any card or drive, or that a computer starts from it */
+export const IMAGE_BAND = { ISO: 'ISO', UFS: 'UFS', EMMC: 'eMMC' } as const;
 
 /** Desktop environment keys, used for filtering */
 export const DESKTOP_ENVIRONMENTS = Object.keys(DESKTOP_BADGES);

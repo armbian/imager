@@ -43,7 +43,12 @@
     "title": "Wat is er nieuw",
     "loading": "Changelog laden...",
     "empty": "Geen changelog beschikbaar",
-    "failed": "Controleer of je online bent en of de versie op GitHub bestaat.",
+    "pages": {
+      "highlights": "Hoogtepunten",
+      "update": "Wat verandert bij updaten",
+      "fixes": "Opgeloste problemen"
+    },
+    "changes": "Alle wijzigingen",
     "contributors": "Bijdragers",
     "actions": {
       "open": "Bekijk op GitHub"

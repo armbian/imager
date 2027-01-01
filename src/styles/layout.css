@@ -1822,12 +1822,6 @@
   color: var(--text-secondary);
 }
 
-.device-summary__profile-note > .error-display-compact {
-  padding: 0;
-  align-items: flex-start;
-  text-align: start;
-}
-
 .device-summary__profilename {
   overflow: hidden;
   font-size: 13.5px;

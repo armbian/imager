@@ -62,7 +62,7 @@ export function useSettingToggle<T>(
         valueRef.current = fallbackRef.current;
         setValue(fallbackRef.current);
         const now = Date.now();
-        if (now - lastLoadErrorAt < TIMING.TOAST_DURATION) return;
+        if (now - lastLoadErrorAt < TIMING.TOAST_DURATION.error) return;
         lastLoadErrorAt = now;
         showError(t('settings:setting.unreadable'));
       });

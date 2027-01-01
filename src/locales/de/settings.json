@@ -151,7 +151,7 @@
   "cachedImages": {
     "label": "Zwischengespeicherte Images verwalten",
     "hint": "Zwischengespeicherte Images anzeigen, löschen oder wiederverwenden",
-    "title": "Zwischengespeicherte Images",
+    "title": "Images im Cache",
     "empty": {
       "label": "Leer",
       "title": "Keine zwischengespeicherten Daten",
@@ -164,18 +164,19 @@
     "size": "{{size}} gesamt",
     "unknownBoard": "Unbekanntes Board",
     "actions": {
-      "use": "Verwenden"
+      "flash": "Flashen",
+      "delete": "Images löschen",
+      "selectAll": "Alle auswählen"
     }
-  },
-  "deleteImage": {
-    "text": "Dieses zwischengespeicherte Image löschen?",
-    "done": "Image gelöscht",
-    "failed": "Image konnte nicht gelöscht werden"
   },
   "deleteImages": {
     "label": "Alle löschen",
     "text_one": "{{count}} zwischengespeichertes Image dieses Boards löschen?",
-    "text_other": "Alle {{count}} zwischengespeicherten Images dieses Boards löschen?"
+    "text_other": "{{count}} zwischengespeicherte Images dieses Boards löschen?",
+    "done_one": "{{count}} Image gelöscht",
+    "done_other": "{{count}} Images gelöscht",
+    "failed_one": "{{count}} Image konnte nicht gelöscht werden",
+    "failed_other": "{{count}} Images konnten nicht gelöscht werden"
   },
   "network": {
     "title": "Netzwerk"

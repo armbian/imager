@@ -142,6 +142,7 @@ src-tauri/src/              Backend, Rust
 ├── download.rs
 ├── decompress.rs
 ├── working_copy.rs         The temporary copy of one flash
+├── errors.rs               Every error the backend returns, by code
 └── cache.rs
 
 catalog/errors.json         Every error code: whether Retry helps, whether the image is to blame
@@ -180,6 +181,8 @@ git push origin v2.6.0
 ```
 
 It takes the version from the tag, builds every package, signs the Windows and macOS files, and opens a draft release. The draft is published only when every build is done. If one fails, the release stays a draft.
+
+While the builds run, copy [`.github/RELEASE_NOTES_TEMPLATE.md`](.github/RELEASE_NOTES_TEMPLATE.md) into the draft, above the list GitHub wrote, and attach the cover as `cover.png`. Do it before the last build ends: the release publishes itself.
 
 To try all the builds without publishing anything, run `maintenance-build.yml` by hand from the Actions tab.
 

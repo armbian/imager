@@ -51,9 +51,6 @@
       "paste": "Paste the link and describe the problem"
     },
     "actions": {
-      "upload": "Upload logs",
-      "uploadForSupport": "Upload logs for support",
-      "uploading": "Uploading logs...",
       "showLink": "Show log link",
       "copyLink": "Copy link",
       "open": "Open in browser"

@@ -51,9 +51,6 @@
       "paste": "Klistra in länken och beskriv problemet"
     },
     "actions": {
-      "upload": "Ladda upp loggar",
-      "uploadForSupport": "Ladda upp loggar för support",
-      "uploading": "Laddar upp loggar...",
       "showLink": "Visa logglänk",
       "copyLink": "Kopiera länk",
       "open": "Öppna i webbläsaren"

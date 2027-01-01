@@ -170,20 +170,25 @@
     "size": "łącznie {{size}}",
     "unknownBoard": "Nieznana płytka",
     "actions": {
-      "use": "Użyj"
+      "flash": "Zapisz",
+      "delete": "Usuń obrazy",
+      "selectAll": "Zaznacz wszystkie"
     }
-  },
-  "deleteImage": {
-    "text": "Usunąć ten obraz z pamięci podręcznej?",
-    "done": "Obraz usunięty",
-    "failed": "Nie udało się usunąć obrazu"
   },
   "deleteImages": {
     "label": "Usuń wszystkie",
     "text_one": "Usunąć {{count}} obraz z pamięci podręcznej dla tej płytki?",
-    "text_few": "Usunąć wszystkie {{count}} obrazy z pamięci podręcznej dla tej płytki?",
-    "text_many": "Usunąć wszystkie {{count}} obrazów z pamięci podręcznej dla tej płytki?",
-    "text_other": "Usunąć {{count}} obrazu z pamięci podręcznej dla tej płytki?"
+    "text_few": "Usunąć {{count}} obrazy z pamięci podręcznej dla tej płytki?",
+    "text_many": "Usunąć {{count}} obrazów z pamięci podręcznej dla tej płytki?",
+    "text_other": "Usunąć {{count}} obrazu z pamięci podręcznej dla tej płytki?",
+    "done_one": "Usunięto {{count}} obraz",
+    "done_few": "Usunięto {{count}} obrazy",
+    "done_many": "Usunięto {{count}} obrazów",
+    "done_other": "Usunięto {{count}} obrazu",
+    "failed_one": "Nie udało się usunąć {{count}} obrazu",
+    "failed_few": "Nie udało się usunąć {{count}} obrazów",
+    "failed_many": "Nie udało się usunąć {{count}} obrazów",
+    "failed_other": "Nie udało się usunąć {{count}} obrazu"
   },
   "network": {
     "title": "Sieć"

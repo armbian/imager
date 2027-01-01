@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Logs not uploaded",
-    "text": "The logs couldn't be sent.",
+    "text": "Check your internet connection and try again.",
     "cause": "Usually there is no connection, or the service didn't accept the upload.",
     "steps": [
       "Check the internet connection.",

@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Log non caricati",
-    "text": "Impossibile inviare i log.",
+    "text": "Controlla la connessione a Internet e riprova.",
     "cause": "Di solito manca la connessione, oppure il servizio non ha accettato l'invio.",
     "steps": [
       "Controlla la connessione a Internet.",

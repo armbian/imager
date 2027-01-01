@@ -43,7 +43,12 @@
     "title": "Novità",
     "loading": "Caricamento delle novità...",
     "empty": "Novità non disponibili",
-    "failed": "Controlla di essere online e che la versione esista su GitHub.",
+    "pages": {
+      "highlights": "In evidenza",
+      "update": "Cosa cambia aggiornando",
+      "fixes": "Correzioni"
+    },
+    "changes": "Tutte le modifiche",
     "contributors": "Collaboratori",
     "actions": {
       "open": "Vedi su GitHub"

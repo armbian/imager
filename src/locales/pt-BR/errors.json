@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Logs não enviados",
-    "text": "Não foi possível enviar os logs.",
+    "text": "Verifique sua conexão com a internet e tente novamente.",
     "cause": "Geralmente não há conexão ou o serviço não aceitou o envio.",
     "steps": [
       "Verifique a conexão com a internet.",

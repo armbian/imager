@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Logs niet geüpload",
-    "text": "De logs konden niet worden verstuurd.",
+    "text": "Controleer je internetverbinding en probeer het opnieuw.",
     "cause": "Meestal is er geen verbinding, of de dienst accepteerde de upload niet.",
     "steps": [
       "Controleer de internetverbinding.",

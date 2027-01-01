@@ -164,18 +164,19 @@
     "size": "toplam {{size}}",
     "unknownBoard": "Bilinmeyen kart",
     "actions": {
-      "use": "Kullan"
+      "flash": "Yaz",
+      "delete": "İmajları sil",
+      "selectAll": "Tümünü seç"
     }
-  },
-  "deleteImage": {
-    "text": "Önbellekteki bu imaj silinsin mi?",
-    "done": "İmaj silindi",
-    "failed": "İmaj silinemedi"
   },
   "deleteImages": {
     "label": "Tümünü sil",
     "text_one": "Bu kart için önbelleğe alınmış {{count}} imajı silmek istiyor musunuz?",
-    "text_other": "Bu kart için önbelleğe alınmış {{count}} imajın tümünü silmek istiyor musunuz?"
+    "text_other": "Bu kart için önbelleğe alınmış {{count}} imajı silmek istiyor musunuz?",
+    "done_one": "{{count}} imaj silindi",
+    "done_other": "{{count}} imaj silindi",
+    "failed_one": "{{count}} imaj silinemedi",
+    "failed_other": "{{count}} imaj silinemedi"
   },
   "network": {
     "title": "Ağ"

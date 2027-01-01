@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { useTranslation } from 'react-i18next';
 import { EVENTS, UI } from '../../config';
 import { useAsyncData } from '../../hooks/useAsyncData';
+import { useErrorRetry } from '../../hooks/useErrorRetry';
 import { usePagedGrid, type GridFit } from '../../hooks/usePagedGrid';
 import { getAutoconfigProfiles } from '../../hooks/useSettings';
 import { useSkeletonLoading } from '../../hooks/useSkeletonLoading';
-import { errorText } from '../../utils/appError';
 import type { AutoconfigProfile, LeaveGuard } from '../../types';
 import { ProfileWizard } from '../autoconfig';
 import { ErrorDisplay, GridPager } from '../shared';
@@ -39,10 +39,11 @@ export function ProfilesSection({ profileToFix, onFixed, registerLeaveGuard, onE
   const [wizardOpen, setWizardOpen] = useState(false);
   const newButtonRef = useRef<HTMLButtonElement>(null);
 
-  const { data, loading, error, reload } = useAsyncData<AutoconfigProfile[]>(
+  const { data, loading, error: loadError, reload } = useAsyncData<AutoconfigProfile[]>(
     async () => [...(await getAutoconfigProfiles())].sort((a, b) => b.updatedAt - a.updatedAt),
     []
   );
+  const { error, retrying, retry } = useErrorRetry(loadError, loading, reload);
   const { showSkeleton } = useSkeletonLoading(loading && data === null, data !== null);
   const profiles = data ?? [];
   const { setPage, pageCount, safePage, pagedItems, pageSize, measureGrid } = usePagedGrid(
@@ -60,6 +61,12 @@ export function ProfilesSection({ profileToFix, onFixed, registerLeaveGuard, onE
     window.addEventListener(EVENTS.PROFILES_CHANGED, onChanged);
     return () => window.removeEventListener(EVENTS.PROFILES_CHANGED, onChanged);
   }, [reload]);
+
+  // The nav has its own reading, and it failed too
+  const handleRetry = async (byPointer: boolean) => {
+    await retry(byPointer);
+    window.dispatchEvent(new Event(EVENTS.SETTINGS_CHANGED));
+  };
 
   const toFix = fixId ? profiles.find((p) => p.id === fixId) : undefined;
   const editor = picked ?? (toFix ? { profile: toFix } : null);
@@ -138,7 +145,7 @@ export function ProfilesSection({ profileToFix, onFixed, registerLeaveGuard, onE
       />
 
       {error ? (
-        <ErrorDisplay error={errorText(error, t)} onRetry={reload} />
+        <ErrorDisplay error={error} retrying={retrying} onRetry={handleRetry} />
       ) : (
         <div ref={measureGrid} className="profiles-list" style={LIST_STYLE} aria-busy={showSkeleton || pending || undefined}>
           {showSkeleton || pending

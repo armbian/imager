@@ -51,9 +51,6 @@
       "paste": "Prilepite povezavo in opišite težavo"
     },
     "actions": {
-      "upload": "Naloži dnevnike",
-      "uploadForSupport": "Naloži dnevnike za podporo",
-      "uploading": "Nalaganje dnevnikov...",
       "showLink": "Prikaži povezavo do dnevnikov",
       "copyLink": "Kopiraj povezavo",
       "open": "Odpri v brskalniku"

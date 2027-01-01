@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Registos não enviados",
-    "text": "Não foi possível enviar os registos.",
+    "text": "Verifique a sua ligação à internet e tente novamente.",
     "cause": "Normalmente não há ligação ou o serviço não aceitou o envio.",
     "steps": [
       "Verifique a ligação à internet.",

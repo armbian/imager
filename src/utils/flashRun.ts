@@ -5,7 +5,7 @@
 
 import type { FlashPhase, FlashProgress, FlashStage } from '../types';
 import { isQdlWriteDone, isQdlWriteStage } from '../types';
-import type { ErrorCode, ErrorWarning } from './appError';
+import type { ErrorCode } from './appError';
 import { isCompressedImage } from './index';
 
 const ARCHIVE_EXT = '.xz';
@@ -65,15 +65,15 @@ export const NO_WRITES: DeviceWrites = { before: 'none', current: 'none', isRepo
 /** Codes given only by the checks that come before the first byte */
 const BEFORE_WRITE: ErrorCode[] = [
   'DEVICE_INVALID_PATH', 'DEVICE_NOT_FOUND', 'DEVICE_CHANGED', 'DEVICE_READ_ONLY', 'DEVICE_IN_USE', 'DEVICE_SYSTEM_BLOCKED', 'DEVICE_TOO_SMALL',
-  'DEVICE_OPEN_FAILED', 'FLASH_BUSY', 'AUTH_CANCELLED', 'AUTH_FAILED', 'QDL_DEVICE_NOT_FOUND', 'QDL_MULTIPLE_DEVICES', 'QDL_DRIVER_MISSING',
+  'DEVICE_OPEN_FAILED', 'AUTH_CANCELLED', 'AUTH_FAILED', 'QDL_DEVICE_NOT_FOUND', 'QDL_MULTIPLE_DEVICES', 'QDL_DRIVER_MISSING',
   'QDL_PERMISSION_DENIED', 'QDL_CONNECTION_FAILED', 'QDL_LOADER_UNAVAILABLE', 'QDL_UFS_BLANK',
 ];
 
 /** A run can end with these before it clears the numbers of the flash before it */
 const BEFORE_ITS_NUMBERS: ErrorCode[] = ['FLASH_BUSY', 'CANCELLED', 'QDL_CANCELLED', 'UNKNOWN'];
 
-/** The first write may have erased something, and a failed check follows a whole copy */
-const NOTHING_TO_SAY: ErrorCode[] = ['DEVICE_NOT_WRITABLE', 'VERIFY_MISMATCH', 'VERIFY_READ_FAILED'];
+/** The first write may have erased something, a failed check follows a whole copy, and a busy device may still be written by the flash before */
+const NOTHING_TO_SAY: ErrorCode[] = ['FLASH_BUSY', 'DEVICE_NOT_WRITABLE', 'VERIFY_MISMATCH', 'VERIFY_READ_FAILED'];
 
 /** A writer erases the start of a card before it counts, so a zero after the image was opened proves nothing */
 function outcomeOf(prog: FlashProgress): WriteOutcome {
@@ -117,9 +117,12 @@ export function writtenState(writes: DeviceWrites, code: ErrorCode): Written {
   return left === 'part' ? 'partly' : null;
 }
 
-/** What to avoid is about a device that was written: beside "nothing was changed" it would only frighten */
-export function needsWarning(avoid: ErrorWarning | undefined, written: Written): avoid is ErrorWarning {
-  return !!avoid && written !== 'untouched';
+/** What to avoid here is a choice still to make, whatever the device holds */
+const WARNS_OF_A_CHOICE: ErrorCode[] = ['DEVICE_SYSTEM_BLOCKED', 'SHA_UNAVAILABLE'];
+
+/** The other warnings are about a device that was written: beside "nothing was changed" they would only frighten */
+export function needsWarning(code: ErrorCode, written: Written): boolean {
+  return written !== 'untouched' || WARNS_OF_A_CHOICE.includes(code);
 }
 
 /** `board` is the photo of the board with what the app is doing, from the download to the end */

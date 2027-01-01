@@ -10,7 +10,6 @@ import { useBoardPhotos } from '../../hooks/useBoardPhotos';
 import { useFitCount } from '../../hooks/useFitCount';
 import type { BoardInfo } from '../../types';
 import { stripVendorPrefix } from '../../utils';
-import { errorText } from '../../utils/appError';
 import { opaqueFitTransform } from '../../utils/imageFit';
 import { VendorLogo } from './VendorLogo';
 import { BoardImage, EmptyState, ErrorDisplay, GridPager, HighlightText, PageSwap } from '../shared';
@@ -286,11 +285,11 @@ export function BrowseBar({ picker, onMoreBrands, menu }: BrowseBarProps) {
 /** The paged card grid with its loading, error and empty states and the floating page pill. */
 export function BrowseGrid({ picker, onClearSearch }: { picker: BoardPickerState; onClearSearch: () => void }) {
   const { t } = useTranslation();
-  const { error, reload, showSkeleton, boards, shown, needle, vendor, pageItems, picked, photos } = picker;
+  const { error, retrying, retry, reload, showSkeleton, boards, shown, needle, vendor, pageItems, picked, photos } = picker;
 
   let body;
   if (error) {
-    body = <ErrorDisplay error={errorText(error, t)} onRetry={reload} />;
+    body = <ErrorDisplay error={error} retrying={retrying} onRetry={retry} />;
   } else if (showSkeleton || !boards) {
     body = (
       <div className="bps__grid">

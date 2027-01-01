@@ -6,8 +6,8 @@ import { ERROR_FIGURES, masksOf } from '../../config/errorFigures';
 import { PANEL_ERROR_HERO } from '../../config/heroArt';
 import { useDecodedImages } from '../../hooks/useDecodedImages';
 import { isFigure, type ErrorPictureView } from '../../hooks/useErrorPicture';
-import { HeroArt } from '../settings/HeroArt';
-import { BoardImage } from '../shared';
+import { HeroArt } from './HeroArt';
+import { BoardImage } from './BoardImage';
 import { ErrorFigure } from './ErrorFigure';
 
 interface ErrorPictureProps {

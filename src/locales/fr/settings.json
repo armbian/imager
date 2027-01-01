@@ -164,18 +164,19 @@
     "size": "{{size}} au total",
     "unknownBoard": "Carte inconnue",
     "actions": {
-      "use": "Utiliser"
+      "flash": "Flasher",
+      "delete": "Supprimer des images",
+      "selectAll": "Tout sélectionner"
     }
-  },
-  "deleteImage": {
-    "text": "Supprimer cette image en cache ?",
-    "done": "Image supprimée",
-    "failed": "Échec de la suppression de l'image"
   },
   "deleteImages": {
     "label": "Tout supprimer",
     "text_one": "Supprimer {{count}} image en cache de cette carte ?",
-    "text_other": "Supprimer les {{count}} images en cache de cette carte ?"
+    "text_other": "Supprimer {{count}} images en cache de cette carte ?",
+    "done_one": "{{count}} image supprimée",
+    "done_other": "{{count}} images supprimées",
+    "failed_one": "Échec de la suppression de {{count}} image",
+    "failed_other": "Échec de la suppression de {{count}} images"
   },
   "network": {
     "title": "Réseau"

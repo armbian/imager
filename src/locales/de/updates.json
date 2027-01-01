@@ -43,7 +43,12 @@
     "title": "Was ist neu",
     "loading": "Changelog wird geladen...",
     "empty": "Kein Changelog verfügbar",
-    "failed": "Stelle sicher, dass du online bist und die Version auf GitHub existiert.",
+    "pages": {
+      "highlights": "Das Wichtigste",
+      "update": "Änderungen beim Update",
+      "fixes": "Fehlerbehebungen"
+    },
+    "changes": "Alle Änderungen",
     "contributors": "Mitwirkende",
     "actions": {
       "open": "Auf GitHub ansehen"

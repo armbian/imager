@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Günlükler yüklenmedi",
-    "text": "Günlükler gönderilemedi.",
+    "text": "İnternet bağlantınızı kontrol edip tekrar deneyin.",
     "cause": "Genellikle bağlantı yoktur ya da hizmet yüklemeyi kabul etmemiştir.",
     "steps": [
       "İnternet bağlantısını kontrol edin.",

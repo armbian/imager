@@ -43,7 +43,12 @@
     "title": "Nyheter",
     "loading": "Laddar ändringslogg...",
     "empty": "Ingen ändringslogg tillgänglig",
-    "failed": "Kontrollera att du är online och att versionen finns på GitHub.",
+    "pages": {
+      "highlights": "Höjdpunkter",
+      "update": "Nytt när du uppdaterar",
+      "fixes": "Rättade fel"
+    },
+    "changes": "Alla ändringar",
     "contributors": "Bidragsgivare",
     "actions": {
       "open": "Visa på GitHub"

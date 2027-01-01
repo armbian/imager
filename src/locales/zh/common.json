@@ -51,9 +51,6 @@
       "paste": "粘贴链接并描述问题"
     },
     "actions": {
-      "upload": "上传日志",
-      "uploadForSupport": "上传日志以获取支持",
-      "uploading": "正在上传日志……",
       "showLink": "显示日志链接",
       "copyLink": "复制链接",
       "open": "在浏览器中打开"

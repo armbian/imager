@@ -549,45 +549,6 @@
   font-weight: 600;
 }
 
-.btn-sm {
-  padding: 8px 14px;
-  font-size: 12px;
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: all var(--dur-fast) ease;
-  white-space: nowrap;
-}
-
-.btn-sm:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--bg-hover);
-}
-
-.btn-sm:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Logs Modal */
-
-/* Changelog Modal */
-.changelog-body .pr-number {
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.92em;
-  padding: 1px 6px;
-  border-radius: var(--radius-md);
-  background: rgba(var(--accent-rgb), 0.12);
-  border: 1px solid rgba(var(--accent-rgb), 0.2);
-  white-space: nowrap;
-}
-
-/* Cache Manager Modal visual layer lives entirely in settings.css (single owner). */
-
 /* Armbian "board detected" modal: airy, headerless layout (variant 4) with a floating
    board over a theme-aware glow. Surface still matches the Settings shell. */
 .modal.armbian-modal {

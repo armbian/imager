@@ -11,6 +11,8 @@ export const CHECKS = ['interface', 'rust', 'packages', 'audit'];
 // The first rule that matches decides. A path without a rule needs every check.
 const RULES = [
   [/^\.github\/workflows\/maintenance-pr-check\.yml$|^\.github\/(actions|matchers|scripts)\//, CHECKS],
+  // A test of the interface reads its titles.
+  [/^\.github\/RELEASE_NOTES_TEMPLATE\.md$/, ['interface']],
   // Every package holds what it makes.
   [/^scripts\/build\/licenses\//, ['packages']],
   [/\.md$|^(LICENSE|\.gitignore|\.env\.example)$|^\.github\/|^scripts\/(build|lib|setup)\//, []],

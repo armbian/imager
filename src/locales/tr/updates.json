@@ -43,7 +43,12 @@
     "title": "Yenilikler",
     "loading": "Değişiklik günlüğü yükleniyor...",
     "empty": "Değişiklik günlüğü mevcut değil",
-    "failed": "İnternet bağlantınız olduğundan ve sürümün GitHub'da mevcut olduğundan emin olun.",
+    "pages": {
+      "highlights": "Öne çıkanlar",
+      "update": "Güncellemeyle değişenler",
+      "fixes": "Düzeltmeler"
+    },
+    "changes": "Tüm değişiklikler",
     "contributors": "Katkıda bulunanlar",
     "actions": {
       "open": "GitHub'da görüntüle"

@@ -659,7 +659,7 @@
   },
   "LOGS_UPLOAD_FAILED": {
     "title": "Nie przesłano logów",
-    "text": "Nie udało się wysłać logów.",
+    "text": "Sprawdź połączenie z internetem i spróbuj ponownie.",
     "cause": "Zwykle nie ma połączenia albo usługa nie przyjęła przesyłanych danych.",
     "steps": [
       "Sprawdź połączenie z internetem.",

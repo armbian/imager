@@ -80,6 +80,28 @@ export function useErrorPicture(code: ErrorCode, boardImageUrl: string | null) {
     if (name === 'network' && !reduced) await new Promise((resolve) => setTimeout(resolve, UI.ERROR_SCREEN.SOLVE_MAX_MS));
   };
 
+  const play = useCallback(
+    (moment: 'enter' | 'solve') => {
+      if (clips && !reducedRef.current) void player.play(clips[moment]);
+    },
+    [player, clips]
+  );
+
   const view: ErrorPictureView = { name, photo, pose: name !== null && solved === name ? 'solved' : 'rest', attach: clips ? attach : undefined };
-  return { view, tryAgain, solve };
+  return { view, tryAgain, solve, play };
+}
+
+/** The picture of something that is loaded again in place: solved while it tries, and back to the problem when that fails too */
+export function useRetriedPicture(code: ErrorCode, retrying: boolean) {
+  const { view, tryAgain, play } = useErrorPicture(code, null);
+  const wasRetryingRef = useRef(retrying);
+
+  useLayoutEffect(() => {
+    if (wasRetryingRef.current === retrying) return;
+    wasRetryingRef.current = retrying;
+    play(retrying ? 'solve' : 'enter');
+  }, [retrying, play]);
+
+  const pose: FigurePose = retrying ? 'solved' : 'rest';
+  return { view: { ...view, pose }, tryAgain: () => !retrying && tryAgain() };
 }

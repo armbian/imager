@@ -51,9 +51,6 @@
       "paste": "リンクを貼り付けて問題を説明"
     },
     "actions": {
-      "upload": "ログをアップロード",
-      "uploadForSupport": "サポート用にログをアップロード",
-      "uploading": "ログをアップロードしています...",
       "showLink": "ログのリンクを表示",
       "copyLink": "リンクをコピー",
       "open": "ブラウザで開く"

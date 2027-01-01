@@ -51,9 +51,6 @@
       "paste": "Bağlantıyı yapıştırın ve sorunu anlatın"
     },
     "actions": {
-      "upload": "Günlükleri yükle",
-      "uploadForSupport": "Destek için günlükleri yükle",
-      "uploading": "Günlükler yükleniyor...",
       "showLink": "Günlük bağlantısını göster",
       "copyLink": "Bağlantıyı kopyala",
       "open": "Tarayıcıda aç"

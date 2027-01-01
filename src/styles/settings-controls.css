@@ -64,7 +64,7 @@
   min-height: 64px;
 }
 
-.set-row + .set-row::before {
+:is(.set-row, .error-row) + .set-row::before {
   content: '';
   position: absolute;
   top: 0;

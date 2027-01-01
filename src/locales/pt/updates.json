@@ -43,7 +43,12 @@
     "title": "Novidades",
     "loading": "A carregar o registo de alterações...",
     "empty": "Sem registo de alterações disponível",
-    "failed": "Certifique-se de que tem ligação à internet e de que a versão existe no GitHub.",
+    "pages": {
+      "highlights": "Em destaque",
+      "update": "O que muda ao atualizar",
+      "fixes": "Correções"
+    },
+    "changes": "Todas as alterações",
     "contributors": "Colaboradores",
     "actions": {
       "open": "Ver no GitHub"
