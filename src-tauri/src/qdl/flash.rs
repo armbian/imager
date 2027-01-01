@@ -16,20 +16,20 @@ use qdl::parsers::{firehose_parser_ack_nak, firehose_parser_configure_response};
 use qdl::sahara::{sahara_run, SaharaMode};
 use qdl::types::{FirehoseConfiguration, FirehoseResetMode, QdlBackend, QdlDevice};
 use qdl::{
-    firehose_configure, firehose_patch, firehose_read, firehose_reset, firehose_write_getack,
-    setup_target_device,
+    firehose_configure, firehose_patch, firehose_read, firehose_reset, firehose_set_bootable,
+    firehose_write_getack, setup_target_device,
 };
 use xmltree::{Element, XMLNode};
 
-use super::extract::{resolve_flash_file, FIREHOSE_ELF, PATCH_XML, RAWPROGRAM_XML};
+use super::extract::{resolve_flash_file, FIREHOSE_ELF, PATCH_XML, PROVISION_XML, RAWPROGRAM_XML};
 use super::link::{Board, BoardLink, Phase};
 use super::program::{program_in_pieces, ImageReader, ProgramError, Target};
 use super::provision::ProvisionSource;
 use super::{
-    QdlStorage, QDL_CANCELLED_ERROR, STAGE_COMPLETE, STAGE_CONFIGURING, STAGE_CONNECTING,
-    STAGE_FIREHOSE, STAGE_PARTITION_PREFIX, STAGE_PATCHING, STAGE_PROVISIONING, STAGE_RESETTING,
-    STAGE_SAHARA, TAG_QDL_AUTOCONFIG_FAILED, TAG_QDL_CONNECTION_FAILED, TAG_QDL_ERROR,
-    TAG_QDL_PERMISSION_DENIED, TAG_QDL_UFS_BLANK, UFS_PARTITION_LABEL,
+    QdlStorage, QDL_CANCELLED_ERROR, SECTOR_SIZE_UFS, STAGE_COMPLETE, STAGE_CONFIGURING,
+    STAGE_CONNECTING, STAGE_FIREHOSE, STAGE_PARTITION_PREFIX, STAGE_PATCHING, STAGE_PROVISIONING,
+    STAGE_RESETTING, STAGE_SAHARA, TAG_QDL_AUTOCONFIG_FAILED, TAG_QDL_CONNECTION_FAILED,
+    TAG_QDL_ERROR, TAG_QDL_PERMISSION_DENIED, TAG_QDL_UFS_BLANK, UFS_MAX_LUNS, UFS_PARTITION_LABEL,
 };
 use crate::config::flash::QDL_MAX_BLOCK_BYTES;
 use crate::flash::FlashState;
@@ -46,20 +46,10 @@ pub fn qdl_flash(
     state.qdl.is_active.store(true, Ordering::SeqCst);
 
     let elf_path = flash_dir.join(FIREHOSE_ELF);
-    let mut device = connect_and_configure(device_path, &elf_path, QdlStorage::Emmc, &state)?;
+    let mut device = connect_and_configure(device_path, &elf_path, plan.storage, &state)?;
 
     check_cancelled(&state)?;
-    update_qdl_stage(&state, STAGE_FIREHOSE);
-    program_partitions(&mut device, plan, &state)?;
-
-    // --- Stage 5: Apply patches from patch0.xml ---
-    let patch_path = flash_dir.join(PATCH_XML);
-    if patch_path.exists() {
-        check_cancelled(&state)?;
-        update_qdl_stage(&state, STAGE_PATCHING);
-        log_info!("qdl::flash", "Applying patches from patch0.xml...");
-        patch_from_xml(&mut device, &patch_path)?;
-    }
+    write_archive(&mut device, flash_dir, plan, &state)?;
 
     // --- Stage 6: Reset device ---
     update_qdl_stage(&state, STAGE_RESETTING);
@@ -75,6 +65,50 @@ pub fn qdl_flash(
     update_qdl_stage(&state, STAGE_COMPLETE);
     log_info!("qdl::flash", "QDL flash completed successfully");
 
+    Ok(())
+}
+
+fn write_archive(
+    device: &mut Board,
+    flash_dir: &Path,
+    plan: &TarProgram,
+    state: &Arc<FlashState>,
+) -> Result<(), String> {
+    update_qdl_stage(state, STAGE_FIREHOSE);
+    match program_partitions(device, plan, state) {
+        Err(ProgramError::Refused(reason)) if plan.storage == QdlStorage::Ufs => {
+            // The module lacks the first LUN of the archive. The archive fills every LUN of its layout.
+            let layout = flash_dir.join(PROVISION_XML);
+            if !layout.exists() {
+                return Err(tagged(TAG_QDL_UFS_BLANK, reason));
+            }
+            check_cancelled(state)?;
+            update_qdl_stage(state, STAGE_PROVISIONING);
+            provision_ufs(device, &layout)?;
+            check_cancelled(state)?;
+            update_qdl_stage(state, STAGE_FIREHOSE);
+            state.written_bytes.store(0, Ordering::SeqCst);
+            program_partitions(device, plan, state)
+        }
+        result => result,
+    }
+    .map_err(|e| e.to_string())?;
+
+    let patches = xml_files(flash_dir, PATCH_XML, plan.storage);
+    if !patches.is_empty() {
+        check_cancelled(state)?;
+        update_qdl_stage(state, STAGE_PATCHING);
+        for path in &patches {
+            log_info!("qdl::flash", "Applying patches from {}...", path.display());
+            patch_from_xml(device, path)?;
+        }
+    }
+
+    if let Some(lun) = plan.boot_lun() {
+        log_info!("qdl::flash", "Making LUN {lun} bootable");
+        firehose_set_bootable(device, lun)
+            .map_err(|e| tagged(TAG_QDL_ERROR, format!("No bootable LUN: {e:#}")))?;
+    }
     Ok(())
 }
 
@@ -508,7 +542,7 @@ impl ProgramGeometry {
                 .get(key)
                 .is_none_or(|s| s == "0" || s.eq_ignore_ascii_case("false"))
         };
-        // The TAR writer always configures eMMC. XML may describe a different sector size, but never changes the write window.
+        // The archive has one sector size. An entry may describe another, but never changes the write window.
         let window_bytes = sectors
             .checked_mul(sector_size)
             .ok_or_else(|| "TAR program sector count overflows its write window".to_string())?
@@ -558,18 +592,49 @@ struct ProgramEntry {
     start_sector: String,
 }
 
+/// The first file of a kind, or one for each LUN of a UFS module. LUN 0 has the system and comes last:
+/// a flash that stops there leaves a board with all of its firmware.
+fn xml_files(flash_dir: &Path, first: &str, storage: QdlStorage) -> Vec<PathBuf> {
+    let luns = match storage {
+        QdlStorage::Emmc => 0..0,
+        QdlStorage::Ufs => 1..UFS_MAX_LUNS,
+    };
+    luns.chain([0])
+        .map(|lun| flash_dir.join(first.replace('0', &lun.to_string())))
+        .filter(|path| path.exists())
+        .collect()
+}
+
+/// UFS when every entry counts in 4096 byte sectors.
+fn archive_storage(xml: &Element) -> QdlStorage {
+    let ufs_sector = SECTOR_SIZE_UFS.to_string();
+    let mut sizes = program_elements(xml)
+        .map(|element| element.attributes.get("SECTOR_SIZE_IN_BYTES"))
+        .peekable();
+    if sizes.peek().is_some() && sizes.all(|size| size == Some(&ufs_sector)) {
+        QdlStorage::Ufs
+    } else {
+        QdlStorage::Emmc
+    }
+}
+
 pub struct TarProgram {
+    storage: QdlStorage,
     entries: Vec<ProgramEntry>,
     total_bytes: u64,
 }
 
 impl TarProgram {
     pub fn read(flash_dir: &Path, extract_root: &Path) -> Result<Self, String> {
-        let xml = parse_xml(&flash_dir.join(RAWPROGRAM_XML))?;
-        let sector_size = QdlStorage::Emmc.sector_size();
+        let storage = archive_storage(&parse_xml(&flash_dir.join(RAWPROGRAM_XML))?);
+        let sector_size = storage.sector_size();
+        let files = xml_files(flash_dir, RAWPROGRAM_XML, storage)
+            .iter()
+            .map(|path| parse_xml(path))
+            .collect::<Result<Vec<_>, _>>()?;
         let mut entries = Vec::new();
         let mut total_bytes = 0_u64;
-        for element in program_elements(&xml) {
+        for element in files.iter().flat_map(program_elements) {
             let attrs = &element.attributes;
             let value = |key: &str| attrs.get(key).map(String::as_str).unwrap_or_default();
             let mut file = program_file(extract_root, flash_dir, attrs)?;
@@ -619,9 +684,19 @@ impl TarProgram {
             return Err(tagged(TAG_IMAGE_INVALID, reason));
         }
         Ok(Self {
+            storage,
             entries,
             total_bytes,
         })
+    }
+
+    /// The LUN a UFS board loads its first boot stage from.
+    fn boot_lun(&self) -> Option<u8> {
+        self.entries
+            .iter()
+            .filter(|_| self.storage == QdlStorage::Ufs)
+            .find(|entry| entry.file.is_some() && entry.label == "xbl_a")
+            .map(|entry| entry.phys_part_idx)
     }
 
     /// The rootfs a profile can be written into, or why this archive has none.
@@ -663,7 +738,8 @@ fn program_partitions(
     device: &mut Board,
     plan: &TarProgram,
     state: &Arc<FlashState>,
-) -> Result<(), String> {
+) -> Result<(), ProgramError> {
+    let failed = ProgramError::Failed;
     let entries = plan.entries.iter().filter_map(|entry| {
         entry
             .file
@@ -677,37 +753,34 @@ fn program_partitions(
         .partitions_total
         .store(total_entries, Ordering::SeqCst);
     state.total_bytes.store(plan.total_bytes, Ordering::SeqCst);
-    log_info!(
-        "qdl::flash",
-        "Programming {total_entries} partitions from {RAWPROGRAM_XML}..."
-    );
+    log_info!("qdl::flash", "Programming {total_entries} partitions...");
 
     let mut bytes_written = 0;
     for (partition_idx, (entry, path)) in entries.enumerate() {
-        check_cancelled(state)?;
+        check_cancelled(state).map_err(failed)?;
         let label = &entry.display_label;
         update_qdl_stage(state, &format!("{STAGE_PARTITION_PREFIX}{label}"));
         state
             .qdl
             .partitions_written
             .store(partition_idx as u64, Ordering::SeqCst);
-        let sectors = entry.geometry.data_sectors(path)?;
+        let sectors = entry.geometry.data_sectors(path).map_err(failed)?;
         log_info!(
             "qdl::flash",
             "Programming partition: {label} (file: {}, sectors: {sectors} of {})",
             path.display(),
             entry.geometry.sectors
         );
-        let mut file =
-            fs::File::open(path).map_err(|e| format!("Failed to open {}: {e}", path.display()))?;
+        let mut file = fs::File::open(path)
+            .map_err(|e| failed(format!("Failed to open {}: {e}", path.display())))?;
         if entry.geometry.offset_bytes > 0 {
             file.seek(SeekFrom::Start(entry.geometry.offset_bytes))
-                .map_err(|e| format!("Failed to seek in {}: {e}", path.display()))?;
+                .map_err(|e| failed(format!("Failed to seek in {}: {e}", path.display())))?;
         }
         let progress_state = state.clone();
         let base_bytes = bytes_written;
         let stop = device.rw.stop.clone();
-        let len = entry.geometry.data_len(path)?;
+        let len = entry.geometry.data_len(path).map_err(failed)?;
         let mut reader = ImageReader::new(file, len, state.clone(), stop, move |sent| {
             progress_state
                 .written_bytes
@@ -720,8 +793,13 @@ fn program_partitions(
             phys_part_idx: entry.phys_part_idx,
             start_sector: &entry.start_sector,
         };
-        program_in_pieces(device, &mut reader, &target)
-            .map_err(|e| format!("Failed to program partition {label}: {e}"))?;
+        program_in_pieces(device, &mut reader, &target).map_err(|e| {
+            let text = format!("Failed to program partition {label}: {e}");
+            match e {
+                ProgramError::Refused(_) if partition_idx == 0 => ProgramError::Refused(text),
+                _ => failed(text),
+            }
+        })?;
         bytes_written += sectors as u64 * entry.geometry.sector_size as u64;
         state.written_bytes.store(bytes_written, Ordering::SeqCst);
         log_info!("qdl::flash", "Partition {label} programmed successfully");
@@ -734,7 +812,7 @@ fn program_partitions(
     Ok(())
 }
 
-/// Parse patch0.xml and apply patches via Firehose
+/// Apply the patches of one XML file via Firehose
 fn patch_from_xml(device: &mut Board, patch_path: &Path) -> Result<(), String> {
     let xml = parse_xml(patch_path)?;
 

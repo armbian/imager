@@ -102,11 +102,11 @@ export const FLASH_METHOD = {
 
 export type FlashMethod = (typeof FLASH_METHOD)[keyof typeof FLASH_METHOD];
 
-/** Single source of truth for the write path of an image. UFS is detected by the
- *  storage field (the API ships it as format "sd"), QDL TAR by the "qdl" format. */
+/** Single source of truth for the write path of an image. QDL TAR is detected by the "qdl"
+ *  format, whatever its storage. A raw UFS image has format "sd" and the storage field. */
 export function deriveFlashMethod(image: Pick<ImageInfo, 'format' | 'storage'>): FlashMethod {
-  if (isUfsImage(image)) return FLASH_METHOD.QDL_UFS;
   if (image.format === IMAGE_FORMAT.QDL) return FLASH_METHOD.QDL;
+  if (isUfsImage(image)) return FLASH_METHOD.QDL_UFS;
   return FLASH_METHOD.BLOCK;
 }
 

@@ -63,6 +63,18 @@ fn the_arduino_rootfs_resolves_inside_the_extraction() {
 }
 
 #[test]
+fn an_emmc_archive_stays_one_file_and_marks_no_boot_lun() {
+    let layout = arduino_layout("emmc", "../disk-sdcard.img.root");
+    let other =
+        r#"<data><program label="xbl_a" filename="absent" num_partition_sectors="1"/></data>"#;
+    fs::write(layout.flash_dir.join("rawprogram1.xml"), other).unwrap();
+    let program = TarProgram::read(&layout.flash_dir, &layout.root).unwrap();
+    assert_eq!(program.storage, QdlStorage::Emmc);
+    assert_eq!(program.entries.len(), 1);
+    assert_eq!(program.boot_lun(), None);
+}
+
+#[test]
 fn a_rootfs_missing_or_outside_the_extraction_is_an_error_not_a_skip() {
     for name in ["../../../user.img", "/etc/hosts", "../absent.root"] {
         let layout = arduino_layout("escape", name);

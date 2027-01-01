@@ -36,6 +36,13 @@ pub const QDL_BOARDS: &[QdlBoard] = &[
         provision_rel: Some("radxa-dragon-q8b/provision_ufs31_lun0_only.xml"),
     },
     QdlBoard {
+        slug_token: "airbox-q900",
+        soc: "QCS9075",
+        storage: QdlStorage::Ufs,
+        // The boot firmware is on other LUNs of the same module: provisioning would erase it.
+        provision_rel: None,
+    },
+    QdlBoard {
         slug_token: "arduino-uno-q",
         soc: "QRB2210",
         storage: QdlStorage::Emmc,

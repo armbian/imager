@@ -15,6 +15,13 @@ fn finds_board_by_slug_substring() {
         .is_none());
 }
 
+// Its boot firmware is on the same UFS module, so a blank one must not be provisioned.
+#[test]
+fn airbox_q900_is_never_provisioned() {
+    let board = find("radxa-airbox-q900").expect("registered");
+    assert!(board.provision_rel.is_none());
+}
+
 #[test]
 fn published_ufs_names_give_their_board() {
     for (name, slug) in [
@@ -29,6 +36,10 @@ fn published_ufs_names_give_their_board() {
         (
             "Armbian_26.11.3_Radxa-dragon-q8b_resolute_vendor_7.0.11-ufs_minimal.img",
             "radxa-dragon-q8b",
+        ),
+        (
+            "Armbian-unofficial_27.02.0-trunk_Radxa-airbox-q900_trixie_current_7.3.11-ufs_minimal.img",
+            "radxa-airbox-q900",
         ),
     ] {
         assert_eq!(ufs_build_slug(name).as_deref(), Some(slug), "{name}");
