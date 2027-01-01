@@ -13,26 +13,34 @@
     "text": "This image has no SHA checksum, so the written data can't be verified. Flashing will continue anyway."
   },
   "stage": {
+    "download": "Downloading",
+    "prepare": "Preparing",
+    "write": "Writing",
+    "verify": "Verifying",
     "stopping": "Stopping",
-    "authorizing": "Requesting permission...",
-    "downloading": "Downloading image...",
-    "verifying_sha": "Verifying the download...",
-    "decompressing": "Decompressing image...",
-    "preparing": "Preparing the image...",
-    "extracting": "Extracting archive...",
-    "fetching_keys": "Getting SSH keys...",
-    "applying_profile": "Applying your profile...",
-    "qdl_sahara": "Uploading firmware loader...",
-    "qdl_firehose": "Writing partitions...",
-    "flashing": "Writing image to device...",
-    "verifying": "Verifying the written data...",
-    "complete": "Flash complete!",
+    "complete": "Flash complete",
     "cancelled": "Flash cancelled",
     "error": "Something went wrong"
   },
+  "permission": {
+    "title": "Permission needed",
+    "text": "Confirm in the macOS window to continue."
+  },
+  "target": {
+    "disk": "Disk",
+    "overUsb": "over USB"
+  },
+  "timeLeft": {
+    "unknown": "One moment",
+    "underMinute": "Less than a minute left",
+    "oneMinute": "About a minute left",
+    "minutes_one": "About {{count}} minute left",
+    "minutes_other": "About {{count}} minutes left",
+    "overHour": "More than an hour left"
+  },
   "success": {
-    "device": "Flashing finished. You can safely remove the device and insert it into your {{boardName}}.",
-    "customImage": "Flashing finished. You can safely remove the device.",
+    "device": "You can now safely remove the device and insert it into your {{boardName}}.",
+    "customImage": "You can now safely remove the device.",
     "edl": "The device is ready to boot.",
     "unverified": "Verification stopped, so the write wasn't checked.",
     "actions": {

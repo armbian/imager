@@ -1,0 +1,90 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com */
+
+/* The same everywhere: a place gives it room, never a size or a colour of its own */
+.button {
+  --button-padding: 22px;
+  --button-gap: 9px;
+  /* Mirrors UI.ICON_SIZE.BUTTON */
+  --button-icon: 16px;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  height: 44px;
+  padding: 0 var(--button-padding);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.25s var(--ease-out-expo),
+    background-color var(--dur-base);
+}
+
+.button--primary {
+  background: var(--accent);
+  box-shadow: var(--shadow-accent-cta);
+  color: var(--text-on-accent);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.button--secondary {
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.button--secondary:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* On its own: a WebKit without :focus-visible drops the whole rule */
+.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.button[aria-busy='true'] {
+  cursor: default;
+  opacity: 0.75;
+}
+
+/* The spinner and its gap take their room from the two sides, so the width stays */
+.button--no-icon[aria-busy='true'] {
+  padding: 0 calc(var(--button-padding) - (var(--button-icon) + var(--button-gap)) / 2);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* base.css takes durations and delays away, not the movement itself */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion='false']) .button {
+    transform: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .button {
+  transform: none;
+}

@@ -6,26 +6,14 @@
 /** Keeps two words on one line */
 export const NBSP = '\u00a0';
 
-/** `prep_stage` values from get_flash_progress; twin of config::flash::PREP_STAGE_* in Rust */
-export const FLASH_PREP_STAGE = {
-  COPYING: 'copying',
-  DECOMPRESSING: 'decompressing',
-  EXTRACTING: 'extracting',
-  APPLYING_PROFILE: 'applying_profile',
-  FETCHING_KEYS: 'fetching_keys',
-} as const;
-
-/** `qdl_stage` values from get_flash_progress; twin of qdl::STAGE_* in Rust */
+/** The `qdl_stage` values that are not the write of the image; twins of qdl::STAGE_* in Rust */
 export const QDL_STAGE = {
   CONNECTING: 'connecting',
   SAHARA: 'sahara',
   CONFIGURING: 'configuring',
   PROVISIONING: 'provisioning',
-  FIREHOSE: 'firehose',
-  PATCHING: 'patching',
   RESETTING: 'resetting',
   COMPLETE: 'complete',
-  PARTITION_PREFIX: 'partition:',
 } as const;
 
 /** Polling intervals in milliseconds */
@@ -34,6 +22,27 @@ export const POLLING = {
   DOWNLOAD_PROGRESS: 250,
   FLASH_PROGRESS: 250,
   CONNECTIVITY_CHECK: 30000,
+} as const;
+
+/** What it takes to say the time left of a phase, and how far the estimate moves before its words do */
+export const TIME_LEFT = {
+  MINUTE_MS: 60000,
+  HOUR_MS: 3600000,
+  /** The speed is that of the last seconds, or of a share of the time left when that is longer: a long phase would tremble */
+  WINDOW_MS: 20000,
+  WINDOW_SHARE: 0.2,
+  /** Linux counts 32 MiB at a time, 16 seconds apart on a slow card: with fewer changes nobody knows the rhythm */
+  MIN_CHANGES: 3,
+  MIN_DATA_MS: 5000,
+  /** A wait this long before the first words can hide the rhythm */
+  START_MS: 2000,
+  /** A count has stopped when it stays still for this long and for this many times its longest gap */
+  SILENCE_MS: 5000,
+  SILENCE_RATIO: 3,
+  /** Longer words wait for the estimate to pass their edge by the greater of these two, shorter ones for less */
+  UP_MS: 15000,
+  UP_SHARE: 0.1,
+  DOWN_MS: 10000,
 } as const;
 
 export type DeviceType = 'system' | 'sd' | 'usb' | 'sata' | 'sas' | 'nvme' | 'hdd';
@@ -308,11 +317,13 @@ export const UI = {
   /** Icon sizes in pixels */
   ICON_SIZE: {
     SEARCH: 18,
-    FLASH_STAGE: 32,
+    FLASH_BADGE: 17,
+    LOADING: 32,
     EMPTY_STATE: 30,
     EMPTY_STATE_ACTION: 15,
     WIZARD_ITEM: 14,
     WIZARD_TILE: 22,
+    /** Mirrored by --button-icon in styles/button.css */
     BUTTON: 16,
     CHEVRON: 14,
     UPDATE_ENTRY: 15,
@@ -382,6 +393,8 @@ export const UI = {
     /** Luminance and chroma that make a pixel read on white */
     VISIBLE_LUM: 0.7,
     VISIBLE_CHROMA: 0.4,
+    /** Times its own pixels a photo may be drawn on the writing page, before a large window enlarges the page: a small board must not blur */
+    FLASH_MAX_ZOOM: 1.3,
     /** Home board card photo zoom cap; only a photo with wide transparent margins reaches it */
     BOARD_CARD_MAX_ZOOM: 1.3,
     /** Board card photo hover scale and tilt, reserved in its resting zoom; mirror --board-photo-hover-* in styles/theme.css */

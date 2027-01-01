@@ -13,26 +13,33 @@
     "text": "このイメージにはSHAチェックサムがないため、書き込んだデータを検証できません。このまま書き込みを続行します。"
   },
   "stage": {
+    "download": "ダウンロード中",
+    "prepare": "準備中",
+    "write": "書き込み中",
+    "verify": "検証中",
     "stopping": "キャンセル中",
-    "authorizing": "アクセス許可をリクエストしています...",
-    "downloading": "イメージをダウンロードしています...",
-    "verifying_sha": "ダウンロードを検証しています...",
-    "decompressing": "イメージを展開しています...",
-    "preparing": "イメージを準備しています...",
-    "extracting": "アーカイブを展開しています...",
-    "fetching_keys": "SSHキーを取得しています...",
-    "applying_profile": "プロファイルを適用しています...",
-    "qdl_sahara": "ファームウェアローダーをアップロードしています...",
-    "qdl_firehose": "パーティションを書き込んでいます...",
-    "flashing": "デバイスにイメージを書き込んでいます...",
-    "verifying": "書き込んだデータを検証しています...",
-    "complete": "書き込みが完了しました！",
-    "cancelled": "書き込みをキャンセルしました",
+    "complete": "書き込み完了",
+    "cancelled": "書き込みを中止しました",
     "error": "問題が発生しました"
   },
+  "permission": {
+    "title": "許可が必要です",
+    "text": "続けるにはmacOSのウインドウで確認してください。"
+  },
+  "target": {
+    "disk": "ディスク",
+    "overUsb": "USB経由"
+  },
+  "timeLeft": {
+    "unknown": "少々お待ちください",
+    "underMinute": "残り1分未満",
+    "oneMinute": "残り約1分",
+    "minutes_other": "残り約{{count}}分",
+    "overHour": "残り1時間以上"
+  },
   "success": {
-    "device": "書き込みが完了しました。デバイスを安全に取り外して、{{boardName}}に接続できます。",
-    "customImage": "書き込みが完了しました。デバイスを安全に取り外せます。",
+    "device": "デバイスを安全に取り外して、{{boardName}}に接続できます。",
+    "customImage": "デバイスを安全に取り外せます。",
     "edl": "デバイスは起動できる状態です。",
     "unverified": "検証を中断したため、書き込んだ内容は確認されていません。",
     "actions": {

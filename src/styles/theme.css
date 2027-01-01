@@ -123,6 +123,8 @@
   --header-bg: #ffffff;
   --header-border: #d0d4d8;
   --header-steps-bg: #f0f2f4;
+  --flash-badge-bg: rgba(30, 20, 12, 0.04);
+  --flash-board-shadow: drop-shadow(0 14px 14px rgba(40, 20, 8, 0.2));
   --header-steps-border: #d0d4d8;
   --header-step-bg: #e0e3e6;
   --header-step-color: #666666;
@@ -293,6 +295,8 @@
   --header-bg: #1a1a1a;
   --header-border: #333333;
   --header-steps-bg: rgba(255, 255, 255, 0.05);
+  --flash-badge-bg: rgba(255, 255, 255, 0.06);
+  --flash-board-shadow: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.35));
   --header-steps-border: rgba(255, 255, 255, 0.1);
   --header-step-bg: rgba(255, 255, 255, 0.1);
   --header-step-color: #888888;
@@ -371,6 +375,8 @@
     --header-bg: #1a1a1a;
     --header-border: #333333;
     --header-steps-bg: rgba(255, 255, 255, 0.05);
+    --flash-badge-bg: rgba(255, 255, 255, 0.06);
+    --flash-board-shadow: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.35));
     --header-steps-border: rgba(255, 255, 255, 0.1);
     --header-step-bg: rgba(255, 255, 255, 0.1);
     --header-step-color: #888888;

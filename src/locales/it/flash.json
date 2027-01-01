@@ -13,22 +13,30 @@
     "text": "Questa immagine non ha un checksum SHA, quindi non è possibile verificare i dati scritti. La scrittura proseguirà comunque."
   },
   "stage": {
+    "download": "Download in corso",
+    "prepare": "Preparazione in corso",
+    "write": "Scrittura in corso",
+    "verify": "Verifica in corso",
     "stopping": "Annullamento in corso",
-    "authorizing": "Richiesta di autorizzazione...",
-    "downloading": "Download dell'immagine...",
-    "verifying_sha": "Verifica del download...",
-    "decompressing": "Decompressione dell'immagine...",
-    "preparing": "Preparazione dell'immagine...",
-    "extracting": "Estrazione dell'archivio...",
-    "fetching_keys": "Recupero delle chiavi SSH...",
-    "applying_profile": "Applicazione del profilo...",
-    "qdl_sahara": "Caricamento del loader del firmware...",
-    "qdl_firehose": "Scrittura delle partizioni...",
-    "flashing": "Scrittura dell'immagine sul dispositivo...",
-    "verifying": "Verifica dei dati scritti...",
-    "complete": "Scrittura completata!",
+    "complete": "Scrittura completata",
     "cancelled": "Scrittura annullata",
     "error": "Qualcosa è andato storto"
+  },
+  "permission": {
+    "title": "Serve il tuo permesso",
+    "text": "Conferma nella finestra di macOS per continuare."
+  },
+  "target": {
+    "disk": "Disco",
+    "overUsb": "via USB"
+  },
+  "timeLeft": {
+    "unknown": "Un momento",
+    "underMinute": "Manca meno di un minuto",
+    "oneMinute": "Manca circa un minuto",
+    "minutes_one": "Manca circa {{count}} minuto",
+    "minutes_other": "Mancano circa {{count}} minuti",
+    "overHour": "Manca più di un'ora"
   },
   "success": {
     "device": "Ora puoi rimuovere il dispositivo in sicurezza e inserirlo nella tua {{boardName}}.",

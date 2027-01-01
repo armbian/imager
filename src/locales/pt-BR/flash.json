@@ -13,26 +13,34 @@
     "text": "Esta imagem não tem checksum SHA, então não é possível verificar os dados gravados. A gravação vai continuar mesmo assim."
   },
   "stage": {
+    "download": "Baixando",
+    "prepare": "Preparando",
+    "write": "Gravando",
+    "verify": "Verificando",
     "stopping": "Cancelando",
-    "authorizing": "Solicitando permissão...",
-    "downloading": "Baixando imagem...",
-    "verifying_sha": "Verificando o download...",
-    "decompressing": "Descompactando imagem...",
-    "preparing": "Preparando a imagem...",
-    "extracting": "Extraindo arquivo...",
-    "fetching_keys": "Obtendo as chaves SSH...",
-    "applying_profile": "Aplicando seu perfil...",
-    "qdl_sahara": "Enviando o carregador de firmware...",
-    "qdl_firehose": "Gravando partições...",
-    "flashing": "Gravando imagem no dispositivo...",
-    "verifying": "Verificando dados gravados...",
-    "complete": "Gravação concluída!",
+    "complete": "Gravação concluída",
     "cancelled": "Gravação cancelada",
     "error": "Algo deu errado"
   },
+  "permission": {
+    "title": "Permissão necessária",
+    "text": "Confirme na janela do macOS para continuar."
+  },
+  "target": {
+    "disk": "Disco",
+    "overUsb": "via USB"
+  },
+  "timeLeft": {
+    "unknown": "Um momento",
+    "underMinute": "Falta menos de um minuto",
+    "oneMinute": "Falta cerca de um minuto",
+    "minutes_one": "Falta cerca de {{count}} minuto",
+    "minutes_other": "Faltam cerca de {{count}} minutos",
+    "overHour": "Falta mais de uma hora"
+  },
   "success": {
-    "device": "Gravação concluída. Você pode remover o dispositivo com segurança e conectá-lo ao seu {{boardName}}.",
-    "customImage": "Gravação concluída. Você pode remover o dispositivo com segurança.",
+    "device": "Você pode remover o dispositivo com segurança e conectá-lo ao seu {{boardName}}.",
+    "customImage": "Você pode remover o dispositivo com segurança.",
     "edl": "O dispositivo está pronto para iniciar.",
     "unverified": "Verificação interrompida: a gravação não foi verificada.",
     "actions": {

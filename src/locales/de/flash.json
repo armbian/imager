@@ -13,28 +13,36 @@
     "text": "Für dieses Image gibt es keine SHA-Prüfsumme, daher lassen sich die geschriebenen Daten nicht überprüfen. Das Flashen wird trotzdem fortgesetzt."
   },
   "stage": {
+    "download": "Download läuft",
+    "prepare": "Vorbereitung läuft",
+    "write": "Schreiben läuft",
+    "verify": "Überprüfung läuft",
     "stopping": "Abbruch läuft",
-    "authorizing": "Autorisierung wird angefordert...",
-    "downloading": "Image wird heruntergeladen...",
-    "verifying_sha": "Download wird überprüft...",
-    "decompressing": "Image wird entpackt...",
-    "preparing": "Image wird vorbereitet...",
-    "extracting": "Archiv wird entpackt...",
-    "fetching_keys": "SSH-Schlüssel werden geholt...",
-    "applying_profile": "Profil wird angewendet...",
-    "qdl_sahara": "Firmware-Loader wird hochgeladen...",
-    "qdl_firehose": "Partitionen werden geschrieben...",
-    "flashing": "Image wird auf Gerät geschrieben...",
-    "verifying": "Geschriebene Daten werden überprüft...",
-    "complete": "Flash abgeschlossen!",
+    "complete": "Flash abgeschlossen",
     "cancelled": "Flash abgebrochen",
     "error": "Ein Fehler ist aufgetreten"
   },
+  "permission": {
+    "title": "Deine Erlaubnis fehlt",
+    "text": "Bestätige im macOS-Fenster, um fortzufahren."
+  },
+  "target": {
+    "disk": "Laufwerk",
+    "overUsb": "über USB"
+  },
+  "timeLeft": {
+    "unknown": "Einen Moment",
+    "underMinute": "Noch weniger als eine Minute",
+    "oneMinute": "Noch etwa eine Minute",
+    "minutes_one": "Noch etwa {{count}} Minute",
+    "minutes_other": "Noch etwa {{count}} Minuten",
+    "overHour": "Noch mehr als eine Stunde"
+  },
   "success": {
-    "device": "Flash abgeschlossen. Du kannst das Gerät jetzt sicher entfernen und in dein {{boardName}} einsetzen.",
-    "customImage": "Flash abgeschlossen. Du kannst das Gerät jetzt sicher entfernen.",
+    "device": "Du kannst das Gerät jetzt sicher entfernen und in dein {{boardName}} einsetzen.",
+    "customImage": "Du kannst das Gerät jetzt sicher entfernen.",
     "edl": "Das Gerät ist startbereit.",
-    "unverified": "Überprüfung abgebrochen: Der Schreibvorgang wurde nicht überprüft.",
+    "unverified": "Prüfung abgebrochen: Daten nicht geprüft.",
     "actions": {
       "repeat": "Weiteres Image flashen"
     }

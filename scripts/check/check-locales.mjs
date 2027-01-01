@@ -20,9 +20,6 @@ const code = sources.map(({ text }) => text).join('\n');
 
 const CODES = Object.keys(JSON.parse(readFileSync(join(ROOT, 'catalog', 'errors.json'), 'utf8')));
 const STEPS = ['name', 'network', 'user', 'locale', 'access', 'review'];
-const PREP_STAGE = code.match(/const FLASH_PREP_STAGE = \{([^}]*)\}/)?.[1] ?? '';
-const STAGES = quoted((code.match(/type FlashStage =([^;]*);/)?.[1] ?? '')
-  .replace(/typeof FLASH_PREP_STAGE\.(\w+)/g, (_, name) => PREP_STAGE.match(new RegExp(`\\b${name}: ('\\w+')`))?.[1] ?? name));
 const SETTINGS = [...new Set([...code.matchAll(/\btextGroup: '(\w+)'/g)].map((match) => match[1]))];
 const PANELS = ['server', 'network', 'other', 'devices', 'edl'];
 
@@ -34,7 +31,8 @@ const COMPOSED = {
   'errors:panel.*.title': [PANELS],
   'errors:panel.*.hint': [PANELS],
   'flash:cancelled.*': [['beforeWrite', 'duringWrite', 'device']],
-  'flash:stage.*': [STAGES],
+  'flash:stage.*': [['download', 'prepare', 'write', 'verify', 'complete']],
+  'flash:timeLeft.*': [['unknown', 'underMinute', 'oneMinute', 'minutes', 'overHour']],
   'profiles:*': [[
     'address.required', 'address.invalid', 'address.reserved', 'netmask.required', 'netmask.invalid',
     'gateway.invalid', 'gateway.unreachable', 'gateway.sameAsAddress', 'dns.invalid',
@@ -48,6 +46,7 @@ const COMPOSED = {
   'profiles:warning.*': [['notReady', 'passwordsStay', 'noZsh']],
   'select:image.group.*': [['desktop', 'minimal', 'apps', 'rolling']],
   'select:image.kind.*': [['recommended', 'stable', 'rolling', 'apps', 'barebone']],
+  'select:storage.kind.*': [['sd', 'usb', 'sata', 'sas', 'nvme']],
   'settings:*.title': [['general', 'writing', 'profiles', 'downloads', 'about']],
   'settings:*.saved': [SETTINGS],
   'settings:*.failed': [[...SETTINGS, 'setting']],

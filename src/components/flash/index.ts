@@ -2,5 +2,3 @@
 // Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
 export { FlashProgress } from './FlashProgress';
-export { FlashActions } from './FlashActions';
-export { FlashStageIcon } from './FlashStageIcon';

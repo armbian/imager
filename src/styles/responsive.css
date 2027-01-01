@@ -29,52 +29,6 @@
   .header-steps {
     gap: 3px;
   }
-
-  /* Stack the stage: board on top, panel below. */
-  .flash-stage {
-    flex-direction: column;
-    gap: 20px;
-    padding: 16px 4px;
-  }
-
-  .flash-stage__board .flash-board-image {
-    max-width: clamp(180px, 42vw, 260px);
-  }
-
-  .flash-stage__main {
-    max-width: 520px;
-    width: 100%;
-    gap: var(--space-lg);
-  }
-
-  /* Center summary + panel content when stacked. */
-  .flash-info {
-    align-items: center;
-    text-align: center;
-  }
-
-  .flash-info-badges {
-    justify-content: center;
-  }
-
-  /* Stacked: center the summary + progress block. */
-  .flash-info,
-  .flash-progress {
-    align-items: center;
-    text-align: center;
-  }
-  .flash-progress {
-    min-height: auto;
-  }
-  .flash-track {
-    margin-inline: auto;
-  }
-  .flash-dots {
-    margin-inline: auto;
-  }
-  .flash-fallback {
-    min-height: auto;
-  }
 }
 
 /* RESPONSIVE - Medium screens (< 700px) */
@@ -134,18 +88,6 @@
   .modal-overlay {
     padding: 8px;
   }
-
-  .flash-stage__board .flash-board-image {
-    max-width: clamp(160px, 50vw, 220px);
-  }
-
-  .flash-info h2 {
-    font-size: 18px;
-  }
-
-  .flash-progress__label {
-    font-size: clamp(16px, 5vw, 20px);
-  }
 }
 
 /* RESPONSIVE - Large screens (> 1200px) */
@@ -153,14 +95,5 @@
   .modal {
     max-width: 950px;
     max-height: 85vh;
-  }
-
-  .flash-stage {
-    max-width: 1120px;
-  }
-
-  /* Grow the hero board toward the Home north-star size. */
-  .flash-stage__board .flash-board-image {
-    max-width: clamp(480px, 44vw, 740px);
   }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (c) 2025-2027 Daniele Briguglio, superkali@armbian.com
 
-import { QDL_STAGE, type FLASH_PREP_STAGE } from '../config/constants';
+import { QDL_STAGE } from '../config/constants';
 
 export interface BoardInfo {
   slug: string;
@@ -164,7 +164,6 @@ export interface DownloadProgress {
   total_bytes: number;
   downloaded_bytes: number;
   is_verifying_sha: boolean;
-  progress_percent: number;
 }
 
 export interface FlashProgress {
@@ -174,7 +173,6 @@ export interface FlashProgress {
   written_bytes: number;
   verified_bytes: number;
   is_verifying: boolean;
-  progress_percent: number;
   /** Whether the current operation is a QDL (Qualcomm EDL) flash */
   is_qdl_mode: boolean;
   /** Current QDL stage (e.g., "sahara", "firehose", "partition:boot.img") */
@@ -184,30 +182,14 @@ export interface FlashProgress {
   /** Number of partitions programmed so far in QDL mode */
   partitions_written: number;
   /** Work before the write (unpacking, image copy, profile); null otherwise */
-  prep_stage: FlashPrepStage | null;
+  prep_stage: string | null;
 }
 
-/** Macro phases shown as progress dots: Download · Prepare · Write · Verify. */
+/** What the app is doing, in the order it happens. Each is a title of flash:stage */
 export type FlashPhase = 'download' | 'prepare' | 'write' | 'verify';
 
-export type FlashPrepStage = (typeof FLASH_PREP_STAGE)[keyof typeof FLASH_PREP_STAGE];
-
-export type FlashStage =
-  | 'authorizing'
-  | 'downloading'
-  | 'verifying_sha'
-  | typeof FLASH_PREP_STAGE.DECOMPRESSING
-  | 'preparing'
-  | typeof FLASH_PREP_STAGE.EXTRACTING
-  | typeof FLASH_PREP_STAGE.FETCHING_KEYS
-  | typeof FLASH_PREP_STAGE.APPLYING_PROFILE
-  | 'qdl_sahara'
-  | 'qdl_firehose'
-  | 'flashing'
-  | 'verifying'
-  | 'complete'
-  | 'cancelled'
-  | 'error';
+/** `permission` is the password window of macOS, and the last three are the ends */
+export type FlashStage = 'permission' | FlashPhase | 'complete' | 'cancelled' | 'error';
 
 /** A freshly reset flash state: nothing prepared, written or verified yet. */
 export function isIdleFlashProgress(prog: FlashProgress): boolean {

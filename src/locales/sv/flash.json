@@ -13,26 +13,34 @@
     "text": "Den här avbildningen saknar SHA-kontrollsumma, så den skrivna datan kan inte verifieras. Flashningen fortsätter ändå."
   },
   "stage": {
+    "download": "Laddar ner",
+    "prepare": "Förbereder",
+    "write": "Skriver",
+    "verify": "Verifierar",
     "stopping": "Avbryter",
-    "authorizing": "Begär behörighet...",
-    "downloading": "Laddar ner avbildning...",
-    "verifying_sha": "Verifierar nedladdningen...",
-    "decompressing": "Packar upp avbildning...",
-    "preparing": "Förbereder avbildningen...",
-    "extracting": "Extraherar arkiv...",
-    "fetching_keys": "Hämtar SSH-nycklar...",
-    "applying_profile": "Tillämpar din profil...",
-    "qdl_sahara": "Laddar upp firmware-laddare...",
-    "qdl_firehose": "Skriver partitioner...",
-    "flashing": "Skriver avbildning till enhet...",
-    "verifying": "Verifierar skriven data...",
-    "complete": "Flashningen är klar!",
+    "complete": "Flashningen är klar",
     "cancelled": "Flashningen avbröts",
     "error": "Något gick fel"
   },
+  "permission": {
+    "title": "Ditt tillstånd behövs",
+    "text": "Bekräfta i macOS-fönstret för att fortsätta."
+  },
+  "target": {
+    "disk": "Disk",
+    "overUsb": "via USB"
+  },
+  "timeLeft": {
+    "unknown": "Ett ögonblick",
+    "underMinute": "Mindre än en minut kvar",
+    "oneMinute": "Ungefär en minut kvar",
+    "minutes_one": "Ungefär {{count}} minut kvar",
+    "minutes_other": "Ungefär {{count}} minuter kvar",
+    "overHour": "Mer än en timme kvar"
+  },
   "success": {
-    "device": "Flashningen är klar. Du kan koppla från enheten och ansluta den till din {{boardName}}.",
-    "customImage": "Flashningen är klar. Du kan koppla från enheten när du vill.",
+    "device": "Du kan koppla från enheten och ansluta den till din {{boardName}}.",
+    "customImage": "Du kan koppla från enheten när du vill.",
     "edl": "Enheten är redo att starta.",
     "unverified": "Verifieringen avbröts: skrivningen verifierades inte.",
     "actions": {

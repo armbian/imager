@@ -4,9 +4,8 @@
 // Drives the full flash lifecycle: authorize, download, flash, verify, cleanup
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { ImageInfo, BlockDevice, AutoconfigConfig, FlashPhase, FlashProgress, FlashStage } from '../types';
-import { FLASH_METHOD, deriveFlashMethod, isIdleFlashProgress, isQdlWriteDone, isQdlWriteStage } from '../types';
-import { PHASE_ORDER, prepScreenStage } from '../components/flash/FlashStageIcon';
+import type { ImageInfo, BlockDevice, AutoconfigConfig, FlashProgress, FlashStage } from '../types';
+import { FLASH_METHOD, deriveFlashMethod, isQdlWriteStage } from '../types';
 import {
   downloadImage,
   flashImage,
@@ -26,7 +25,7 @@ import {
 } from './useTauri';
 import { useDeviceWatch } from './useDeviceWatch';
 import { getAllowSystemDevices, getSkipVerify } from './useSettings';
-import { POLLING, CACHE, STORAGE_KEYS, TIMING, FLASH_PREP_STAGE, QDL_STAGE } from '../config';
+import { POLLING, CACHE, PLATFORM, STORAGE_KEYS, TIMING } from '../config';
 import {
   appError,
   asUnplugged,
@@ -40,16 +39,16 @@ import {
   type AppError,
   type ErrorCode,
 } from '../utils/appError';
-import { sleep } from '../utils';
+import { sleep, uiPlatform } from '../utils';
 import { findDevice, goneAfter } from '../utils/deviceLook';
 import { getDeviceSelectionError } from '../utils/deviceUtils';
+import { NEW_DOWNLOAD, beginPhase, beginRun, watchDownload, watchRun, type PhaseLook } from '../utils/flashPhase';
 import {
   NO_WRITES,
   beginWrite,
   cachedFileFor,
   cancelEnd,
   endWrite,
-  flashPhases,
   hasEnded,
   needsPreparation,
   nextAttempt,
@@ -61,6 +60,7 @@ import {
   type DeviceWrites,
   type Written,
 } from '../utils/flashRun';
+import { NO_TIME, type TimeLeft } from '../utils/timeLeft';
 
 interface UseFlashOperationProps {
   image: ImageInfo;
@@ -76,8 +76,9 @@ interface UseFlashOperationProps {
 
 interface UseFlashOperationReturn {
   stage: FlashStage;
-  phases: FlashPhase[];
-  progress: number;
+  /** Null while nobody can know how far the phase is */
+  percent: number | null;
+  timeLeft: TimeLeft;
   error: AppError | null;
   /** False when Retry would only repeat the same refusal */
   retryHelps: boolean;
@@ -106,15 +107,9 @@ async function cleanupImageSafely(path: string | null, isCustom?: boolean): Prom
   }
 }
 
-// QDL flash stages are excluded: the USB device is busy/resets during Sahara/Firehose (expected).
-const NEEDS_BOARD: FlashStage[] = ['downloading', 'verifying_sha'];
-const NEEDS_CARD: FlashStage[] = [
-  'downloading', 'verifying_sha', 'preparing', FLASH_PREP_STAGE.DECOMPRESSING, FLASH_PREP_STAGE.FETCHING_KEYS, FLASH_PREP_STAGE.APPLYING_PROFILE,
-  'flashing', 'verifying',
-];
-
-// 'pending' until a poll shows an idle or live prep state that belongs to this run.
-type PrepTracking = 'none' | 'pending' | 'idle' | 'active';
+// After its download a Qualcomm board is not watched: it leaves the USB and comes back while it is written.
+const NEEDS_BOARD: FlashStage[] = ['download'];
+const NEEDS_CARD: FlashStage[] = ['download', 'prepare', 'write', 'verify'];
 
 export function useFlashOperation({
   image,
@@ -131,10 +126,12 @@ export function useFlashOperation({
   const hasProfile = !!autoconfig;
   const isLocalImage = !!image.is_custom;
   const run = { method: flashMethod, isLocalImage };
+  // Only macOS asks before the download: Linux and Windows ask when they open the device.
+  const firstStage: FlashStage = !isEdlFlash && uiPlatform() === PLATFORM.MACOS ? 'permission' : 'prepare';
 
-  const [stage, setStage] = useState<FlashStage>(isEdlFlash ? 'preparing' : 'authorizing');
-  const [phases, setPhases] = useState<FlashPhase[]>(() => [...PHASE_ORDER]);
-  const [progress, setProgress] = useState(0);
+  const [stage, setStage] = useState<FlashStage>(firstStage);
+  const [percent, setPercent] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(NO_TIME.shown);
   const [error, setError] = useState<AppError | null>(null);
   const [writes, setWrites] = useState(NO_WRITES);
   const [showShaWarning, setShowShaWarning] = useState(false);
@@ -144,10 +141,6 @@ export function useFlashOperation({
 
   // Refs for lifecycle management
   const intervalRef = useRef<number | null>(null);
-  const maxProgressRef = useRef<number>(0);
-  // True once this flash's write phase is observed; guards against a stale is_verifying from a
-  // previous run latching the UI onto "verifying" with a full bar before this run writes.
-  const flashWriteSeenRef = useRef<boolean>(false);
   const flashSentRef = useRef<boolean>(false);
   /** The flash the backend spoke of when this attempt began */
   const sessionBeforeRef = useRef<number | null>(null);
@@ -198,6 +191,18 @@ export function useFlashOperation({
   const noteWrites = (change: (known: DeviceWrites) => DeviceWrites) => {
     writesRef.current = change(writesRef.current);
     setWrites(writesRef.current);
+  };
+
+  const showPhase = (look: PhaseLook) => {
+    setStage(look.phase);
+    setPercent(look.percent);
+    setTimeLeft(look.time.shown);
+  };
+
+  const showComplete = () => {
+    setStage('complete');
+    setPercent(100);
+    setFlashFailureCount(0);
   };
 
   const scanTargets = useCallback(() => getTargetDevices(isEdlFlash), [isEdlFlash]);
@@ -260,31 +265,19 @@ export function useFlashOperation({
   /** Start download with progress polling */
   async function startDownload(cached: boolean) {
     if (isAborted()) return;
+    let look = NEW_DOWNLOAD;
     // A cached image comes back at once: the screen would only blink.
-    if (!cached) setStage('downloading');
-    setProgress(0);
+    if (!cached) showPhase(look);
     setError(null);
-    maxProgressRef.current = 0;
 
     const polling = window.setInterval(async () => {
       try {
         const prog = await getDownloadProgress();
         if (intervalRef.current !== polling || isAborted()) return;
-
-        if (prog.is_verifying_sha && stage !== 'verifying_sha') {
-          setStage('verifying_sha');
-          maxProgressRef.current = 0;
-          setProgress(0);
-        }
-
-        if (!prog.is_verifying_sha) {
-          if (prog.downloaded_bytes > 0) setStage('downloading');
-          const newProgress = prog.progress_percent;
-          if (newProgress >= maxProgressRef.current) {
-            maxProgressRef.current = newProgress;
-            setProgress(newProgress);
-          }
-        }
+        const next = watchDownload(look, prog, performance.now());
+        if (next === look) return;
+        look = next;
+        showPhase(look);
       } catch {
         // Ignore polling errors
       }
@@ -324,11 +317,8 @@ export function useFlashOperation({
       return;
     }
     const awaitPrep = needsPreparation({ file: path, hasProfile, isBoardArchive: isQdlMode });
-    let prepTracking: PrepTracking = awaitPrep ? 'pending' : 'none';
-    setStage(awaitPrep || isEdlFlash ? 'preparing' : 'flashing');
-    setProgress(0);
-    maxProgressRef.current = 0;
-    flashWriteSeenRef.current = false;
+    let look = beginRun(awaitPrep || isEdlFlash ? 'prepare' : 'write', isEdlFlash);
+    showPhase(look);
     flashSucceededRef.current = false;
 
     let pollingInFlight = false;
@@ -342,65 +332,9 @@ export function useFlashOperation({
         if (!prog || intervalRef.current !== polling || !mountedRef.current) return;
         noteWrites((known) => watchWrite(known, prog));
         if (userCancelledRef.current) return;
-
-        if (prepTracking !== 'none') {
-          const qdlStarted = prog.is_qdl_mode && prog.qdl_stage && !isQdlWriteDone(prog.qdl_stage);
-          if (prog.prep_stage) {
-            prepTracking = 'active';
-            setStage(prepScreenStage(prog.prep_stage));
-          } else if (isIdleFlashProgress(prog)) {
-            prepTracking = 'idle';
-            setStage('preparing');
-          } else if (qdlStarted || prepTracking !== 'pending' || (!prog.is_verifying && prog.written_bytes > 0)) {
-            prepTracking = 'none';
-            if (!isEdlFlash) setStage('flashing');
-          }
-        }
-
-        const preparing = prepTracking !== 'none';
-        if (!preparing && prog.is_qdl_mode && prog.qdl_stage) {
-          const qdlStage = prog.qdl_stage;
-          if (isQdlWriteStage(qdlStage)) {
-            boardTouchedRef.current = true;
-          }
-          if (qdlStage === QDL_STAGE.SAHARA || qdlStage === QDL_STAGE.CONNECTING || qdlStage === QDL_STAGE.CONFIGURING || qdlStage === QDL_STAGE.PROVISIONING) {
-            setStage('qdl_sahara');
-          } else if (qdlStage.startsWith(QDL_STAGE.PARTITION_PREFIX) || qdlStage === QDL_STAGE.FIREHOSE || qdlStage === QDL_STAGE.PATCHING) {
-            setStage('qdl_firehose');
-          } else if (isQdlWriteDone(qdlStage)) {
-            // Done/resetting: don't trigger a device-disconnect error
-            return;
-          }
-
-          if (prog.progress_percent >= maxProgressRef.current) {
-            maxProgressRef.current = prog.progress_percent;
-            setProgress(prog.progress_percent);
-          }
-        } else if (!preparing && !isEdlFlash) {
-          // A non-verifying poll means this run is actually writing: open the latch.
-          // An EDL run reports no block progress before QDL starts (extraction, loader fetch), so only its QDL stage counts.
-          if (!prog.is_verifying) {
-            flashWriteSeenRef.current = true;
-          }
-          // Only honor verify once the write phase of THIS run has been seen, so a
-          // stale is_verifying from a previous flash can't jump straight to a full bar.
-          const verifying = prog.is_verifying && flashWriteSeenRef.current;
-
-          if (verifying) {
-            setStage('verifying');
-            if (maxProgressRef.current > 50) {
-              maxProgressRef.current = 0;
-            }
-          }
-
-          // Skip stale verify polls (is_verifying true before any write seen).
-          if (verifying || !prog.is_verifying) {
-            if (prog.progress_percent >= maxProgressRef.current) {
-              maxProgressRef.current = prog.progress_percent;
-              setProgress(prog.progress_percent);
-            }
-          }
-        }
+        look = watchRun(look, prog, performance.now());
+        if (isQdlWriteStage(prog.qdl_stage)) boardTouchedRef.current = true;
+        showPhase(look);
       } catch {
         // Ignore polling errors
       } finally {
@@ -425,9 +359,7 @@ export function useFlashOperation({
       // A cancelled write can answer after its page was left: another one may use the same image by then.
       if (!mountedRef.current) return;
       // The last data can be taken before a cancel arrives: then it is written, not cancelled.
-      setStage('complete');
-      setProgress(100);
-      setFlashFailureCount(0);
+      showComplete();
       await cleanupImageSafely(path, isLocalImage);
     } catch (err) {
       stopProgressPolling(polling);
@@ -489,16 +421,12 @@ export function useFlashOperation({
     }
   }
 
-  async function findCachedFile(): Promise<string | undefined> {
+  async function isCached(): Promise<boolean> {
     try {
-      return cachedFileFor(image.direct_url, (await listCachedImages()).map(({ filename }) => filename));
+      return cachedFileFor(image.direct_url, (await listCachedImages()).map(({ filename }) => filename)) !== undefined;
     } catch {
-      return undefined;
+      return false;
     }
-  }
-
-  function showPhases(file: string, download: boolean) {
-    setPhases(flashPhases({ file, download, hasProfile, isBoardArchive: isQdlMode, verify: !isEdlFlash && !skipVerifyRef.current }));
   }
 
   /** Why the confirmed device cannot be written any more, null when it can or when the scan fails: the backend looks again */
@@ -512,8 +440,9 @@ export function useFlashOperation({
 
   /** Authorization flow - entry point for the operation */
   async function handleAuthorization() {
-    setStage(isEdlFlash ? 'preparing' : 'authorizing');
-    setProgress(0);
+    setStage(firstStage);
+    setPercent(null);
+    setTimeLeft(NO_TIME.shown);
     setError(null);
     noteWrites(nextAttempt);
     setIsStopping(false);
@@ -541,13 +470,11 @@ export function useFlashOperation({
       }
 
       if (image.is_custom && image.custom_path) {
-        showPhases(image.custom_path, false);
         await startFlash(image.custom_path);
       } else {
-        const cached = await findCachedFile();
+        const cached = await isCached();
         if (isAborted()) return;
-        showPhases(cached ?? image.direct_url, !cached);
-        await startDownload(!!cached);
+        await startDownload(cached);
       }
     } catch (err) {
       failFlash(toAppError(err));
@@ -597,9 +524,7 @@ export function useFlashOperation({
       case 'unchecked':
         // The check starts once the write is flushed: a cancel there drops the check, not the copy.
         setVerifyAborted(true);
-        setStage('complete');
-        setProgress(100);
-        setFlashFailureCount(0);
+        showComplete();
         await cleanupImageSafely(imagePathRef.current, isLocalImage);
         return true;
     }
@@ -693,8 +618,7 @@ export function useFlashOperation({
   async function flashUnchecked() {
     if (!(await deviceWatch.look()) || isAborted()) return;
 
-    setStage('preparing');
-    setProgress(0);
+    showPhase(beginPhase('prepare'));
 
     try {
       const path = await continueDownloadWithoutSha();
@@ -722,8 +646,8 @@ export function useFlashOperation({
 
   return {
     stage,
-    phases,
-    progress,
+    percent,
+    timeLeft,
     error,
     retryHelps,
     written: error && writtenState(writes, error.code),

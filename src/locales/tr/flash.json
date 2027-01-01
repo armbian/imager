@@ -13,26 +13,34 @@
     "text": "Bu imajın SHA sağlama toplamı yok, bu nedenle yazılan veriler doğrulanamaz. Yazma işlemi yine de sürecek."
   },
   "stage": {
+    "download": "İndiriliyor",
+    "prepare": "Hazırlanıyor",
+    "write": "Yazılıyor",
+    "verify": "Doğrulanıyor",
     "stopping": "İptal ediliyor",
-    "authorizing": "Yetkilendirme isteniyor...",
-    "downloading": "İmaj indiriliyor...",
-    "verifying_sha": "İndirme bütünlüğü doğrulanıyor...",
-    "decompressing": "İmaj açılıyor...",
-    "preparing": "İmaj hazırlanıyor...",
-    "extracting": "Arşiv çıkarılıyor...",
-    "fetching_keys": "SSH anahtarları alınıyor...",
-    "applying_profile": "Profiliniz uygulanıyor...",
-    "qdl_sahara": "Donanım yazılımı yükleyicisi gönderiliyor...",
-    "qdl_firehose": "Bölümler yazılıyor...",
-    "flashing": "İmaj cihaza yazılıyor...",
-    "verifying": "Yazılan veriler doğrulanıyor...",
-    "complete": "Yazma tamamlandı!",
+    "complete": "Yazma tamamlandı",
     "cancelled": "Yazma iptal edildi",
     "error": "Bir hata oluştu"
   },
+  "permission": {
+    "title": "İzniniz gerekiyor",
+    "text": "Devam etmek için macOS penceresinde onaylayın."
+  },
+  "target": {
+    "disk": "Disk",
+    "overUsb": "USB üzerinden"
+  },
+  "timeLeft": {
+    "unknown": "Bir saniye",
+    "underMinute": "Bir dakikadan az kaldı",
+    "oneMinute": "Yaklaşık bir dakika kaldı",
+    "minutes_one": "Yaklaşık {{count}} dakika kaldı",
+    "minutes_other": "Yaklaşık {{count}} dakika kaldı",
+    "overHour": "Bir saatten fazla kaldı"
+  },
   "success": {
-    "device": "Yazma tamamlandı. Cihazı güvenle çıkarabilir ve {{boardName}} cihazınıza takabilirsiniz.",
-    "customImage": "Yazma tamamlandı. Cihazı güvenle çıkarabilirsiniz.",
+    "device": "Cihazı güvenle çıkarabilir ve {{boardName}} cihazınıza takabilirsiniz.",
+    "customImage": "Cihazı güvenle çıkarabilirsiniz.",
     "edl": "Cihaz önyüklemeye hazır.",
     "unverified": "Doğrulama durduruldu: yazma doğrulanmadı.",
     "actions": {

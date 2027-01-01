@@ -929,15 +929,6 @@ button.list-item:disabled:hover {
   flex: 1;
 }
 
-.device-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .device-details {
   font-size: 12px;
   color: var(--text-secondary);
@@ -1118,34 +1109,6 @@ button.list-item:disabled:hover {
 }
 
 /* UPDATE PROGRESS (shared/UpdateProgressBar.tsx) */
-.update-progress__track {
-  position: relative;
-  width: 100%;
-  height: var(--update-track-h, 4px);
-  border-radius: var(--radius-pill);
-  background: rgba(var(--accent-rgb), 0.12);
-  overflow: hidden;
-}
-
-/* scaleX instead of width: compositable on old WebKit */
-.update-progress__fill {
-  width: 100%;
-  height: 100%;
-  background: var(--progress-fill);
-  transform: scaleX(var(--update-progress, 0));
-  transform-origin: left center;
-  transition: transform var(--dur-slow) var(--ease-out-expo);
-}
-
-.update-progress__fill.is-indeterminate {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 32%;
-  transform: none;
-  transition: none;
-  animation: flashTrackSlide var(--dur-loop) var(--ease-standard) infinite;
-}
-
 .update-progress__text {
   display: flex;
   align-items: baseline;
@@ -1178,7 +1141,7 @@ button.list-item:disabled:hover {
 }
 
 .update-progress--rail {
-  --update-track-h: 3px;
+  --progress-track-h: 3px;
   /* Overlays the entry's bottom padding so the footer height is the same in every state */
   position: absolute;
   right: 0;
@@ -1188,9 +1151,43 @@ button.list-item:disabled:hover {
   padding-right: var(--rail-update-pad);
 }
 
+/* PROGRESS BAR of every job under way. It slides in instead of growing: compositable on old WebKit, and its end stays round */
+.progress-track {
+  position: relative;
+  width: 100%;
+  height: var(--progress-track-h, 4px);
+  border-radius: var(--radius-pill);
+  background: rgba(var(--accent-rgb), 0.12);
+  overflow: hidden;
+}
+
+.progress-track__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--progress-fill);
+  transform: translateX(calc((var(--progress, 0) - 1) * 100%));
+  transition: transform var(--dur-slow) var(--ease-out-expo);
+}
+
+.progress-track__fill.is-indeterminate {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  transform: none;
+  transition: none;
+  animation: trackSweep var(--dur-loop) linear infinite;
+}
+
+/* From just before the track to just past it, for a fill of 32%: any farther and the bar looks still */
+@keyframes trackSweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(312.5%); }
+}
+
 /* The global reduced-motion switch ends the sweep off-track; hold a centred sliver instead */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-reduced-motion="false"]) .update-progress__fill.is-indeterminate {
+  :root:not([data-reduced-motion="false"]) .progress-track__fill.is-indeterminate {
     animation: none;
     inset: 0;
     width: 40%;
@@ -1198,7 +1195,7 @@ button.list-item:disabled:hover {
   }
 }
 
-:root[data-reduced-motion="true"] .update-progress__fill.is-indeterminate {
+:root[data-reduced-motion="true"] .progress-track__fill.is-indeterminate {
   animation: none;
   inset: 0;
   width: 40%;
@@ -1371,7 +1368,13 @@ button.list-item:disabled:hover {
 
 .rail-update.is-ready .rail-update__icon svg {
   transform-origin: center;
-  animation: flashCheckPop var(--dur-slower) var(--ease-spring) both;
+  animation: checkPop var(--dur-slower) var(--ease-spring) both;
+}
+
+@keyframes checkPop {
+  0% { transform: scale(0.4); opacity: 0; }
+  55% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); }
 }
 
 .rail-update.is-error .rail-update__icon {

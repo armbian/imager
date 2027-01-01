@@ -15,7 +15,6 @@ pub struct DownloadProgress {
     pub total_bytes: u64,
     pub downloaded_bytes: u64,
     pub is_verifying_sha: bool,
-    pub progress_percent: f64,
 }
 
 /// Flash progress information
@@ -27,7 +26,6 @@ pub struct FlashProgress {
     pub written_bytes: u64,
     pub verified_bytes: u64,
     pub is_verifying: bool,
-    pub progress_percent: f64,
     /// Whether the current operation is a QDL (Qualcomm EDL) flash
     pub is_qdl_mode: bool,
     /// Current QDL stage (e.g., "sahara", "firehose", "partition:boot.img")
@@ -55,17 +53,10 @@ pub async fn get_download_progress(
         .is_verifying_sha
         .load(std::sync::atomic::Ordering::SeqCst);
 
-    let progress = if total > 0 {
-        (downloaded as f64 / total as f64) * 100.0
-    } else {
-        0.0
-    };
-
     Ok(DownloadProgress {
         total_bytes: total,
         downloaded_bytes: downloaded,
         is_verifying_sha,
-        progress_percent: progress,
     })
 }
 
@@ -80,18 +71,6 @@ pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgr
     let written = fs.written_bytes.load(std::sync::atomic::Ordering::SeqCst);
     let verified = fs.verified_bytes.load(std::sync::atomic::Ordering::SeqCst);
     let is_verifying = fs.is_verifying.load(std::sync::atomic::Ordering::SeqCst);
-
-    let progress = if is_verifying {
-        if total > 0 {
-            (verified as f64 / total as f64) * 100.0
-        } else {
-            0.0
-        }
-    } else if total > 0 {
-        (written as f64 / total as f64) * 100.0
-    } else {
-        0.0
-    };
 
     let is_qdl_mode = fs.qdl.is_active.load(std::sync::atomic::Ordering::SeqCst);
     let qdl_stage = if is_qdl_mode {
@@ -120,7 +99,6 @@ pub async fn get_flash_progress(state: State<'_, AppState>) -> Result<FlashProgr
         written_bytes: written,
         verified_bytes: verified,
         is_verifying,
-        progress_percent: progress,
         is_qdl_mode,
         qdl_stage,
         partitions_total,

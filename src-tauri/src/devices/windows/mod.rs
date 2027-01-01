@@ -39,7 +39,7 @@ use crate::errors::AppError;
 use crate::utils::format_size;
 use crate::{log_error, log_info, log_warn};
 
-/// Bus shown for an eMMC, so the interface does not call it an SD card.
+/// Bus shown for an eMMC, so the interface does not call it an SD card. Twin of EMMC_BUS in src/utils/flashBadges.ts.
 const EMMC_BUS: &str = "MMC";
 
 // The byte parsers in types.rs must match the windows-sys layouts.

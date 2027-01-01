@@ -34,7 +34,7 @@ pub const EDL_RAMDUMP_PID: u16 = 0x900e;
 /// Scheme of the device path identifying one EDL device (`qdl://<bus_id>/<address>`)
 pub const QDL_PATH_PREFIX: &str = "qdl://";
 
-/// `FlashState.qdl.stage` values; twin of QDL_STAGE in src/config/constants.ts.
+/// `FlashState.qdl.stage` values. Those that are not the write have a twin in QDL_STAGE, src/config/constants.ts
 pub const STAGE_CONNECTING: &str = "connecting";
 pub const STAGE_SAHARA: &str = "sahara";
 pub const STAGE_CONFIGURING: &str = "configuring";
